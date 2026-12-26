@@ -13,6 +13,8 @@ export function macheKlang(ctx, aus) {
   const jetzt = () => ctx.currentTime + .01;
   return {
     tipp() { ton(jetzt(), .05, .12, 900, 700, 'triangle'); },
+    /** Ein Anschlag am Terminal, jedes Mal etwas anders. */
+    zeichen() { const t = jetzt(), h = 1500 + Math.random() * 900; krach(t, .018, .16, h * 1.6, h, 'bandpass', 2, .001); ton(t, .014, .05, h, h * .7, 'square', .001); },
     befehl() { const t = jetzt(); ton(t, .07, .16, 520, 520, 'triangle'); ton(t + .07, .1, .16, 780, 780, 'triangle'); },
     dran() { const t = jetzt(); ton(t, .22, .2, 330, 330, 'triangle'); ton(t + .16, .35, .2, 495, 495, 'triangle'); },
     /** schwer: tiefes Brummen, sonst heller. Maschinen klingen metallisch. */

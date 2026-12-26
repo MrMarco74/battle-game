@@ -6,7 +6,7 @@ const lies = p => JSON.parse(readFileSync(new URL('../daten/' + p, import.meta.u
 const D = { einheiten: lies('einheiten.json'), gelaende: lies('gelaende.json') }, R = macheRegeln(D), B = macheBot(D, R);
 const [n = 20, a = 'mittel', b = 'mittel', nur] = process.argv.slice(2);
 for (const k of nur ? [nur] : ['abhang', 'taeler', 'senke']) {
-  const karte = lies(`karten/${k}.json`), siege = { A: 0, B: 0 }, gruende = {}, runden = [];
+  const karte = lies(`${/^m\d/.test(k) ? 'missionen' : 'karten'}/${k}.json`), siege = { A: 0, B: 0 }, gruende = {}, runden = [];
   let laengste = 0;
   for (let i = 1; i <= +n; i++) {
     let z = R.neuePartie(karte, k);

@@ -30,9 +30,11 @@ export function macheRegeln(D) {
       gelaende: [...karte.gelaende], gebaeude: kopie(karte.gebaeude),
       einheiten: karte.einheiten.map((u, i) => ({ id: i + 1, ...u, lp: 100, gefahren: false, in: null, seit: 0, ep: 0, abschuesse: 0 })),
       gefallene: [], benannt: { A: 0, B: 0 },
-      wracks: [], material: { A: karte.material, B: karte.material },
+      wracks: [], material: { A: karte.material?.A ?? karte.material, B: karte.material?.B ?? karte.material },
       runde: 1, phase: 1, naechsteId: karte.einheiten.length + 1, sieger: null, grund: null,
     };
+    // Missionsziel, optional: { art: 'erreichen' | 'halten' | 'hq', seite, runde, x?, y? }
+    if (karte.ziel) z.ziel = { ...karte.ziel };
     zahleErtrag(z);
     return z;
   }
@@ -315,10 +317,14 @@ export function macheRegeln(D) {
     // 7. Sieg
     const erledigt = s => !z.einheiten.some(u => u.seite === s) && !z.gebaeude.some(g => g.art === 'fabrik' && g.seite === s);
     const siegt = (s, grund) => { z.sieger = s; z.grund = grund; E.push({ art: 'sieg', seite: s, grund }); };
+    const Z = z.ziel, amEnde = z.phase === 2 && z.runde >= (Z?.runde ?? RUNDEN_MAX);
+    const erreicht = Z?.art === 'erreichen' && z.einheiten.some(u => u.seite === Z.seite && u.in === null && !fliegt(u) && u.x === Z.x && u.y === Z.y);
     if (hq) siegt(zs, 'hauptquartier');
+    else if (erreicht) siegt(Z.seite, 'erreicht');
     else if (erledigt(zs)) siegt(as, 'vernichtet');
     else if (erledigt(as)) siegt(zs, 'vernichtet');
-    else if (z.phase === 2 && z.runde >= RUNDEN_MAX) {
+    else if (amEnde && Z) Z.art === 'halten' ? siegt(Z.seite, 'gehalten') : siegt(gegner(Z.seite), 'zeit');
+    else if (amEnde) {
       const bauten = s => z.gebaeude.filter(g => g.seite === s).length;
       const wert = s => z.einheiten.filter(u => u.seite === s).reduce((n, u) => n + T(u).kosten * u.lp, 0);
       const d = bauten('A') - bauten('B') || wert('A') - wert('B');

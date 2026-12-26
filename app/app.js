@@ -8,13 +8,15 @@ import { macheVitrine } from '../ansicht/vitrine.js';
 import { spiele as ton, tonAn, schalteTon, testeTon, musik, musikText, beiMusik, schalteMusik } from './ton.js';
 import { VERSION } from './version.js';
 import * as pwa from './pwa.js';
-import { PLAETZE, mangel, packe, entpacke } from './staende.js';
+import { PLAETZE, mangel, kampagneGut, packe, entpacke } from './staende.js';
+import { neueKampagne, stelleAuf, nachMission } from '../regeln/kampagne.js';
+import { AKT, MISSIONEN, INTRO } from './missionen.js';
 
 const $ = id => document.getElementById(id);
 const hole = async p => { const r = await fetch(p, { cache: 'no-cache' }); if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.json(); };
 const SEITE = { A: { name: 'Menschen', zeichen: '▲' }, B: { name: 'Maschinen', zeichen: '◆' } };
-const ABLAGE = 'battle.partie';
-const GRUND = { hauptquartier: 'Das Hauptquartier ist gefallen.', vernichtet: 'Der Gegner hat weder Einheiten noch Fabriken.', rundengrenze: `Nach Runde ${RUNDEN_MAX} zählen Gebäude, dann der Wert der Einheiten.`, aufgegeben: 'Die Gegenseite hat aufgegeben.' };
+const ABLAGE = 'battle.partie', KAMPAGNE = 'battle.kampagne', EINSATZ = 'battle.kampagne.partie';
+const GRUND = { hauptquartier: 'Das Hauptquartier ist gefallen.', vernichtet: 'Der Gegner hat weder Einheiten noch Fabriken.', rundengrenze: `Nach Runde ${RUNDEN_MAX} zählen Gebäude, dann der Wert der Einheiten.`, aufgegeben: 'Die Gegenseite hat aufgegeben.', erreicht: 'Das Ziel ist erreicht.', gehalten: 'Die Stellung ist gehalten.', zeit: 'Die Zeit ist abgelaufen.' };
 const HELL = '#ffe08a', ROT = '#ff6a4a', BLAU = '#4fb4ff', GRUEN = '#8fe06a', GOLD = '#ffc25a';
 const KARTEN = [
   { datei: 'abhang', name: 'Der Abhang', text: 'Kurz. Keine Fabriken, gut zum Lernen.' },
@@ -30,14 +32,14 @@ let p = null, wahl = null, ziel = null, fremd = null, spielt = false;
 
 // ---- Speichern ----
 let speicherfehler = false;
-const sichere = () => { try { localStorage.setItem(ABLAGE, JSON.stringify(p)); } catch { speicherfehler = true; } };
+const sichere = () => { try { localStorage.setItem(p.kampagne ? EINSATZ : ABLAGE, JSON.stringify(p)); } catch { speicherfehler = true; } };
 const KARTENNAMEN = () => KARTEN.map(k => k.datei);
 // Ergebnis: null (leer), { name, zeit, partie } oder { name, mangel, roh } für unlesbare Stände.
 function leseStand(ort) {
   let roh; try { roh = localStorage.getItem(ort); } catch { return null; }
   if (!roh) return null;
   try {
-    const d = JSON.parse(roh), partie = ort === ABLAGE ? d : d.partie, m = mangel(partie, D, KARTENNAMEN());
+    const d = JSON.parse(roh), partie = ort === ABLAGE || ort === EINSATZ ? d : d.partie, m = mangel(partie, D, ort === EINSATZ ? MISSIONEN.map(k => k.datei) : KARTENNAMEN());
     return m ? { name: d.name, mangel: m, roh } : { name: d.name, zeit: d.zeit, partie };
   } catch { return { mangel: 'Der Spielstand ist beschädigt.', roh }; }
 }
@@ -102,7 +104,7 @@ const schussfelder = u => {
 };
 
 function kopf(z, text, seite) {
-  $('kopf').hidden = false; $('runde').textContent = `Runde ${z.runde}`;
+  $('kopf').hidden = false; $('runde').textContent = `Runde ${z.runde}${z.ziel ? ` von ${z.ziel.runde}` : ''}`;
   const t = (z.runde - 1) % 6; $('tage').innerHTML = [0, 1, 2, 3, 4, 5].map(i => { const s = i < 4 ? '☀︎' : '☾'; return i === t ? `<b>${s}</b>` : s; }).join('');
   $('material').textContent = z.gebaeude.some(g => g.art === 'fabrik') && seite ? `${p.schritt === 'zug' && !spielt ? plan().frei : z.material[seite]} M` : '';
   $('lage').textContent = text; $('kopf').style.setProperty('--seite', seite ? `var(--${seite})` : 'var(--akzent)');
@@ -285,6 +287,7 @@ async function wiederhole(live = false) {
 }
 function siegerblatt() {
   const z = p.zustand; ansicht.zeige(z); $('kopf').hidden = $('fuss').hidden = true;
+  if (p.kampagne) return missionsende();
   blatt(`<h2>${SEITE[z.sieger].zeichen} ${p.bot ? (z.sieger === p.bot.seite ? 'Der Computer gewinnt' : 'Du gewinnst') : `${SEITE[z.sieger].name} gewinnen`}</h2><p>${GRUND[z.grund]} Runde ${z.runde}.${p.bot ? ` Spielstärke: ${STAERKE[p.bot.stufe]}.` : ''}</p>${gedenken(z)}`,
     [...(p.letzte && z.grund !== 'aufgegeben' ? [knopf('Letzten Kampf ansehen', async () => { zu(); await wiederhole(); siegerblatt(); })] : []), knopf('Neue Partie', () => neu(), { haupt: true })], { durch: true, seite: z.sieger });
 }
@@ -318,6 +321,7 @@ const istLeicht = () => { const q = new URLSearchParams(location.search); return
 
 // ---- Start, Menü, Hilfe ----
 const HILFE = `<h2>So geht Battle</h2><ul>
+<li><b>Kampagne.</b> Jede Mission hat einen eigenen Auftrag, du findest ihn jederzeit im Menü. Überlebende kommen mit in die nächste Mission.</li>
 <li><b>Zwei Phasen je Runde.</b> Erst bewegen die Menschen und die Maschinen greifen an, dann umgekehrt.</li>
 <li><b>Verdeckt.</b> Wer angreift, sieht nur die alte Stellung. Zuerst laufen alle Bewegungen, danach fallen die Schüsse. Wer weggefahren ist, wird nicht getroffen.</li>
 <li><b>Computergegner.</b> Er hält sich an dieselben Regeln, bekommt kein zusätzliches Material und kennt deine verdeckten Pläne nicht.</li>
@@ -340,13 +344,14 @@ function menue() {
   const s = amZug();
   blatt('<h2>Menü</h2>', [
     knopf('Weiterspielen', zu, { haupt: true }),
+    ...(p.kampagne ? [knopf('Auftrag', () => blatt(auftrag(p.kampagne.mission), [knopf('Zurück', menueNeu, { haupt: true })], { durch: true, seite: s }))] : []),
     knopf('Letzten Kampf ansehen', async () => { zu(); wahl = ziel = fremd = null; await wiederhole(); weiter(); }, { aus: !p.letzte }),
     knopf(`Ton: ${tonAn() ? 'an' : 'aus'}`, () => { schalteTon(!tonAn()); menueNeu(); }),
     knopf('Ton testen', async () => { const text = await testeTon(); zu(); blatt(`<h2>Tontest</h2><p>${text}</p>`, [knopf('Zurück', menueNeu, { haupt: true })], { durch: true, seite: s }); }),
-    knopf('Spielstände', () => staende(menueNeu, true)),
+    knopf('Spielstände', () => staende(menueNeu, !p.kampagne)),
     knopf('Einheiten', () => lexikon(menueNeu)),
     knopf('Hilfe', () => hilfe(menueNeu)),
-    knopf('Aufgeben', () => blatt(`<h2>Wirklich aufgeben?</h2><p>${SEITE[s === 'A' ? 'B' : 'A'].name} gewinnen dann sofort.</p>`, [knopf('Aufgeben', () => { p.zustand = R.gibAuf(p.zustand, s); p.schritt = 'ende'; p.zuege = []; p.angriffe = []; wahl = ziel = fremd = null; sichere(); ansicht.markiere(); siegerblatt(); }), knopf('Weiterspielen', zu, { haupt: true })], { durch: true, seite: s })),
+    knopf('Aufgeben', () => blatt(`<h2>Wirklich aufgeben?</h2><p>${p.kampagne ? 'Die Mission ist dann verloren. Du kannst sie von vorn beginnen, mit den Veteranen vom Missionsbeginn.' : `${SEITE[s === 'A' ? 'B' : 'A'].name} gewinnen dann sofort.`}</p>`, [knopf('Aufgeben', () => { p.zustand = R.gibAuf(p.zustand, s); p.schritt = 'ende'; p.zuege = []; p.angriffe = []; wahl = ziel = fremd = null; sichere(); ansicht.markiere(); siegerblatt(); }), knopf('Weiterspielen', zu, { haupt: true })], { durch: true, seite: s })),
     knopf('Startbildschirm', start),
   ], { durch: true, seite: s });
 }
@@ -359,7 +364,7 @@ const wann = ms => (Number.isFinite(ms) ? new Date(ms).toLocaleString('de-DE', {
 // Namen kommen von Menschen oder aus Dateien, deshalb immer als Text einsetzen, nie als HTML.
 const setze = texte => { for (const [wo, text] of Object.entries(texte)) $('blatt').querySelector(wo).textContent = text; };
 const meldung = (titel, text, zurueck) => { blatt('<h2></h2><p></p>', [knopf('Zurück', zurueck, { haupt: true })]); setze({ h2: titel, p: text }); };
-const spieleStand = q => { p = q; wahl = ziel = fremd = null; sichere(); sicher(async () => { await buehne(); musik(false); }); };
+const spieleStand = q => { p = q;  wahl = ziel = fremd = null; sichere(); sicher(async () => { await buehne(); musik(false); }); };
 async function gibDatei(text, name) {
   const datei = new File([text], `Battle ${name.replace(/[^\p{L}\p{N} _-]+/gu, ' ').replace(/ +/g, ' ').trim() || 'Spielstand'}.json`, { type: 'application/json' });
   if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [datei] })) {
@@ -455,6 +460,93 @@ function einstieg() {
     : `Tippe eine leuchtende Einheit an, dann ein blaues Feld, dann „Bestätigen“. ${p.bot ? 'Mit „Fertig“ läuft der Kampf ab.' : 'Danach gibst du das Gerät an die Maschinen weiter.'}`;
   blatt(`<h2>${p.bot ? `${SEITE[ich].zeichen} Du führst die ${SEITE[ich].name}` : '▲ Menschen fangen an'}</h2><p>Ziel: Bring deinen <b>${wer}</b> ins feindliche HQ ${ich === 'A' ? 'oben' : 'unten'} auf der Karte, oder zerstöre alles. Schütze dabei dein eigenes HQ ${ich === 'A' ? 'unten' : 'oben'}.</p>${fabrik ? `<p><b>Neu auf dieser Karte:</b> Tippe deine Fabrik (F) an, um Einheiten zu bauen. Freie Gebäude (grau) nimmt dein ${wer} ein. Eine Mine (M) bringt am meisten Material.</p>` : ''}<p><b>Dein erster Schritt:</b> ${schritt}</p>`, [knopf('Los geht’s', () => { musik(false); zu(); zeichne(); }, { haupt: true })], { durch: true, seite: ich });
 }
+// ---- Kampagne: Fortschritt und laufender Einsatz liegen getrennt von der Einzelpartie ----
+const lieskampagne = () => { try { const k = JSON.parse(localStorage.getItem(KAMPAGNE)); return kampagneGut(k, D, MISSIONEN.length) ? k : null; } catch { return null; } };
+const merke = k => { try { localStorage.setItem(KAMPAGNE, JSON.stringify(k)); } catch { speicherfehler = true; } };
+const absaetze = L => `<div class="terminal">${L.map(t => `<p>${t}</p>`).join('')}</div>`;
+/** Blendet reinen Text Zeichen für Zeichen ein. Der Rest steht durchsichtig schon da, damit nichts springt. Liefert eine Funktion, die alles sofort zeigt. */
+function blendeEin(absaetze) {
+  const L = absaetze.map(e => { const text = e.textContent, da = document.createElement('span'), marke = document.createElement('i'), rest = document.createElement('span'); rest.className = 'rest'; rest.textContent = text; e.replaceChildren(da, marke, rest); return { text, da, marke, rest }; });
+  const JE_S = 42; let nr = 0, n = 0, vor = null, klang = 0, aus = false;
+  const zeige = (l, k) => { l.da.textContent = l.text.slice(0, k); l.rest.textContent = l.text.slice(k); };
+  const cursor = () => L.forEach((l, i) => { l.marke.hidden = i !== Math.min(nr, L.length - 1); });
+  const alles = () => { aus = true; nr = L.length; L.forEach(l => zeige(l, l.text.length)); cursor(); };
+  const bild = jetzt => {
+    if (aus || !absaetze[0]?.isConnected) return;
+    n += Math.min(jetzt - (vor ?? jetzt), 100) / 1000 * JE_S; vor = jetzt;
+    const l = L[nr], k = Math.min(Math.floor(n), l.text.length);
+    if (k > l.da.textContent.length) { if (l.text[k - 1] !== ' ' && jetzt - klang > 55) { klang = jetzt; ton('zeichen'); } zeige(l, k); }
+    if (n >= l.text.length + 14) { nr++; n = 0; if (nr === L.length) return alles(); cursor(); } // kurze Pause nach jedem Absatz
+    requestAnimationFrame(bild);
+  };
+  cursor(); if (matchMedia('(prefers-reduced-motion:reduce)').matches) alles(); else requestAnimationFrame(bild);
+  return alles;
+}
+/** Wie blatt(), aber die Geschichte darin tippt sich selbst. Antippen zeigt sofort alles. */
+function erzaehle(...a) { blatt(...a); const t = $('blatt').querySelector('.terminal'); if (t) t.onclick = blendeEin([...t.querySelectorAll('p')]); }
+const auftrag = i => `<h2>${MISSIONEN[i].name}</h2><p><b>Auftrag:</b> ${MISSIONEN[i].auftrag}</p>`;
+const mannschaft = (titel, L) => (L.length ? `<h3>${titel}</h3><ul>${L.map(u => `<li><b>${voll({ ...u, seite: 'A' })}</b>, ${RAENGE[rang(u)]}, ${abschuesse(u)}</li>`).join('')}</ul>` : '');
+const tafel = L => { const N = L.filter(g => rang(g) >= VETERAN); return N.length ? `<h3>Gedenktafel</h3><ul>${N.map(g => `<li>✝ <b>${voll(g)}</b>, ${MISSIONEN[g.mission]?.name ?? ''}, Runde ${g.runde}</li>`).join('')}</ul>` : ''; };
+function kampagne() {
+  const k = lieskampagne();
+  if (!k) {
+    blatt(`<h2>Kampagne</h2><p>${AKT}. Drei Missionen. Wer überlebt, sammelt Erfahrung und kommt in die nächste mit. Wer fällt, ist verloren.</p><p>Wie stark soll der Gegner sein?</p><div class="karten" id="wahlen"></div>`, [knopf('Zurück', start, { haupt: true })]);
+    return auswahl('wahlen', [['Leicht', 'Für die Geschichte.', 'leicht'], ['Mittel', 'Verzeiht wenige Fehler.', 'mittel'], ['Schwer', 'Denkt voraus.', 'schwer']].map(([t, x, stufe]) => [t, x, () => {
+      const n = { mission: 0, stufe, stand: neueKampagne('A') }; try { localStorage.removeItem(EINSATZ); } catch { /* dann gibt es auch keinen */ } merke(n); intro(() => besprechung(n));
+    }]));
+  }
+  const e = leseStand(EINSATZ)?.partie, laeuft = e?.kampagne?.mission === k.mission && (e.schritt !== 'ende' || e.zustand.sieger === 'A') ? e : null, m = MISSIONEN[k.mission];
+  blatt(`<h2>Kampagne</h2><p>${AKT}. Gegner: ${STAERKE[k.stufe]}.</p><p>${m ? `Mission ${k.mission + 1} von ${MISSIONEN.length}: <b>${m.name}</b>` : 'Akt 1 ist geschafft. Die Geschichte geht in Akt 2 weiter, deine Veteranen warten so lange.'}</p>${mannschaft('Deine Veteranen', k.stand.kader.filter(u => rang(u) > 0))}${tafel(k.stand.tafel)}`, [
+    ...(laeuft ? [knopf(laeuft.schritt === 'ende' ? 'Ergebnis ansehen' : `Fortsetzen (Runde ${laeuft.zustand.runde})`, () => spieleStand(laeuft), { haupt: true })] : []),
+    ...(m ? [knopf(laeuft ? 'Mission von vorn' : 'Mission beginnen', () => besprechung(k), { haupt: !laeuft })] : []),
+    knopf('Intro ansehen', () => intro(kampagne)),
+    knopf('Kampagne neu beginnen', () => blatt('<h2>Wirklich neu beginnen?</h2><p>Fortschritt, Veteranen und Gedenktafel gehen dabei verloren.</p>', [knopf('Neu beginnen', () => { localStorage.removeItem(KAMPAGNE); localStorage.removeItem(EINSATZ); kampagne(); }), knopf('Abbrechen', kampagne, { haupt: true })])),
+    knopf('Zurück', start),
+  ]);
+}
+function besprechung(k) {
+  const m = MISSIONEN[k.mission];
+  erzaehle(`<h2>${m.name}</h2>${absaetze(m.vor)}<p><b>Auftrag:</b> ${m.auftrag}</p>`, [knopf('Los geht’s', () => sicher(async () => {
+    const { zustand, reserve } = stelleAuf(k.stand, R.neuePartie(await hole(`daten/missionen/${m.datei}.json`), m.datei));
+    p = { bot: { seite: 'B', stufe: k.stufe, saat: Date.now() % 1000003 }, kampagne: { mission: k.mission, stufe: k.stufe, stand: k.stand, reserve }, zustand, schritt: 'zug', zuege: [], angriffe: [], letzte: null };
+    wahl = ziel = fremd = null; sichere(); musik(false); await buehne();
+  }), { haupt: true }), knopf('Zurück', kampagne)]);
+}
+/** Nach jeder Mission. Rechnet immer vom Stand bei Missionsbeginn aus, darf also mehrmals laufen. */
+function missionsende() {
+  const z = p.zustand, k = p.kampagne, m = MISSIONEN[k.mission], sieg = z.sieger === 'A';
+  const kampf = p.letzte && z.grund !== 'aufgegeben' ? [knopf('Letzten Kampf ansehen', async () => { zu(); await wiederhole(); siegerblatt(); })] : [];
+  const alt = { mission: k.mission, stufe: k.stufe, stand: k.stand };
+  if (!sieg) return erzaehle(`<h2>Mission verloren</h2><p>${z.grund === 'aufgegeben' ? 'Du hast die Mission aufgegeben.' : GRUND[z.grund]}</p>${absaetze([m.niederlage])}`, [knopf('Mission von vorn', () => besprechung(alt), { haupt: true }), ...kampf, knopf('Zur Kampagne', kampagne)], { durch: true, seite: 'B' });
+  const neu = { mission: k.mission + 1, stufe: k.stufe, stand: nachMission(k.stand, z, k.reserve, k.mission) };
+  merke(neu);
+  erzaehle(`<h2>▲ ${m.name}: geschafft</h2><p>${GRUND[z.grund]} Runde ${z.runde}.</p>${absaetze(m.sieg)}${mannschaft('Kommen mit', neu.stand.kader.filter(u => rang(u) > 0))}${gedenken({ gefallene: z.gefallene.filter(g => g.seite === 'A') })}`,
+    [neu.mission < MISSIONEN.length ? knopf('Nächste Mission', () => besprechung(neu), { haupt: true }) : knopf('Ende von Akt 1', kampagne, { haupt: true }), ...kampf, knopf('Startbildschirm', start)], { durch: true, seite: 'A' });
+}
+/** Spielt das Intro passend zur Bildschirmlage. Ohne Netz oder bei Fehlern geht es direkt weiter. */
+async function intro(danach) {
+  musik(false); blatt('<h2>Einen Moment …</h2>', [knopf('Überspringen', () => schluss())]);
+  let fertig = false, url = null, nr = 0, zeile = '';
+  const hoch = matchMedia('(orientation:portrait)');
+  const d = document.createElement('div'), v = document.createElement('video'), t = document.createElement('p');
+  const schluss = () => { if (fertig) return; fertig = true; hoch.onchange = null; v.pause(); d.remove(); if (url) URL.revokeObjectURL(url); danach(); };
+  d.className = 'intro'; v.playsInline = true; v.muted = !tonAn(); v.onended = v.onerror = schluss;
+  t.className = 'terminal';
+  v.ontimeupdate = () => { const neu = [...INTRO].reverse().find(([s]) => v.currentTime >= s)?.[1] ?? ''; if (neu !== zeile) { zeile = t.textContent = neu; blendeEin([t]); } };
+  const los = knopf('▶ Abspielen', () => { los.hidden = true; v.play().catch(schluss); }); los.hidden = true;
+  const weg = knopf('Überspringen', schluss); weg.className = 'weg'; d.append(v, t, los, weg);
+  const lade = async () => {
+    const meine = ++nr, a = await fetch(hoch.matches ? 'intro/intro_hoch.mp4' : 'intro/intro.mp4'); if (!a.ok) throw new Error(a.status);
+    const daten = new Blob([await a.arrayBuffer()], { type: 'video/mp4' }); // Safari braucht den Typ, auch wenn der Server ihn nicht nennt
+    if (fertig || meine !== nr) return;
+    const stelle = v.currentTime || 0, alt = url;
+    v.src = url = URL.createObjectURL(daten); if (stelle) v.currentTime = stelle; if (alt) URL.revokeObjectURL(alt);
+    if (!d.isConnected) document.body.append(d);
+    await v.play().catch(() => { if (!fertig && meine === nr) los.hidden = false; }); // iOS verlangt manchmal ein eigenes Tippen
+  };
+  hoch.onchange = () => { lade().catch(() => { /* die laufende Fassung spielt weiter */ }); }; // Gerät gedreht: gleiche Stelle, andere Fassung
+  try { await lade(); } catch (e) { console.warn('Intro', e); schluss(); }
+}
 const paar = (...k) => { const d = document.createElement('div'); d.className = 'paar'; d.append(...k); return d; };
 function start() {
   $('kopf').hidden = $('fuss').hidden = true; const alt = lies();
@@ -462,7 +554,8 @@ function start() {
   const m = knopf(musikText(), schalteMusik); beiMusik(() => { m.textContent = musikText(); }); musik(true);
   blatt(`<h1>BATTLE</h1><p>Menschen gegen Maschinen. Allein gegen den Computer oder zu zweit an einem Gerät.</p><small id="fassung"></small>${speicherfehler ? '<p>Achtung: Dieser Browser speichert nichts, die Partie geht beim Schließen verloren.</p>' : ''}`, [
     ...(alt ? [knopf(`Fortsetzen (Runde ${alt.zustand.runde})`, () => { p = alt; wahl = ziel = fremd = null; sicher(async () => { await buehne(); musik(false); }); }, { haupt: true })] : []),
-    knopf('Neue Partie', frisch, { haupt: !alt }),
+    knopf(lieskampagne() ? 'Kampagne fortsetzen' : 'Kampagne', kampagne, { haupt: !alt }),
+    knopf('Einzelpartie', frisch),
     paar(knopf('Spielstände', () => staende(start)), knopf('Einheiten', () => lexikon(start))),
     paar(knopf('Hilfe', () => hilfe(start)), m),
     knopf('App aktualisieren', aktualisiere),

@@ -4,7 +4,7 @@ Rundenstrategie auf Hexfeldern für den Browser. Menschen gegen Maschinen,
 gegen den Computer (drei Stärken) oder zu zweit an einem Gerät. Beide planen verdeckt, danach läuft alles gleichzeitig ab.
 
 Stand: Probefassung mit drei Karten, 14 Einheiten, Fabriken, Minen und Transport.
-Noch nicht drin: Pflanzenwesen, Marine, Forschung, Kampagne, Online-Partien.
+Noch nicht drin: Pflanzenwesen, Marine, Forschung, Akte 2 bis 4 der Kampagne, Online-Partien.
 
 ## Spielen unter Windows
 
@@ -35,4 +35,4 @@ nutzt sie bewusst nicht, damit eine neue ZIP sofort die neue Fassung zeigt.
 
 `?leicht` und `?voll` an der Adresse erzwingen die Fassung der Modelle.
 
-three.js steht unter der MIT-Lizenz, siehe `windows/LIZENZEN.txt`.
+three.js steht unter der MIT-Lizenz, die Schrift VT323 unter der SIL Open Font License, siehe `windows/LIZENZEN.txt`.

@@ -1,0 +1,162 @@
+{
+ "name": "Das Signal",
+ "breite": 12,
+ "hoehe": 16,
+ "material": {
+  "A": 500,
+  "B": 150
+ },
+ "ziel": {
+  "art": "hq",
+  "seite": "A",
+  "runde": 30
+ },
+ "gelaende": [
+  "GGGEEEEEEGGG",
+  "GGWEEEEEEWGG",
+  "GEEEEEWEEEEG",
+  "EEWEEEEEWEEE",
+  "EEEGGEEGGEEE",
+  "SEEGGWWGGEES",
+  "SSEEEWWEEESS",
+  "SSSEEEEEESSS",
+  "ESSVVEEVVSSE",
+  "EESVVEEVVSEE",
+  "EWEEEEEEEEWE",
+  "EEEGGWWGGEEE",
+  "EEEEGEEGEEEE",
+  "WEEEEEEEEEEW",
+  "GWEEEEEEEEWG",
+  "GGWEEEEEEWGG"
+ ],
+ "gebaeude": [
+  {
+   "art": "hq",
+   "seite": "A",
+   "x": 5,
+   "y": 15
+  },
+  {
+   "art": "fabrik",
+   "seite": "A",
+   "x": 7,
+   "y": 14
+  },
+  {
+   "art": "mine",
+   "seite": "A",
+   "x": 2,
+   "y": 13
+  },
+  {
+   "art": "mine",
+   "seite": null,
+   "x": 1,
+   "y": 8
+  },
+  {
+   "art": "mine",
+   "seite": null,
+   "x": 10,
+   "y": 8
+  },
+  {
+   "art": "hq",
+   "seite": "B",
+   "x": 6,
+   "y": 0
+  },
+  {
+   "art": "fabrik",
+   "seite": "B",
+   "x": 4,
+   "y": 1
+  },
+  {
+   "art": "mine",
+   "seite": null,
+   "x": 9,
+   "y": 2
+  }
+ ],
+ "einheiten": [
+  {
+   "typ": "kundschafter",
+   "seite": "A",
+   "x": 5,
+   "y": 14
+  },
+  {
+   "typ": "kundschafter",
+   "seite": "A",
+   "x": 4,
+   "y": 13
+  },
+  {
+   "typ": "gelaende",
+   "seite": "A",
+   "x": 3,
+   "y": 13
+  },
+  {
+   "typ": "gelaende",
+   "seite": "A",
+   "x": 8,
+   "y": 13
+  },
+  {
+   "typ": "panzer",
+   "seite": "A",
+   "x": 5,
+   "y": 13
+  },
+  {
+   "typ": "panzer",
+   "seite": "A",
+   "x": 6,
+   "y": 13
+  },
+  {
+   "typ": "raketen",
+   "seite": "A",
+   "x": 6,
+   "y": 14
+  },
+  {
+   "typ": "depot",
+   "seite": "A",
+   "x": 4,
+   "y": 14
+  },
+  {
+   "typ": "spinne",
+   "seite": "B",
+   "x": 3,
+   "y": 2
+  },
+  {
+   "typ": "jaeger",
+   "seite": "B",
+   "x": 9,
+   "y": 3
+  },
+  {
+   "typ": "roboter",
+   "seite": "B",
+   "x": 5,
+   "y": 1
+  },
+  {
+   "typ": "geschuetz",
+   "seite": "B",
+   "x": 7,
+   "y": 1
+  },
+  {
+   "typ": "berger",
+   "seite": "B",
+   "x": 5,
+   "y": 2
+  }
+ ]
+}

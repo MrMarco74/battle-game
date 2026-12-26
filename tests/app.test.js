@@ -16,6 +16,7 @@ test('Fremde, alte und beschädigte Dateien werden verständlich abgelehnt', () 
   assert.throws(() => entpacke('kein json', D, K), /kein Spielstand/);
   assert.throws(() => entpacke('{}', D, K), /kein Spielstand/);
   assert.throws(() => entpacke('null', D, K), /kein Spielstand/);
+  assert.throws(() => entpacke(d(o => { delete o.partie; }), D, K), /beschädigt|Fassung|Spielstand/);
   assert.throws(() => entpacke(d(o => { o.partie.zustand.format = -1; }), D, K), /anderen Fassung/);
   for (const f of [o => { o.partie.zustand.runde = '<b>'; }, o => { o.partie.zustand.einheiten[0].typ = 'constructor'; }, o => { o.partie.zustand.karte = 'x'; }, o => { o.partie.zustand.gelaende.pop(); }, o => { o.partie.bot.stufe = 'x'; }])
     assert.throws(() => entpacke(d(f), D, K), /beschädigt/);

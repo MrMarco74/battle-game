@@ -1,0 +1,105 @@
+{
+ "name": "Das Funkeln",
+ "breite": 10,
+ "hoehe": 14,
+ "material": 0,
+ "ziel": {
+  "art": "erreichen",
+  "seite": "A",
+  "runde": 15,
+  "x": 4,
+  "y": 1
+ },
+ "gelaende": [
+  "GGGGEEGGGG",
+  "GGWEEEEWGG",
+  "GWEESEEEWG",
+  "WEEEEEGEEW",
+  "EEWWEEGGEE",
+  "EEGWEEEWEE",
+  "EEEEVVEEEE",
+  "WEEVVVVEEW",
+  "EEWEVVEEWE",
+  "EGGEEEEWEE",
+  "EEGEEEEEEE",
+  "WEEEWEEEEW",
+  "GWEEEEEWWG",
+  "GGGWEEEGGG"
+ ],
+ "gebaeude": [
+  {
+   "art": "hq",
+   "seite": "A",
+   "x": 5,
+   "y": 13
+  }
+ ],
+ "einheiten": [
+  {
+   "typ": "kundschafter",
+   "seite": "A",
+   "x": 4,
+   "y": 12
+  },
+  {
+   "typ": "kundschafter",
+   "seite": "A",
+   "x": 5,
+   "y": 12
+  },
+  {
+   "typ": "kundschafter",
+   "seite": "A",
+   "x": 3,
+   "y": 11
+  },
+  {
+   "typ": "gelaende",
+   "seite": "A",
+   "x": 6,
+   "y": 11
+  },
+  {
+   "typ": "gelaende",
+   "seite": "A",
+   "x": 3,
+   "y": 12
+  },
+  {
+   "typ": "panzer",
+   "seite": "A",
+   "x": 5,
+   "y": 11
+  },
+  {
+   "typ": "spinne",
+   "seite": "B",
+   "x": 3,
+   "y": 5
+  },
+  {
+   "typ": "spinne",
+   "seite": "B",
+   "x": 6,
+   "y": 2
+  },
+  {
+   "typ": "jaeger",
+   "seite": "B",
+   "x": 8,
+   "y": 4
+  },
+  {
+   "typ": "jaeger",
+   "seite": "B",
+   "x": 3,
+   "y": 3
+  },
+  {
+   "typ": "roboter",
+   "seite": "B",
+   "x": 5,
+   "y": 2
+  }
+ ]
+}

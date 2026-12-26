@@ -1,10 +1,17 @@
 // Speicherplätze sowie Export und Import. Ohne Browseroberfläche, damit es sich prüfen lässt.
 import { FORMAT } from '../regeln/regeln.js';
 export const PLAETZE = 3;
+const STUFEN = ['leicht', 'mittel', 'schwer'];
 const ART = 'battle-spielstand', SCHRITTE = ['zug', 'uebergabe', 'angriff', 'ende'];
 const ganz = n => Number.isSafeInteger(n), liste = Array.isArray, seite = s => s === 'A' || s === 'B';
 // Ältere Spielstände haben diese Felder nicht.
 const erfahrung = u => [u.ep, u.abschuesse, u.name, u.missionen].every(n => n == null || (ganz(n) && n >= 0));
+
+const veteran = (u, D) => u && Object.hasOwn(D.einheiten, u.typ) && ganz(u.ep) && erfahrung(u);
+const standGut = (s, D) => s?.seite === 'A' && ganz(s.benannt) && liste(s.kader) && s.kader.every(u => veteran(u, D))
+  && liste(s.tafel) && s.tafel.every(g => veteran(g, D) && seite(g.seite) && ganz(g.runde) && ganz(g.mission));
+/** Fortschritt der Kampagne: { mission, stufe, stand }. mission ist die nächste zu spielende, ab 0. */
+export const kampagneGut = (k, D, anzahl) => Boolean(k && ganz(k.mission) && k.mission >= 0 && k.mission <= anzahl && STUFEN.includes(k.stufe) && standGut(k.stand, D));
 
 /** Prüft eine Partie. Ergebnis: null oder ein verständlicher Grund, warum sie nicht geht. */
 export function mangel(p, D, karten) {
@@ -18,8 +25,10 @@ export function mangel(p, D, karten) {
     && liste(z.einheiten) && z.einheiten.every(u => Object.hasOwn(D.einheiten, u.typ) && seite(u.seite) && [u.id, u.x, u.y, u.lp].every(ganz) && erfahrung(u))
     && (z.gefallene == null || (liste(z.gefallene) && z.gefallene.every(g => g && Object.hasOwn(D.einheiten, g.typ) && seite(g.seite) && ganz(g.runde) && erfahrung(g))))
     && (z.benannt == null || [z.benannt.A, z.benannt.B].every(ganz))
+    && (z.ziel == null || (['erreichen', 'halten', 'hq'].includes(z.ziel.art) && seite(z.ziel.seite) && ganz(z.ziel.runde) && (z.ziel.art !== 'erreichen' || (ganz(z.ziel.x) && ganz(z.ziel.y)))))
+    && (p.kampagne == null || (kampagneGut(p.kampagne, D, karten.length - 1) && liste(p.kampagne.reserve) && p.kampagne.reserve.every(u => veteran(u, D)) && p.bot?.seite === 'B'))
     && liste(z.wracks) && (z.sieger == null || seite(z.sieger))
-    && (p.bot == null || (seite(p.bot.seite) && ['leicht', 'mittel', 'schwer'].includes(p.bot.stufe) && ganz(p.bot.saat)));
+    && (p.bot == null || (seite(p.bot.seite) && STUFEN.includes(p.bot.stufe) && ganz(p.bot.saat)));
   return gut ? null : 'Der Spielstand ist beschädigt.';
 }
 // Der letzte Kampf ist nur zum Ansehen da und würde ungeprüft übernommen, deshalb bleibt er draußen.
@@ -28,7 +37,7 @@ export const packe = (p, name) => JSON.stringify({ art: ART, format: p.zustand.f
 export function entpacke(text, D, karten) {
   let d; try { d = JSON.parse(text); } catch { throw new Error('Das ist kein Spielstand von Battle.'); }
   if (d?.art !== ART) throw new Error('Das ist kein Spielstand von Battle.');
-  const partie = { ...d.partie, letzte: null }, m = mangel(partie, D, karten);
+  const { kampagne, ...rest } = d.partie ?? {}, partie = { ...rest, letzte: null }, m = mangel(partie, D, karten);
   if (m) throw new Error(m);
   return { name: String(d.name ?? 'Import').slice(0, 30), partie };
 }

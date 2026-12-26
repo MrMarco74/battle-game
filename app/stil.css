@@ -50,3 +50,19 @@ button.klein{float:right;flex:none;min-height:36px;margin:0 0 4px 10px;padding:6
 .paar{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 #blatt input{font:inherit;font-size:18px;padding:12px 14px;border-radius:10px;border:1px solid #6a5a43;background:#2a2219;color:var(--hell);width:100%;box-sizing:border-box;user-select:text;-webkit-user-select:text}
 #blatt h2,#blatt p,.karten button{overflow-wrap:anywhere}
+
+.intro{position:fixed;inset:0;z-index:50;background:#000}
+.intro video{width:100%;height:100%;object-fit:contain}
+.intro p{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 9vh);margin:0;padding:0 24px;text-align:center;font-size:clamp(24px,3.6vmin,40px)}
+.intro button{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:auto;padding:12px 24px}
+.intro .weg{left:auto;top:calc(env(safe-area-inset-top) + 12px);right:12px;transform:none;padding:8px 14px;opacity:.75}
+@media(orientation:portrait){.intro video{object-fit:cover}.intro p{bottom:calc(env(safe-area-inset-bottom) + 14vh)}}
+@font-face{font-family:Terminal;src:url(vt323.woff2) format('woff2');font-display:block}
+.terminal{font-family:Terminal,ui-monospace,monospace;font-size:22px;line-height:1.15}
+div.terminal{display:grid;gap:12px;padding:14px;border:1px solid #2f5a35;border-radius:8px;background:repeating-linear-gradient(#07120a 0 2px,#0a180d 2px 4px);cursor:pointer}
+#blatt .terminal p,.intro .terminal{color:#8dff9b;text-shadow:0 0 7px #2fae45}
+.intro .terminal{text-shadow:0 0 5px #000,0 0 12px #000,0 2px 3px #000}
+.terminal .rest{color:transparent;text-shadow:none}
+.terminal i{position:absolute;width:.45em;height:.8em;margin:.18em 0 0 .06em;background:#8dff9b;animation:blinken 1s steps(2,jump-none) infinite}
+.terminal i[hidden]{display:none}
+@keyframes blinken{to{opacity:0}}

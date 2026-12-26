@@ -12,7 +12,8 @@ export function stelleAuf(kampagne, zustand) {
   for (const v of [...kampagne.kader].sort((a, b) => b.ep - a.ep)) {
     const i = frei.findIndex(u => u.typ === v.typ);
     if (i < 0) { reserve.push({ ...v }); continue; }
-    Object.assign(frei.splice(i, 1)[0], v);
+    const { ep, abschuesse, missionen, name } = v; // nur diese Felder, der Stand kann aus einer Datei kommen
+    Object.assign(frei.splice(i, 1)[0], { ep, abschuesse, missionen }, name === undefined ? {} : { name });
   }
   z.benannt[kampagne.seite] = kampagne.benannt;
   return { zustand: z, reserve };

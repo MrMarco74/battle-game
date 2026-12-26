@@ -72,8 +72,10 @@ export function macheBot(D, R) {
   function planeZugEinfach(z, S, saat) {
     const s = R.ziehende(z), w = wuerfel(z, saat), wege = macheWege(z), zuege = [];
     const feinde = z.einheiten.filter(u => u.seite !== s && u.in === null);
-    const eigenes = z.gebaeude.find(g => g.art === 'hq' && g.seite === s);
-    const fremdes = z.gebaeude.find(g => g.art === 'hq' && g.seite !== s);
+    // Ohne Hauptquartier zählt das Missionsziel: für die eine Seite zum Hinkommen, für die andere zum Schützen.
+    const ort = z.ziel?.art === 'erreichen' ? z.ziel : null;
+    const eigenes = z.gebaeude.find(g => g.art === 'hq' && g.seite === s) ?? (ort && ort.seite !== s ? ort : null);
+    const fremdes = z.gebaeude.find(g => g.art === 'hq' && g.seite !== s) ?? (ort?.seite === s ? ort : eigenes);
     const offen = z.gebaeude.filter(g => g.seite !== s);
     const vergeben = new Set();
     let jetzt = z;
@@ -144,6 +146,7 @@ export function macheBot(D, R) {
         const halt = t.artillerie ? 4 : zielort.lp && !t.einnehmen ? Math.max(1, t.reichweite[1]) : 0;
         p -= Math.abs(Math.max(weg, halt) - halt) * (t.einnehmen ? 22 : 14);
         if (g && g.seite !== s && t.einnehmen) p += g.art === 'hq' ? 100000 : GEBAEUDEWERT[g.art];
+        if (ort?.seite === s && f.x === ort.x && f.y === ort.y && !R.fliegt(u)) p += 100000;
         if (g && g.seite === s && g.art === 'fabrik') p -= 90;
         if (R.bewaffnet(u) && !kaputt && (!t.artillerie || f.bleibt)) {
           const da = { ...u, x: f.x, y: f.y };
@@ -238,7 +241,7 @@ export function macheBot(D, R) {
     for (const g of z.gebaeude) if (g.seite && g.art !== 'hq') p += (g.seite === s ? 1 : -1) * GEBAEUDEWERT[g.art];
     p += (z.material[s] - z.material[gegner(s)]) * 0.6;
     for (const seite of ['A', 'B']) {
-      const hq = z.gebaeude.find(g => g.art === 'hq' && g.seite !== seite), v = seite === s ? 1 : -1;
+      const hq = z.gebaeude.find(g => g.art === 'hq' && g.seite !== seite) ?? (z.ziel?.art === 'erreichen' && z.ziel.seite === seite ? z.ziel : null), v = seite === s ? 1 : -1;
       if (!hq) continue;
       const wache = R.aufFeld(z, hq.x, hq.y);
       let nah = 0;

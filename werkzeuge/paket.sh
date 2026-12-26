@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 v=${1:-$(date +%Y-%m-%d)}; z=dist/Battle
 node werkzeuge/liste.mjs "$v"
 rm -rf "$z" "dist/Battle-$v.zip"; mkdir -p "$z/spiel"
-cp -r index.html manifest.json sw.js sw-liste.js symbole app ansicht regeln daten lib modelle toene musik bilder "$z/spiel/"
+cp -r index.html manifest.json sw.js sw-liste.js symbole app ansicht regeln daten lib modelle toene musik bilder intro "$z/spiel/"
 cp windows/*.bat windows/*.txt windows/*.html windows/server.py "$z/"
 cp windows/einstellungen.env "$z/.env"
 sed -i "s/VERSION/$v/" "$z/ANLEITUNG.html" "$z/FEEDBACK.txt"
