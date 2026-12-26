@@ -1,0 +1,34 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Battle: Anleitung</title>
+<style>:root{color-scheme:dark}body{margin:0;background:#14110d;color:#e8e0d0;font:17px/1.6 "Segoe UI",system-ui,sans-serif}main{max-width:760px;margin:auto;padding:0 22px 70px}img{width:100%;max-height:340px;object-fit:cover;display:block}h1{color:#ffc25a;font-size:34px;margin:26px 0 4px}h2{color:#ffc25a;margin:40px 0 8px;font-size:23px}a{color:#7cc4ff}code,kbd{background:#2b251d;padding:2px 7px;border-radius:5px;font:15px Consolas,monospace}li{margin:7px 0}.k{background:#211c15;border-left:4px solid #ffc25a;padding:10px 16px;border-radius:0 8px 8px 0;margin:16px 0}dt{font-weight:600;margin-top:18px}dd{margin:2px 0 0}small{color:#a89c88}</style>
+<img src="spiel/bilder/titel_quer.jpg" alt="">
+<main><h1>Battle</h1><p>Rundenstrategie für zwei an einem Rechner. Menschen gegen Maschinen, auf Hexfeldern.<br><small>Probefassung VERSION, noch nicht zum Weitergeben gedacht</small></p>
+
+<h2>Was du brauchst</h2>
+<ul><li>Windows 10 (22H2) oder Windows 11, 64 Bit, mit mindestens 8 GB Arbeitsspeicher</li><li>etwa 5 GB freien Platz, fast alles davon für Docker</li><li>Internet für die Installation und den ersten Start, danach nicht mehr</li><li>einen aktuellen Browser: Edge, Chrome oder Firefox</li></ul>
+
+<h2>1. Docker Desktop installieren <small>(nur einmal)</small></h2>
+<ol><li>Von <a href="https://www.docker.com/products/docker-desktop/">docker.com</a> „Download for Windows“ laden. Für die meisten Rechner ist <b>AMD64</b> richtig, <b>ARM64</b> nur für Geräte mit Snapdragon-Prozessor. Für private Nutzung ist es kostenlos.</li><li>Installieren und den Haken bei <b>„Use WSL 2“</b> gesetzt lassen.</li><li>Den Rechner neu starten, wenn danach gefragt wird.</li><li>Docker Desktop einmal öffnen und die Bedingungen annehmen. Ein Konto brauchst du nicht, die Anmeldung kannst du überspringen.</li><li>Warten, bis unten links <b>„Engine running“</b> steht.</li></ol>
+
+<h2>2. Battle starten</h2>
+<ol><li>Die ZIP-Datei <b>entpacken</b>: Rechtsklick, „Alle extrahieren“. Direkt aus der ZIP heraus klappt es nicht.</li><li>Im entpackten Ordner <b>„1 - Battle starten“</b> doppelklicken.</li><li>Warnt Windows („Der Computer wurde durch Windows geschützt“): <b>Weitere Informationen</b>, dann <b>Trotzdem ausführen</b>. Das kommt bei jeder Startdatei aus dem Internet. Du kannst sie vorher mit dem Editor öffnen und nachlesen, was sie tut.</li><li>Der erste Start dauert ein paar Minuten. Danach öffnet sich der Browser mit dem Spiel.</li></ol>
+<div class="k">Adresse zum Merken: <a href="http://localhost:8090/">http://localhost:8090/</a><br>Beenden: „2 - Battle beenden“. Nach einem Neustart des Rechners startest du Battle wieder mit „1 - Battle starten“.</div>
+
+<h2>3. So spielt man</h2>
+<p>Ihr sitzt zu zweit an einem Rechner. Allein geht es auch, dann spielst du beide Seiten. Einen Computergegner gibt es noch nicht.</p>
+<ol><li><b>Neue Partie</b> und eine Karte wählen. Zum Lernen „Der Abhang“.</li><li><b>Bewegen:</b> Einheit anklicken, blaues Feld anklicken, bestätigen. Dann „Fertig, weitergeben“.</li><li><b>Angreifen:</b> Der andere übernimmt und wählt Ziele. Er sieht dabei nur die <b>alte</b> Stellung und muss raten, wer stehen bleibt.</li><li><b>Kampf:</b> Beide Pläne laufen gleichzeitig ab. Danach bewegt der, der eben angegriffen hat.</li></ol>
+<p><b>Gewonnen</b> hat, wer das gegnerische Hauptquartier (HQ) einnimmt oder dem Gegner weder Einheiten noch Fabriken lässt. Einnehmen können nur Trupps, also schütze dein HQ früh. Alle Regeln stehen im Spiel unter ☰.</p>
+<p><b>Fabriken und Minen</b> gibt es auf den beiden größeren Karten: Fabrik (F) anklicken, Einheit bauen. Minen (M) bringen Material.</p>
+<p><b>Maus:</b> ziehen verschiebt die Karte, das Rad zoomt. „Details“ zeigt eine Einheit groß. Gespeichert wird automatisch in deinem Browser.</p>
+
+<h2>4. Dein Feedback</h2>
+<p>Trag deine Eindrücke in <b>FEEDBACK.txt</b> ein und schick die Datei zurück. Am meisten hilft: Wo wusstest du nicht weiter, und hat das Raten Spaß gemacht?</p>
+
+<h2>Wenn etwas klemmt</h2>
+<dl><dt>„Docker Desktop ist nicht installiert“, obwohl es installiert ist</dt><dd>Rechner einmal neu starten.</dd>
+<dt>Docker meldet „Virtualization support not detected“ oder „WSL“</dt><dd>Eingabeaufforderung als Administrator öffnen, <code>wsl --install</code> ausführen und neu starten. Hilft das nicht, muss im BIOS die Virtualisierung an sein, dort heißt sie „Intel VT-x“ oder „SVM Mode“.</dd>
+<dt>„port is already allocated“ oder „ports are not available“</dt><dd>Ein anderes Programm nutzt die Nummer 8090. Öffne die Datei <code>.env</code> mit dem Editor, schreib zum Beispiel <code>BATTLE_PORT=8095</code> und starte neu. Spielstände der alten Adresse erscheinen dort nicht.</dd>
+<dt>Das Spiel ruckelt oder bleibt schwarz</dt><dd>Im Browser unter Einstellungen, System die „Hardware-/Grafikbeschleunigung“ einschalten. Sonst die leichte Fassung nehmen: <a href="http://localhost:8090/?leicht">http://localhost:8090/?leicht</a></dd>
+<dt>Kein Ton</dt><dd>Einmal ins Spiel klicken, vorher lässt der Browser keinen Ton zu. Dann ☰, „Ton testen“.</dd>
+<dt>Neue Fassung bekommen</dt><dd>Neue ZIP in einen neuen Ordner entpacken und dort „1 - Battle starten“. Sie ersetzt die alte, Spielstände bleiben meist erhalten.</dd>
+<dt>Alles wieder loswerden</dt><dd>„3 - Battle entfernen“, dann den Ordner löschen. Docker Desktop entfernst du in Windows unter „Installierte Apps“.</dd></dl>
+<p><small>Battle ist nur auf deinem eigenen Rechner erreichbar und sendet nichts ins Internet.</small></p></main></html>

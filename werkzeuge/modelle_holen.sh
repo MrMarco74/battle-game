@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Kopiert die im Spiel benutzten Modelle und Bodentexturen aus battle-assets.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+A=../battle-assets
+for n in kundschafter gelaende panzer raketen flak hubschrauber depot \
+         spinne jaeger roboter geschuetz abwehr drohne berger; do
+  cp "$A/entwurf/$n.glb" "$A/entwurf/${n}_leicht.glb" modelle/
+done
+# Umgebung wird immer in der leichten Fassung gezeichnet, nur der Bunker auch voll
+for n in kiefer kiefer2 totbaum fels felsnadel pilze ruine bunker fabrik mine; do cp "$A/entwurf/${n}_leicht.glb" modelle/; done
+cp "$A"/boden/*.jpg modelle/boden/
+du -sh modelle
+mkdir -p bilder; cp "$A"/titel/titel_*.jpg bilder/
+mkdir -p toene; cp "$A"/toene/fertig/*.mp3 toene/
+mkdir -p musik; cp "$A"/musik/titel.mp3 musik/

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#14110d">
+<title>Battle</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="app/stil.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+</head>
+<body>
+<div id="feld"></div>
+<header id="kopf" hidden>
+  <div><b id="runde"></b><span id="tage"></span><span id="material"></span></div>
+  <div><span id="lage"></span><small id="bps"></small><button id="menue" aria-label="Menü">☰</button></div>
+  <div id="schritte" hidden></div>
+</header>
+<footer id="fuss" hidden>
+  <div id="info" aria-live="polite"></div>
+  <div id="knoepfe"></div>
+</footer>
+<div id="blatt"></div>
+<script type="module" src="app/app.js"></script>
+</body>
+</html>

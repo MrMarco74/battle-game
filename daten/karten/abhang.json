@@ -1,0 +1,36 @@
+{
+  "name": "Der Abhang",
+  "breite": 10,
+  "hoehe": 12,
+  "material": 0,
+  "gelaende": [
+    "GGEEEEWWGG",
+    "GWEEEEEEWG",
+    "WEEEWEEEEE",
+    "EESEWWEEVV",
+    "EESSEGGEVE",
+    "EWEEEGEE~~",
+    "~~EEGEEEWE",
+    "EVEGGESSEE",
+    "VVEEWWESEE",
+    "EEEEEWEEEW",
+    "GWEEEEEEWG",
+    "GGWWEEEEGG"
+  ],
+  "gebaeude": [
+    {"art": "hq", "seite": "A", "x": 5, "y": 11},
+    {"art": "hq", "seite": "B", "x": 4, "y": 0}
+  ],
+  "einheiten": [
+    {"typ": "kundschafter", "seite": "A", "x": 7, "y": 9},
+    {"typ": "gelaende", "seite": "A", "x": 2, "y": 9},
+    {"typ": "panzer", "seite": "A", "x": 4, "y": 9},
+    {"typ": "raketen", "seite": "A", "x": 4, "y": 10},
+    {"typ": "depot", "seite": "A", "x": 6, "y": 10},
+    {"typ": "spinne", "seite": "B", "x": 2, "y": 2},
+    {"typ": "jaeger", "seite": "B", "x": 7, "y": 2},
+    {"typ": "roboter", "seite": "B", "x": 5, "y": 2},
+    {"typ": "geschuetz", "seite": "B", "x": 5, "y": 1},
+    {"typ": "berger", "seite": "B", "x": 3, "y": 1}
+  ]
+}

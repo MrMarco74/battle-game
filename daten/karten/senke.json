@@ -1,0 +1,50 @@
+{
+  "name": "Verseuchte Senke",
+  "breite": 14,
+  "hoehe": 18,
+  "material": 400,
+  "gelaende": [
+    "GGWWEEEEEEWWGG",
+    "GWEEEEEEEEEEWG",
+    "WEEEEWEEWEEEEE",
+    "EEESEEEEEEWEEE",
+    "EEWWEEEEESSEEE",
+    "EEEEEVVVEEEEWE",
+    "~~EEVVVVVVEEEE",
+    "~EEVVGVVVVVEEE",
+    "EEEVVVVVGVVVEE",
+    "EEVVVGVVVVVEEE",
+    "EEEVVVVVGVVEE~",
+    "EEEEVVVVVVEE~~",
+    "EWEEEEVVVEEEEE",
+    "EEESSEEEEEWWEE",
+    "EEEWEEEEEESEEE",
+    "EEEEEWEEWEEEEW",
+    "GWEEEEEEEEEEWG",
+    "GGWWEEEEEEWWGG"
+  ],
+  "gebaeude": [
+    {"art": "hq", "seite": "A", "x": 7, "y": 17},
+    {"art": "fabrik", "seite": "A", "x": 4, "y": 16},
+    {"art": "hq", "seite": "B", "x": 6, "y": 0},
+    {"art": "fabrik", "seite": "B", "x": 9, "y": 1},
+    {"art": "mine", "seite": null, "x": 5, "y": 8},
+    {"art": "mine", "seite": null, "x": 8, "y": 9},
+    {"art": "fabrik", "seite": null, "x": 12, "y": 7},
+    {"art": "fabrik", "seite": null, "x": 1, "y": 10}
+  ],
+  "einheiten": [
+    {"typ": "kundschafter", "seite": "A", "x": 9, "y": 15},
+    {"typ": "kundschafter", "seite": "A", "x": 3, "y": 15},
+    {"typ": "gelaende", "seite": "A", "x": 6, "y": 15},
+    {"typ": "panzer", "seite": "A", "x": 7, "y": 16},
+    {"typ": "flak", "seite": "A", "x": 5, "y": 15},
+    {"typ": "depot", "seite": "A", "x": 9, "y": 16},
+    {"typ": "spinne", "seite": "B", "x": 4, "y": 2},
+    {"typ": "spinne", "seite": "B", "x": 10, "y": 2},
+    {"typ": "jaeger", "seite": "B", "x": 7, "y": 2},
+    {"typ": "roboter", "seite": "B", "x": 6, "y": 1},
+    {"typ": "abwehr", "seite": "B", "x": 8, "y": 2},
+    {"typ": "berger", "seite": "B", "x": 4, "y": 1}
+  ]
+}
