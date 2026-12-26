@@ -1,10 +1,13 @@
 // Bedienung und Ablauf einer Hotseat-Partie. Regeln stehen in regeln/, Darstellung in ansicht/.
-import { macheRegeln, RUNDEN_MAX, FORMAT } from '../regeln/regeln.js';
+import { macheRegeln, RUNDEN_MAX } from '../regeln/regeln.js';
 import { macheBot } from '../regeln/bot.js';
 import { abstand } from '../regeln/hex.js';
 import { macheAnsicht } from '../ansicht/karte.js';
 import { macheVitrine } from '../ansicht/vitrine.js';
 import { spiele as ton, tonAn, schalteTon, testeTon, musik, musikText, beiMusik, schalteMusik } from './ton.js';
+import { VERSION } from './version.js';
+import * as pwa from './pwa.js';
+import { PLAETZE, mangel, packe, entpacke } from './staende.js';
 
 const $ = id => document.getElementById(id);
 const hole = async p => { const r = await fetch(p, { cache: 'no-cache' }); if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.json(); };
@@ -27,7 +30,17 @@ let p = null, wahl = null, ziel = null, fremd = null, spielt = false;
 // ---- Speichern ----
 let speicherfehler = false;
 const sichere = () => { try { localStorage.setItem(ABLAGE, JSON.stringify(p)); } catch { speicherfehler = true; } };
-const lies = () => { try { const q = JSON.parse(localStorage.getItem(ABLAGE)); return q?.zustand?.format === FORMAT ? q : null; } catch { return null; } };
+const KARTENNAMEN = () => KARTEN.map(k => k.datei);
+// Ergebnis: null (leer), { name, zeit, partie } oder { name, mangel, roh } für unlesbare Stände.
+function leseStand(ort) {
+  let roh; try { roh = localStorage.getItem(ort); } catch { return null; }
+  if (!roh) return null;
+  try {
+    const d = JSON.parse(roh), partie = ort === ABLAGE ? d : d.partie, m = mangel(partie, D, KARTENNAMEN());
+    return m ? { name: d.name, mangel: m, roh } : { name: d.name, zeit: d.zeit, partie };
+  } catch { return { mangel: 'Der Spielstand ist beschädigt.', roh }; }
+}
+const lies = () => { return leseStand(ABLAGE)?.partie ?? null; };
 
 // ---- Computergegner: bekommt nur die offene Stellung, nie den verdeckten Plan ----
 let denker = null, denkNr = 0;
@@ -323,6 +336,7 @@ function menue() {
     knopf('Letzten Kampf ansehen', async () => { zu(); wahl = ziel = fremd = null; await wiederhole(); weiter(); }, { aus: !p.letzte }),
     knopf(`Ton: ${tonAn() ? 'an' : 'aus'}`, () => { schalteTon(!tonAn()); menueNeu(); }),
     knopf('Ton testen', async () => { const text = await testeTon(); zu(); blatt(`<h2>Tontest</h2><p>${text}</p>`, [knopf('Zurück', menueNeu, { haupt: true })], { durch: true, seite: s }); }),
+    knopf('Spielstände', () => staende(menueNeu, true)),
     knopf('Einheiten', () => lexikon(menueNeu)),
     knopf('Hilfe', () => hilfe(menueNeu)),
     knopf('Aufgeben', () => blatt(`<h2>Wirklich aufgeben?</h2><p>${SEITE[s === 'A' ? 'B' : 'A'].name} gewinnen dann sofort.</p>`, [knopf('Aufgeben', () => { p.zustand = R.gibAuf(p.zustand, s); p.schritt = 'ende'; p.zuege = []; p.angriffe = []; wahl = ziel = fremd = null; sichere(); ansicht.markiere(); siegerblatt(); }), knopf('Weiterspielen', zu, { haupt: true })], { durch: true, seite: s })),
@@ -330,6 +344,73 @@ function menue() {
   ], { durch: true, seite: s });
 }
 const menueNeu = () => { zu(); menue(); };
+
+// ---- Spielstände ----
+const platzOrt = i => `battle.platz.${i}`;
+const beschreibe = q => `${KARTEN.find(k => k.datei === q.zustand.karte).name}, ${q.schritt === 'ende' ? 'beendet' : `Runde ${q.zustand.runde}`}, ${q.bot ? `gegen Computer (${STAERKE[q.bot.stufe]})` : 'zu zweit'}`;
+const wann = ms => (Number.isFinite(ms) ? new Date(ms).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : '');
+// Namen kommen von Menschen oder aus Dateien, deshalb immer als Text einsetzen, nie als HTML.
+const setze = texte => { for (const [wo, text] of Object.entries(texte)) $('blatt').querySelector(wo).textContent = text; };
+const meldung = (titel, text, zurueck) => { blatt('<h2></h2><p></p>', [knopf('Zurück', zurueck, { haupt: true })]); setze({ h2: titel, p: text }); };
+const spieleStand = q => { p = q; wahl = ziel = fremd = null; sichere(); sicher(async () => { await buehne(); musik(false); }); };
+async function gibDatei(text, name) {
+  const datei = new File([text], `Battle ${name.replace(/[^\p{L}\p{N} _-]+/gu, ' ').replace(/ +/g, ' ').trim() || 'Spielstand'}.json`, { type: 'application/json' });
+  if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [datei] })) {
+    try { return await navigator.share({ files: [datei] }); } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(datei); a.download = datei.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+function staende(zurueck, imSpiel = false) {
+  const hier = () => staende(zurueck, imSpiel);
+  blatt('<h2>Spielstände</h2><p>Deine laufende Partie wird immer automatisch gesichert. Hier kannst du zusätzlich drei Partien aufheben.</p><div class="karten" id="plaetze"></div>', [knopf('Aus Datei laden', () => importiere(hier)), knopf('Zurück', zurueck, { haupt: true })]);
+  for (let i = 1; i <= PLAETZE; i++) {
+    const s = leseStand(platzOrt(i)), b = knopf('', () => platz(i, hier, imSpiel));
+    b.innerHTML = '<b></b><br><span></span>'; b.firstChild.textContent = s ? s.name || `Platz ${i}` : `Platz ${i}`;
+    b.lastChild.textContent = !s ? 'leer' : s.mangel ?? `${beschreibe(s.partie)} · ${wann(s.zeit)}`; b.disabled = !s && !imSpiel; $('plaetze').append(b);
+  }
+}
+function platz(i, zurueck, imSpiel) {
+  const s = leseStand(platzOrt(i)), hier = () => platz(i, zurueck, imSpiel), laufend = lies();
+  const frage = (titel, text, ja, tu) => { blatt('<h2></h2><p></p>', [knopf(ja, tu), knopf('Abbrechen', hier, { haupt: true })]); setze({ h2: titel, p: text }); };
+  const lade = () => (laufend && laufend.schritt !== 'ende' ? frage('Partie laden?', `Die laufende Partie wird dabei ersetzt (${beschreibe(laufend)}).`, 'Laden', () => spieleStand(s.partie)) : spieleStand(s.partie));
+  const lege = () => {
+    blatt('<h2>Partie aufheben</h2><p>Unter welchem Namen?</p><input id="name" maxlength="30" autocomplete="off">', [knopf('Speichern', () => {
+      const name = $('name').value.trim() || `Platz ${i}`;
+      try { localStorage.setItem(platzOrt(i), JSON.stringify({ name, zeit: Date.now(), partie: p })); zurueck(); } catch { meldung('Nicht gespeichert', 'Der Browser hat keinen Platz mehr oder speichert nichts.', hier); }
+    }, { haupt: true }), knopf('Abbrechen', s ? hier : zurueck)]);
+    $('name').value = s?.name ?? `${KARTEN.find(k => k.datei === p.zustand.karte).name}, Runde ${p.zustand.runde}`;
+  };
+  if (!s) return lege();
+  blatt('<h2></h2><p></p>', [
+    ...(s.mangel ? [] : [knopf('Laden', lade, { haupt: true })]),
+    ...(imSpiel ? [knopf('Mit laufender Partie überschreiben', () => frage('Überschreiben?', `„${s.name}“ geht dabei verloren.`, 'Überschreiben', lege))] : []),
+    knopf('Als Datei sichern', () => gibDatei(s.mangel ? s.roh : packe(s.partie, s.name), s.name || `Platz ${i}`)),
+    knopf('Löschen', () => frage('Wirklich löschen?', `„${s.name}“ lässt sich danach nicht zurückholen.`, 'Löschen', () => { localStorage.removeItem(platzOrt(i)); zurueck(); })),
+    knopf('Zurück', zurueck),
+  ]);
+  setze({ h2: s.name || `Platz ${i}`, p: s.mangel ?? `${beschreibe(s.partie)}, gesichert ${wann(s.zeit)}` });
+}
+function importiere(zurueck) {
+  const e = document.createElement('input'); e.type = 'file'; e.accept = '.json,application/json';
+  e.onchange = async () => {
+    try {
+      const { name, partie } = entpacke(await e.files[0].text(), D, KARTENNAMEN());
+      const frei = Array.from({ length: PLAETZE }, (_, i) => i + 1).find(i => !leseStand(platzOrt(i)));
+      if (!frei) return meldung('Kein Platz frei', 'Lösche zuerst einen der drei Spielstände.', zurueck);
+      localStorage.setItem(platzOrt(frei), JSON.stringify({ name, zeit: Date.now(), partie })); zurueck();
+    } catch (f) { meldung('Das ging nicht', f.message, zurueck); }
+  };
+  e.click();
+}
+
+// ---- Fassung und Aktualisierung ----
+async function aktualisiere() {
+  blatt('<h2>Suche nach einer neuen Fassung …</h2><p>Das kann einen Moment dauern.</p>', []);
+  try {
+    if (await pwa.suche()) return blatt('<h2>Neue Fassung geladen</h2><p>Battle startet jetzt neu. Deine Spielstände bleiben erhalten.</p>', [knopf('Neu starten', pwa.uebernimm, { haupt: true }), knopf('Später', start)]);
+    blatt(`<h2>Alles aktuell</h2><p>Du hast die neueste Fassung (${VERSION}).</p>`, [knopf('Zurück', start, { haupt: true }), knopf('App neu laden', () => location.reload())]);
+  } catch (e) { meldung('Das ging nicht', e.message, start); }
+}
 
 async function buehne() {
   if (!ansicht || ansichtKarte !== p.zustand.karte) {
@@ -367,14 +448,23 @@ function einstieg() {
     : `Tippe eine leuchtende Einheit an, dann ein blaues Feld, dann „Bestätigen“. ${p.bot ? 'Mit „Fertig“ läuft der Kampf ab.' : 'Danach gibst du das Gerät an die Maschinen weiter.'}`;
   blatt(`<h2>${p.bot ? `${SEITE[ich].zeichen} Du führst die ${SEITE[ich].name}` : '▲ Menschen fangen an'}</h2><p>Ziel: Bring deinen <b>${wer}</b> ins feindliche HQ ${ich === 'A' ? 'oben' : 'unten'} auf der Karte, oder zerstöre alles. Schütze dabei dein eigenes HQ ${ich === 'A' ? 'unten' : 'oben'}.</p>${fabrik ? `<p><b>Neu auf dieser Karte:</b> Tippe deine Fabrik (F) an, um Einheiten zu bauen. Freie Gebäude (grau) nimmt dein ${wer} ein. Eine Mine (M) bringt am meisten Material.</p>` : ''}<p><b>Dein erster Schritt:</b> ${schritt}</p>`, [knopf('Los geht’s', () => { musik(false); zu(); zeichne(); }, { haupt: true })], { durch: true, seite: ich });
 }
+const paar = (...k) => { const d = document.createElement('div'); d.className = 'paar'; d.append(...k); return d; };
 function start() {
   $('kopf').hidden = $('fuss').hidden = true; const alt = lies();
   const frisch = () => (alt && alt.schritt !== 'ende' ? blatt('<h2>Neue Partie?</h2><p>Die laufende Partie wird dabei überschrieben.</p>', [knopf('Neu beginnen', neu), knopf('Abbrechen', start, { haupt: true })]) : neu());
   const m = knopf(musikText(), schalteMusik); beiMusik(() => { m.textContent = musikText(); }); musik(true);
-  blatt(`<h1>BATTLE</h1><p>Menschen gegen Maschinen. Allein gegen den Computer oder zu zweit an einem Gerät.</p><small>Probefassung</small>${speicherfehler ? '<p>Achtung: Dieser Browser speichert nichts, die Partie geht beim Schließen verloren.</p>' : ''}`, [
+  blatt(`<h1>BATTLE</h1><p>Menschen gegen Maschinen. Allein gegen den Computer oder zu zweit an einem Gerät.</p><small id="fassung"></small>${speicherfehler ? '<p>Achtung: Dieser Browser speichert nichts, die Partie geht beim Schließen verloren.</p>' : ''}`, [
     ...(alt ? [knopf(`Fortsetzen (Runde ${alt.zustand.runde})`, () => { p = alt; wahl = ziel = fremd = null; sicher(async () => { await buehne(); musik(false); }); }, { haupt: true })] : []),
-    knopf('Neue Partie', frisch, { haupt: !alt }), knopf('Einheiten', () => lexikon(start)), knopf('Hilfe', () => hilfe(start)), m,
+    knopf('Neue Partie', frisch, { haupt: !alt }),
+    paar(knopf('Spielstände', () => staende(start)), knopf('Einheiten', () => lexikon(start))),
+    paar(knopf('Hilfe', () => hilfe(start)), m),
+    knopf('App aktualisieren', aktualisiere),
   ]);
+  const stand = () => { const e = $('fassung'); if (e) e.textContent = [`Fassung ${VERSION}`, pwa.standText()].filter(Boolean).join(' · '); };
+  pwa.beiStand(stand); stand();
+  const kaputt = leseStand(ABLAGE);
+  if (kaputt?.mangel) { const d = document.createElement('p'); d.textContent = kaputt.mangel; $('fassung').after(d, knopf('Alten Stand als Datei sichern', () => gibDatei(kaputt.roh, 'alter Stand'))); }
+  if (pwa.kannInstallieren()) { const d = document.createElement('p'); d.textContent = 'Als App: in Safari auf „Teilen“, dann „Zum Home-Bildschirm“.'; $('fassung').after(d); }
   $('blatt').classList.add('titel');
 }
 const fehler = e => { console.error(e); blatt('<h2>Das hat nicht geklappt</h2><p></p>', [knopf('Neu laden', () => location.reload(), { haupt: true })]); $('blatt').querySelector('p').textContent = e.message; };
@@ -385,7 +475,7 @@ $('menue').onclick = menue;
 setInterval(() => { if (ansicht) $('bps').textContent = `${ansicht.bps} B/s`; }, 1000);
 sicher(async () => {
   const [einheiten, gelaende] = await Promise.all([hole('daten/einheiten.json'), hole('daten/gelaende.json')]);
-  D = { einheiten, gelaende }; R = macheRegeln(D); start();
+  D = { einheiten, gelaende }; R = macheRegeln(D); start(); pwa.registriere();
 });
 // Für automatische Prüfungen
 window.battle = { get p() { return p; }, get R() { return R; }, get spielt() { return spielt; }, get ansicht() { return ansicht; } };

@@ -47,3 +47,6 @@ button.klein{float:right;flex:none;min-height:36px;margin:0 0 4px 10px;padding:6
 
 .bauliste{display:grid;grid-template-columns:1fr 46px;gap:8px}.bauliste button:not(.frage){display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left}.bauliste i{font-style:normal;color:var(--akzent);white-space:nowrap}
 .karten{display:grid;gap:10px}.karten button{text-align:left;font-weight:400;line-height:1.35;padding:12px 14px}.karten b{font-size:18px;color:var(--akzent)}
+.paar{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#blatt input{font:inherit;font-size:18px;padding:12px 14px;border-radius:10px;border:1px solid #6a5a43;background:#2a2219;color:var(--hell);width:100%;box-sizing:border-box;user-select:text;-webkit-user-select:text}
+#blatt h2,#blatt p,.karten button{overflow-wrap:anywhere}
