@@ -5,7 +5,7 @@ import { rang, JE_RANG, EP, VETERAN } from './erfahrung.js';
 
 export const RUNDEN_MAX = 30;
 export const FORMAT = 1;
-const ERTRAG = { hq: 100, fabrik: 100, mine: 150, labor: 0 };
+const ERTRAG = { hq: 100, fabrik: 100, mine: 150, labor: 0, damm: 0 };
 const TAG = 6; // Runden je Tag, davon die letzten zwei Nacht
 const WUCHS = 100; // Erfahrung, die eine Pflanze bei jedem Sonnenaufgang gewinnt
 const kopie = o => JSON.parse(JSON.stringify(o));
@@ -40,8 +40,11 @@ export function macheRegeln(D) {
   const ziehende = z => (z.phase === 1 ? 'A' : 'B');
   const angreifende = z => gegner(ziehende(z));
   const istNacht = z => (z.runde - 1) % TAG >= 4;
+  // Verbündete Pflanzen warten anfangs ab, wenn Funde fehlen (z.misstrauen = Zahl der Runden).
+  const misstraut = (z, u) => Boolean(u.freund) && T(u).partei === 'pflanzen' && z.runde <= (z.misstrauen ?? 0);
   // Pflanzen: nachts reglos, auf Fels und Sand schwach und ohne Selbstheilung
-  const schlaeft = (z, u) => T(u).partei === 'pflanzen' && istNacht(z);
+  const schlaeft = (z, u) => T(u).partei === 'pflanzen' && (istNacht(z) || misstraut(z, u));
+  const inFlut = (z, x, y) => z.flut?.[y]?.[x] === '#';
   const karg = (z, u) => T(u).partei === 'pflanzen' && !gebaeudeAuf(z, u.x, u.y) && ['G', 'S'].includes(z.gelaende[u.y][u.x]);
   const einheit = (z, id) => z.einheiten.find(u => u.id === id);
   const aufFeld = (z, x, y) => z.einheiten.find(u => u.in === null && u.x === x && u.y === y);
@@ -61,8 +64,11 @@ export function macheRegeln(D) {
       wracks: [], material: { A: karte.material?.A ?? karte.material, B: karte.material?.B ?? karte.material },
       runde: 1, phase: 1, naechsteId: karte.einheiten.length + 1, sieger: null, grund: null,
     };
-    // Missionsziel, optional: { art: 'erreichen' | 'halten' | 'hq', seite, runde, x?, y?, anzahl? }
+    // Missionsziel, optional: { art: 'erreichen' | 'halten' | 'hq' | 'flut', seite, runde, x?, y?, anzahl?, retten? }
+    // flut: mindestens anzahl Gegner mit der Flut treffen. retten: So viele verbündete Wurzelherzen müssen leben.
     if (karte.ziel) z.ziel = { ...karte.ziel };
+    if (karte.flut) z.flut = [...karte.flut]; // Zeilen wie im Gelände, '#' wird überflutet
+    if (karte.fund) z.fund = { ...karte.fund, gesichert: false };
     zahleErtrag(z);
     return z;
   }
@@ -135,12 +141,22 @@ export function macheRegeln(D) {
       && gelaendeAuf(z, x, y).kosten[T(u).antrieb] !== null).map(([x, y]) => ({ x, y }));
   }
 
-  /** Eigene Bodeneinheiten am Missionsziel. Mit anzahl zählen auch die Nachbarfelder. */
-  const amZiel = z => (z.ziel?.art !== 'erreichen' ? 0 : z.einheiten.filter(u => u.seite === z.ziel.seite && !u.freund && u.in === null && !fliegt(u)
+  const treiben = (z, seite) => z.einheiten.filter(u => u.seite === seite && u.in === null && !fliegt(u) && inFlut(z, u.x, u.y));
+  /** Lebende Wurzelherzen der Verbündeten. */
+  const gerettet = z => z.einheiten.filter(u => u.freund && T(u).treibt).length;
+  /** Eigene Bodeneinheiten am Missionsziel, mit anzahl auch auf den Nachbarfeldern. Beim Ziel „flut“: Gegner in der Flutzone. */
+  const amZiel = z => (z.ziel?.art === 'flut' ? treiben(z, gegner(z.ziel.seite)).length : z.ziel?.art !== 'erreichen' ? 0 : z.einheiten.filter(u => u.seite === z.ziel.seite && !u.freund && u.in === null && !fliegt(u)
     && abstand(u.x, u.y, z.ziel.x, z.ziel.y) <= (z.ziel.anzahl ? 1 : 0)).length);
 
   const baubar = seite => Object.keys(D.einheiten)
     .filter(t => D.einheiten[t].partei === (seite === 'A' ? 'menschen' : 'maschinen'));
+
+  /** Kann diese Einheit den Damm sprengen? Sie muss auf dem eingenommenen Damm stehen, und die Flut muss sich lohnen. */
+  const kannZuenden = (z, id) => {
+    const u = einheit(z, id), g = u && u.in === null && gebaeudeAuf(z, u.x, u.y);
+    return Boolean(g && g.art === 'damm' && g.seite === u.seite && u.seite === ziehende(z) && !u.freund && T(u).einnehmen
+      && z.ziel?.art === 'flut' && z.ziel.seite === u.seite && amZiel(z) >= z.ziel.anzahl);
+  };
 
   /** Führt einen Befehl der ziehenden Seite aus und ändert z. Wirft bei unerlaubten Befehlen. */
   function fuehreAus(z, b, lauf, ereignisse) {
@@ -158,7 +174,10 @@ export function macheRegeln(D) {
     const u = einheit(z, b.id);
     if (!u || u.seite !== s) falsch('keine eigene Einheit');
     if (lauf.bewegt.has(u.id)) falsch('Einheit war schon dran');
-    if (b.art === 'aussteigen') {
+    if (b.art === 'zuenden') {
+      if (!kannZuenden(z, u.id)) falsch('Sprengung nicht möglich');
+      lauf.zuender = u.id;
+    } else if (b.art === 'aussteigen') {
       if (!aussteigen(z, u.id).some(f => f.x === b.x && f.y === b.y)) falsch('Aussteigen nicht möglich');
       const f = einheit(z, u.in);
       lauf.verdient(f.id, EP.transport);
@@ -332,6 +351,23 @@ export function macheRegeln(D) {
       E.push({ art: 'eingenommen', id: u.id, x: g.x, y: g.y, seite: zs });
     }
 
+    // Funde sichern: eine eigene Bodeneinheit steht nach dem Kampf auf dem Feld
+    const F = z.fund, finder = F && !F.gesichert && zs === 'A' && eigene().find(u => !u.freund && !fliegt(u) && u.x === F.x && u.y === F.y);
+    if (finder) { F.gesichert = true; E.push({ art: 'fund', id: finder.id, x: F.x, y: F.y }); }
+
+    // Flut: nur wenn der Zünder den Angriff überlebt hat. Sie trifft alles am Boden, auch Eigene.
+    const flut = lauf.zuender !== undefined && Boolean(einheit(z, lauf.zuender));
+    if (flut) {
+      const weg = [...treiben(z, 'A'), ...treiben(z, 'B')], ids = new Set(weg.map(u => u.id)), g = z.gebaeude.find(q => q.art === 'damm');
+      for (const w of z.einheiten) if ((ids.has(w.id) || ids.has(w.in)) && rang(w) >= VETERAN && !w.freund) {
+        (z.gefallene ??= []).push({ typ: w.typ, seite: w.seite, ep: w.ep, name: w.name, abschuesse: w.abschuesse ?? 0, runde: z.runde });
+      }
+      z.einheiten = z.einheiten.filter(w => !ids.has(w.id) && !ids.has(w.in));
+      z.wracks = z.wracks.filter(w => !inFlut(z, w.x, w.y));
+      z.geflutet = true;
+      E.push({ art: 'flut', id: lauf.zuender, x: g.x, y: g.y, ids: [...ids], maschinen: weg.filter(u => u.seite !== zs).length });
+    }
+
     // Erfahrung zählt erst nach dem Kampf, damit angezeigter und echter Schaden gleich bleiben.
     for (const u of z.einheiten) {
       const vorher = rang(u);
@@ -357,6 +393,8 @@ export function macheRegeln(D) {
     const Z = z.ziel, amEnde = z.phase === 2 && z.runde >= (Z?.runde ?? RUNDEN_MAX);
     const erreicht = Z?.art === 'erreichen' && amZiel(z) >= (Z.anzahl ?? 1);
     if (hq) siegt(zs, 'hauptquartier');
+    else if (Z?.retten && gerettet(z) < Z.retten) siegt(gegner(Z.seite), 'herzen');
+    else if (flut) siegt(Z.seite, 'flut');
     else if (erreicht) siegt(Z.seite, 'erreicht');
     else if (erledigt(zs)) siegt(as, 'vernichtet');
     else if (erledigt(as)) siegt(zs, 'vernichtet');
@@ -381,9 +419,9 @@ export function macheRegeln(D) {
       if (rang(u) !== vorher) E.push({ art: 'gewachsen', id: u.id, rang: rang(u) });
       const typ = T(u).treibt, platz = typ && nachbarn(u.x, u.y).find(([x, y]) => imFeld(z, x, y) && !aufFeld(z, x, y) && !gebaeudeAuf(z, x, y) && ['E', 'W', 'V'].includes(z.gelaende[y][x]));
       if (!platz) continue;
-      const neu = { id: z.naechsteId++, typ, seite: u.seite, x: platz[0], y: platz[1], lp: 100, gefahren: false, in: null, seit: 0, ep: 0, abschuesse: 0, kann: [] };
+      const neu = { id: z.naechsteId++, typ, seite: u.seite, x: platz[0], y: platz[1], lp: 100, gefahren: false, in: null, seit: 0, ep: 0, abschuesse: 0, kann: [], ...(u.freund ? { freund: true } : {}) };
       z.einheiten.push(neu);
-      E.push({ art: 'getrieben', id: neu.id, x: neu.x, y: neu.y, typ });
+      E.push({ art: 'getrieben', id: neu.id, x: neu.x, y: neu.y, typ, seite: neu.seite, ...(u.freund ? { freund: true } : {}) });
     }
   }
 
@@ -392,7 +430,7 @@ export function macheRegeln(D) {
   }
 
   return {
-    T, neuePartie, amZiel, schlaeft, karg, ziehende, angreifende, istNacht, einheit, aufFeld, gebaeudeAuf, gelaendeAuf,
+    T, neuePartie, amZiel, gerettet, inFlut, kannZuenden, misstraut, schlaeft, karg, ziehende, angreifende, istNacht, einheit, aufFeld, gebaeudeAuf, gelaendeAuf,
     erreichbar, aussteigen, baubar, plane, ziele, schaden, feuerbereit, lauert, fliegt, bewaffnet, loeseAuf, gibAuf,
   };
 }

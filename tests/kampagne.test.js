@@ -1,10 +1,11 @@
+import { abstand } from '../regeln/hex.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { macheRegeln } from '../regeln/regeln.js';
 import { macheBot } from '../regeln/bot.js';
-import { neueKampagne, stelleAuf, nachMission, forsche, spezialisiere } from '../regeln/kampagne.js';
-import { MISSIONEN } from '../app/missionen.js';
+import { FUNDE, neueKampagne, stelleAuf, nachMission, forsche, spezialisiere } from '../regeln/kampagne.js';
+import { FUNDTEXT, MISSIONEN } from '../app/missionen.js';
 import { mangel, kampagneGut, packe, entpacke } from '../app/staende.js';
 const lies = p => JSON.parse(readFileSync(new URL(`../daten/${p}.json`, import.meta.url)));
 const D = { einheiten: lies('einheiten'), gelaende: lies('gelaende'), technik: lies('technik') }, R = macheRegeln(D), bot = macheBot(D, R);
@@ -26,7 +27,7 @@ test('Erreichen: Bodeneinheit auf dem Feld gewinnt, fliegende und fremde nicht',
   }
 });
 test('Zeitgrenze: Halten gewinnt, Erreichen und Einnehmen verlieren', () => {
-  [['B', 'zeit'], ['A', 'gehalten'], ['B', 'zeit'], ['B', 'zeit'], ['A', 'gehalten'], ['B', 'zeit']].forEach(([sieger, grund], i) => {
+  [['B', 'zeit'], ['A', 'gehalten'], ['B', 'zeit'], ['B', 'zeit'], ['A', 'gehalten'], ['B', 'zeit'], ['A', 'gehalten'], ['B', 'zeit'], ['B', 'zeit']].forEach(([sieger, grund], i) => {
     const z = neu(i); z.runde = z.ziel.runde; z.phase = 1;
     const mitte = leer(z); assert.equal(mitte.sieger, null); const n = leer(mitte);
     assert.deepEqual([n.sieger, n.grund], [sieger, grund], MISSIONEN[i].datei);
@@ -118,4 +119,54 @@ test('Erreichen mit Anzahl: Nachbarfelder zählen, zu wenige reichen nicht', () 
   const eins = mit([U(1, 'panzer', 'A', 8, 5), U(2, 'panzer', 'A', 12, 5)]); assert.equal(R.amZiel(eins), 1); assert.equal(leer(eins).sieger, null);
   assert.equal(R.amZiel(mit([U(1, 'panzer', 'A', 8, 5), U(2, 'hubschrauber', 'A', 7, 5), U(3, 'roboter', 'A', 9, 5, { freund: true })])), 1);
   const zwei = leer(mit([U(1, 'panzer', 'A', 8, 5), U(2, 'panzer', 'A', 9, 5)])); assert.deepEqual([zwei.sieger, zwei.grund], ['A', 'erreicht']);
+});
+
+test('Funde: eigene Bodeneinheit sichert, Verbündete und Flieger nicht; zählt erst mit dem Sieg', () => {
+  for (const [typ, mehr, soll] of [['kundschafter', {}, true], ['hubschrauber', {}, false], ['roboter', { freund: true }, false], ['spinne', { seite: 'B' }, false]]) {
+    const z = feld([U(1, 'panzer', 'A', 9, 9), U(2, 'panzer', 'B', 0, 14), U(3, typ, 'A', 3, 3, mehr)], { karte: 'm4', fund: { x: 3, y: 3, gesichert: false } });
+    const r = R.loeseAuf(z, [], []); assert.equal(r.zustand.fund.gesichert, soll, typ); assert.equal(r.ereignisse.some(e => e.art === 'fund'), soll, typ);
+    if (soll) { const k = nachMission(neueKampagne('A'), { ...r.zustand, sieger: 'A' }, [], 3); assert.deepEqual(k.funde, ['m4']); assert.deepEqual(nachMission(k, { ...r.zustand, sieger: 'A' }, [], 3).funde, ['m4']); }
+  }
+});
+test('Misstrauen: Ohne alle Funde warten die Pflanzen ab, danach und mit allen Funden nicht', () => {
+  const karte = lies('missionen/m7'), auf = funde => stelleAuf({ ...neueKampagne('A'), funde }, neu(6), karte).zustand;
+  const z = auf(['m4', 'm5']), ranke = z.einheiten.find(u => u.freund && u.typ === 'pflanze'), mensch = z.einheiten.find(u => !u.freund && u.seite === 'A');
+  assert.ok(R.misstraut(z, ranke) && R.schlaeft(z, ranke)); assert.ok(!R.misstraut(z, mensch));
+  z.runde = karte.misstrauen + 1; assert.ok(!R.misstraut(z, ranke));
+  assert.ok(!R.misstraut(auf(['m4', 'm5', 'm6']), ranke));
+});
+/** Damm bei 3,2 mit Trupp 1, darunter Flutzone (Zeile 4) mit den angegebenen Einheiten. */
+const dammlage = (mehr = [], ziel = {}) => feld([U(1, 'kundschafter', 'A', 3, 2), U(2, 'panzer', 'B', 0, 14), ...mehr], {
+  gebaeude: [{ art: 'damm', seite: 'A', x: 3, y: 2 }], flut: Array.from({ length: 16 }, (_, y) => (y === 4 ? '#' : '.').repeat(12)),
+  ziel: { art: 'flut', seite: 'A', runde: 99, anzahl: 2, ...ziel },
+});
+const B2 = [U(10, 'panzer', 'B', 9, 4), U(11, 'panzer', 'B', 10, 4)], ZUENDEN = [{ art: 'zuenden', id: 1 }];
+test('Damm: Flut trifft alles am Boden in der Zone, Flieger und Trockene bleiben, Sieg', () => {
+  const r = R.loeseAuf(dammlage([...B2, U(12, 'hubschrauber', 'A', 7, 4), U(13, 'panzer', 'A', 5, 4), U(14, 'panzer', 'A', 5, 8)]), ZUENDEN, []);
+  assert.deepEqual(r.zustand.einheiten.map(u => u.id).sort((a, b) => a - b), [1, 2, 12, 14]);
+  assert.deepEqual([r.zustand.sieger, r.zustand.grund], ['A', 'flut']); assert.equal(r.ereignisse.find(e => e.art === 'flut').maschinen, 2);
+});
+test('Damm: ohne genug Gegner, ohne Einnahme, ohne Trupp keine Sprengung', () => {
+  assert.ok(R.kannZuenden(dammlage(B2), 1)); assert.ok(!R.kannZuenden(dammlage(B2.slice(1)), 1)); assert.ok(!R.kannZuenden(dammlage(B2), 10));
+  const fremd = dammlage(B2); fremd.gebaeude[0].seite = null; assert.ok(!R.kannZuenden(fremd, 1));
+  const panzer = dammlage(B2); panzer.einheiten[0].typ = 'panzer'; assert.ok(!R.kannZuenden(panzer, 1));
+  assert.throws(() => R.loeseAuf(dammlage(B2.slice(1)), ZUENDEN, []));
+});
+test('Damm: Fällt der Zünder im Angriff, bleibt die Flut aus', () => {
+  const z = dammlage([...B2, U(20, 'panzer', 'B', 3, 3)]); z.einheiten[0].lp = 1;
+  const r = R.loeseAuf(z, ZUENDEN, [{ id: 20, ziel: 1 }]);
+  assert.equal(R.einheit(r.zustand, 1), undefined); assert.ok(!r.zustand.geflutet); assert.equal(R.einheit(r.zustand, 10)?.id, 10);
+});
+test('Retten: Zu wenige lebende Wurzelherzen verlieren, auch durch die eigene Flut', () => {
+  const herz = (id, x, y) => U(id, 'herz', 'A', x, y, { freund: true });
+  assert.equal(R.loeseAuf(dammlage([...B2, herz(30, 6, 9)], { retten: 1 }), ZUENDEN, []).zustand.grund, 'flut');
+  const n = R.loeseAuf(dammlage([...B2, herz(30, 6, 4)], { retten: 1 }), ZUENDEN, []).zustand; assert.deepEqual([n.sieger, n.grund], ['B', 'herzen']);
+});
+test('Funde liegen auf freien Feldern, die ein Trupp zu Fuß erreicht, und haben einen Text', () => {
+  const mit = NAMEN.filter(n => lies(`missionen/${n}`).fund); assert.equal(mit.length, FUNDE);
+  for (const n of mit) {
+    const k = lies(`missionen/${n}`), start = k.einheiten.find(u => u.typ === 'kundschafter' && u.seite === 'A'), gut = (x, y) => D.gelaende[k.gelaende[y]?.[x]]?.kosten.fuss;
+    const offen = [[start.x, start.y]], da = new Set([offen[0] + '']); for (const [x, y] of offen) for (let b = y - 1; b <= y + 1; b++) for (let a = x - 1; a <= x + 1; a++) if (abstand(x, y, a, b) === 1 && gut(a, b) && !da.has([a, b] + '')) { da.add([a, b] + ''); offen.push([a, b]); }
+    assert.ok(da.has([k.fund.x, k.fund.y] + ''), n); assert.ok(FUNDTEXT[n], n);
+  }
 });

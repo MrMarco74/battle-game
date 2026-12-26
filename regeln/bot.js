@@ -8,7 +8,7 @@ export const STUFEN = {
   schwer: { rauschen: 4, gefahr: 0.7, deckung: 0.5, auslassen: 0, hqSchutz: true, klugBauen: true, rueckzug: true, vorausschau: true },
 };
 const gegner = s => (s === 'A' ? 'B' : 'A');
-const GEBAEUDEWERT = { hq: 2000, fabrik: 450, mine: 500, labor: 400 };
+const GEBAEUDEWERT = { hq: 2000, fabrik: 450, mine: 500, labor: 400, damm: 700 };
 
 export function macheBot(D, R) {
   const T = R.T;
@@ -76,7 +76,7 @@ export function macheBot(D, R) {
     const ort = z.ziel?.art === 'erreichen' ? z.ziel : null;
     const eigenes = z.gebaeude.find(g => g.art === 'hq' && g.seite === s) ?? (ort && ort.seite !== s ? ort : null);
     const fremdes = z.gebaeude.find(g => g.art === 'hq' && g.seite !== s) ?? (ort?.seite === s ? ort : eigenes);
-    const offen = z.gebaeude.filter(g => g.seite !== s && !(S.freund && g.art === 'hq'));
+    const offen = z.gebaeude.filter(g => g.seite !== s && !(S.freund && ['hq', 'damm'].includes(g.art)) && (g.art !== 'damm' || z.ziel?.seite === s)); // Den Maschinen ist der Damm egal
     const vergeben = new Set();
     let jetzt = z;
     const befiehl = b => { zuege.push(b); jetzt = R.plane(z, zuege).zustand; };
@@ -104,12 +104,29 @@ export function macheBot(D, R) {
       }
     }
 
+    // Wer auf dem eigenen Damm steht, bleibt dort und sprengt, sobald es sich lohnt.
+    const damm = !S.freund && z.ziel?.art === 'flut' && z.ziel.seite === s && z.gebaeude.find(g => g.art === 'damm' && g.seite === s);
+    const wache = damm && frei.find(u => u.x === damm.x && u.y === damm.y && T(u).einnehmen);
+    if (wache) { fertig.add(wache.id); if (R.kannZuenden(z, wache.id) && z.einheiten.filter(u => u.freund && T(u).treibt && !R.inFlut(z, u.x, u.y)).length >= (z.ziel.retten ?? 0)) befiehl({ art: 'zuenden', id: wache.id }); }
+    // Wie weit ist es von hier auf trockenen Boden? Nur Verbündete achten darauf.
+    const nass = (x, y) => {
+      let d = 99;
+      if (!R.inFlut(z, x, y)) return 0;
+      for (let b = 0; b < z.hoehe; b++) for (let a = 0; a < z.breite; a++) if (!R.inFlut(z, a, b) && z.gelaende[b][a] !== '~') d = Math.min(d, abstand(x, y, a, b));
+      return d;
+    };
+
     const rang = u => (T(u).einnehmen ? 0 : T(u).artillerie ? 2 : R.bewaffnet(u) ? 1 : 3);
     const folge = frei.filter(u => !fertig.has(u.id))
       .sort((a, b) => rang(a) - rang(b) || wege(a, a.x, a.y, fremdes) - wege(b, b.x, b.y, fremdes) || a.id - b.id);
 
     for (const u of folge) {
       if (S.auslassen && w(100) < S.auslassen) continue;
+      if (S.freund && T(u).treibt) { // Wurzelherzen bleiben, wo sie sind, ausser die Flut droht
+        const f = R.erreichbar(jetzt, u.id).filter(q => q.einsteigen === null).sort((a, b) => nass(a.x, a.y) - nass(b.x, b.y))[0];
+        if (f && nass(f.x, f.y) < nass(u.x, u.y)) befiehl({ art: 'zug', id: u.id, x: f.x, y: f.y });
+        continue;
+      }
       const t = T(u), helfer = frei.filter(v => v !== u && T(v).reparatur);
       const kaputt = S.rueckzug && u.lp < 45 && helfer.length > 0 && !R.fliegt(u);
 
@@ -162,6 +179,7 @@ export function macheBot(D, R) {
           p += R.gelaendeAuf(jetzt, f.x, f.y).deckung * S.deckung;
           if (S.gefahr > 0.5 && t.partei === 'menschen' && !g && jetzt.gelaende[f.y][f.x] === 'V') p -= 5 * wert(u) / 100;
         }
+        if (u.freund) p -= 60 * nass(f.x, f.y);
         if (t.birgt && jetzt.wracks.some(q => q.x === f.x && q.y === f.y)) p += 60;
         if (!beste || p > beste.p) beste = { ...f, p };
       }

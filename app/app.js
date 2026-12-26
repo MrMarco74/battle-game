@@ -9,14 +9,14 @@ import { spiele as ton, tonAn, schalteTon, testeTon, musik, musikText, beiMusik,
 import { VERSION } from './version.js';
 import * as pwa from './pwa.js';
 import { PLAETZE, mangel, kampagneGut, packe, entpacke } from './staende.js';
-import { neueKampagne, stelleAuf, nachMission, forsche, spezialisiere } from '../regeln/kampagne.js';
-import { AKTE, MISSIONEN, FILME } from './missionen.js';
+import { FUNDE, neueKampagne, stelleAuf, nachMission, forsche, spezialisiere } from '../regeln/kampagne.js';
+import { AKTE, MISSIONEN, FILME, FUNDTEXT } from './missionen.js';
 
 const $ = id => document.getElementById(id);
 const hole = async p => { const r = await fetch(p, { cache: 'no-cache' }); if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.json(); };
 const SEITE = { A: { name: 'Menschen', zeichen: '▲' }, B: { get name() { return MISSIONEN[p?.kampagne?.mission]?.gegner ?? 'Maschinen'; }, zeichen: '◆' } };
 const ABLAGE = 'battle.partie', KAMPAGNE = 'battle.kampagne', EINSATZ = 'battle.kampagne.partie';
-const GRUND = { hauptquartier: 'Das Hauptquartier ist gefallen.', vernichtet: 'Der Gegner hat weder Einheiten noch Fabriken.', rundengrenze: `Nach Runde ${RUNDEN_MAX} zählen Gebäude, dann der Wert der Einheiten.`, aufgegeben: 'Die Gegenseite hat aufgegeben.', erreicht: 'Das Ziel ist erreicht.', gehalten: 'Die Stellung ist gehalten.', zeit: 'Die Zeit ist abgelaufen.' };
+const GRUND = { hauptquartier: 'Das Hauptquartier ist gefallen.', vernichtet: 'Der Gegner hat weder Einheiten noch Fabriken.', rundengrenze: `Nach Runde ${RUNDEN_MAX} zählen Gebäude, dann der Wert der Einheiten.`, aufgegeben: 'Die Gegenseite hat aufgegeben.', erreicht: 'Das Ziel ist erreicht.', gehalten: 'Die Stellung ist gehalten.', flut: 'Die Flut hat das Flussbett leer gespült.', herzen: 'Zu viele Wurzelherzen sind verloren.', zeit: 'Die Zeit ist abgelaufen.' };
 const HELL = '#ffe08a', ROT = '#ff6a4a', BLAU = '#4fb4ff', GRUEN = '#8fe06a', GOLD = '#ffc25a';
 const KARTEN = [
   { datei: 'abhang', name: 'Der Abhang', text: 'Kurz. Keine Fabriken, gut zum Lernen.' },
@@ -24,7 +24,7 @@ const KARTEN = [
   { datei: 'senke', name: 'Verseuchte Senke', text: 'Lang. Je eine Fabrik, dazu zwei freie Fabriken und zwei Minen im verseuchten Land.' },
 ];
 const STAERKE = { leicht: 'Leicht', mittel: 'Mittel', schwer: 'Schwer' };
-const BAU = { hq: 'Hauptquartier', fabrik: 'Fabrik', mine: 'Mine', labor: 'Labor' };
+const BAU = { hq: 'Hauptquartier', fabrik: 'Fabrik', mine: 'Mine', labor: 'Labor', damm: 'Damm' };
 
 let D, R, ansicht = null, ansichtKarte = null;
 // p: gespeicherte Partie. schritt: zug → uebergabe → angriff → (Auflösung) → zug … ende
@@ -99,7 +99,7 @@ const einheitText = u => {
   const kampf = t.boden || t.luft ? `Boden ${t.boden} · Luft ${t.luft} · Weite ${w}` : 'unbewaffnet';
   if (u.in !== null) return `<b>${voll(u)}</b> · LP ${u.lp} · an Bord`;
   const m = p.zustand.einheiten.length && anBord(p.schritt === 'zug' && !spielt ? plan().zustand : p.zustand, u.id);
-  return `<b>${voll(u)}</b>${u.freund ? ' · verbündet' : ''}${u.ass ? ' · Ass' : ''}${rang(u) ? ` · ${RAENGE[rang(u)]}` : ''}${R.schlaeft(p.zustand, u) ? ' · schläft' : ''}${m ? ` (mit ${typ(m).name})` : ''} · LP ${u.lp} · ${kampf} · Panzerung ${t.panzerung}`;
+  return `<b>${voll(u)}</b>${u.freund ? ' · verbündet' : ''}${u.ass ? ' · Ass' : ''}${rang(u) ? ` · ${RAENGE[rang(u)]}` : ''}${R.misstraut(p.zustand, u) ? ' · wartet ab' : R.schlaeft(p.zustand, u) ? ' · schläft' : ''}${m ? ` (mit ${typ(m).name})` : ''} · LP ${u.lp} · ${kampf} · Panzerung ${t.panzerung}`;
 };
 
 // ---- Zustand für die Anzeige ----
@@ -117,7 +117,7 @@ const schussfelder = u => {
 };
 
 function kopf(z, text, seite) {
-  $('kopf').hidden = false; $('runde').textContent = `Runde ${z.runde}${z.ziel ? ` von ${z.ziel.runde}` : ''}${z.ziel?.anzahl ? ` · ★ ${R.amZiel(z)}/${z.ziel.anzahl}` : ''}`;
+  $('kopf').hidden = false; $('runde').textContent = `Runde ${z.runde}${z.ziel ? `/${z.ziel.runde}` : ''}${z.ziel?.anzahl ? ` · ${z.ziel.art === 'flut' ? 'Flut' : '★'} ${R.amZiel(z)}/${z.ziel.anzahl}` : ''}${z.ziel?.retten ? ` · ♥ ${R.gerettet(z)}/${z.ziel.retten}` : ''}`;
   const t = (z.runde - 1) % 6; $('tage').innerHTML = [0, 1, 2, 3, 4, 5].map(i => { const s = i < 4 ? '☀︎' : '☾'; return i === t ? `<b>${s}</b>` : s; }).join('');
   $('material').textContent = z.gebaeude.some(g => g.art === 'fabrik') && seite ? `${p.schritt === 'zug' && !spielt ? plan().frei : z.material[seite]} M` : '';
   $('lage').textContent = text; $('kopf').style.setProperty('--seite', seite ? `var(--${seite})` : 'var(--akzent)');
@@ -150,6 +150,8 @@ function zeichne() {
   const extra = u => {
     const k = [], m = u.in === null && anBord(z, u.id);
     if (m && !q.bewegt.includes(m.id) && R.aussteigen(z, m.id).length) k.push(knopf('Aussteigen', () => { wahl = m.id; ziel = null; zeichne(); }));
+    const g = u.in === null && R.gebaeudeAuf(z, u.x, u.y);
+    if (g && g.art === 'damm' && g.seite === s && typ(u).einnehmen && !q.bewegt.includes(u.id)) k.push(knopf(`Damm sprengen (${R.amZiel(z)}/${z.ziel.anzahl})`, () => sprengblatt(z, u), { aus: !R.kannZuenden(z, u.id) }));
     if (eigeneFabrik(z, u.x, u.y)) k.push(knopf('Fabrik', () => fabrikblatt(u.x, u.y)));
     return k;
   };
@@ -229,6 +231,12 @@ function bestaetige() {
   if (p.schritt === 'angriff') return setzeAngriff(wahl, ziel);
   ton('befehl'); p.zuege.push({ art: R.einheit(plan().zustand, wahl).in === null ? 'zug' : 'aussteigen', id: wahl, x: ziel.x, y: ziel.y }); wahl = ziel = null; sichere(); zeichne();
 }
+/** Letzte Warnung vor der Flut: Wer steht noch im Flussbett? */
+function sprengblatt(z, u) {
+  const nass = z.einheiten.filter(w => w.in === null && w.seite === u.seite && !R.fliegt(w) && R.inFlut(z, w.x, w.y)), bleiben = R.gerettet(z) - nass.filter(w => w.freund && typ(w).treibt).length;
+  blatt(`<h2>Damm sprengen?</h2><p>Die Flut trifft <b>${R.amZiel(z)} Maschinen</b>. Der Trupp muss dafür den nächsten Angriff überstehen.</p>${nass.length ? `<p><b>Achtung, eigene Seite im Flussbett:</b> ${nass.map(w => typ(w).name).join(', ')}. Wer dort steht, ist verloren.</p>` : ''}${bleiben < (z.ziel.retten ?? 0) ? '<p><b>Damit gehen zu viele Wurzelherzen verloren, und die Mission ist gescheitert.</b></p>' : ''}`,
+    [knopf('Sprengen', () => { p.zuege.push({ art: 'zuenden', id: u.id }); wahl = ziel = fremd = null; ton('befehl'); sichere(); zu(); zeichne(); }), knopf('Noch warten', () => { zu(); zeichne(); }, { haupt: true })], { durch: true, seite: u.seite });
+}
 /** Bauliste einer eigenen Fabrik. Bezahlt wird erst, wenn die Einheit erscheint. */
 function fabrikblatt(x, y) {
   const s = amZug(), q = plan(), da = q.bau.find(b => b.x === x && b.y === y), frei = q.frei + (da ? D.einheiten[da.typ].kosten : 0);
@@ -278,7 +286,9 @@ function bericht() {
     else if (e.art === 'befoerdert') L.push(`<b>${n(e.id)} steigt auf: ${RAENGE[e.rang]}</b>`);
     else if (e.art === 'entkommen') L.push(`<b>${n(e.id)} ist schwer getroffen und entkommt</b>`);
     else if (e.art === 'gewachsen') L.push(`${n(e.id)} wächst: ${RAENGE[e.rang]}`);
-    else if (e.art === 'getrieben') L.push(`${SEITE.B.zeichen} Neuer Trieb: ${D.einheiten[e.typ].name}`);
+    else if (e.art === 'getrieben') L.push(`${SEITE[e.seite ?? 'B'].zeichen} Neuer Trieb: ${D.einheiten[e.typ].name}`);
+    else if (e.art === 'fund') L.push(`<b>${n(e.id)} sichert einen Fund</b>`);
+    else if (e.art === 'flut') L.push(`<b>Der Damm bricht: ${e.maschinen} Maschinen fortgespült</b>`);
     else if (e.art === 'geborgen') L.push(`${n(e.id)} birgt ${e.wert} Material`);
     else if (e.art === 'gebaut') L.push(`${SEITE[R.ziehende(vorher)].zeichen} ${D.einheiten[e.typ].name} gebaut`);
     else if (e.art === 'bau_blockiert') L.push('Fabrikfeld besetzt: nichts gebaut, nichts bezahlt');
@@ -299,7 +309,7 @@ async function wiederhole(live = false) {
   const satz = e => ({
     bewegt: () => `${n(e.id)} bewegt sich`, angriff: () => `${n(e.id)} ${e.gezielt ? 'trifft' : 'schießt aus der Lauer auf'} ${n(e.ziel)}: −${e.schaden} LP`,
     zerstoert: () => `${D.einheiten[e.typ].name} zerstört`, repariert: () => `${n(e.id)} repariert: +${e.plus} LP`, verseucht: () => `${n(e.id)} leidet im verseuchten Land: −${e.schaden} LP`,
-    befoerdert: () => `${n(e.id)} steigt auf: ${RAENGE[e.rang]}`, eingenommen: () => 'Gebäude eingenommen', entkommen: () => `${n(e.id)} entkommt`, gewachsen: () => `${n(e.id)} wächst mit der Sonne`, getrieben: () => `Ein neuer Trieb: ${D.einheiten[e.typ].name}`, geborgen: () => `${n(e.id)} birgt ${e.wert} Material`, gebaut: () => `${D.einheiten[e.typ].name} gebaut`, eingestiegen: () => `${n(e.id)} steigt ein`, bau_blockiert: () => 'Die Fabrik ist besetzt, es wird nichts gebaut', ausgestiegen: () => `${n(e.id)} steigt aus`,
+    befoerdert: () => `${n(e.id)} steigt auf: ${RAENGE[e.rang]}`, eingenommen: () => 'Gebäude eingenommen', fund: () => `${n(e.id)} sichert einen Fund`, flut: () => 'Der Damm bricht!', entkommen: () => `${n(e.id)} entkommt`, gewachsen: () => `${n(e.id)} wächst mit der Sonne`, getrieben: () => `Ein neuer Trieb: ${D.einheiten[e.typ].name}`, geborgen: () => `${n(e.id)} birgt ${e.wert} Material`, gebaut: () => `${D.einheiten[e.typ].name} gebaut`, eingestiegen: () => `${n(e.id)} steigt ein`, bau_blockiert: () => 'Die Fabrik ist besetzt, es wird nichts gebaut', ausgestiegen: () => `${n(e.id)} steigt aus`,
   })[e.art]?.();
   if (!ereignisse.length) { $('info').innerHTML = '<b>Zuschauen</b><br>In dieser Phase ist nichts passiert.'; await new Promise(r => setTimeout(r, 1200)); }
   try { await ansicht.spiele(vorher, ereignisse, e => { $('info').innerHTML = `<b>${e.art === 'angriff' ? 'Kampf' : 'Zuschauen'}</b><br>${satz(e) ?? ''}`; }); } catch (e) { console.error('Wiedergabe', e); } // Der Ausgang ist schon gespeichert, es geht weiter.
@@ -520,13 +530,13 @@ const tafel = L => { const N = L.filter(g => rang(g) >= VETERAN); return N.lengt
 function kampagne() {
   const k = lieskampagne();
   if (!k) {
-    blatt(`<h2>Kampagne</h2><p>Zwei Akte mit je drei Missionen. Wer überlebt, sammelt Erfahrung und kommt in die nächste mit. Wer fällt, ist verloren.</p><p>Wie stark soll der Gegner sein?</p><div class="karten" id="wahlen"></div>`, [knopf('Zurück', start, { haupt: true })]);
+    blatt(`<h2>Kampagne</h2><p>Drei Akte mit je drei Missionen. Wer überlebt, sammelt Erfahrung und kommt in die nächste mit. Wer fällt, ist verloren.</p><p>Wie stark soll der Gegner sein?</p><div class="karten" id="wahlen"></div>`, [knopf('Zurück', start, { haupt: true })]);
     return auswahl('wahlen', [['Leicht', 'Für die Geschichte.', 'leicht'], ['Mittel', 'Verzeiht wenige Fehler.', 'mittel'], ['Schwer', 'Denkt voraus.', 'schwer']].map(([t, x, stufe]) => [t, x, () => {
       const n = { mission: 0, stufe, stand: neueKampagne('A') }; try { localStorage.removeItem(EINSATZ); } catch { /* dann gibt es auch keinen */ } merke(n); speichereGesehen([]); film('intro', () => besprechung(n));
     }]));
   }
   const e = leseStand(EINSATZ)?.partie, laeuft = e?.kampagne?.mission === k.mission && (e.schritt !== 'ende' || e.zustand.sieger === 'A') ? e : null, m = MISSIONEN[k.mission];
-  blatt(`<h2>Kampagne</h2><p>${AKTE[(m ?? MISSIONEN.at(-1)).akt]}. Gegner: ${STAERKE[k.stufe]}.</p><p>${m ? `Mission ${k.mission + 1} von ${MISSIONEN.length}: <b>${m.name}</b>` : 'Akt 2 ist geschafft. Die Geschichte geht in Akt 3 weiter, deine Veteranen warten so lange.'}</p>${k.stand.technik?.length ? `<h3>Erforscht</h3><ul>${k.stand.technik.map(n => `<li><b>${D.technik[n].name}</b>: ${D.technik[n].text}</li>`).join('')}</ul>` : ''}${mannschaft('Deine Veteranen', k.stand.kader.filter(u => rang(u) > 0))}${tafel(k.stand.tafel)}`, [
+  blatt(`<h2>Kampagne</h2><p>${AKTE[(m ?? MISSIONEN.at(-1)).akt]}. Gegner: ${STAERKE[k.stufe]}.</p><p>${m ? `Mission ${k.mission + 1} von ${MISSIONEN.length}: <b>${m.name}</b>` : 'Akt 3 ist geschafft. Die Geschichte geht in Akt 4 weiter, deine Veteranen warten so lange.'}</p>${fundliste(k.stand)}${k.stand.technik?.length ? `<h3>Erforscht</h3><ul>${k.stand.technik.map(n => `<li><b>${D.technik[n].name}</b>: ${D.technik[n].text}</li>`).join('')}</ul>` : ''}${mannschaft('Deine Veteranen', k.stand.kader.filter(u => rang(u) > 0))}${tafel(k.stand.tafel)}`, [
     ...(laeuft ? [knopf(laeuft.schritt === 'ende' ? 'Ergebnis ansehen' : `Fortsetzen (Runde ${laeuft.zustand.runde})`, () => spieleStand(laeuft), { haupt: true })] : []),
     ...(m ? [knopf(laeuft ? 'Mission von vorn' : 'Mission beginnen', () => besprechung(k), { haupt: !laeuft })] : []),
     gesehen().length ? knopf('Filme ansehen', filmliste) : knopf('Intro ansehen', () => film('intro', kampagne)),
@@ -549,12 +559,15 @@ function vorbereitung(k) {
   const u = k.stand.kader[i];
   return waehle(`<h2>Eine Elite wählt ihre Spezialität</h2><p><b>${voll({ ...u, seite: 'A' })}</b>, ${abschuesse(u)}. Die Wahl gilt für immer.</p>`, T.filter(([, t]) => t.art === 'spezialitaet' && t.fuer.includes(u.typ)), n => spezialisiere(k.stand, i, n));
 }
+/** Spielt einen Film, der in dieser Kampagne noch nicht lief. Liefert true, wenn er läuft. */
+const einmal = (name, danach) => { if (!name || gesehen().includes(name)) return false; speichereGesehen([...gesehen(), name]); film(name, danach); return true; };
+const fundliste = stand => (stand.funde?.length ? `<h3>Funde: ${stand.funde.length} von ${FUNDE}</h3><ul>${stand.funde.filter(n => FUNDTEXT[n]).map(n => `<li>${FUNDTEXT[n]}</li>`).join('')}</ul>` : '');
 function besprechung(k) {
   if (vorbereitung(k)) return;
-  const m = MISSIONEN[k.mission];
-  if (m.film && !gesehen().includes(m.film)) { speichereGesehen([...gesehen(), m.film]); return film(m.film, () => besprechung(k)); }
-  erzaehle(`<h2>${m.name}</h2>${absaetze(m.vor)}<p><b>Auftrag:</b> ${m.auftrag}</p>${neues(m)}`, [knopf('Los geht’s', () => sicher(async () => {
-    const { zustand, reserve } = stelleAuf(k.stand, R.neuePartie(await hole(`daten/missionen/${m.datei}.json`), m.datei));
+  const m = MISSIONEN[k.mission], scheu = m.scheu && (k.stand.funde?.length ?? 0) < FUNDE;
+  if (einmal(scheu ? m.scheu.film : m.film, () => besprechung(k))) return;
+  erzaehle(`<h2>${m.name}</h2>${absaetze(scheu ? [...m.vor, m.scheu.text] : m.vor)}<p><b>Auftrag:</b> ${m.auftrag}</p>${neues(m)}`, [knopf('Los geht’s', () => sicher(async () => {
+    const karte = await hole(`daten/missionen/${m.datei}.json`), { zustand, reserve } = stelleAuf(k.stand, R.neuePartie(karte, m.datei), karte);
     p = { bot: { seite: 'B', stufe: k.stufe, saat: Date.now() % 1000003 }, kampagne: { mission: k.mission, stufe: k.stufe, stand: k.stand, reserve }, zustand, schritt: 'zug', zuege: [], angriffe: [], letzte: null };
     wahl = ziel = fremd = null; sichere(); musik(false); await buehne();
   }), { haupt: true }), knopf('Zurück', kampagne)]);
@@ -567,8 +580,9 @@ function missionsende() {
   if (!sieg) return erzaehle(`<h2>Mission verloren</h2><p>${z.grund === 'aufgegeben' ? 'Du hast die Mission aufgegeben.' : GRUND[z.grund]}</p>${absaetze([m.niederlage])}`, [knopf('Mission von vorn', () => besprechung(alt), { haupt: true }), ...kampf, knopf('Zur Kampagne', kampagne)], { durch: true, seite: 'B' });
   const neu = { mission: k.mission + 1, stufe: k.stufe, stand: nachMission(k.stand, z, k.reserve, k.mission) };
   merke(neu);
-  erzaehle(`<h2>▲ ${m.name}: geschafft</h2><p>${GRUND[z.grund]} Runde ${z.runde}.</p>${absaetze(m.sieg)}${mannschaft('Kommen mit', neu.stand.kader.filter(u => rang(u) > 0))}${gedenken({ gefallene: z.gefallene.filter(g => g.seite === 'A') })}`,
-    [neu.mission < MISSIONEN.length ? knopf(MISSIONEN[neu.mission].akt > m.akt ? `Weiter mit ${AKTE[m.akt + 1]}` : 'Nächste Mission', () => besprechung(neu), { haupt: true }) : knopf('Ende von Akt 2', kampagne, { haupt: true }), ...kampf, knopf('Startbildschirm', start)], { durch: true, seite: 'A' });
+  if (einmal(m.filmSieg, missionsende)) return;
+  erzaehle(`<h2>▲ ${m.name}: geschafft</h2><p>${GRUND[z.grund]} Runde ${z.runde}.</p>${absaetze(m.sieg)}${z.fund?.gesichert ? `<p><b>Gesichert:</b> ${FUNDTEXT[m.datei]}</p>` : ''}${mannschaft('Kommen mit', neu.stand.kader.filter(u => rang(u) > 0))}${gedenken({ gefallene: z.gefallene.filter(g => g.seite === 'A') })}`,
+    [neu.mission < MISSIONEN.length ? knopf(MISSIONEN[neu.mission].akt > m.akt ? `Weiter mit ${AKTE[m.akt + 1]}` : 'Nächste Mission', () => besprechung(neu), { haupt: true }) : knopf('Ende von Akt 3', kampagne, { haupt: true }), ...kampf, knopf('Startbildschirm', start)], { durch: true, seite: 'A' });
 }
 /** Spielt einen Film passend zur Bildschirmlage. Ohne Netz oder bei Fehlern geht es direkt weiter. */
 async function film(name, danach) {

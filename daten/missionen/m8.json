@@ -1,0 +1,278 @@
+{
+ "name": "Das Sprengdepot",
+ "breite": 12,
+ "hoehe": 16,
+ "material": {
+  "A": 400,
+  "B": 250
+ },
+ "ziel": {
+  "art": "hq",
+  "seite": "A",
+  "runde": 30
+ },
+ "technik": {
+  "B": [
+   "zielrechner",
+   "haertung"
+  ]
+ },
+ "gelaende": [
+  "GGGEEEEEEGGG",
+  "GGEEEEEEEEGG",
+  "GEEEWEEWEEEG",
+  "EEEGGEEGGEEE",
+  "WEEGEEEEGEEW",
+  "WWEEEEEEEEWW",
+  "WWWEEVVEEEWE",
+  "WWEEVVVEEEEE",
+  "WEEEEVEEEEEE",
+  "EEGEEEEEEGEE",
+  "EEGGEWWEGGEE",
+  "EEEEEWWEEEEE",
+  "SEEEEEEEEEES",
+  "SSEEEEEEEESS",
+  "GSEEEEEEEESG",
+  "GGEEEEEEEEGG"
+ ],
+ "gebaeude": [
+  {
+   "art": "hq",
+   "seite": "A",
+   "x": 5,
+   "y": 15
+  },
+  {
+   "art": "fabrik",
+   "seite": "A",
+   "x": 7,
+   "y": 14
+  },
+  {
+   "art": "mine",
+   "seite": "A",
+   "x": 3,
+   "y": 14
+  },
+  {
+   "art": "mine",
+   "seite": null,
+   "x": 10,
+   "y": 8
+  },
+  {
+   "art": "labor",
+   "seite": null,
+   "x": 1,
+   "y": 9
+  },
+  {
+   "art": "labor",
+   "seite": "B",
+   "x": 9,
+   "y": 2
+  },
+  {
+   "art": "hq",
+   "seite": "B",
+   "x": 6,
+   "y": 0
+  },
+  {
+   "art": "fabrik",
+   "seite": "B",
+   "x": 4,
+   "y": 1
+  },
+  {
+   "art": "mine",
+   "seite": "B",
+   "x": 2,
+   "y": 2
+  }
+ ],
+ "einheiten": [
+  {
+   "typ": "kundschafter",
+   "seite": "A",
+   "x": 5,
+   "y": 14
+  },
+  {
+   "typ": "kundschafter",
+   "seite": "A",
+   "x": 8,
+   "y": 13
+  },
+  {
+   "typ": "panzer",
+   "seite": "A",
+   "x": 6,
+   "y": 13
+  },
+  {
+   "typ": "panzer",
+   "seite": "A",
+   "x": 5,
+   "y": 12
+  },
+  {
+   "typ": "panzer",
+   "seite": "A",
+   "x": 4,
+   "y": 13
+  },
+  {
+   "typ": "gelaende",
+   "seite": "A",
+   "x": 3,
+   "y": 13
+  },
+  {
+   "typ": "gelaende",
+   "seite": "A",
+   "x": 9,
+   "y": 13
+  },
+  {
+   "typ": "raketen",
+   "seite": "A",
+   "x": 6,
+   "y": 14
+  },
+  {
+   "typ": "flak",
+   "seite": "A",
+   "x": 7,
+   "y": 13
+  },
+  {
+   "typ": "depot",
+   "seite": "A",
+   "x": 4,
+   "y": 14
+  },
+  {
+   "typ": "herz",
+   "seite": "A",
+   "x": 0,
+   "y": 6,
+   "freund": true
+  },
+  {
+   "typ": "pflanze",
+   "seite": "A",
+   "x": 1,
+   "y": 5,
+   "freund": true
+  },
+  {
+   "typ": "pflanze",
+   "seite": "A",
+   "x": 1,
+   "y": 7,
+   "freund": true
+  },
+  {
+   "typ": "roller",
+   "seite": "A",
+   "x": 0,
+   "y": 5,
+   "freund": true
+  },
+  {
+   "typ": "roller",
+   "seite": "A",
+   "x": 2,
+   "y": 7,
+   "freund": true
+  },
+  {
+   "typ": "ranke",
+   "seite": "A",
+   "x": 1,
+   "y": 6,
+   "freund": true
+  },
+  {
+   "typ": "ranke",
+   "seite": "A",
+   "x": 2,
+   "y": 6,
+   "freund": true
+  },
+  {
+   "typ": "sporen",
+   "seite": "A",
+   "x": 0,
+   "y": 7,
+   "freund": true
+  },
+  {
+   "typ": "spinne",
+   "seite": "B",
+   "x": 3,
+   "y": 3
+  },
+  {
+   "typ": "spinne",
+   "seite": "B",
+   "x": 9,
+   "y": 4
+  },
+  {
+   "typ": "jaeger",
+   "seite": "B",
+   "x": 9,
+   "y": 3
+  },
+  {
+   "typ": "jaeger",
+   "seite": "B",
+   "x": 4,
+   "y": 4
+  },
+  {
+   "typ": "roboter",
+   "seite": "B",
+   "x": 5,
+   "y": 2
+  },
+  {
+   "typ": "roboter",
+   "seite": "B",
+   "x": 6,
+   "y": 3
+  },
+  {
+   "typ": "roboter",
+   "seite": "B",
+   "x": 7,
+   "y": 1
+  },
+  {
+   "typ": "geschuetz",
+   "seite": "B",
+   "x": 6,
+   "y": 1
+  },
+  {
+   "typ": "abwehr",
+   "seite": "B",
+   "x": 8,
+   "y": 1
+  },
+  {
+   "typ": "berger",
+   "seite": "B",
+   "x": 5,
+   "y": 1
+  },
+  {
+   "typ": "drohne",
+   "seite": "B",
+   "x": 8,
+   "y": 2
+  }
+ ]
+}

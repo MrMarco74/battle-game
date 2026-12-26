@@ -4,8 +4,8 @@ Rundenstrategie auf Hexfeldern für den Browser. Menschen gegen Maschinen,
 gegen den Computer (drei Stärken) oder zu zweit an einem Gerät. Beide planen verdeckt, danach läuft alles gleichzeitig ab.
 
 Stand: Probefassung mit drei Karten, 21 Einheiten, Fabriken, Minen, Transport und der Kampagne
-Akt 1 und 2 (sechs Missionen, Erfahrung, Forschung, Pflanzenwesen als Gegner).
-Noch nicht drin: Marine, spielbare Pflanzenwesen, Akte 3 und 4, Online-Partien.
+Akt 1 bis 3 (neun Missionen, Erfahrung, Forschung, Pflanzenwesen erst als Gegner, dann als Verbündete).
+Noch nicht drin: Marine, spielbare Pflanzenwesen, Akt 4, Online-Partien.
 
 ## Spielen unter Windows
 

@@ -227,5 +227,9 @@
    "ass": true,
    "flieht": true
   }
- ]
+ ],
+ "fund": {
+  "x": 11,
+  "y": 6
+ }
 }

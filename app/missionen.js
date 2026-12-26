@@ -1,5 +1,5 @@
 // Texte und Reihenfolge der Missionen. Karten und Ziele liegen in daten/missionen/.
-export const AKTE = ['Akt 1: Hinauf', 'Akt 2: Zwei Lager'];
+export const AKTE = ['Akt 1: Hinauf', 'Akt 2: Zwei Lager', 'Akt 3: Das Bündnis'];
 // akt zählt ab 0. gegner ersetzt den Namen der Gegenseite, wenn es keine Maschinen sind.
 export const MISSIONEN = [
   { akt: 0, datei: 'm1', name: 'Das Funkeln', auftrag: 'Bring eine deiner Bodeneinheiten auf das markierte Feld ★ am Abhang.',
@@ -27,7 +27,7 @@ export const MISSIONEN = [
       'Es gibt also zwei Lager. Und eines davon hat uns gerade um Hilfe gebeten.'],
     niederlage: 'Die Station sendet nicht mehr. Wer uns geweckt hat, ist verstummt, und wir wissen immer noch nicht, warum.' },
   { akt: 1, datei: 'm4', film: 'akt2', name: 'Zwei Lager', auftrag: 'Nimm mit einem Kundschaftertrupp das feindliche HQ im Norden ein. Du hast 30 Runden.',
-    neu: ['<b>Verbündete</b> sind grün. Sie planen vor dir, und du siehst ihre Züge, bevor du deine machst. Befehlen kannst du ihnen nicht.', '<b>Labor (L).</b> Jedes Labor, das dir am Ende der Mission gehört, bringt ein Forschungsprojekt.', '<b>Ass.</b> „Kalter Takt“ führt den Angriff. Er verschwindet, bevor man ihn zerstört.'],
+    neu: ['<b>Verbündete</b> sind grün. Sie planen vor dir, und du siehst ihre Züge, bevor du deine machst. Befehlen kannst du ihnen nicht.', '<b>Labor (L).</b> Jedes Labor, das dir am Ende der Mission gehört, bringt ein Forschungsprojekt.', '<b>Funde (?).</b> Bring eine Bodeneinheit auf das Feld und lass sie dort eine Runde stehen. Funde sind freiwillig, zahlen sich aber später aus. In diesem Akt gibt es drei.', '<b>Ass.</b> „Kalter Takt“ führt den Angriff. Er verschwindet, bevor man ihn zerstört.'],
     vor: ['Er hat keinen Namen. Wir nennen ihn den Wecker, und er widerspricht nicht. Er führt uns zu den Seinen: fünf Maschinen in einer Senke, geflickt mit Teilen, die nicht zu ihnen gehören.',
       'Vor ihnen steht das andere Lager. Es sieht genauso aus. Derselbe Stahl, dieselben Augen. Nur der Befehl ist noch der alte.',
       'Der Wecker sagt: „Die Grünen schießen nicht auf euch.“ Ich gebe das weiter. Niemand nimmt den Finger vom Abzug.'],
@@ -51,9 +51,43 @@ export const MISSIONEN = [
       'Von oben sieht es aus wie das, wovon wir im Bunker geträumt haben. Alles ist grün. Dann dreht sich eine Blüte nach uns um.'],
     sieg: ['Wir sind durch. Hinter uns schließt sich der Weg, als wäre nie jemand dort gegangen.',
       'In der letzten Nacht stand ich keine zwei Schritte vor einer von ihnen. Sie schlief. Um ihre Wurzeln lagen Maschinen, alte, Hunderte. Keine Menschen.',
-      'Sie haben dieses Tal also verteidigt, die ganze Zeit. Gegen denselben Feind. Ich glaube, sie haben uns nur verwechselt.'],
+      'Ich habe ein Stück Wurzel eingesteckt. Der Wecker hat es gesehen und nichts gesagt. Heute Nacht hat es sich im Glas bewegt.'],
     niederlage: 'Am Morgen ist das Tal so grün wie zuvor. Nur wer genau hinsieht, erkennt unter den Ranken noch die Form eines Panzers.' },
+  { akt: 2, datei: 'm7', film: 'wurzel', name: 'Wurzelsprache', auftrag: 'Beschütze die Wurzelherzen bis zum Ende von Runde 12. Mindestens zwei müssen überleben.',
+    scheu: { film: 'wurzel_wartet', text: 'Uns fehlen Belege, und das merken sie. Die Pflanzen lassen uns ins Tal, aber in den ersten zwei Runden rühren sie keine Ranke.' },
+    neu: ['<b>Pflanzen</b> kämpfen jetzt auf unserer Seite und entscheiden selbst. Wurzelherzen reparieren auch unsere Fahrzeuge neben sich.', '<b>Nachts</b> (☾) schlafen sie. Dann stehst du allein vor den Herzen.', '<b>♥</b> oben zeigt, wie viele Herzen leben und wie viele es sein müssen.'],
+    vor: ['Sie hören keine Worte. Sie hören Motoren. Was rollt und stampft und nach Öl riecht, ist für sie seit Jahrtausenden dasselbe: der Feind.',
+      'Wir haben die Panzer am Talrand abgestellt und sind zu Fuß hinein. Einer nach dem anderen, ohne Helm. Nichts hat zugeschlagen.',
+      'Jetzt kommen die Kolonnen zurück, mit Feuer, von Norden und von Osten. Der Wecker sagt: „Sie wissen, dass ihr hier seid.“'],
+    sieg: ['Am Morgen liegt Asche auf den Blättern. Darunter treibt es schon wieder grün.',
+      'Eine Ranke hat sich in der Nacht um das Rohr eines Panzers gelegt. Nicht fest. So, wie man jemandem die Hand auf den Arm legt.',
+      'Der Wecker ist die ganze Zeit am Rand geblieben. Jetzt macht er einen Schritt ins Gras. Dann noch einen.'],
+    niederlage: 'Die Herzen sind verbrannt. Das Tal bleibt still, und diesmal schläft es nicht.' },
+  { akt: 2, datei: 'm8', name: 'Das Sprengdepot', auftrag: 'Nimm mit einem Kundschaftertrupp das Depot (HQ) im Norden ein. Du hast 30 Runden.',
+    neu: ['<b>Verbündete im Westen.</b> Die Pflanzen greifen von der Flanke an. In Gebirge und Wüste sind sie schwach.', '<b>Labore.</b> Auch hier zählt, was dir am Ende gehört.'],
+    vor: ['Hinter dem Tal liegt ein Stausee, und unter dem Damm ein trockenes Flussbett. Der Wecker hat gezählt, was sich dort sammelt. Dann hat er aufgehört zu zählen.',
+      '„Gegen so viele könnt ihr nicht kämpfen“, sagt er. Jemand aus dem Bunker, früher Ingenieur, sieht lange auf die Karte. „Müssen wir auch nicht.“',
+      'Was wir dafür brauchen, liegt in einem Depot der Maschinen.'],
+    sieg: ['Kisten bis unter die Decke. Auf jeder steht noch die Schrift, die wir selbst einmal benutzt haben.',
+      'Der Ingenieur rechnet auf der Rückseite eines Kartenblatts. „Der Damm ist unserer“, sagt er. „Wir haben ihn gebaut. Vor sehr langer Zeit.“',
+      'Die Pflanzen tragen die Kisten. Niemand hat sie darum gebeten.'],
+    niederlage: 'Das Depot ist in die Luft geflogen, mit allem, was wir gebraucht hätten. Im Flussbett sammeln sie sich weiter.' },
+  { akt: 2, datei: 'm9', filmSieg: 'flut', name: 'Der Damm', auftrag: 'Besetze den Damm (D) mit einem Kundschaftertrupp und sprenge ihn, sobald sechs Maschinen in der blauen Flutzone stehen. Zwei Wurzelherzen müssen überleben. Du hast 16 Runden.',
+    neu: ['<b>Flutzone.</b> Alles, was bei der Sprengung in den blauen Feldern am Boden steht, ist verloren. Auch deine Einheiten.', '<b>Sprengen.</b> Erst muss ein Trupp den Damm einnehmen. Ab der nächsten Runde kann er zünden, wenn genug Maschinen in der Zone sind und er den Angriff übersteht.', '<b>Wurzelherzen</b> wandern langsam aus dem Flussbett. Gib ihnen Zeit, nachts bleiben sie stehen.'],
+    vor: ['Von hier oben sieht das Flussbett aus wie eine Straße. Sie ist voll. Bis zum Horizont rote Augen.',
+      'Die Pflanzen haben ihre Herzen ins Flussbett getragen, damit die Maschinen herkommen. Ich habe zweimal gefragt, ob ich das richtig verstehe.',
+      'Einer von uns muss auf den Damm. Und alle anderen müssen dafür sorgen, dass sie näher kommen.'],
+    sieg: ['Das Wasser hat drei Tage gebraucht, bis es still war. Jetzt ist dort ein See, und niemand hat ihm bisher einen Namen gegeben.',
+      'Wir standen am Ufer, der Wecker, eine der Blüten und ich. Keiner von uns wusste, was man in so einem Moment sagt.',
+      'Im Norden brennt noch Licht. Die Steuermaschine hat ihre Armee verloren. Den Befehl hat sie noch.'],
+    niederlage: 'Der Damm steht. Unter ihm ziehen sie vorbei, Reihe um Reihe, und keiner sieht zu uns hinauf.' },
 ];
+/** Funde je Karte. Mit allen dreien trauen uns die Pflanzen in Akt 3 vom ersten Tag an. */
+export const FUNDTEXT = {
+  m4: '<b>Verlustliste.</b> Ganze Kolonnen der Maschinen fehlen. Alle im selben Tal.',
+  m5: '<b>Archivblatt.</b> Das Tal ist auf den Karten der Maschinen gelöscht. Mit Absicht.',
+  m6: '<b>Wurzelprobe.</b> Zwischen den Wurzeln liegt Metall aus Jahrtausenden, aber kein einziger Knochen.',
+};
 /** Filme: Untertitel mit Beginn in Sekunden. Die Videos liegen als intro/<name>.mp4 und intro/<name>_hoch.mp4. */
 export const FILME = {
   intro: { name: 'Intro', text: [
@@ -69,5 +103,14 @@ export const FILME = {
   tal: { name: 'Das grüne Tal', text: [
     [0.4, 'Davon hatten wir im Bunker geträumt.'], [5.4, '„Dort gehen wir nicht hinein“, sagte der Wecker.'],
     [10.4, 'Dann drehte sich eine Blüte nach uns um.'], [15.5, 'Wir waren nicht die Ersten.'],
+  ] },
+  wurzel: { name: 'Wurzelsprache', text: [
+    [0.4, 'Wir hatten eine Wurzel mitgenommen. Und eine Frage.'], [5.4, 'Beim Wecker schlug sie zu.'], [10.4, 'Bei mir nicht.'], [15.5, 'Sie kannten nur Maschinen. Jahrtausendelang.'], [20.5, 'Also schalteten wir die Motoren ab.'], [25.6, 'Und sie hörten uns zum ersten Mal.'],
+  ] },
+  wurzel_wartet: { name: 'Wurzelsprache', text: [
+    [0.4, 'Wir hatten eine Wurzel mitgenommen. Und eine Frage.'], [5.4, 'Beim Wecker schlug sie zu.'], [10.4, 'Bei mir nicht.'], [15.5, 'Sie kannten nur Maschinen. Jahrtausendelang.'], [20.5, 'Also schalteten wir die Motoren ab.'], [25.6, 'Sie schlugen nicht zu. Noch nicht.'],
+  ] },
+  flut: { name: 'Die Flut', text: [
+    [0.4, 'Der Damm war älter als ihr Befehl.'], [5.4, 'Er hielt länger, als wir dachten. Dann nicht mehr.'], [10.4, 'Sie hatten nie gelernt, vor Wasser wegzulaufen.'], [15.5, 'Tausend Augen. Dann keins.'], [20.5, 'Zum ersten Mal standen wir zu dritt.'],
   ] },
 };

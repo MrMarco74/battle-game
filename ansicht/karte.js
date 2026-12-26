@@ -248,10 +248,23 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     const wd = new Set(z.wracks.map(w => w.x + ',' + w.y)); for (const k of [...wracks.keys()]) if (!wd.has(k)) wrackWeg(k); for (const w of z.wracks) if (!wracks.has(w.x + ',' + w.y)) wrack(w);
     zeigeBauten(z);
   }
+  // Staumauer: Pfeiler und Wand zwischen See und Dammkrone, über die Breite des Flussbetts
+  let mauer = null; { const d = zustand.gebaeude.find(g => g.art === 'damm'); if (d) {
+    mauer = new T.Group(); const L = []; let a = d.x, b = d.x; const E0 = x => zustand.gelaende[d.y][x] === 'E'; while (a > 0 && E0(a - 1)) a--; while (b < W - 1 && E0(b + 1)) b++; a = Math.max(a, 3); b = Math.min(b, 8);
+    const mat = new T.MeshStandardMaterial({ color: 0x9a948a, roughness: .95 }), [x0, z0] = pos(a, d.y), [x1] = pos(b, d.y), l = x1 - x0 + S3, h = 2.2, oben = 1.15;
+    const wand = new T.Mesh(new T.BoxGeometry(l, h, .32), mat); wand.position.set((x0 + x1) / 2, oben - h / 2, z0 - .98); L.push(wand);
+    for (let i = 0; i <= b - a + 1; i++) { const q = new T.Mesh(new T.BoxGeometry(.34, h, .6), mat); q.position.set(x0 - S3 / 2 + i * S3, oben + .2 - h / 2, z0 - .98); L.push(q); }
+    for (const m of L) { m.castShadow = m.receiveShadow = true; mauer.add(m); } sc.add(mauer);
+  } }
   const fahnen = new T.Group(); sc.add(fahnen); let fahnenStand = '';
   function zeigeBauten(z) {
-    const L = z.ziel?.art === 'erreichen' ? [...z.gebaeude, { art: 'ziel', x: z.ziel.x, y: z.ziel.y }, ...(z.ziel.anzahl ? nachbarn(z.ziel.x, z.ziel.y).map(([x, y]) => ({ art: 'rand', x, y })) : [])] : z.gebaeude, k = JSON.stringify(L); if (k === fahnenStand) return; fahnenStand = k; leere(fahnen);
-    for (const g of L) { const c = g.art === 'ziel' || g.art === 'rand' ? '#ffc25a' : g.seite ? FARBE[g.seite] : '#d8d0c0'; const m = new T.Mesh(buendel([ringG(g.x, g.y, .99, .1)]), flach(c, g.art === 'rand' ? .4 : .9)); fahnen.add(m); if (g.art === 'rand') continue; const t = document.createElement('canvas'); t.width = t.height = 96; const q = t.getContext('2d'); const zf = g.art === 'ziel'; q.fillStyle = zf ? c : '#14110dd8'; q.beginPath(); q.arc(48, 48, 42, 0, 7); q.fill(); q.lineWidth = 6; q.strokeStyle = zf ? '#14110d' : c; q.stroke(); q.fillStyle = zf ? '#14110d' : c; q.font = `700 ${zf ? 60 : 34}px system-ui`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText({ hq: 'HQ', fabrik: 'F', mine: 'M', labor: 'L', ziel: '★' }[g.art], 48, 50); const s = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(t), depthTest: false, transparent: true, toneMapped: false, fog: false })); const [x, y] = pos(g.x, g.y); s.position.set(x + .62, 1.0, y - .62 * (g.seite === 'A' ? -1 : 1)); s.scale.setScalar(zf ? 1.1 : .6); if (zf) s.position.set(x, 1.4, y); s.renderOrder = 9; fahnen.add(s); }
+    const L = z.ziel?.art === 'erreichen' ? [...z.gebaeude, { art: 'ziel', x: z.ziel.x, y: z.ziel.y }, ...(z.ziel.anzahl ? nachbarn(z.ziel.x, z.ziel.y).map(([x, y]) => ({ art: 'rand', x, y })) : [])] : [...z.gebaeude]; if (z.fund && !z.fund.gesichert) L.push({ art: 'fund', x: z.fund.x, y: z.fund.y }); const k = JSON.stringify([L, z.geflutet]); if (k === fahnenStand) return; fahnenStand = k; leere(fahnen);
+    if (z.flut) { // Flutzone: vorher nur ein blauer Rand, danach Wasser
+      const F = z.flut.flatMap((r, y) => [...r].flatMap((c, x) => (c === '#' ? [[x, y]] : [])));
+      const m = new T.Mesh(buendel(F.map(([x, y]) => (z.geflutet ? ringG(x, y, 1, 0, true) : ringG(x, y, .9, .1)))), flach(z.geflutet ? '#2f5f70' : '#3fa9ff', z.geflutet ? .85 : .75)); m.renderOrder = 1; fahnen.add(m);
+    }
+    if (mauer) mauer.visible = !z.geflutet;
+    for (const g of L) { const c = g.art === 'ziel' || g.art === 'rand' ? '#ffc25a' : g.art === 'fund' ? '#8fe0ff' : g.seite ? FARBE[g.seite] : '#d8d0c0'; const m = new T.Mesh(buendel([ringG(g.x, g.y, .99, .1)]), flach(c, g.art === 'rand' ? .4 : .9)); fahnen.add(m); if (g.art === 'rand') continue; const t = document.createElement('canvas'); t.width = t.height = 96; const q = t.getContext('2d'); const zf = g.art === 'ziel'; q.fillStyle = zf ? c : '#14110dd8'; q.beginPath(); q.arc(48, 48, 42, 0, 7); q.fill(); q.lineWidth = 6; q.strokeStyle = zf ? '#14110d' : c; q.stroke(); q.fillStyle = zf ? '#14110d' : c; q.font = `700 ${zf ? 60 : 34}px system-ui`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText({ hq: 'HQ', fabrik: 'F', mine: 'M', labor: 'L', damm: 'D', fund: '?', ziel: '★' }[g.art], 48, 50); const s = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(t), depthTest: false, transparent: true, toneMapped: false, fog: false })); const [x, y] = pos(g.x, g.y); s.position.set(x + .62, 1.0, y - .62 * (g.seite === 'A' ? -1 : 1)); s.scale.setScalar(zf ? 1.1 : .6); if (zf) s.position.set(x, 1.4, y); s.renderOrder = 9; fahnen.add(s); }
   }
 
   // ---- Licht ----
@@ -373,12 +386,27 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
       else if (v.art === 'repariert') { ton('repariert'); blicke(u.x, u.y); lpNeu(v.id, v.lp); melde?.(v); await text(u.x, u.y, '+' + v.plus, '#a8e07a'); }
       else if (v.art === 'befoerdert') { u.rang = v.rang; melde?.(v); if (!e) continue; ton('repariert'); blicke(u.x, u.y); lpNeu(v.id, u.lp); await text(u.x, u.y, RAENGE[v.rang] + '!', '#ffc25a'); }
       else if (v.art === 'gewachsen') { u.rang = v.rang; melde?.(v); if (!e) continue; blicke(u.x, u.y); lpNeu(v.id, u.lp); await text(u.x, u.y, 'Gewachsen', '#b8e070'); }
-      else if (v.art === 'getrieben') { const w = { id: v.id, typ: v.typ, seite: 'B', x: v.x, y: v.y, lp: 100, in: null }; U.set(v.id, w); melde?.(v); const a = neu(w); setze(a, ...pos(v.x, v.y)); lpNeu(v.id, 100); blicke(v.x, v.y); schatten(); await text(v.x, v.y, 'Neuer Trieb', '#b8e070'); }
+      else if (v.art === 'getrieben') { const w = { id: v.id, typ: v.typ, seite: v.seite ?? 'B', freund: v.freund, x: v.x, y: v.y, lp: 100, in: null }; U.set(v.id, w); melde?.(v); const a = neu(w); setze(a, ...pos(v.x, v.y)); lpNeu(v.id, 100); blicke(v.x, v.y); schatten(); await text(v.x, v.y, 'Neuer Trieb', '#b8e070'); }
       else if (v.art === 'entkommen') { melde?.(v); blicke(v.x, v.y); zoomZiel = NAH; const [x, z] = pos(v.x, v.y); for (let i = 0; i < 5; i++) { wolke(new T.Vector3(x + Math.random() - .5, .6, z + Math.random() - .5), 0x8a8074, 2.2, 1100); await dauer(90, () => {}); } weg(v.id); await text(v.x, v.y, 'Entkommen', '#ffc25a', 1.4); }
       else if (v.art === 'geborgen') { wrackWeg(v.x + ',' + v.y); melde?.(v); await text(v.x, v.y, '+' + v.wert + ' M', '#ffe08a'); }
       else if (v.art === 'gebaut') { const w = { id: v.id, typ: v.typ, seite: vorher.phase === 1 ? 'A' : 'B', x: v.x, y: v.y, lp: 100, in: null }; U.set(v.id, w); melde?.(v); const a = neu(w); setze(a, ...pos(v.x, v.y)); lpNeu(v.id, 100); blicke(v.x, v.y); zoomZiel = .6 * MASS; ton('befehl'); schatten(); await text(v.x, v.y, 'Fertiggestellt', '#a8e07a'); }
       else if (v.art === 'bau_blockiert') { melde?.(v); blicke(v.x, v.y); await text(v.x, v.y, 'Kein Platz', '#ff8a70'); }
-      else if (v.art === 'eingenommen') { melde?.(v); blicke(v.x, v.y); bauten.find(g => g.x === v.x && g.y === v.y).seite = v.seite; zeigeBauten({ gebaeude: bauten }); await text(v.x, v.y, 'Erobert', '#ffe08a'); }
+      else if (v.art === 'eingenommen') { melde?.(v); blicke(v.x, v.y); bauten.find(g => g.x === v.x && g.y === v.y).seite = v.seite; zeigeBauten({ ...vorher, gebaeude: bauten }); await text(v.x, v.y, 'Erobert', '#ffe08a'); }
+      else if (v.art === 'fund') { melde?.(v); blicke(v.x, v.y); ton('repariert'); zeigeBauten({ ...vorher, gebaeude: bauten, fund: null }); await text(v.x, v.y, 'Fund!', '#8fe0ff', 1.5); }
+      else if (v.art === 'flut') {
+        melde?.(v); blicke(v.x, v.y); zoomZiel = NAH; const [x, z] = pos(v.x, v.y); await dauer(900, () => {});
+        ton('explosion'); for (let i = 0; i < 6; i++) { const q = new T.Vector3(x + (i - 2.5) * .9, .6, z + .9); blitz(q, 3, 220); truemmer(q); wolke(q, 0xb8b0a4, 2.6, 1500); await dauer(120, () => {}); }
+        if (mauer) mauer.visible = false; zoomZiel = 1.1;
+        const ziel = Math.max(...vorher.flut.flatMap((r, y) => (r.includes('#') ? [y] : [])));
+        for (let y = v.y + 1; y <= ziel; y++) { // Die Welle läuft Reihe für Reihe das Flussbett hinunter
+          const r = [...vorher.flut[y]].flatMap((c, i) => (c === '#' ? [i] : [])); if (!r.length) continue; blicke(r[r.length >> 1], y); ton('treffer');
+          const m = new T.Mesh(buendel(r.map(i => ringG(i, y, 1, 0, true))), flach('#2f5f70', .85)); m.renderOrder = 1; fahnen.add(m);
+          for (const i of r) { const [a, b] = pos(i, y); wolke(new T.Vector3(a, .5, b), 0xdfe8ea, 1.9, 900); }
+          for (const id of v.ids) { const w = U.get(id); if (w?.y === y) weg(id); }
+          await dauer(260, () => {});
+        }
+        zeigeBauten({ ...vorher, gebaeude: bauten, geflutet: true }); await text(v.x, v.y, v.maschinen + ' versenkt', '#8fe0ff', 1.6); await dauer(900, () => {});
+      }
     } } finally { duell.schluss(); }
   }
 

@@ -3,8 +3,10 @@
 import { rang, VETERAN } from './erfahrung.js';
 
 /** kader: [{ typ, ep, abschuesse, missionen, name, kann }], tafel: Gefallene mit Namen, benannt: vergebene Namen,
- *  technik: erforschte Einträge, forschung: offene Projekte. Stände aus Akt 1 kennen die letzten zwei noch nicht. */
-export const neueKampagne = seite => ({ seite, kader: [], tafel: [], benannt: 0, technik: [], forschung: 0 });
+ *  technik: erforschte Einträge, forschung: offene Projekte, funde: Karten, deren Fund gesichert ist.
+ *  Ältere Stände kennen die letzten drei noch nicht. */
+export const FUNDE = 3;
+export const neueKampagne = seite => ({ seite, kader: [], tafel: [], benannt: 0, technik: [], forschung: 0, funde: [] });
 
 /** Schließt ein offenes Forschungsprojekt ab. */
 export const forsche = (k, name) => ({ ...k, technik: [...(k.technik ?? []), name], forschung: (k.forschung ?? 0) - 1 });
@@ -12,7 +14,7 @@ export const forsche = (k, name) => ({ ...k, technik: [...(k.technik ?? []), nam
 export const spezialisiere = (k, i, name) => ({ ...k, kader: k.kader.map((u, j) => (j === i ? { ...u, kann: [name] } : u)) });
 
 /** Setzt die Erfahrensten auf vorhandene Einheiten gleicher Art. Wer keinen Platz findet, bleibt in Reserve. */
-export function stelleAuf(kampagne, zustand) {
+export function stelleAuf(kampagne, zustand, karte = null) {
   const z = JSON.parse(JSON.stringify(zustand)), reserve = [];
   const frei = z.einheiten.filter(u => u.seite === kampagne.seite && !u.freund);
   z.technik[kampagne.seite] = [...(kampagne.technik ?? [])];
@@ -25,6 +27,7 @@ export function stelleAuf(kampagne, zustand) {
     Object.assign(u, { ep, abschuesse, missionen, kann: [...u.kann, ...kann] }, name === undefined ? {} : { name });
   }
   z.benannt[kampagne.seite] = kampagne.benannt;
+  if (karte?.misstrauen && (kampagne.funde ?? []).length < FUNDE) z.misstrauen = karte.misstrauen;
   return { zustand: z, reserve };
 }
 
@@ -41,5 +44,6 @@ export function nachMission(kampagne, zustand, reserve, mission) {
     ...kampagne, kader: [...kader, ...reserve],
     tafel: [...kampagne.tafel, ...zustand.gefallene.filter(g => g.seite === kampagne.seite).map(g => ({ ...g, mission }))],
     benannt: zustand.benannt[kampagne.seite], technik, forschung: (kampagne.forschung ?? 0) + labore,
+    funde: [...new Set([...(kampagne.funde ?? []), ...(zustand.fund?.gesichert ? [zustand.karte] : [])])],
   };
 }

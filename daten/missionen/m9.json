@@ -1,0 +1,320 @@
+{
+ "name": "Der Damm",
+ "gruen": true,
+ "breite": 12,
+ "hoehe": 16,
+ "material": {
+  "A": 400,
+  "B": 450
+ },
+ "ziel": {
+  "art": "flut",
+  "seite": "A",
+  "runde": 16,
+  "anzahl": 6,
+  "retten": 2
+ },
+ "technik": {
+  "B": [
+   "zielrechner",
+   "haertung"
+  ]
+ },
+ "gelaende": [
+  "GG~~~~~~~~GG",
+  "GGG~~~~~~GGG",
+  "GEEEEEEEEEWG",
+  "WEEEGGGGGEEW",
+  "EEEEEEEEEEEW",
+  "EEEWEEEEEWEE",
+  "WEEWEEEEEWEE",
+  "WWEEEEEEEEEW",
+  "GWWEEEEEEWWG",
+  "GWWEEEEEEWWG",
+  "GGWEEEEEEWGG",
+  "GGWEEEEEEWGG",
+  "GGEEEEEEEEGG",
+  "GGEEEEEEEEGG",
+  "GEEEEEEEEEEG",
+  "GEEEEEEEEEEG"
+ ],
+ "flut": [
+  "............",
+  "............",
+  "............",
+  "....#####...",
+  "....#####...",
+  "....#####...",
+  "....#####...",
+  "...######...",
+  "...######...",
+  "...######...",
+  "...######...",
+  "...######...",
+  "............",
+  "............",
+  "............",
+  "............"
+ ],
+ "gebaeude": [
+  {
+   "art": "damm",
+   "seite": null,
+   "x": 6,
+   "y": 2
+  },
+  {
+   "art": "hq",
+   "seite": "A",
+   "x": 1,
+   "y": 4
+  },
+  {
+   "art": "fabrik",
+   "seite": "A",
+   "x": 2,
+   "y": 2
+  },
+  {
+   "art": "mine",
+   "seite": "A",
+   "x": 1,
+   "y": 6
+  },
+  {
+   "art": "fabrik",
+   "seite": "B",
+   "x": 3,
+   "y": 15
+  },
+  {
+   "art": "fabrik",
+   "seite": "B",
+   "x": 6,
+   "y": 15
+  },
+  {
+   "art": "fabrik",
+   "seite": "B",
+   "x": 9,
+   "y": 15
+  },
+  {
+   "art": "mine",
+   "seite": "B",
+   "x": 2,
+   "y": 14
+  },
+  {
+   "art": "mine",
+   "seite": "B",
+   "x": 10,
+   "y": 14
+  }
+ ],
+ "einheiten": [
+  {
+   "typ": "kundschafter",
+   "seite": "A",
+   "x": 2,
+   "y": 3
+  },
+  {
+   "typ": "kundschafter",
+   "seite": "A",
+   "x": 1,
+   "y": 5
+  },
+  {
+   "typ": "panzer",
+   "seite": "A",
+   "x": 3,
+   "y": 4
+  },
+  {
+   "typ": "panzer",
+   "seite": "A",
+   "x": 3,
+   "y": 6
+  },
+  {
+   "typ": "panzer",
+   "seite": "A",
+   "x": 2,
+   "y": 6
+  },
+  {
+   "typ": "gelaende",
+   "seite": "A",
+   "x": 3,
+   "y": 3
+  },
+  {
+   "typ": "gelaende",
+   "seite": "A",
+   "x": 2,
+   "y": 7
+  },
+  {
+   "typ": "raketen",
+   "seite": "A",
+   "x": 2,
+   "y": 5
+  },
+  {
+   "typ": "raketen",
+   "seite": "A",
+   "x": 2,
+   "y": 4
+  },
+  {
+   "typ": "flak",
+   "seite": "A",
+   "x": 3,
+   "y": 5
+  },
+  {
+   "typ": "depot",
+   "seite": "A",
+   "x": 1,
+   "y": 3
+  },
+  {
+   "typ": "herz",
+   "seite": "A",
+   "x": 7,
+   "y": 6,
+   "freund": true
+  },
+  {
+   "typ": "herz",
+   "seite": "A",
+   "x": 5,
+   "y": 6,
+   "freund": true
+  },
+  {
+   "typ": "herz",
+   "seite": "A",
+   "x": 6,
+   "y": 8,
+   "freund": true
+  },
+  {
+   "typ": "pflanze",
+   "seite": "A",
+   "x": 5,
+   "y": 8,
+   "freund": true
+  },
+  {
+   "typ": "pflanze",
+   "seite": "A",
+   "x": 7,
+   "y": 8,
+   "freund": true
+  },
+  {
+   "typ": "roller",
+   "seite": "A",
+   "x": 9,
+   "y": 7,
+   "freund": true
+  },
+  {
+   "typ": "roller",
+   "seite": "A",
+   "x": 4,
+   "y": 7,
+   "freund": true
+  },
+  {
+   "typ": "ranke",
+   "seite": "A",
+   "x": 5,
+   "y": 7,
+   "freund": true
+  },
+  {
+   "typ": "ranke",
+   "seite": "A",
+   "x": 9,
+   "y": 4,
+   "freund": true
+  },
+  {
+   "typ": "peitsche",
+   "seite": "A",
+   "x": 6,
+   "y": 6,
+   "freund": true
+  },
+  {
+   "typ": "sporen",
+   "seite": "A",
+   "x": 10,
+   "y": 6,
+   "freund": true
+  },
+  {
+   "typ": "spinne",
+   "seite": "B",
+   "x": 4,
+   "y": 13
+  },
+  {
+   "typ": "spinne",
+   "seite": "B",
+   "x": 7,
+   "y": 13
+  },
+  {
+   "typ": "jaeger",
+   "seite": "B",
+   "x": 5,
+   "y": 13
+  },
+  {
+   "typ": "jaeger",
+   "seite": "B",
+   "x": 8,
+   "y": 13
+  },
+  {
+   "typ": "roboter",
+   "seite": "B",
+   "x": 4,
+   "y": 15
+  },
+  {
+   "typ": "roboter",
+   "seite": "B",
+   "x": 6,
+   "y": 14
+  },
+  {
+   "typ": "roboter",
+   "seite": "B",
+   "x": 7,
+   "y": 15
+  },
+  {
+   "typ": "roboter",
+   "seite": "B",
+   "x": 5,
+   "y": 14
+  },
+  {
+   "typ": "geschuetz",
+   "seite": "B",
+   "x": 6,
+   "y": 15
+  },
+  {
+   "typ": "abwehr",
+   "seite": "B",
+   "x": 7,
+   "y": 14
+  }
+ ]
+}
