@@ -1,5 +1,6 @@
 // Bedienung und Ablauf einer Hotseat-Partie. Regeln stehen in regeln/, Darstellung in ansicht/.
 import { macheRegeln, RUNDEN_MAX, FORMAT } from '../regeln/regeln.js';
+import { macheBot } from '../regeln/bot.js';
 import { abstand } from '../regeln/hex.js';
 import { macheAnsicht } from '../ansicht/karte.js';
 import { macheVitrine } from '../ansicht/vitrine.js';
@@ -16,6 +17,7 @@ const KARTEN = [
   { datei: 'taeler', name: 'Zwei Täler', text: 'Mittel. Je eine Fabrik, zwei freie Minen, Gebirge in der Mitte.' },
   { datei: 'senke', name: 'Verseuchte Senke', text: 'Lang. Je eine Fabrik, dazu zwei freie Fabriken und zwei Minen im verseuchten Land.' },
 ];
+const STAERKE = { leicht: 'Leicht', mittel: 'Mittel', schwer: 'Schwer' };
 const BAU = { hq: 'Hauptquartier', fabrik: 'Fabrik', mine: 'Mine' };
 
 let D, R, ansicht = null, ansichtKarte = null;
@@ -26,6 +28,31 @@ let p = null, wahl = null, ziel = null, fremd = null, spielt = false;
 let speicherfehler = false;
 const sichere = () => { try { localStorage.setItem(ABLAGE, JSON.stringify(p)); } catch { speicherfehler = true; } };
 const lies = () => { try { const q = JSON.parse(localStorage.getItem(ABLAGE)); return q?.zustand?.format === FORMAT ? q : null; } catch { return null; } };
+
+// ---- Computergegner: bekommt nur die offene Stellung, nie den verdeckten Plan ----
+let denker = null, denkNr = 0;
+const botDran = () => p?.bot && amZug() === p.bot.seite;
+function denke(art) {
+  const auftrag = { nr: ++denkNr, D, art, zustand: p.zustand, stufe: p.bot.stufe, saat: p.bot.saat };
+  const selbst = () => macheBot(D, R)[art](auftrag.zustand, auftrag.stufe, auftrag.saat);
+  return new Promise((gut, schlecht) => {
+    const ersatz = () => { denker?.terminate(); denker = null; try { gut(selbst()); } catch (e) { schlecht(e); } };
+    try { denker ??= new Worker(new URL('./denker.js', import.meta.url), { type: 'module' }); } catch { return ersatz(); }
+    denker.onerror = ersatz;
+    denker.onmessage = ({ data }) => { if (data.nr === auftrag.nr) data.fehler ? ersatz() : gut(data.plan); };
+    denker.postMessage(auftrag);
+  });
+}
+async function botZieht() {
+  const q = p; spielt = true; $('fuss').hidden = false; kopf(p.zustand, 'Computer überlegt', p.bot.seite);
+  fuss('<b>Der Computer überlegt</b><br>Er plant verdeckt, genau wie du.', []);
+  try {
+    const plan = await denke(p.schritt === 'zug' ? 'planeZug' : 'planeAngriff');
+    if (p !== q) return; // inzwischen andere Partie
+    if (p.schritt === 'zug') { p.zuege = plan; p.schritt = 'angriff'; sichere(); } else { p.angriffe = plan; spielt = false; return await loese(); }
+  } finally { if (p === q) spielt = false; }
+  zeichne();
+}
 
 // ---- Kleine Helfer für die Oberfläche ----
 const knopf = (text, tu, { haupt = false, aus = false } = {}) => { const b = document.createElement('button'); b.textContent = text; b.disabled = aus; if (haupt) b.className = 'haupt'; b.onclick = () => { ton('tipp'); tu(); }; return b; };
@@ -65,6 +92,10 @@ function kopf(z, text, seite) {
 }
 /** Leiste mit den Schritten des Spielers, der das Gerät gerade hält. Die Partie beginnt mit Bewegen. */
 function schritte(z, jetzt) {
+  if (p.bot) {
+    const ich = R.ziehende(z) !== p.bot.seite, B = [['zug', 'Bewegen'], ['k1', 'Kampf'], ['angriff', 'Angreifen'], ['k2', 'Kampf']], j = B.findIndex(a => a[0] === (jetzt === 'kampf' ? (ich ? 'k1' : 'k2') : jetzt)); $('schritte').hidden = false;
+    $('schritte').innerHTML = B.map(([, t], i) => `<span class="${i === j ? 'jetzt' : i < j ? 'fertig' : ''}">${i + 1} ${t}</span>`).join(''); return;
+  }
   const L = z.runde === 1 && z.phase === 1 && jetzt === 'zug' ? [['zug', 'Bewegen']] : [['angriff', 'Angreifen'], ['kampf', 'Kampf'], ['zug', 'Bewegen']];
   const i = L.findIndex(a => a[0] === jetzt); $('schritte').hidden = false;
   $('schritte').innerHTML = [...L, ['weiter', 'Weitergeben']].map(([, t], j) => `<span class="${j === i ? 'jetzt' : j < i ? 'fertig' : ''}">${j + 1} ${t}</span>`).join('');
@@ -128,12 +159,12 @@ function zeichne() {
     }
   } else {
     const L = ohneBefehl(z, q); gruppen.push({ felder: L, farbe: HELL, staerke: .35 });
-    const k = [zurueck, ...(L.length ? [knopf('Nächste Einheit', () => { wahl = L[0].id; ansicht.blicke(L[0].x, L[0].y); zeichne(); }, { haupt: true })] : []), knopf(zugPhase ? 'Fertig, weitergeben' : 'Fertig, Kampf zeigen', beende, { haupt: !L.length })];
+    const k = [zurueck, ...(L.length ? [knopf('Nächste Einheit', () => { wahl = L[0].id; ansicht.blicke(L[0].x, L[0].y); zeichne(); }, { haupt: true })] : []), knopf(zugPhase && !p.bot ? 'Fertig, weitergeben' : 'Fertig, Kampf zeigen', beende, { haupt: !L.length })];
     // Fabriken, die noch bauen können: hineinspringen statt suchen
     const frei = zugPhase ? z.gebaeude.filter(g => eigeneFabrik(z, g.x, g.y) && !q.bau.some(b => b.x === g.x && b.y === g.y)) : [];
     const bauen = frei.length && q.frei >= Math.min(...R.baubar(s).map(t => D.einheiten[t].kosten));
     const text = zugPhase
-      ? L.length ? `<b>Bewege deine Einheiten</b><br>${L.length === 1 ? 'Eine leuchtet noch' : `${L.length} leuchten noch`}. Antippen, dann ein blaues Feld wählen.` : '<b>Alle Einheiten sind verplant</b><br>Tippe auf „Fertig“ und gib das Gerät weiter.'
+      ? L.length ? `<b>Bewege deine Einheiten</b><br>${L.length === 1 ? 'Eine leuchtet noch' : `${L.length} leuchten noch`}. Antippen, dann ein blaues Feld wählen.` : `<b>Alle Einheiten sind verplant</b><br>Tippe auf „Fertig“${p.bot ? ', dann läuft der Kampf ab' : ' und gib das Gerät weiter'}.`
       : L.length ? `<b>Wähle Ziele für deine Einheiten</b><br>${L.length === 1 ? 'Eine leuchtet und hat' : `${L.length} leuchten und haben`} Gegner in Reichweite. Die ${SEITE[R.ziehende(z)].name} könnten aber wegfahren.` : p.angriffe.length ? '<b>Alle Ziele sind gewählt</b><br>Tippe auf „Fertig“, dann läuft der Kampf ab.' : '<b>Noch kein Gegner in Reichweite</b><br>Du musst nichts tun: Deine Einheiten (◉) schießen von selbst, wenn einer nahe kommt.';
     fuss(text + (zugPhase && q.bau.length ? `<br>Im Bau: ${q.bau.map(b => D.einheiten[b.typ].name).join(', ')}` : ''), k, null, bauen ? [knopf('Bauen', () => { ansicht.blicke(frei[0].x, frei[0].y); fabrikblatt(frei[0].x, frei[0].y); })] : []);
   }
@@ -180,7 +211,7 @@ function nimmZurueck() {
 }
 function beende() {
   const z = p.schritt === 'zug' ? plan() : null, n = ohneBefehl(z ? z.zustand : p.zustand, z).length;
-  const los = () => { zu(); wahl = ziel = fremd = null; if (p.schritt === 'zug') { p.schritt = 'uebergabe'; sichere(); uebergabe(); } else loese(); };
+  const los = () => { zu(); wahl = ziel = fremd = null; if (p.schritt === 'zug') { p.schritt = 'uebergabe'; sichere(); if (p.bot) sicher(botZieht); else uebergabe(); } else loese(); };
   if (!n) return los();
   const text = p.schritt === 'zug' ? `${n === 1 ? 'Eine Einheit bleibt' : n + ' Einheiten bleiben'} stehen.` : `${n === 1 ? 'Eine Einheit hätte' : n + ' Einheiten hätten'} ein Ziel, ${n === 1 ? 'hat' : 'haben'} aber keinen Befehl.`;
   blatt(`<h2>Wirklich beenden?</h2><p>${text}</p>`, [knopf('Beenden', los, { haupt: true }), knopf('Weiter planen', zu)], { durch: true, seite: amZug() });
@@ -214,8 +245,8 @@ function bericht() {
     else if (e.art === 'repariert') L.push(`${n(e.id)} repariert: +${e.plus} LP`);
     else if (e.art === 'verseucht') L.push(`${n(e.id)} im verseuchten Land: −${e.schaden} LP`);
   }
-  const los = () => { zu(); ansicht.uebersicht(); zeichne(); };
-  blatt(`<h2>Kampfbericht</h2>${ereignisse.some(e => e.art === 'angriff') ? '' : '<p>Kein Schuss ist gefallen: Nach den Bewegungen stand niemand in Reichweite.</p>'}${L.length ? `<ul>${L.map(t => `<li>${t}</li>`).join('')}</ul>` : ''}<p><b>Du bleibst dran.</b> Bewege jetzt deine ${SEITE[s].name}.${geld}</p>`, [knopf('Jetzt bewegen', los, { haupt: true }), knopf('Noch einmal ansehen', async () => { zu(); await wiederhole(true); bericht(); })], { durch: true, seite: s });
+  const los = () => { zu(); ansicht.uebersicht(); if (botDran()) sicher(botZieht); else zeichne(); };
+  blatt(`<h2>Kampfbericht</h2>${ereignisse.some(e => e.art === 'angriff') ? '' : '<p>Kein Schuss ist gefallen: Nach den Bewegungen stand niemand in Reichweite.</p>'}${L.length ? `<ul>${L.map(t => `<li>${t}</li>`).join('')}</ul>` : ''}<p>${botDran() ? '<b>Der Computer plant jetzt seinen Zug.</b> Danach wählst du deine Ziele.' : `<b>${p.bot ? 'Du bist' : 'Du bleibst'} dran.</b> Bewege jetzt deine ${SEITE[s].name}.${geld}`}</p>`, [knopf(botDran() ? 'Weiter' : 'Jetzt bewegen', los, { haupt: true }), knopf('Noch einmal ansehen', async () => { zu(); await wiederhole(true); bericht(); })], { durch: true, seite: s });
 }
 const NAME = (id, L) => typ(L.find(u => u.id === id)).name;
 async function wiederhole(live = false) {
@@ -236,10 +267,10 @@ async function wiederhole(live = false) {
 }
 function siegerblatt() {
   const z = p.zustand; ansicht.zeige(z); $('kopf').hidden = $('fuss').hidden = true;
-  blatt(`<h2>${SEITE[z.sieger].zeichen} ${SEITE[z.sieger].name} gewinnen</h2><p>${GRUND[z.grund]} Runde ${z.runde}.</p>`,
+  blatt(`<h2>${SEITE[z.sieger].zeichen} ${p.bot ? (z.sieger === p.bot.seite ? 'Der Computer gewinnt' : 'Du gewinnst') : `${SEITE[z.sieger].name} gewinnen`}</h2><p>${GRUND[z.grund]} Runde ${z.runde}.${p.bot ? ` Spielstärke: ${STAERKE[p.bot.stufe]}.` : ''}</p>`,
     [...(p.letzte && z.grund !== 'aufgegeben' ? [knopf('Letzten Kampf ansehen', async () => { zu(); await wiederhole(); siegerblatt(); })] : []), knopf('Neue Partie', () => neu(), { haupt: true })], { durch: true, seite: z.sieger });
 }
-const weiter = () => { if (p.schritt === 'ende') siegerblatt(); else if (p.schritt === 'uebergabe') uebergabe(); else { zu(); ansicht.uebersicht(); zeichne(); } };
+const weiter = async () => { if (p.schritt === 'ende') siegerblatt(); else if (botDran()) { zu(); ansicht.uebersicht(); await botZieht(); } else if (p.schritt === 'uebergabe') uebergabe(); else { zu(); ansicht.uebersicht(); zeichne(); } };
 
 // ---- Einheitenblatt: grosses, drehbares Modell und alle Werte ----
 const ANTRIEB = { fuss: 'zu Fuß', rad: 'Räder', kette: 'Ketten', beine: 'Beine', luft: 'fliegt' };
@@ -270,6 +301,7 @@ const istLeicht = () => { const q = new URLSearchParams(location.search); return
 const HILFE = `<h2>So geht Battle</h2><ul>
 <li><b>Zwei Phasen je Runde.</b> Erst bewegen die Menschen und die Maschinen greifen an, dann umgekehrt.</li>
 <li><b>Verdeckt.</b> Wer angreift, sieht nur die alte Stellung. Zuerst laufen alle Bewegungen, danach fallen die Schüsse. Wer weggefahren ist, wird nicht getroffen.</li>
+<li><b>Computergegner.</b> Er hält sich an dieselben Regeln, bekommt kein zusätzliches Material und kennt deine verdeckten Pläne nicht.</li>
 <li><b>Lauern (◉).</b> Einheiten ohne Angriffsbefehl schießen mit halber Kraft auf Gegner, die dann in Reichweite stehen. Artillerie lauert nicht.</li>
 <li><b>Artillerie</b> trifft 3 bis 5 Felder weit, aber nicht, wenn sie zuletzt gefahren ist.</li>
 <li><b>Gelände</b> gibt Deckung und kostet Bewegung. Neben bewaffneten Gegnern kommt man langsamer voran. Verseuchtes Land schadet den Menschen.</li>
@@ -307,22 +339,39 @@ async function buehne() {
     ansicht = macheAnsicht(c, p.zustand, { leicht, modelle: 'modelle/', ton }); ansichtKarte = p.zustand.karte; ansicht.aufTipp = tippe;
     ansicht.zeige(p.zustand); ansicht.nacht(R.istNacht(p.zustand), true); await ansicht.bereit();
   }
-  weiter();
+  await weiter();
 }
-function kartenwahl() {
-  blatt('<h2>Welche Karte?</h2><p>Macht unter euch aus, wer die Menschen ▲ und wer die Maschinen ◆ führt. Die Menschen fangen an.</p><div class="karten" id="karten"></div>', [knopf('Zurück', start, { haupt: true })]);
-  for (const k of KARTEN) { const b = knopf('', () => beginne(k.datei)); b.innerHTML = `<b>${k.name}</b><br>${k.text}`; $('karten').append(b); }
+const auswahl = (id, L) => { for (const [titel, text, tu] of L) { const b = knopf('', tu); b.innerHTML = `<b>${titel}</b><br>${text}`; $(id).append(b); } };
+function gegnerwahl() {
+  blatt('<h2>Gegen wen?</h2><div class="karten" id="wahlen"></div>', [knopf('Zurück', start, { haupt: true })]);
+  auswahl('wahlen', [
+    ['Computer: Leicht', 'Übersieht manches und achtet kaum auf Deckung. Gut zum Lernen.', () => seitenwahl('leicht')],
+    ['Computer: Mittel', 'Nutzt das Gelände, schützt sein Hauptquartier und baut überlegt.', () => seitenwahl('mittel')],
+    ['Computer: Schwer', 'Denkt voraus und rechnet mit deinen nächsten Zügen.', () => seitenwahl('schwer')],
+    ['Zu zweit', 'An einem Gerät, das ihr weitergebt.', () => kartenwahl(null)],
+  ]);
 }
-async function neu() { kartenwahl(); }
-async function beginne(datei) { p = { zustand: R.neuePartie(await hole(`daten/karten/${datei}.json`), datei), schritt: 'zug', zuege: [], angriffe: [], letzte: null }; wahl = ziel = fremd = null; sichere(); await sicher(buehne); if (ansicht) einstieg(); }
+function seitenwahl(stufe) {
+  blatt('<h2>Welche Seite führst du?</h2><p>Der Computer sieht nur, was du an seiner Stelle auch sähest. Deine verdeckten Pläne kennt er nicht.</p><div class="karten" id="wahlen"></div>', [knopf('Zurück', gegnerwahl, { haupt: true })]);
+  auswahl('wahlen', [['▲ Menschen', 'Fangen an. Nehmen mit dem Kundschaftertrupp ein.', () => kartenwahl({ seite: 'B', stufe })], ['◆ Maschinen', 'Greifen zuerst an. Nehmen mit dem Bergungsroboter ein.', () => kartenwahl({ seite: 'A', stufe })]]);
+}
+function kartenwahl(bot) {
+  blatt(`<h2>Welche Karte?</h2>${bot ? '' : '<p>Macht unter euch aus, wer die Menschen ▲ und wer die Maschinen ◆ führt. Die Menschen fangen an.</p>'}<div class="karten" id="wahlen"></div>`, [knopf('Zurück', () => (bot ? seitenwahl(bot.stufe) : gegnerwahl()), { haupt: true })]);
+  auswahl('wahlen', KARTEN.map(k => [k.name, k.text, () => beginne(k.datei, bot)]));
+}
+async function neu() { gegnerwahl(); }
+async function beginne(datei, bot = null) { p = { bot: bot && { ...bot, saat: Date.now() % 1000003 }, zustand: R.neuePartie(await hole(`daten/karten/${datei}.json`), datei), schritt: 'zug', zuege: [], angriffe: [], letzte: null }; wahl = ziel = fremd = null; sichere(); await sicher(buehne); if (ansicht) einstieg(); }
 function einstieg() {
-  blatt('<h2>▲ Menschen fangen an</h2><p>Ziel: Bring deinen <b>Kundschaftertrupp</b> ins feindliche HQ oben auf der Karte, oder zerstöre alles. Schütze dabei dein eigenes HQ unten.</p>' + (p.zustand.gebaeude.some(g => g.art === 'fabrik') ? '<p><b>Neu auf dieser Karte:</b> Tippe deine Fabrik (F) an, um Einheiten zu bauen. Freie Gebäude (grau) nimmt dein Trupp ein. Eine Mine (M) bringt am meisten Material.</p>' : '') + '<p><b>Dein erster Schritt:</b> Tippe eine leuchtende Einheit an, dann ein blaues Feld, dann „Bestätigen“. Danach gibst du das Gerät an die Maschinen weiter.</p>', [knopf('Los geht’s', () => { musik(false); zu(); zeichne(); }, { haupt: true })], { durch: true, seite: 'A' });
+  const ich = p.bot?.seite === 'A' ? 'B' : 'A', fabrik = p.zustand.gebaeude.some(g => g.art === 'fabrik'), wer = ich === 'A' ? 'Kundschaftertrupp' : 'Bergungsroboter';
+  const schritt = ich === 'B' ? 'Der Computer hat seinen ersten Zug schon verdeckt geplant. Wähle Ziele, falls ein Gegner in Reichweite ist, und tippe auf „Fertig“. Danach bewegst du.'
+    : `Tippe eine leuchtende Einheit an, dann ein blaues Feld, dann „Bestätigen“. ${p.bot ? 'Mit „Fertig“ läuft der Kampf ab.' : 'Danach gibst du das Gerät an die Maschinen weiter.'}`;
+  blatt(`<h2>${p.bot ? `${SEITE[ich].zeichen} Du führst die ${SEITE[ich].name}` : '▲ Menschen fangen an'}</h2><p>Ziel: Bring deinen <b>${wer}</b> ins feindliche HQ ${ich === 'A' ? 'oben' : 'unten'} auf der Karte, oder zerstöre alles. Schütze dabei dein eigenes HQ ${ich === 'A' ? 'unten' : 'oben'}.</p>${fabrik ? `<p><b>Neu auf dieser Karte:</b> Tippe deine Fabrik (F) an, um Einheiten zu bauen. Freie Gebäude (grau) nimmt dein ${wer} ein. Eine Mine (M) bringt am meisten Material.</p>` : ''}<p><b>Dein erster Schritt:</b> ${schritt}</p>`, [knopf('Los geht’s', () => { musik(false); zu(); zeichne(); }, { haupt: true })], { durch: true, seite: ich });
 }
 function start() {
   $('kopf').hidden = $('fuss').hidden = true; const alt = lies();
   const frisch = () => (alt && alt.schritt !== 'ende' ? blatt('<h2>Neue Partie?</h2><p>Die laufende Partie wird dabei überschrieben.</p>', [knopf('Neu beginnen', neu), knopf('Abbrechen', start, { haupt: true })]) : neu());
   const m = knopf(musikText(), schalteMusik); beiMusik(() => { m.textContent = musikText(); }); musik(true);
-  blatt(`<h1>BATTLE</h1><p>Menschen gegen Maschinen. Für zwei an einem Gerät.</p><small>Probefassung</small>${speicherfehler ? '<p>Achtung: Dieser Browser speichert nichts, die Partie geht beim Schließen verloren.</p>' : ''}`, [
+  blatt(`<h1>BATTLE</h1><p>Menschen gegen Maschinen. Allein gegen den Computer oder zu zweit an einem Gerät.</p><small>Probefassung</small>${speicherfehler ? '<p>Achtung: Dieser Browser speichert nichts, die Partie geht beim Schließen verloren.</p>' : ''}`, [
     ...(alt ? [knopf(`Fortsetzen (Runde ${alt.zustand.runde})`, () => { p = alt; wahl = ziel = fremd = null; sicher(async () => { await buehne(); musik(false); }); }, { haupt: true })] : []),
     knopf('Neue Partie', frisch, { haupt: !alt }), knopf('Einheiten', () => lexikon(start)), knopf('Hilfe', () => hilfe(start)), m,
   ]);

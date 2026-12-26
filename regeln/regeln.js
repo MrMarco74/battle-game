@@ -247,7 +247,7 @@ export function macheRegeln(D) {
     for (const u of eigene()) {
       if (fliegt(u) || T(u).partei !== 'menschen' || gebaeudeAuf(z, u.x, u.y) || z.gelaende[u.y][u.x] !== 'V' || u.lp <= 1) continue;
       const vorher = u.lp;
-      u.lp = Math.max(1, u.lp - 10);
+      u.lp = Math.max(1, u.lp - 5);
       E.push({ art: 'verseucht', id: u.id, schaden: vorher - u.lp, lp: u.lp });
     }
 

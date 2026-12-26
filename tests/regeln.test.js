@@ -129,7 +129,7 @@ test('Verseuchtes Land schadet Menschen, tötet nicht, und wirkt vor der Reparat
   const g = Array(6).fill('VVVVVVV');
   const z = stand([['panzer', 'A', 2, 2, 5], ['depot', 'A', 1, 2], ['berger', 'B', 6, 5]], { gelaende: g });
   const n = R.loeseAuf(z, [], []).zustand;
-  assert.deepEqual(n.einheiten.map(u => u.lp), [21, 90, 100]);
+  assert.deepEqual(n.einheiten.map(u => u.lp), [21, 95, 100]);
 });
 
 test('Bergungsroboter birgt Wrack, repariert sich, höchste Reparatur zählt', () => {
