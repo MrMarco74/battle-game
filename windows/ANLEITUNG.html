@@ -4,14 +4,14 @@
 <main><h1>Battle</h1><p>Rundenstrategie für zwei an einem Rechner. Menschen gegen Maschinen, auf Hexfeldern.<br><small>Probefassung VERSION, noch nicht zum Weitergeben gedacht</small></p>
 
 <h2>Was du brauchst</h2>
-<ul><li>Windows 10 (22H2) oder Windows 11, 64 Bit, mit mindestens 8 GB Arbeitsspeicher</li><li>etwa 5 GB freien Platz, fast alles davon für Docker</li><li>Internet für die Installation und den ersten Start, danach nicht mehr</li><li>einen aktuellen Browser: Edge, Chrome oder Firefox</li></ul>
+<ul><li>Windows 10 oder 11, 64 Bit</li><li>einen aktuellen Browser: Edge, Chrome oder Firefox</li><li>Python ab Version 3.7, kostenlos. Weitere Pakete werden nicht installiert.</li></ul>
 
-<h2>1. Docker Desktop installieren <small>(nur einmal)</small></h2>
-<ol><li>Von <a href="https://www.docker.com/products/docker-desktop/">docker.com</a> „Download for Windows“ laden. Für die meisten Rechner ist <b>AMD64</b> richtig, <b>ARM64</b> nur für Geräte mit Snapdragon-Prozessor. Für private Nutzung ist es kostenlos.</li><li>Installieren und den Haken bei <b>„Use WSL 2“</b> gesetzt lassen.</li><li>Den Rechner neu starten, wenn danach gefragt wird.</li><li>Docker Desktop einmal öffnen und die Bedingungen annehmen. Ein Konto brauchst du nicht, die Anmeldung kannst du überspringen.</li><li>Warten, bis unten links <b>„Engine running“</b> steht.</li></ol>
+<h2>1. Python installieren <small>(nur einmal)</small></h2>
+<p>Von <a href="https://www.python.org/downloads/">python.org</a> laden und installieren. Fragt das Installationsprogramm nach <b>„Add python.exe to PATH“</b>, den Haken setzen. Hast du Python schon, überspring diesen Schritt.</p>
 
 <h2>2. Battle starten</h2>
-<ol><li>Die ZIP-Datei <b>entpacken</b>: Rechtsklick, „Alle extrahieren“. Direkt aus der ZIP heraus klappt es nicht.</li><li>Im entpackten Ordner <b>„1 - Battle starten“</b> doppelklicken.</li><li>Warnt Windows („Der Computer wurde durch Windows geschützt“): <b>Weitere Informationen</b>, dann <b>Trotzdem ausführen</b>. Das kommt bei jeder Startdatei aus dem Internet. Du kannst sie vorher mit dem Editor öffnen und nachlesen, was sie tut.</li><li>Der erste Start dauert ein paar Minuten. Danach öffnet sich der Browser mit dem Spiel.</li></ol>
-<div class="k">Adresse zum Merken: <a href="http://localhost:8090/">http://localhost:8090/</a><br>Beenden: „2 - Battle beenden“. Nach einem Neustart des Rechners startest du Battle wieder mit „1 - Battle starten“.</div>
+<ol><li>Die ZIP-Datei <b>entpacken</b>: Rechtsklick, „Alle extrahieren“. Direkt aus der ZIP heraus klappt es nicht.</li><li>Im entpackten Ordner <b>„Battle starten“</b> doppelklicken. Der Browser öffnet sich mit dem Spiel.</li><li>Das schwarze Fenster offen lassen, solange du spielst. Zum Beenden schließt du es.</li></ol>
+<div class="k">Warnt Windows („Der Computer wurde durch Windows geschützt“): <b>Weitere Informationen</b>, dann <b>Trotzdem ausführen</b>. Das kommt bei Startdateien aus dem Internet. Du kannst sie vorher mit dem Editor öffnen und nachlesen, was sie tun.<br>Adresse, solange Battle läuft: <a href="http://localhost:8090/">http://localhost:8090/</a></div>
 
 <h2>3. So spielt man</h2>
 <p>Ihr sitzt zu zweit an einem Rechner. Allein geht es auch, dann spielst du beide Seiten. Einen Computergegner gibt es noch nicht.</p>
@@ -24,11 +24,10 @@
 <p>Trag deine Eindrücke in <b>FEEDBACK.txt</b> ein und schick die Datei zurück. Am meisten hilft: Wo wusstest du nicht weiter, und hat das Raten Spaß gemacht?</p>
 
 <h2>Wenn etwas klemmt</h2>
-<dl><dt>„Docker Desktop ist nicht installiert“, obwohl es installiert ist</dt><dd>Rechner einmal neu starten.</dd>
-<dt>Docker meldet „Virtualization support not detected“ oder „WSL“</dt><dd>Eingabeaufforderung als Administrator öffnen, <code>wsl --install</code> ausführen und neu starten. Hilft das nicht, muss im BIOS die Virtualisierung an sein, dort heißt sie „Intel VT-x“ oder „SVM Mode“.</dd>
-<dt>„port is already allocated“ oder „ports are not available“</dt><dd>Ein anderes Programm nutzt die Nummer 8090. Öffne die Datei <code>.env</code> mit dem Editor, schreib zum Beispiel <code>BATTLE_PORT=8095</code> und starte neu. Spielstände der alten Adresse erscheinen dort nicht.</dd>
+<dl><dt>„Python wurde nicht gefunden“, obwohl es installiert ist</dt><dd>Rechner einmal neu starten. Hilft das nicht, Python neu installieren und dabei den Haken bei „Add python.exe to PATH“ setzen.</dd>
+<dt>„Die Nummer 8090 ist belegt oder gesperrt“</dt><dd>Ein anderes Programm nutzt die Nummer 8090. Öffne die Datei <code>.env</code> mit dem Editor, schreib zum Beispiel <code>BATTLE_PORT=8095</code> und starte neu. Spielstände der alten Adresse erscheinen dort nicht.</dd>
 <dt>Das Spiel ruckelt oder bleibt schwarz</dt><dd>Im Browser unter Einstellungen, System die „Hardware-/Grafikbeschleunigung“ einschalten. Sonst die leichte Fassung nehmen: <a href="http://localhost:8090/?leicht">http://localhost:8090/?leicht</a></dd>
 <dt>Kein Ton</dt><dd>Einmal ins Spiel klicken, vorher lässt der Browser keinen Ton zu. Dann ☰, „Ton testen“.</dd>
-<dt>Neue Fassung bekommen</dt><dd>Neue ZIP in einen neuen Ordner entpacken und dort „1 - Battle starten“. Sie ersetzt die alte, Spielstände bleiben meist erhalten.</dd>
-<dt>Alles wieder loswerden</dt><dd>„3 - Battle entfernen“, dann den Ordner löschen. Docker Desktop entfernst du in Windows unter „Installierte Apps“.</dd></dl>
+<dt>Neue Fassung bekommen</dt><dd>Neue ZIP in einen neuen Ordner entpacken und Battle dort starten. Vorher die alte beenden. Spielstände bleiben meist erhalten.</dd>
+<dt>Alles wieder loswerden</dt><dd>Den Ordner löschen. Python entfernst du in Windows unter „Installierte Apps“.</dd></dl>
 <p><small>Battle ist nur auf deinem eigenen Rechner erreichbar und sendet nichts ins Internet.</small></p></main></html>

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Baut das Paket zum Weitergeben: ZIP mit Spiel, Docker-Dateien, Startdateien für Windows und Anleitung.
+# Baut das Paket zum Weitergeben: ZIP mit Spiel, Python-Server, Startdatei für Windows und Anleitung.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 v=${1:-$(date +%Y-%m-%d)}; z=dist/Battle
@@ -7,9 +7,8 @@ rm -rf "$z" "dist/Battle-$v.zip"; mkdir -p "$z/spiel"
 cp -r index.html app ansicht regeln daten lib modelle toene musik bilder "$z/spiel/"
 sed -i "s#<small>Probefassung</small>#<small>Probefassung $v</small>#" "$z/spiel/app/app.js"
 grep -q "Probefassung $v" "$z/spiel/app/app.js"
-cp docker/Dockerfile docker/nginx.conf docker/compose.yaml "$z/"
-cp docker/windows/*.bat docker/windows/*.txt docker/windows/*.html "$z/"
-cp docker/windows/einstellungen.env "$z/.env"
+cp windows/*.bat windows/*.txt windows/*.html windows/server.py "$z/"
+cp windows/einstellungen.env "$z/.env"
 sed -i "s/VERSION/$v/" "$z/ANLEITUNG.html" "$z/FEEDBACK.txt"
 sed -i 's/$/\r/' "$z"/*.bat "$z"/*.txt "$z/.env"
 sed -i '1s/^/\xef\xbb\xbf/' "$z"/*.txt

@@ -2,7 +2,7 @@
 # Legt den aktuellen Stand auf den Vorschau-Server im Heimnetz.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-rsync -a --delete --exclude .git --exclude tests --exclude werkzeuge --exclude docker --exclude dist ./ ~/vorschau/battle/spiel/
+rsync -a --delete --exclude .git --exclude tests --exclude werkzeuge --exclude windows --exclude dist ./ ~/vorschau/battle/spiel/
 # Versionsnummer an alle eigenen Module hängen, sonst mischt der Browser alte und neue Dateien.
 v=$(date +%s)
 cd ~/vorschau/battle/spiel

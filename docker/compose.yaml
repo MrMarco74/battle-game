@@ -1,9 +1,0 @@
-name: battle
-services:
-  spiel:
-    build: .
-    image: battle:probe
-    # Nur von diesem Rechner aus erreichbar
-    ports:
-      - "127.0.0.1:${BATTLE_PORT:-8090}:80"
-    restart: "no"

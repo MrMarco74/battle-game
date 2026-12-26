@@ -10,7 +10,7 @@ Installation als App.
 ## Spielen unter Windows
 
 Das fertige Paket `Battle-<Datum>.zip` hängt an den Releases. Entpacken, `ANLEITUNG.html`
-öffnen, `1 - Battle starten.bat` doppelklicken. Gebraucht wird nur Docker Desktop.
+öffnen, `Battle starten.bat` doppelklicken. Gebraucht wird nur Python ab 3.7.
 
 ## Aufbau
 
@@ -25,8 +25,8 @@ Kein Bauschritt, keine Pakete: Der Ordner wird so ausgeliefert, wie er ist.
 
     node --test tests/        Regeltests
     werkzeuge/vorschau.sh     Stand auf den Vorschau-Server legen
-    werkzeuge/paket.sh        Windows-Paket mit Docker nach dist/ bauen
+    werkzeuge/paket.sh        Windows-Paket nach dist/ bauen
 
 `?leicht` und `?voll` an der Adresse erzwingen die Fassung der Modelle.
 
-three.js steht unter der MIT-Lizenz, siehe `docker/windows/LIZENZEN.txt`.
+three.js steht unter der MIT-Lizenz, siehe `windows/LIZENZEN.txt`.
