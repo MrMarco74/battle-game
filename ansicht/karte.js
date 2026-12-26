@@ -2,6 +2,8 @@
 import * as T from 'three';
 import { GLTFLoader } from '../lib/loaders/GLTFLoader.js';
 import { belebe } from './beleben.js';
+import { rang, RAENGE } from '../regeln/erfahrung.js';
+import { winkel } from './abzeichen.js';
 
 const S3 = Math.sqrt(3), HP = Math.PI / 2;
 const cl = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -192,9 +194,10 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {} 
   // ---- Schilder ----
   const schildTex = new Map();
   /** Parteizeichen (Dreieck/Raute), Lebenspunkte, optional Zusatzzeichen. */
-  function schildBild(seite, lp, zeichen, matt) {
-    const key = [seite, lp, zeichen, matt].join(); if (schildTex.has(key)) return schildTex.get(key);
-    const c = document.createElement('canvas'); c.width = 192; c.height = 80; const g = c.getContext('2d');
+  function schildBild(seite, lp, zeichen, matt, rg = 0) {
+    const key = [seite, lp, zeichen, matt, rg].join(); if (schildTex.has(key)) return schildTex.get(key);
+    const c = document.createElement('canvas'); c.width = 268; c.height = 80; const g = c.getContext('2d');
+    if (rg) { g.globalAlpha = matt ? .55 : 1; g.fillStyle = '#14110d'; g.beginPath(); g.roundRect(194, 5, 70, 70, 14); g.fill(); g.lineWidth = 4; g.strokeStyle = '#ffc94d'; g.stroke(); winkel(g, 229, 40, rg); }
     g.globalAlpha = matt ? .55 : 1; g.fillStyle = '#14110dd8'; g.beginPath(); g.roundRect(4, 8, 184, 64, 14); g.fill(); g.lineWidth = 5; g.strokeStyle = FARBE[seite]; g.stroke();
     g.fillStyle = FARBE[seite]; g.beginPath(); if (seite === 'A') { g.moveTo(34, 20); g.lineTo(54, 58); g.lineTo(14, 58); } else { g.moveTo(34, 16); g.lineTo(54, 40); g.lineTo(34, 64); g.lineTo(14, 40); } g.fill();
     g.fillStyle = lp < 35 ? '#ff8a70' : '#fff4e0'; g.font = '700 46px system-ui,sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillText(lp, zeichen ? 98 : 118, 42);
@@ -210,7 +213,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {} 
     h.position.y = e.flug; h.scale.setScalar(1.12); h.rotation.y = u.seite === 'A' ? HP : -HP; g.add(h);
     const ring = new T.Mesh(new T.RingGeometry(.68, .77, 40), flach(FARBE[u.seite], .9)); ring.rotation.x = -HP; ring.position.y = .14; g.add(ring); e.ring = ring;
     if (e.flug) { const l = new T.Mesh(new T.CylinderGeometry(.015, .015, e.flug, 4), flach(FARBE[u.seite], .7)); l.position.y = e.flug / 2; g.add(l); }
-    e.schild = new T.Sprite(new T.SpriteMaterial({ depthTest: false, transparent: true, toneMapped: false, fog: false })); e.schild.scale.set(1.15, .48, 1); e.schild.position.y = 1.55 + e.flug * .8; e.schild.renderOrder = 10; g.add(e.schild);
+    e.schild = new T.Sprite(new T.SpriteMaterial({ depthTest: false, transparent: true, toneMapped: false, fog: false })); e.schild.scale.set(1.605, .48, 1); e.schild.center.set(96 / 268, .5); e.schild.position.y = 1.55 + e.flug * .8; e.schild.renderOrder = 10; g.add(e.schild);
     lader(u.typ).then(q => {
       const o = q.scene.clone(); o.scale.setScalar(GROESSE[u.typ] ?? .21);
       o.traverse(m => { if (!m.isMesh) return; m.castShadow = m.name !== 'glut'; m.receiveShadow = true; m.material = m.material.clone(); if (m.name === 'glut') glutM.push(m.material); });
@@ -233,7 +236,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {} 
       if (u.in !== null) continue; da.add(u.id);
       const e = einheiten.get(u.id) ?? neu(u), [x, zz] = pos(u.x, u.y);
       if (e.g.position.x !== x || e.g.position.z !== zz) { setze(e, x, zz); schatten(); }
-      e.schild.material.map = schildBild(u.seite, u.lp, zeichen[u.id] ?? (voll.has(u.id) ? '+' : undefined), matt.has(u.id)); e.schild.material.needsUpdate = true;
+      e.schild.material.map = schildBild(u.seite, u.lp, zeichen[u.id] ?? (voll.has(u.id) ? '+' : undefined), matt.has(u.id), rang(u)); e.schild.material.needsUpdate = true;
     }
     for (const id of [...einheiten.keys()]) if (!da.has(id)) weg(id);
     const wd = new Set(z.wracks.map(w => w.x + ',' + w.y)); for (const k of [...wracks.keys()]) if (!wd.has(k)) wrackWeg(k); for (const w of z.wracks) if (!wracks.has(w.x + ',' + w.y)) wrack(w);
@@ -330,9 +333,9 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {} 
   async function spiele(vorher, ereignisse, melde) {
     abbruch = false; tempo = 1; markiere(); zeige(vorher);
     const bauten = vorher.gebaeude.map(g => ({ ...g })), besetzt = new Map(vorher.einheiten.filter(u => u.in !== null).map(u => [u.id, u.in]));
-    const plus = id => { const u = U.get(id), e = einheiten.get(id); if (!e) return; e.schild.material.map = schildBild(u.seite, u.lp, [...besetzt.values()].includes(id) ? '+' : undefined); e.schild.material.needsUpdate = true; };
+    const plus = id => { const u = U.get(id), e = einheiten.get(id); if (!e) return; e.schild.material.map = schildBild(u.seite, u.lp, [...besetzt.values()].includes(id) ? '+' : undefined, false, rang(u)); e.schild.material.needsUpdate = true; };
     const U = new Map(vorher.einheiten.map(u => [u.id, { ...u }]));
-    const lpNeu = (id, lp) => { const u = U.get(id), e = einheiten.get(id); u.lp = lp; if (e) { e.schild.material.map = schildBild(u.seite, lp); e.schild.material.needsUpdate = true; } };
+    const lpNeu = (id, lp) => { const u = U.get(id), e = einheiten.get(id); u.lp = lp; if (e) { e.schild.material.map = schildBild(u.seite, lp, undefined, false, u.rang ?? rang(u)); e.schild.material.needsUpdate = true; } };
     for (const v of ereignisse) {
       const u = U.get(v.id), e = einheiten.get(v.id);
       if (v.art === 'bewegt' || v.art === 'ausgestiegen') {
@@ -349,6 +352,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {} 
         text(v.x, v.y, 'Zerstört', '#ff8a70', 1.5); await dauer(1000, () => {});
       } else if (v.art === 'verseucht') { lpNeu(v.id, v.lp); melde?.(v); await text(u.x, u.y, '−' + v.schaden, '#d890e0'); }
       else if (v.art === 'repariert') { ton('repariert'); blicke(u.x, u.y); lpNeu(v.id, v.lp); melde?.(v); await text(u.x, u.y, '+' + v.plus, '#a8e07a'); }
+      else if (v.art === 'befoerdert') { u.rang = v.rang; melde?.(v); if (!e) continue; ton('repariert'); blicke(u.x, u.y); lpNeu(v.id, u.lp); await text(u.x, u.y, RAENGE[v.rang] + '!', '#ffc25a'); }
       else if (v.art === 'geborgen') { wrackWeg(v.x + ',' + v.y); melde?.(v); await text(v.x, v.y, '+' + v.wert + ' M', '#ffe08a'); }
       else if (v.art === 'gebaut') { const w = { id: v.id, typ: v.typ, seite: vorher.phase === 1 ? 'A' : 'B', x: v.x, y: v.y, lp: 100, in: null }; U.set(v.id, w); melde?.(v); const a = neu(w); setze(a, ...pos(v.x, v.y)); lpNeu(v.id, 100); blicke(v.x, v.y); zoomZiel = .6 * MASS; ton('befehl'); schatten(); await text(v.x, v.y, 'Fertiggestellt', '#a8e07a'); }
       else if (v.art === 'bau_blockiert') { melde?.(v); blicke(v.x, v.y); await text(v.x, v.y, 'Kein Platz', '#ff8a70'); }
@@ -362,7 +366,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {} 
     const t = ms / 1000, d = Math.min(.1, t - lt); lt = t; fc++; if (t - ft > 1) { bps = Math.round(fc / (t - ft)); fc = 0; ft = t; }
     for (const l of [...laufend]) { l.t = abbruch ? 1 : Math.min(1, l.t + d * 1000 * tempo / l.ms); l.f(l.t); if (l.t >= 1) { laufend.delete(l); l.r(); } }
     if (n !== nt) { n = nt > n ? Math.min(1, n + d / 1.5) : Math.max(0, n - d / 1.5); licht(); }
-    { const g = cl(zoom * 1.5, .75, 1.45); for (const e of einheiten.values()) { e.anim?.(t); e.schild.scale.set(1.15 * g, .48 * g, 1); } for (const s of fahnen.children) if (s.isSprite) s.scale.setScalar(.55 * g); }
+    { const g = cl(zoom * 1.5, .75, 1.45); for (const e of einheiten.values()) { e.anim?.(t); e.schild.scale.set(1.605 * g, .48 * g, 1); } for (const s of fahnen.children) if (s.isSprite) s.scale.setScalar(.55 * g); }
     wb.offset.set(t * .006, t * .01); for (const m of marken.children) if (m.renderOrder === 2) m.material.opacity = .8 + Math.sin(t * 3) * .15;
     if (zoomZiel !== null) { zoom += (zoomZiel - zoom) * Math.min(1, d * 5); if (Math.abs(zoom - zoomZiel) < .005) zoomZiel = null; }
     if (fahrt) { const v = grenze(), p = fahrt.clone(); v(p); ziel.lerp(p, Math.min(1, d * 5)); if (zoomZiel === null && ziel.distanceTo(p) < .05) fahrt = null; } else if (zoomZiel !== null || ps.size > 1) grenze();

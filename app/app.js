@@ -1,5 +1,6 @@
 // Bedienung und Ablauf einer Hotseat-Partie. Regeln stehen in regeln/, Darstellung in ansicht/.
 import { macheRegeln, RUNDEN_MAX } from '../regeln/regeln.js';
+import { rang, RAENGE, SCHWELLEN, JE_RANG, nameVon, VETERAN } from '../regeln/erfahrung.js';
 import { macheBot } from '../regeln/bot.js';
 import { abstand } from '../regeln/hex.js';
 import { macheAnsicht } from '../ansicht/karte.js';
@@ -75,12 +76,15 @@ function blatt(html, knoepfe, { durch = false, seite = null } = {}) {
 }
 const zu = () => { $('blatt').className = ''; $('schritte').hidden = false; $('blatt').replaceChildren(); };
 const typ = u => D.einheiten[u.typ];
+const voll = u => { const n = rang(u) >= VETERAN && nameVon(u); return typ(u).name + (n ? ` „${n}“` : ''); };
+const gedenken = z => { const L = z.gefallene ?? []; return L.length ? `<h3>Gefallen</h3><ul>${L.map(u => `<li>${SEITE[u.seite].zeichen} <b>${voll(u)}</b>, ${RAENGE[rang(u)]}, Runde ${u.runde}, ${abschuesse(u)}</li>`).join('')}</ul>` : ''; };
+const abschuesse = u => `${u.abschuesse ?? 0} ${u.abschuesse === 1 ? 'Abschuss' : 'Abschüsse'}`;
 const einheitText = u => {
   const t = typ(u), [a, b] = t.reichweite, w = a === b ? a : `${a}–${b}`;
   const kampf = t.boden || t.luft ? `Boden ${t.boden} · Luft ${t.luft} · Weite ${w}` : 'unbewaffnet';
-  if (u.in !== null) return `<b>${t.name}</b> · LP ${u.lp} · an Bord`;
+  if (u.in !== null) return `<b>${voll(u)}</b> · LP ${u.lp} · an Bord`;
   const m = p.zustand.einheiten.length && anBord(p.schritt === 'zug' && !spielt ? plan().zustand : p.zustand, u.id);
-  return `<b>${t.name}</b>${m ? ` (mit ${typ(m).name})` : ''} · LP ${u.lp} · ${kampf} · Panzerung ${t.panzerung}`;
+  return `<b>${voll(u)}</b>${rang(u) ? ` · ${RAENGE[rang(u)]}` : ''}${m ? ` (mit ${typ(m).name})` : ''} · LP ${u.lp} · ${kampf} · Panzerung ${t.panzerung}`;
 };
 
 // ---- Zustand für die Anzeige ----
@@ -252,6 +256,7 @@ function bericht() {
     if (e.art === 'angriff') L.push(`${n(e.id)} → ${n(e.ziel)}: −${e.schaden} LP${e.gezielt ? '' : ' (gelauert)'}`);
     else if (e.art === 'zerstoert') L.push(`<b>${n(e.id)} zerstört${e.mit?.length ? ', samt Trupp an Bord' : ''}</b>`);
     else if (e.art === 'eingenommen') L.push(`<b>${n(e.id)} nimmt ${BAU[R.gebaeudeAuf(vorher, e.x, e.y).art]} ein</b>`);
+    else if (e.art === 'befoerdert') L.push(`<b>${n(e.id)} steigt auf: ${RAENGE[e.rang]}</b>`);
     else if (e.art === 'geborgen') L.push(`${n(e.id)} birgt ${e.wert} Material`);
     else if (e.art === 'gebaut') L.push(`${SEITE[R.ziehende(vorher)].zeichen} ${D.einheiten[e.typ].name} gebaut`);
     else if (e.art === 'bau_blockiert') L.push('Fabrikfeld besetzt: nichts gebaut, nichts bezahlt');
@@ -261,9 +266,9 @@ function bericht() {
   const los = () => { zu(); ansicht.uebersicht(); if (botDran()) sicher(botZieht); else zeichne(); };
   blatt(`<h2>Kampfbericht</h2>${ereignisse.some(e => e.art === 'angriff') ? '' : '<p>Kein Schuss ist gefallen: Nach den Bewegungen stand niemand in Reichweite.</p>'}${L.length ? `<ul>${L.map(t => `<li>${t}</li>`).join('')}</ul>` : ''}<p>${botDran() ? '<b>Der Computer plant jetzt seinen Zug.</b> Danach wählst du deine Ziele.' : `<b>${p.bot ? 'Du bist' : 'Du bleibst'} dran.</b> Bewege jetzt deine ${SEITE[s].name}.${geld}`}</p>`, [knopf(botDran() ? 'Weiter' : 'Jetzt bewegen', los, { haupt: true }), knopf('Noch einmal ansehen', async () => { zu(); await wiederhole(true); bericht(); })], { durch: true, seite: s });
 }
-const NAME = (id, L) => typ(L.find(u => u.id === id)).name;
+const NAME = (id, L) => voll(L.find(u => u.id === id));
 async function wiederhole(live = false) {
-  const { vorher, ereignisse } = p.letzte, bekannt = vorher.einheiten.map(u => ({ id: u.id, typ: u.typ }));
+  const { vorher, ereignisse } = p.letzte, bekannt = [...vorher.einheiten];
   for (const e of ereignisse) if (e.art === 'gebaut') bekannt.push({ id: e.id, typ: e.typ });
   spielt = true; ansicht.nacht(R.istNacht(vorher)); kopf(vorher, 'Beide Pläne laufen ab', null); if (live) schritte(vorher, 'kampf'); else $('schritte').hidden = true;
   const weg = knopf('Überspringen', () => ansicht.ueberspringe(), { aus: true }); setTimeout(() => { weg.disabled = false; }, 1500);
@@ -272,7 +277,7 @@ async function wiederhole(live = false) {
   const satz = e => ({
     bewegt: () => `${n(e.id)} bewegt sich`, angriff: () => `${n(e.id)} ${e.gezielt ? 'trifft' : 'schießt aus der Lauer auf'} ${n(e.ziel)}: −${e.schaden} LP`,
     zerstoert: () => `${D.einheiten[e.typ].name} zerstört`, repariert: () => `${n(e.id)} repariert: +${e.plus} LP`, verseucht: () => `${n(e.id)} leidet im verseuchten Land: −${e.schaden} LP`,
-    eingenommen: () => 'Gebäude eingenommen', geborgen: () => `${n(e.id)} birgt ${e.wert} Material`, gebaut: () => `${D.einheiten[e.typ].name} gebaut`, eingestiegen: () => `${n(e.id)} steigt ein`, bau_blockiert: () => 'Die Fabrik ist besetzt, es wird nichts gebaut', ausgestiegen: () => `${n(e.id)} steigt aus`,
+    befoerdert: () => `${n(e.id)} steigt auf: ${RAENGE[e.rang]}`, eingenommen: () => 'Gebäude eingenommen', geborgen: () => `${n(e.id)} birgt ${e.wert} Material`, gebaut: () => `${D.einheiten[e.typ].name} gebaut`, eingestiegen: () => `${n(e.id)} steigt ein`, bau_blockiert: () => 'Die Fabrik ist besetzt, es wird nichts gebaut', ausgestiegen: () => `${n(e.id)} steigt aus`,
   })[e.art]?.();
   if (!ereignisse.length) { $('info').innerHTML = '<b>Zuschauen</b><br>In dieser Phase ist nichts passiert.'; await new Promise(r => setTimeout(r, 1200)); }
   try { await ansicht.spiele(vorher, ereignisse, e => { $('info').innerHTML = `<b>${e.art === 'angriff' ? 'Kampf' : 'Zuschauen'}</b><br>${satz(e) ?? ''}`; }); } catch (e) { console.error('Wiedergabe', e); } // Der Ausgang ist schon gespeichert, es geht weiter.
@@ -280,7 +285,7 @@ async function wiederhole(live = false) {
 }
 function siegerblatt() {
   const z = p.zustand; ansicht.zeige(z); $('kopf').hidden = $('fuss').hidden = true;
-  blatt(`<h2>${SEITE[z.sieger].zeichen} ${p.bot ? (z.sieger === p.bot.seite ? 'Der Computer gewinnt' : 'Du gewinnst') : `${SEITE[z.sieger].name} gewinnen`}</h2><p>${GRUND[z.grund]} Runde ${z.runde}.${p.bot ? ` Spielstärke: ${STAERKE[p.bot.stufe]}.` : ''}</p>`,
+  blatt(`<h2>${SEITE[z.sieger].zeichen} ${p.bot ? (z.sieger === p.bot.seite ? 'Der Computer gewinnt' : 'Du gewinnst') : `${SEITE[z.sieger].name} gewinnen`}</h2><p>${GRUND[z.grund]} Runde ${z.runde}.${p.bot ? ` Spielstärke: ${STAERKE[p.bot.stufe]}.` : ''}</p>${gedenken(z)}`,
     [...(p.letzte && z.grund !== 'aufgegeben' ? [knopf('Letzten Kampf ansehen', async () => { zu(); await wiederhole(); siegerblatt(); })] : []), knopf('Neue Partie', () => neu(), { haupt: true })], { durch: true, seite: z.sieger });
 }
 const weiter = async () => { if (p.schritt === 'ende') siegerblatt(); else if (botDran()) { zu(); ansicht.uebersicht(); await botZieht(); } else if (p.schritt === 'uebergabe') uebergabe(); else { zu(); ansicht.uebersicht(); zeichne(); } };
@@ -294,14 +299,15 @@ function details(name, { u = null, zurueck = null } = {}) {
   const wege = Object.values(D.gelaende).map(g => `<li><b>${g.kosten[t.antrieb] ?? '–'}</b> ${g.name}</li>`).join('');
   const schliesse = () => { vitrine.weg(); ansicht?.halte(false); };
   const zeig = d => () => { schliesse(); details(alle[(alle.indexOf(name) + d + alle.length) % alle.length], { zurueck }); };
-  blatt(`<canvas id="vitrine" aria-label="${t.name}, mit dem Finger drehbar"></canvas><h2>${SEITE[s].zeichen} ${t.name}</h2><p>${t.text}</p><dl>
-${u ? balken('Zustand', u.lp, 100, `${u.lp} von 100 LP`) : ''}${balken('Gegen Boden', t.boden, 65, t.boden || 'keine')}${balken('Gegen Luft', t.luft, 65, t.luft || 'keine')}${balken('Panzerung', t.panzerung, 65)}${balken('Bewegung', t.bewegung, 7, `${t.bewegung}, ${ANTRIEB[t.antrieb]}`)}${balken('Reichweite', b, 5, b ? (a === b ? `${a} Feld` : `${a} bis ${b} Felder`) : 'keine')}</dl>
+  const r = u ? rang(u) : 0, ep = u?.ep ?? 0;
+  blatt(`<canvas id="vitrine" aria-label="${t.name}, mit dem Finger drehbar"></canvas><h2>${SEITE[s].zeichen} ${u ? voll(u) : t.name}</h2><p>${t.text}</p>${u ? `<p><b>${RAENGE[r]}</b>${r ? ` (+${r * JE_RANG} % Angriff und Verteidigung)` : ''} · ${abschuesse(u)}${u.missionen ? ` · ${u.missionen} Missionen überlebt` : ''}</p>` : ''}<dl>
+${u ? balken('Erfahrung', r === 3 ? 1 : ep - SCHWELLEN[r], r === 3 ? 1 : SCHWELLEN[r + 1] - SCHWELLEN[r], r === 3 ? `${ep}, höchster Rang` : `${ep} von ${SCHWELLEN[r + 1]} bis ${RAENGE[r + 1]}`) : ''}${u ? balken('Zustand', u.lp, 100, `${u.lp} von 100 LP`) : ''}${balken('Gegen Boden', t.boden, 65, t.boden || 'keine')}${balken('Gegen Luft', t.luft, 65, t.luft || 'keine')}${balken('Panzerung', t.panzerung, 65)}${balken('Bewegung', t.bewegung, 7, `${t.bewegung}, ${ANTRIEB[t.antrieb]}`)}${balken('Reichweite', b, 5, b ? (a === b ? `${a} Feld` : `${a} bis ${b} Felder`) : 'keine')}</dl>
 ${kann.length ? `<ul>${kann.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}<h3>Bewegungskosten je Feld</h3><ul class="wege">${wege}</ul>`, [], { seite: s });
   const reihe = document.createElement('div'); reihe.className = 'reihe unten';
   if (zurueck) reihe.append(knopf('◀', zeig(-1)), knopf('Zurück', () => { schliesse(); zurueck(); }, { haupt: true }), knopf('▶', zeig(1)));
   else reihe.append(knopf('Zurück zur Karte', () => { schliesse(); zu(); }, { haupt: true }));
   $('blatt').firstChild.append(reihe); ansicht?.halte(true);
-  const vitrine = macheVitrine($('vitrine'), name, { modelle: 'modelle/', leicht: istLeicht() });
+  const vitrine = macheVitrine($('vitrine'), name, { modelle: 'modelle/', leicht: istLeicht(), rang: r });
 }
 function lexikon(zurueck) {
   const teil = s => `<h3>${SEITE[s].zeichen} ${SEITE[s].name}</h3><div class="liste" id="liste${s}"></div>`;
@@ -322,6 +328,7 @@ const HILFE = `<h2>So geht Battle</h2><ul>
 <li><b>Material (M).</b> HQ und Fabrik bringen je Runde 100, eine Mine 150. Bergungsroboter holen zusätzlich Material aus Wracks.</li>
 <li><b>Transport.</b> Ein Trupp steigt ein, indem er auf das Depotfahrzeug zieht (grünes Feld). Das Fahrzeug kann danach noch fahren. Ab der nächsten Runde: Fahrzeug antippen, „Aussteigen“. Wird es zerstört, ist auch der Trupp verloren.</li>
 <li><b>Reparatur.</b> Depotfahrzeug und Bergungsroboter reparieren Nachbarn, nachdem geschossen wurde.</li>
+<li><b>Erfahrung.</b> Schaden, Abschüsse, Reparieren, Einnehmen und Transportieren bringen Erfahrung. Die Winkel neben der Lebensanzeige zeigen den Rang: Erfahren, Veteran, Elite. Jeder Rang gibt ${JE_RANG} % Angriff und Verteidigung. Veteranen bekommen einen Namen.</li>
 <li><b>Sieg.</b> Bring einen Kundschaftertrupp, eine Spinnendrohne oder einen anderen Einnehmer ins feindliche Hauptquartier (HQ), oder zerstöre alles. Nach Runde ${RUNDEN_MAX} wird gezählt.</li>
 <li><b>Karte.</b> Ein Finger schiebt, zwei zoomen und drehen.</li></ul>`;
 const hilfe = zurueck => {

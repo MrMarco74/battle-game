@@ -1,23 +1,27 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
- "version": "2026-12-26c",
- "stand": "0255b68b6c",
+ "version": "2026-12-26d",
+ "stand": "6dd4e131fb",
  "dateien": [
+  [
+   "ansicht/abzeichen.js",
+   "f610b047c00dd62c10c611cd32117a165fadd73e37877b65a8cb92133d6a4d37"
+  ],
   [
    "ansicht/beleben.js",
    "84e0ebbf2db30a102ab68fb0432dfc3c55753601b84900c5ccf143471546ce2d"
   ],
   [
    "ansicht/karte.js",
-   "6cc5cb83a64f9ff29713291cc649984bb7f71612b6a4c09569dc8bfe999028f5"
+   "45126065c0125c2e8778d0fe01c951c222af0e3193b9ce6b9eb2e54e39c72726"
   ],
   [
    "ansicht/vitrine.js",
-   "40d53de4c4a96c1232f5944697850959b73914247ee19f172408322378f983ad"
+   "1da3d261f953ca7afcec4195ccfc73a000d9a2731f699caa01d192151a99ab24"
   ],
   [
    "app/app.js",
-   "7d8b64e5e40c560c5d6bab2425f7d4aa81114f07110f96c7a00ec791cf9b841e"
+   "df07e1c609dd56fb790ba661847ac772e9ab60f883b4cc5429ae2579d8eac362"
   ],
   [
    "app/denker.js",
@@ -29,7 +33,7 @@ self.BATTLE = {
   ],
   [
    "app/staende.js",
-   "0794d4e320965ba7b8bafb831a0fe0b194acef188d845d3f1e835c312bb94a22"
+   "c423185eb2dfc1966daf25e547d5ddf80194921ac6c0fc8e51aeb15749ca06dd"
   ],
   [
    "app/stil.css",
@@ -41,7 +45,7 @@ self.BATTLE = {
   ],
   [
    "app/version.js",
-   "1f38fcee447bb332c9214a252151a4c5ca93a66f615e50066c6b77b687dde275"
+   "a5c8b44f3bf05775b7ae387487734c06053bb57ac058d20f79f407153796f0cf"
   ],
   [
    "bilder/titel_hoch.jpg",
@@ -216,12 +220,20 @@ self.BATTLE = {
    "1c18737d2393e0630e9664c0ea3c78ef7ac245ce8f180c87552a18b50e69a1f3"
   ],
   [
+   "regeln/erfahrung.js",
+   "bcaeb8e81167be0f81355b153c3e7e45b3b21269299ae725cca84c8a538bd4dd"
+  ],
+  [
    "regeln/hex.js",
    "71b714319f8c00671f5de03e9f76cb03bdc9d1ca54df1c7e9ee957ddc41d9827"
   ],
   [
+   "regeln/kampagne.js",
+   "3c960d881b58811a86f56ed3832fedf0f0a9aaef0168f12328cef32a0c38cfc3"
+  ],
+  [
    "regeln/regeln.js",
-   "6b5a7a9cab77714b9334190a7e8bd3c5a220aab910bce894af49ccea1a9f2daf"
+   "511b40e07cbe04199fad8cc907abdc0d860f596e6c0799762681133430801585"
   ],
   [
    "symbole/symbol-180.png",

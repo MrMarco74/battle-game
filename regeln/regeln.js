@@ -1,6 +1,7 @@
 // Regelkern: reine Funktionen auf einfachen Daten. Kein Browser, keine Uhr, kein Zufall,
 // nur ganze Zahlen. Gleiche Eingabe ergibt immer das gleiche Ergebnis.
 import { nachbarn, abstand } from './hex.js';
+import { rang, JE_RANG, EP, VETERAN } from './erfahrung.js';
 
 export const RUNDEN_MAX = 30;
 export const FORMAT = 1;
@@ -27,7 +28,8 @@ export function macheRegeln(D) {
     const z = {
       format: FORMAT, karte: name, breite: karte.breite, hoehe: karte.hoehe,
       gelaende: [...karte.gelaende], gebaeude: kopie(karte.gebaeude),
-      einheiten: karte.einheiten.map((u, i) => ({ id: i + 1, ...u, lp: 100, gefahren: false, in: null, seit: 0 })),
+      einheiten: karte.einheiten.map((u, i) => ({ id: i + 1, ...u, lp: 100, gefahren: false, in: null, seit: 0, ep: 0, abschuesse: 0 })),
+      gefallene: [], benannt: { A: 0, B: 0 },
       wracks: [], material: { A: karte.material, B: karte.material },
       runde: 1, phase: 1, naechsteId: karte.einheiten.length + 1, sieger: null, grund: null,
     };
@@ -125,6 +127,7 @@ export function macheRegeln(D) {
     if (b.art === 'aussteigen') {
       if (!aussteigen(z, u.id).some(f => f.x === b.x && f.y === b.y)) falsch('Aussteigen nicht möglich');
       const f = einheit(z, u.in);
+      lauf.verdient(f.id, EP.transport);
       ereignisse.push({ art: 'ausgestiegen', id: u.id, aus: f.id, weg: [[f.x, f.y], [b.x, b.y]] });
       Object.assign(u, { in: null, x: b.x, y: b.y });
     } else if (b.art === 'zug') {
@@ -150,7 +153,10 @@ export function macheRegeln(D) {
     lauf.bewegt.add(u.id);
   }
 
-  const neuerLauf = () => ({ bewegt: new Set(), bau: [], verplant: 0, geborgen: 0 });
+  const neuerLauf = () => {
+    const ep = new Map();
+    return { bewegt: new Set(), bau: [], verplant: 0, geborgen: 0, ep, verdient: (id, n) => ep.set(id, (ep.get(id) ?? 0) + n) };
+  };
 
   /** Zwischenstand beim Planen: alle Züge ausgeführt, noch kein Angriff. */
   function plane(zustand, zuege) {
@@ -175,8 +181,9 @@ export function macheRegeln(D) {
 
   function schaden(z, u, v, gezielt = true) {
     const deckung = fliegt(v) ? 0 : gelaendeAuf(z, v.x, v.y).deckung;
-    const roh = angriffswert(u, v) * (50 + Math.floor(u.lp / 2)) * (gezielt ? 100 : 50) * (100 - deckung);
-    return Math.max(1, Math.floor(roh / 1000000) - T(v).panzerung);
+    const roh = angriffswert(u, v) * (50 + Math.floor(u.lp / 2)) * (gezielt ? 100 : 50) * (100 - deckung)
+      * (100 + JE_RANG * rang(u)) * (100 - JE_RANG * rang(v));
+    return Math.max(1, Math.floor(roh / 10000000000) - T(v).panzerung);
   }
 
   /** Ziele, die eine Einheit jetzt unter Feuer nehmen kann. */
@@ -213,10 +220,16 @@ export function macheRegeln(D) {
     // 2. Angriffe
     const schiesse = (u, v, gezielt) => {
       const d = schaden(z, u, v, gezielt);
+      lauf.verdient(u.id, Math.min(d, v.lp));
       v.lp = Math.max(0, v.lp - d);
       E.push({ art: 'angriff', id: u.id, ziel: v.id, schaden: d, lp: v.lp, gezielt });
       if (v.lp > 0) return;
+      lauf.verdient(u.id, EP.abschuss);
+      u.abschuesse = (u.abschuesse ?? 0) + 1;
       const mit = z.einheiten.filter(w => w.in === v.id).map(w => w.id);
+      for (const w of z.einheiten) if ((w === v || w.in === v.id) && rang(w) >= VETERAN) {
+        (z.gefallene ??= []).push({ typ: w.typ, seite: w.seite, ep: w.ep, name: w.name, abschuesse: w.abschuesse ?? 0, runde: z.runde });
+      }
       z.einheiten = z.einheiten.filter(w => w !== v && w.in !== v.id);
       const wrack = !fliegt(v);
       if (wrack) {
@@ -254,14 +267,18 @@ export function macheRegeln(D) {
     // 4. Reparatur, nur die höchste zählt
     for (const u of eigene()) {
       if (fliegt(u) || u.lp >= 100) continue;
-      let plus = T(u).repariertSich ? T(u).reparatur : 0;
+      let plus = T(u).repariertSich ? T(u).reparatur : 0, helfer = null;
       for (const [a, b] of nachbarn(u.x, u.y)) {
         const v = aufFeld(z, a, b);
-        if (v && v.seite === zs) plus = Math.max(plus, T(v).reparatur ?? 0);
+        if (v && v.seite === zs) {
+          const r = T(v).reparatur ?? 0;
+          if (r > plus) { plus = r; helfer = v.id; }
+        }
       }
       plus = Math.min(plus, 100 - u.lp);
       if (!plus) continue;
       u.lp += plus;
+      if (helfer !== null) lauf.verdient(helfer, plus);
       E.push({ art: 'repariert', id: u.id, plus, lp: u.lp });
     }
 
@@ -272,13 +289,24 @@ export function macheRegeln(D) {
       if (!g || g.seite === zs || !T(u).einnehmen) continue;
       g.seite = zs;
       hq ||= g.art === 'hq';
+      lauf.verdient(u.id, EP.einnehmen);
       E.push({ art: 'eingenommen', id: u.id, x: g.x, y: g.y, seite: zs });
+    }
+
+    // Erfahrung zählt erst nach dem Kampf, damit angezeigter und echter Schaden gleich bleiben.
+    for (const u of z.einheiten) {
+      const vorher = rang(u);
+      u.ep = (u.ep ?? 0) + (lauf.ep.get(u.id) ?? 0);
+      const r = rang(u);
+      if (r === vorher) continue;
+      if (r >= VETERAN && u.name === undefined) u.name = (z.benannt ??= { A: 0, B: 0 })[u.seite]++;
+      E.push({ art: 'befoerdert', id: u.id, rang: r });
     }
 
     // 6. Neubauten
     for (const b of lauf.bau) {
       if (aufFeld(z, b.x, b.y)) { E.push({ art: 'bau_blockiert', x: b.x, y: b.y }); continue; }
-      const u = { id: z.naechsteId++, typ: b.typ, seite: zs, x: b.x, y: b.y, lp: 100, gefahren: false, in: null, seit: 0 };
+      const u = { id: z.naechsteId++, typ: b.typ, seite: zs, x: b.x, y: b.y, lp: 100, gefahren: false, in: null, seit: 0, ep: 0, abschuesse: 0 };
       z.einheiten.push(u);
       z.material[zs] -= D.einheiten[b.typ].kosten;
       E.push({ art: 'gebaut', id: u.id, x: b.x, y: b.y, typ: b.typ });

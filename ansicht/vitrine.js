@@ -2,8 +2,9 @@
 import * as T from 'three';
 import { GLTFLoader } from '../lib/loaders/GLTFLoader.js';
 import { belebe } from './beleben.js';
+import { winkel } from './abzeichen.js';
 
-export function macheVitrine(canvas, typ, { modelle, leicht }) {
+export function macheVitrine(canvas, typ, { modelle, leicht, rang = 0 }) {
   const R = new T.WebGLRenderer({ canvas, antialias: true, alpha: true }); R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.15;
   R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
   const sc = new T.Scene(), cam = new T.PerspectiveCamera(32, 1, .1, 60), dreh = new T.Group(); sc.add(dreh);
@@ -12,6 +13,12 @@ export function macheVitrine(canvas, typ, { modelle, leicht }) {
   const sonne = new T.DirectionalLight(0xffe2b8, 3.4); sonne.position.set(3, 5, 3.5); sonne.castShadow = true; sonne.shadow.mapSize.set(1024, 1024); Object.assign(sonne.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2, near: 1, far: 14 }); sonne.shadow.bias = -.0006; sonne.shadow.normalBias = .02;
   const kante = new T.DirectionalLight(0x9cc4ff, 1.3); kante.position.set(-3, 2.5, -4); sc.add(sonne, kante, new T.HemisphereLight(0xc4c0b8, 0x6a5238, .7));
   const boden = new T.Mesh(new T.CylinderGeometry(1.35, 1.42, .1, 6), new T.MeshStandardMaterial({ color: 0x6b5740, roughness: 1 })); boden.position.y = -.05; boden.receiveShadow = true; dreh.add(boden);
+  if (rang) { // Wimpel mit den Winkeln, dreht sich mit dem Modell
+    const c = document.createElement('canvas'); c.width = 128; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#2b2419'; g.fillRect(0, 0, 128, 128); g.strokeStyle = '#ffc25a'; g.lineWidth = 6; g.strokeRect(3, 3, 122, 122); g.translate(64, 64); g.scale(1.9, 1.9); winkel(g, 0, 0, rang);
+    const bild = new T.CanvasTexture(c); bild.colorSpace = T.SRGBColorSpace;
+    const mast = new T.Mesh(new T.CylinderGeometry(.018, .022, 1.5, 8), new T.MeshStandardMaterial({ color: 0x8a8378, metalness: .7, roughness: .45 })); mast.position.set(-1.02, .75, .52); mast.castShadow = true;
+    const tuch = new T.Mesh(new T.PlaneGeometry(.42, .42), new T.MeshStandardMaterial({ map: bild, side: T.DoubleSide, roughness: .9 })); tuch.position.set(-.79, 1.26, .52); dreh.add(mast, tuch);
+  }
   let modell = null, anim = null, weg = false, w = -.65, hoch = .32, fern = 1, ruhe = 0;
   const setze = q => {
     if (weg) return; if (modell) dreh.remove(modell);
