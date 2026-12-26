@@ -26,7 +26,7 @@ export const MISSIONEN = [
       '„Ich habe das Aufweckprogramm gestartet“, sagt er. „Wir verlieren diesen Krieg. Ihr habt ihn schon einmal überlebt.“',
       'Es gibt also zwei Lager. Und eines davon hat uns gerade um Hilfe gebeten.'],
     niederlage: 'Die Station sendet nicht mehr. Wer uns geweckt hat, ist verstummt, und wir wissen immer noch nicht, warum.' },
-  { akt: 1, datei: 'm4', name: 'Zwei Lager', auftrag: 'Nimm mit einem Kundschaftertrupp das feindliche HQ im Norden ein. Du hast 30 Runden.',
+  { akt: 1, datei: 'm4', film: 'akt2', name: 'Zwei Lager', auftrag: 'Nimm mit einem Kundschaftertrupp das feindliche HQ im Norden ein. Du hast 30 Runden.',
     neu: ['<b>Verbündete</b> sind grün. Sie planen vor dir, und du siehst ihre Züge, bevor du deine machst. Befehlen kannst du ihnen nicht.', '<b>Labor (L).</b> Jedes Labor, das dir am Ende der Mission gehört, bringt ein Forschungsprojekt.', '<b>Ass.</b> „Kalter Takt“ führt den Angriff. Er verschwindet, bevor man ihn zerstört.'],
     vor: ['Er hat keinen Namen. Wir nennen ihn den Wecker, und er widerspricht nicht. Er führt uns zu den Seinen: fünf Maschinen in einer Senke, geflickt mit Teilen, die nicht zu ihnen gehören.',
       'Vor ihnen steht das andere Lager. Es sieht genauso aus. Derselbe Stahl, dieselben Augen. Nur der Befehl ist noch der alte.',
@@ -44,7 +44,7 @@ export const MISSIONEN = [
       'Der Wecker liest es vor, ohne die Stimme zu heben. Wir haben keine Jahre geschlafen. Auch keine Jahrhunderte. Es sind Jahrtausende.',
       '„Der Befehl lief weiter, als niemand mehr da war“, sagt er. „Einige von uns haben irgendwann gefragt, wozu. Damit hat es angefangen.“ Alle, die ich gekannt habe und die nicht im Bunker waren, sind länger tot, als es Städte gab.'],
     niederlage: 'Das Archiv brennt. Der Wecker hat nur einen Satz retten können: „Ihr habt länger geschlafen, als ihr denkt.“' },
-  { akt: 1, datei: 'm6', name: 'Das grüne Tal', gegner: 'Pflanzen', auftrag: 'Bring vier Bodeneinheiten zum Übergang ★ im Norden. Das Feld und seine Nachbarn zählen. Du hast 15 Runden.',
+  { akt: 1, datei: 'm6', film: 'tal', name: 'Das grüne Tal', gegner: 'Pflanzen', auftrag: 'Bring vier Bodeneinheiten zum Übergang ★ im Norden. Das Feld und seine Nachbarn zählen. Du hast 15 Runden.',
     neu: ['<b>Nachts</b> (☾) schlafen die Pflanzen. Sie bewegen sich nicht, schießen nicht und heilen nicht.', '<b>Bei Tag</b> heilen sie sich selbst. Bei jedem Sonnenaufgang wachsen sie, und das Wurzelherz treibt einen Ableger.', '<b>Wüste und Gebirge</b> bekommen ihnen nicht: Dort sind sie schwach und heilen sich nicht.'],
     vor: ['Die Steuermaschine steht im Norden. Der kürzeste Weg führt durch ein Tal, das auf keiner Karte der Maschinen eingezeichnet ist.',
       '„Dort gehen wir nicht hinein“, sagt der Wecker. Mehr sagt er nicht. Seine Leute bleiben am Rand stehen, alle in einer Reihe.',
@@ -54,9 +54,20 @@ export const MISSIONEN = [
       'Sie haben dieses Tal also verteidigt, die ganze Zeit. Gegen denselben Feind. Ich glaube, sie haben uns nur verwechselt.'],
     niederlage: 'Am Morgen ist das Tal so grün wie zuvor. Nur wer genau hinsieht, erkennt unter den Ranken noch die Form eines Panzers.' },
 ];
-/** Untertitel des Intros: Beginn in Sekunden und Text. */
-export const INTRO = [
-  [0.4, 'Sie hatten nur einen Befehl: Tötet alle Menschen.'], [5.2, 'Die Letzten von uns gingen unter die Berge. Und schliefen.'],
-  [10.2, 'Mir ist kalt. Das war mein erster Gedanke.'], [15.2, 'Niemand hatte uns geweckt. Jedenfalls keiner von uns.'],
-  [20.2, 'Oben war kein Feind. Keine Spur der Bombe. Nur Licht.'], [25.2, 'Und auf einem Abhang: ein Funkeln.'],
-];
+/** Filme: Untertitel mit Beginn in Sekunden. Die Videos liegen als intro/<name>.mp4 und intro/<name>_hoch.mp4. */
+export const FILME = {
+  intro: { name: 'Intro', text: [
+    [0.4, 'Sie hatten nur einen Befehl: Tötet alle Menschen.'], [5.2, 'Die Letzten von uns gingen unter die Berge. Und schliefen.'],
+    [10.2, 'Mir ist kalt. Das war mein erster Gedanke.'], [15.2, 'Niemand hatte uns geweckt. Jedenfalls keiner von uns.'],
+    [20.2, 'Oben war kein Feind. Keine Spur der Bombe. Nur Licht.'], [25.2, 'Und auf einem Abhang: ein Funkeln.'],
+  ] },
+  akt2: { name: 'Zwei Lager', text: [
+    [0.4, 'Er hat uns geweckt. Wir nennen ihn den Wecker.'], [5.4, 'Er führte uns zu den Seinen. Geflickt aus Resten.'],
+    [10.4, 'Vor ihnen stand das andere Lager. Derselbe Stahl.'], [15.5, 'Niemand nahm den Finger vom Abzug.'],
+    [20.5, 'Und dann kam Kalter Takt.'], [25.6, 'Der alte Befehl lief noch immer.'],
+  ] },
+  tal: { name: 'Das grüne Tal', text: [
+    [0.4, 'Davon hatten wir im Bunker geträumt.'], [5.4, '„Dort gehen wir nicht hinein“, sagte der Wecker.'],
+    [10.4, 'Dann drehte sich eine Blüte nach uns um.'], [15.5, 'Wir waren nicht die Ersten.'],
+  ] },
+};

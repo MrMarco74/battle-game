@@ -10,7 +10,7 @@ import { VERSION } from './version.js';
 import * as pwa from './pwa.js';
 import { PLAETZE, mangel, kampagneGut, packe, entpacke } from './staende.js';
 import { neueKampagne, stelleAuf, nachMission, forsche, spezialisiere } from '../regeln/kampagne.js';
-import { AKTE, MISSIONEN, INTRO } from './missionen.js';
+import { AKTE, MISSIONEN, FILME } from './missionen.js';
 
 const $ = id => document.getElementById(id);
 const hole = async p => { const r = await fetch(p, { cache: 'no-cache' }); if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.json(); };
@@ -522,18 +522,23 @@ function kampagne() {
   if (!k) {
     blatt(`<h2>Kampagne</h2><p>Zwei Akte mit je drei Missionen. Wer überlebt, sammelt Erfahrung und kommt in die nächste mit. Wer fällt, ist verloren.</p><p>Wie stark soll der Gegner sein?</p><div class="karten" id="wahlen"></div>`, [knopf('Zurück', start, { haupt: true })]);
     return auswahl('wahlen', [['Leicht', 'Für die Geschichte.', 'leicht'], ['Mittel', 'Verzeiht wenige Fehler.', 'mittel'], ['Schwer', 'Denkt voraus.', 'schwer']].map(([t, x, stufe]) => [t, x, () => {
-      const n = { mission: 0, stufe, stand: neueKampagne('A') }; try { localStorage.removeItem(EINSATZ); } catch { /* dann gibt es auch keinen */ } merke(n); intro(() => besprechung(n));
+      const n = { mission: 0, stufe, stand: neueKampagne('A') }; try { localStorage.removeItem(EINSATZ); } catch { /* dann gibt es auch keinen */ } merke(n); speichereGesehen([]); film('intro', () => besprechung(n));
     }]));
   }
   const e = leseStand(EINSATZ)?.partie, laeuft = e?.kampagne?.mission === k.mission && (e.schritt !== 'ende' || e.zustand.sieger === 'A') ? e : null, m = MISSIONEN[k.mission];
   blatt(`<h2>Kampagne</h2><p>${AKTE[(m ?? MISSIONEN.at(-1)).akt]}. Gegner: ${STAERKE[k.stufe]}.</p><p>${m ? `Mission ${k.mission + 1} von ${MISSIONEN.length}: <b>${m.name}</b>` : 'Akt 2 ist geschafft. Die Geschichte geht in Akt 3 weiter, deine Veteranen warten so lange.'}</p>${k.stand.technik?.length ? `<h3>Erforscht</h3><ul>${k.stand.technik.map(n => `<li><b>${D.technik[n].name}</b>: ${D.technik[n].text}</li>`).join('')}</ul>` : ''}${mannschaft('Deine Veteranen', k.stand.kader.filter(u => rang(u) > 0))}${tafel(k.stand.tafel)}`, [
     ...(laeuft ? [knopf(laeuft.schritt === 'ende' ? 'Ergebnis ansehen' : `Fortsetzen (Runde ${laeuft.zustand.runde})`, () => spieleStand(laeuft), { haupt: true })] : []),
     ...(m ? [knopf(laeuft ? 'Mission von vorn' : 'Mission beginnen', () => besprechung(k), { haupt: !laeuft })] : []),
-    knopf('Intro ansehen', () => intro(kampagne)),
+    gesehen().length ? knopf('Filme ansehen', filmliste) : knopf('Intro ansehen', () => film('intro', kampagne)),
     knopf('Kampagne neu beginnen', () => blatt('<h2>Wirklich neu beginnen?</h2><p>Fortschritt, Veteranen und Gedenktafel gehen dabei verloren.</p>', [knopf('Neu beginnen', () => { localStorage.removeItem(KAMPAGNE); localStorage.removeItem(EINSATZ); kampagne(); }), knopf('Abbrechen', kampagne, { haupt: true })])),
     knopf('Zurück', start),
   ]);
 }
+/** Filme zu Missionen laufen je Kampagne einmal von selbst, danach nur auf Wunsch. */
+const GESEHEN = 'battle.filme';
+const gesehen = () => { try { return JSON.parse(localStorage.getItem(GESEHEN) ?? '[]').filter(n => FILME[n]); } catch { return []; } };
+const speichereGesehen = L => { try { localStorage.setItem(GESEHEN, JSON.stringify(L)); } catch { /* dann läuft der Film eben noch einmal */ } };
+const filmliste = () => blatt('<h2>Filme</h2>', [...['intro', ...gesehen()].map(n => knopf(FILME[n].name, () => film(n, filmliste))), knopf('Zurück', kampagne, { haupt: true })]);
 /** Vor der Mission: offene Forschung und Spezialitäten vergeben. Liefert true, solange noch etwas zu wählen ist. */
 function vorbereitung(k) {
   const waehle = (html, L, tu) => { blatt(`${html}<div class="karten" id="wahlen"></div>`, [knopf('Zurück', kampagne)]); auswahl('wahlen', L.map(([n, t]) => [t.name, t.text, () => { const neu = { ...k, stand: tu(n) }; merke(neu); besprechung(neu); }])); return true; };
@@ -547,6 +552,7 @@ function vorbereitung(k) {
 function besprechung(k) {
   if (vorbereitung(k)) return;
   const m = MISSIONEN[k.mission];
+  if (m.film && !gesehen().includes(m.film)) { speichereGesehen([...gesehen(), m.film]); return film(m.film, () => besprechung(k)); }
   erzaehle(`<h2>${m.name}</h2>${absaetze(m.vor)}<p><b>Auftrag:</b> ${m.auftrag}</p>${neues(m)}`, [knopf('Los geht’s', () => sicher(async () => {
     const { zustand, reserve } = stelleAuf(k.stand, R.neuePartie(await hole(`daten/missionen/${m.datei}.json`), m.datei));
     p = { bot: { seite: 'B', stufe: k.stufe, saat: Date.now() % 1000003 }, kampagne: { mission: k.mission, stufe: k.stufe, stand: k.stand, reserve }, zustand, schritt: 'zug', zuege: [], angriffe: [], letzte: null };
@@ -564,8 +570,8 @@ function missionsende() {
   erzaehle(`<h2>▲ ${m.name}: geschafft</h2><p>${GRUND[z.grund]} Runde ${z.runde}.</p>${absaetze(m.sieg)}${mannschaft('Kommen mit', neu.stand.kader.filter(u => rang(u) > 0))}${gedenken({ gefallene: z.gefallene.filter(g => g.seite === 'A') })}`,
     [neu.mission < MISSIONEN.length ? knopf(MISSIONEN[neu.mission].akt > m.akt ? `Weiter mit ${AKTE[m.akt + 1]}` : 'Nächste Mission', () => besprechung(neu), { haupt: true }) : knopf('Ende von Akt 2', kampagne, { haupt: true }), ...kampf, knopf('Startbildschirm', start)], { durch: true, seite: 'A' });
 }
-/** Spielt das Intro passend zur Bildschirmlage. Ohne Netz oder bei Fehlern geht es direkt weiter. */
-async function intro(danach) {
+/** Spielt einen Film passend zur Bildschirmlage. Ohne Netz oder bei Fehlern geht es direkt weiter. */
+async function film(name, danach) {
   musik(false); blatt('<h2>Einen Moment …</h2>', [knopf('Überspringen', () => schluss())]);
   let fertig = false, url = null, nr = 0, zeile = '';
   const hoch = matchMedia('(orientation:portrait)');
@@ -573,11 +579,11 @@ async function intro(danach) {
   const schluss = () => { if (fertig) return; fertig = true; hoch.onchange = null; v.pause(); d.remove(); if (url) URL.revokeObjectURL(url); danach(); };
   d.className = 'intro'; v.playsInline = true; v.muted = !tonAn(); v.onended = v.onerror = schluss;
   t.className = 'terminal';
-  v.ontimeupdate = () => { const neu = [...INTRO].reverse().find(([s]) => v.currentTime >= s)?.[1] ?? ''; if (neu !== zeile) { zeile = t.textContent = neu; blendeEin([t]); } };
+  v.ontimeupdate = () => { const neu = [...FILME[name].text].reverse().find(([s]) => v.currentTime >= s)?.[1] ?? ''; if (neu !== zeile) { zeile = t.textContent = neu; blendeEin([t]); } };
   const los = knopf('▶ Abspielen', () => { los.hidden = true; v.play().catch(schluss); }); los.hidden = true;
   const weg = knopf('Überspringen', schluss); weg.className = 'weg'; d.append(v, t, los, weg);
   const lade = async () => {
-    const meine = ++nr, a = await fetch(hoch.matches ? 'intro/intro_hoch.mp4' : 'intro/intro.mp4'); if (!a.ok) throw new Error(a.status);
+    const meine = ++nr, a = await fetch(`intro/${name}${hoch.matches ? '_hoch' : ''}.mp4`); if (!a.ok) throw new Error(a.status);
     const daten = new Blob([await a.arrayBuffer()], { type: 'video/mp4' }); // Safari braucht den Typ, auch wenn der Server ihn nicht nennt
     if (fertig || meine !== nr) return;
     const stelle = v.currentTime || 0, alt = url;
@@ -586,7 +592,7 @@ async function intro(danach) {
     await v.play().catch(() => { if (!fertig && meine === nr) los.hidden = false; }); // iOS verlangt manchmal ein eigenes Tippen
   };
   hoch.onchange = () => { lade().catch(() => { /* die laufende Fassung spielt weiter */ }); }; // Gerät gedreht: gleiche Stelle, andere Fassung
-  try { await lade(); } catch (e) { console.warn('Intro', e); schluss(); }
+  try { await lade(); } catch (e) { console.warn('Film', name, e); schluss(); }
 }
 const paar = (...k) => { const d = document.createElement('div'); d.className = 'paar'; d.append(...k); return d; };
 function start() {
