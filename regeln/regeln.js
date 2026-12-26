@@ -5,19 +5,44 @@ import { rang, JE_RANG, EP, VETERAN } from './erfahrung.js';
 
 export const RUNDEN_MAX = 30;
 export const FORMAT = 1;
-const ERTRAG = { hq: 100, fabrik: 100, mine: 150 };
+const ERTRAG = { hq: 100, fabrik: 100, mine: 150, labor: 0 };
+const TAG = 6; // Runden je Tag, davon die letzten zwei Nacht
+const WUCHS = 100; // Erfahrung, die eine Pflanze bei jedem Sonnenaufgang gewinnt
 const kopie = o => JSON.parse(JSON.stringify(o));
 const gegner = s => (s === 'A' ? 'B' : 'A');
 
-/** D = { einheiten, gelaende } aus den Datendateien. */
+/** D = { einheiten, gelaende, technik? } aus den Datendateien. */
 export function macheRegeln(D) {
-  const T = u => D.einheiten[u.typ];
+  // Werte einer Einheit samt Technik und Spezialität. u.kann nennt Einträge aus D.technik;
+  // was nicht zu ihrer Art passt, zählt nicht.
+  const gemerkt = new Map();
+  function T(u) {
+    const t = D.einheiten[u.typ];
+    if (!u.kann?.length) return t;
+    const n = u.typ + '|' + u.kann.join();
+    if (!gemerkt.has(n)) {
+      const w = { ...t };
+      for (const k of new Set(u.kann)) {
+        const e = D.technik?.[k];
+        if (!e?.fuer.includes(u.typ)) continue;
+        for (const [f, plus] of Object.entries(e.plus)) {
+          if (f === 'weite') w.reichweite = [w.reichweite[0], w.reichweite[1] + plus];
+          else if (f === 'panzerung' || w[f] > 0) w[f] += plus;
+        }
+      }
+      gemerkt.set(n, w);
+    }
+    return gemerkt.get(n);
+  }
   const fliegt = u => T(u).antrieb === 'luft';
   const bewaffnet = u => T(u).boden > 0 || T(u).luft > 0;
 
   const ziehende = z => (z.phase === 1 ? 'A' : 'B');
   const angreifende = z => gegner(ziehende(z));
-  const istNacht = z => (z.runde - 1) % 6 >= 4;
+  const istNacht = z => (z.runde - 1) % TAG >= 4;
+  // Pflanzen: nachts reglos, auf Fels und Sand schwach und ohne Selbstheilung
+  const schlaeft = (z, u) => T(u).partei === 'pflanzen' && istNacht(z);
+  const karg = (z, u) => T(u).partei === 'pflanzen' && !gebaeudeAuf(z, u.x, u.y) && ['G', 'S'].includes(z.gelaende[u.y][u.x]);
   const einheit = (z, id) => z.einheiten.find(u => u.id === id);
   const aufFeld = (z, x, y) => z.einheiten.find(u => u.in === null && u.x === x && u.y === y);
   const gebaeudeAuf = (z, x, y) => z.gebaeude.find(g => g.x === x && g.y === y);
@@ -25,15 +50,18 @@ export function macheRegeln(D) {
   const gelaendeAuf = (z, x, y) => D.gelaende[gebaeudeAuf(z, x, y) ? 'H' : z.gelaende[y][x]];
 
   function neuePartie(karte, name) {
+    const technik = { A: karte.technik?.A ?? [], B: karte.technik?.B ?? [] };
     const z = {
       format: FORMAT, karte: name, breite: karte.breite, hoehe: karte.hoehe,
       gelaende: [...karte.gelaende], gebaeude: kopie(karte.gebaeude),
-      einheiten: karte.einheiten.map((u, i) => ({ id: i + 1, ...u, lp: 100, gefahren: false, in: null, seit: 0, ep: 0, abschuesse: 0 })),
-      gefallene: [], benannt: { A: 0, B: 0 },
+      einheiten: karte.einheiten.map((u, i) => ({ id: i + 1, ep: 0, ...u, kann: [...technik[u.seite], ...(u.kann ?? [])], lp: 100, gefahren: false, in: null, seit: 0, abschuesse: 0 })),
+      gefallene: [], technik, ...(karte.gruen ? { gruen: true } : {}), // gruen ändert nur das Bild
+      // Asse bringen ihren Namen mit, neue Veteranen bekommen die Namen danach.
+      benannt: { A: 0, B: Math.max(0, ...karte.einheiten.map(u => (u.seite === 'B' ? (u.name ?? -1) + 1 : 0))) },
       wracks: [], material: { A: karte.material?.A ?? karte.material, B: karte.material?.B ?? karte.material },
       runde: 1, phase: 1, naechsteId: karte.einheiten.length + 1, sieger: null, grund: null,
     };
-    // Missionsziel, optional: { art: 'erreichen' | 'halten' | 'hq', seite, runde, x?, y? }
+    // Missionsziel, optional: { art: 'erreichen' | 'halten' | 'hq', seite, runde, x?, y?, anzahl? }
     if (karte.ziel) z.ziel = { ...karte.ziel };
     zahleErtrag(z);
     return z;
@@ -48,7 +76,7 @@ export function macheRegeln(D) {
 
   const gebunden = (z, u, x, y) => !fliegt(u) && nachbarn(x, y).some(([a, b]) => {
     const v = aufFeld(z, a, b);
-    return v && v.seite !== u.seite && !fliegt(v) && bewaffnet(v);
+    return v && v.seite !== u.seite && !fliegt(v) && bewaffnet(v) && !schlaeft(z, v);
   });
 
   const kannEinsteigen = (z, u, v) => v.seite === u.seite && T(v).traegt === u.typ
@@ -57,7 +85,7 @@ export function macheRegeln(D) {
   /** Erreichbare Felder: [{ x, y, kosten, weg, einsteigen }]. */
   function erreichbar(z, id) {
     const u = einheit(z, id);
-    if (!u || u.in !== null) return [];
+    if (!u || u.in !== null || schlaeft(z, u)) return [];
     const max = T(u).bewegung, start = u.y * z.breite + u.x;
     const beste = new Map([[start, { k: 0, von: null }]]), offen = [start], fertig = new Set();
     const schritt = (x, y) => {
@@ -106,6 +134,10 @@ export function macheRegeln(D) {
     return nachbarn(f.x, f.y).filter(([x, y]) => imFeld(z, x, y) && !aufFeld(z, x, y)
       && gelaendeAuf(z, x, y).kosten[T(u).antrieb] !== null).map(([x, y]) => ({ x, y }));
   }
+
+  /** Eigene Bodeneinheiten am Missionsziel. Mit anzahl zählen auch die Nachbarfelder. */
+  const amZiel = z => (z.ziel?.art !== 'erreichen' ? 0 : z.einheiten.filter(u => u.seite === z.ziel.seite && !u.freund && u.in === null && !fliegt(u)
+    && abstand(u.x, u.y, z.ziel.x, z.ziel.y) <= (z.ziel.anzahl ? 1 : 0)).length);
 
   const baubar = seite => Object.keys(D.einheiten)
     .filter(t => D.einheiten[t].partei === (seite === 'A' ? 'menschen' : 'maschinen'));
@@ -177,21 +209,21 @@ export function macheRegeln(D) {
     const a = abstand(u.x, u.y, v.x, v.y), [min, max] = T(u).reichweite;
     return a >= min && a <= max;
   };
-  const feuerbereit = u => u.in === null && u.lp > 0 && bewaffnet(u) && !(T(u).artillerie && u.gefahren);
-  const lauert = u => feuerbereit(u) && !T(u).artillerie;
+  const feuerbereit = (u, z) => u.in === null && u.lp > 0 && bewaffnet(u) && !(T(u).artillerie && u.gefahren) && !schlaeft(z, u);
+  const lauert = (u, z) => feuerbereit(u, z) && !T(u).artillerie;
   const kannTreffen = (u, v) => v.in === null && v.seite !== u.seite && angriffswert(u, v) > 0 && inReichweite(u, v);
 
   function schaden(z, u, v, gezielt = true) {
     const deckung = fliegt(v) ? 0 : gelaendeAuf(z, v.x, v.y).deckung;
     const roh = angriffswert(u, v) * (50 + Math.floor(u.lp / 2)) * (gezielt ? 100 : 50) * (100 - deckung)
-      * (100 + JE_RANG * rang(u)) * (100 - JE_RANG * rang(v));
-    return Math.max(1, Math.floor(roh / 10000000000) - T(v).panzerung);
+      * (100 + JE_RANG * rang(u)) * (100 - JE_RANG * rang(v)) * (karg(z, u) ? 6 : 10);
+    return Math.max(1, Math.floor(roh / 100000000000) - T(v).panzerung);
   }
 
   /** Ziele, die eine Einheit jetzt unter Feuer nehmen kann. */
   function ziele(z, id) {
     const u = einheit(z, id);
-    return u && feuerbereit(u)
+    return u && feuerbereit(u, z)
       ? z.einheiten.filter(v => kannTreffen(u, v)).map(v => ({ id: v.id, schaden: schaden(z, u, v) })) : [];
   }
 
@@ -228,12 +260,17 @@ export function macheRegeln(D) {
       if (v.lp > 0) return;
       lauf.verdient(u.id, EP.abschuss);
       u.abschuesse = (u.abschuesse ?? 0) + 1;
+      if (v.flieht) { // Asse geben auf, bevor sie fallen, und kommen in einer späteren Mission wieder
+        z.einheiten = z.einheiten.filter(w => w !== v);
+        E.push({ art: 'entkommen', id: v.id, x: v.x, y: v.y });
+        return;
+      }
       const mit = z.einheiten.filter(w => w.in === v.id).map(w => w.id);
-      for (const w of z.einheiten) if ((w === v || w.in === v.id) && rang(w) >= VETERAN) {
+      for (const w of z.einheiten) if ((w === v || w.in === v.id) && rang(w) >= VETERAN && !w.freund) {
         (z.gefallene ??= []).push({ typ: w.typ, seite: w.seite, ep: w.ep, name: w.name, abschuesse: w.abschuesse ?? 0, runde: z.runde });
       }
       z.einheiten = z.einheiten.filter(w => w !== v && w.in !== v.id);
-      const wrack = !fliegt(v);
+      const wrack = !fliegt(v) && T(v).partei !== 'pflanzen';
       if (wrack) {
         z.wracks = z.wracks.filter(w => w.x !== v.x || w.y !== v.y);
         z.wracks.push({ x: v.x, y: v.y, typ: v.typ });
@@ -248,7 +285,7 @@ export function macheRegeln(D) {
       schiesse(u, v, true);
       geschossen.add(id);
     }
-    const laurer = z.einheiten.filter(u => u.seite === as && lauert(u) && !geschossen.has(u.id)
+    const laurer = z.einheiten.filter(u => u.seite === as && lauert(u, z) && !geschossen.has(u.id)
       && befehl.get(u.id) !== null).sort((a, b) => a.id - b.id);
     for (const u of laurer) {
       const v = z.einheiten.filter(w => kannTreffen(u, w)).map(w => [w, schaden(z, u, w, false)])
@@ -269,11 +306,11 @@ export function macheRegeln(D) {
     // 4. Reparatur, nur die höchste zählt
     for (const u of eigene()) {
       if (fliegt(u) || u.lp >= 100) continue;
-      let plus = T(u).repariertSich ? T(u).reparatur : 0, helfer = null;
+      let plus = T(u).repariertSich ? T(u).reparatur : T(u).heilt && !karg(z, u) && !istNacht(z) ? T(u).heilt : 0, helfer = null;
       for (const [a, b] of nachbarn(u.x, u.y)) {
         const v = aufFeld(z, a, b);
         if (v && v.seite === zs) {
-          const r = T(v).reparatur ?? 0;
+          const r = schlaeft(z, v) ? 0 : T(v).reparatur ?? 0;
           if (r > plus) { plus = r; helfer = v.id; }
         }
       }
@@ -288,7 +325,7 @@ export function macheRegeln(D) {
     let hq = false;
     for (const u of eigene()) {
       const g = gebaeudeAuf(z, u.x, u.y);
-      if (!g || g.seite === zs || !T(u).einnehmen) continue;
+      if (!g || g.seite === zs || !T(u).einnehmen || (u.freund && g.art === 'hq')) continue; // Das HQ gehört dem Spieler
       g.seite = zs;
       hq ||= g.art === 'hq';
       lauf.verdient(u.id, EP.einnehmen);
@@ -301,24 +338,24 @@ export function macheRegeln(D) {
       u.ep = (u.ep ?? 0) + (lauf.ep.get(u.id) ?? 0);
       const r = rang(u);
       if (r === vorher) continue;
-      if (r >= VETERAN && u.name === undefined) u.name = (z.benannt ??= { A: 0, B: 0 })[u.seite]++;
+      if (r >= VETERAN && u.name === undefined && !u.freund) u.name = (z.benannt ??= { A: 0, B: 0 })[u.seite]++;
       E.push({ art: 'befoerdert', id: u.id, rang: r });
     }
 
     // 6. Neubauten
     for (const b of lauf.bau) {
       if (aufFeld(z, b.x, b.y)) { E.push({ art: 'bau_blockiert', x: b.x, y: b.y }); continue; }
-      const u = { id: z.naechsteId++, typ: b.typ, seite: zs, x: b.x, y: b.y, lp: 100, gefahren: false, in: null, seit: 0, ep: 0, abschuesse: 0 };
+      const u = { id: z.naechsteId++, typ: b.typ, seite: zs, x: b.x, y: b.y, lp: 100, gefahren: false, in: null, seit: 0, ep: 0, abschuesse: 0, kann: [...(z.technik?.[zs] ?? [])] };
       z.einheiten.push(u);
       z.material[zs] -= D.einheiten[b.typ].kosten;
       E.push({ art: 'gebaut', id: u.id, x: b.x, y: b.y, typ: b.typ });
     }
 
     // 7. Sieg
-    const erledigt = s => !z.einheiten.some(u => u.seite === s) && !z.gebaeude.some(g => g.art === 'fabrik' && g.seite === s);
+    const erledigt = s => !z.einheiten.some(u => u.seite === s && !u.freund) && !z.gebaeude.some(g => g.art === 'fabrik' && g.seite === s);
     const siegt = (s, grund) => { z.sieger = s; z.grund = grund; E.push({ art: 'sieg', seite: s, grund }); };
     const Z = z.ziel, amEnde = z.phase === 2 && z.runde >= (Z?.runde ?? RUNDEN_MAX);
-    const erreicht = Z?.art === 'erreichen' && z.einheiten.some(u => u.seite === Z.seite && u.in === null && !fliegt(u) && u.x === Z.x && u.y === Z.y);
+    const erreicht = Z?.art === 'erreichen' && amZiel(z) >= (Z.anzahl ?? 1);
     if (hq) siegt(zs, 'hauptquartier');
     else if (erreicht) siegt(Z.seite, 'erreicht');
     else if (erledigt(zs)) siegt(as, 'vernichtet');
@@ -330,10 +367,24 @@ export function macheRegeln(D) {
       const d = bauten('A') - bauten('B') || wert('A') - wert('B');
       siegt(d > 0 ? 'A' : 'B', 'rundengrenze');
     } else {
-      if (z.phase === 2) { z.phase = 1; z.runde++; } else z.phase = 2;
+      if (z.phase === 2) { z.phase = 1; z.runde++; if ((z.runde - 1) % TAG === 0) wachse(z, E); } else z.phase = 2;
       zahleErtrag(z);
     }
     return { zustand: z, ereignisse: E };
+  }
+
+  /** Sonnenaufgang: Jede Pflanze wird stärker, jedes Wurzelherz treibt einen Ableger. */
+  function wachse(z, E) {
+    for (const u of z.einheiten.filter(v => T(v).partei === 'pflanzen')) {
+      const vorher = rang(u);
+      u.ep += WUCHS;
+      if (rang(u) !== vorher) E.push({ art: 'gewachsen', id: u.id, rang: rang(u) });
+      const typ = T(u).treibt, platz = typ && nachbarn(u.x, u.y).find(([x, y]) => imFeld(z, x, y) && !aufFeld(z, x, y) && !gebaeudeAuf(z, x, y) && ['E', 'W', 'V'].includes(z.gelaende[y][x]));
+      if (!platz) continue;
+      const neu = { id: z.naechsteId++, typ, seite: u.seite, x: platz[0], y: platz[1], lp: 100, gefahren: false, in: null, seit: 0, ep: 0, abschuesse: 0, kann: [] };
+      z.einheiten.push(neu);
+      E.push({ art: 'getrieben', id: neu.id, x: neu.x, y: neu.y, typ });
+    }
   }
 
   function gibAuf(zustand, seite) {
@@ -341,7 +392,7 @@ export function macheRegeln(D) {
   }
 
   return {
-    neuePartie, ziehende, angreifende, istNacht, einheit, aufFeld, gebaeudeAuf, gelaendeAuf,
+    T, neuePartie, amZiel, schlaeft, karg, ziehende, angreifende, istNacht, einheit, aufFeld, gebaeudeAuf, gelaendeAuf,
     erreichbar, aussteigen, baubar, plane, ziele, schaden, feuerbereit, lauert, fliegt, bewaffnet, loeseAuf, gibAuf,
   };
 }

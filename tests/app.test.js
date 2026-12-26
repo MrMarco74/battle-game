@@ -5,7 +5,7 @@ import { macheRegeln } from '../regeln/regeln.js';
 import { mangel, packe, entpacke } from '../app/staende.js';
 import { inhalt } from '../werkzeuge/liste.mjs';
 const lies = p => JSON.parse(readFileSync(new URL('../daten/' + p, import.meta.url)));
-const D = { einheiten: lies('einheiten.json'), gelaende: lies('gelaende.json') }, R = macheRegeln(D), K = ['abhang', 'taeler', 'senke'];
+const D = { einheiten: lies('einheiten.json'), gelaende: lies('gelaende.json'), technik: lies('technik.json') }, R = macheRegeln(D), K = ['abhang', 'taeler', 'senke'];
 const neu = k => ({ bot: { seite: 'B', stufe: 'schwer', saat: 7 }, zustand: R.neuePartie(lies(`karten/${k}.json`), k), schritt: 'zug', zuege: [], angriffe: [], letzte: null });
 
 test('Spielstand übersteht Export und Import auf jeder Karte', () => {

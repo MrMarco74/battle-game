@@ -1,0 +1,14 @@
+{
+  "zielsicher": {"art": "spezialitaet", "name": "Zielsicher", "text": "Angriff +10", "fuer": ["panzer", "gelaende", "raketen", "hubschrauber"], "plus": {"boden": 10, "luft": 10}},
+  "zaeh": {"art": "spezialitaet", "name": "Zäh", "text": "Panzerung +5", "fuer": ["panzer", "flak", "hubschrauber", "kundschafter"], "plus": {"panzerung": 5}},
+  "flink": {"art": "spezialitaet", "name": "Flink", "text": "Bewegung +1", "fuer": ["gelaende", "kundschafter", "depot"], "plus": {"bewegung": 1}},
+  "weitblick": {"art": "spezialitaet", "name": "Weitblick", "text": "Reichweite +1", "fuer": ["raketen", "flak"], "plus": {"weite": 1}},
+  "meister": {"art": "spezialitaet", "name": "Meisterhand", "text": "Reparatur +10", "fuer": ["depot"], "plus": {"reparatur": 10}},
+  "hartkern": {"art": "menschen", "name": "Hartkernmunition", "text": "Panzer und Geländewagen: Angriff auf Boden +10", "fuer": ["panzer", "gelaende"], "plus": {"boden": 10}},
+  "verbund": {"art": "menschen", "name": "Verbundpanzerung", "text": "Panzer, Flakpanzer und Geländewagen: Panzerung +5", "fuer": ["panzer", "flak", "gelaende"], "plus": {"panzerung": 5}},
+  "fernleitung": {"art": "menschen", "name": "Fernleitung", "text": "Raketenwerfer: Reichweite +1", "fuer": ["raketen"], "plus": {"weite": 1}},
+  "werkstatt": {"art": "menschen", "name": "Feldwerkstatt", "text": "Depotfahrzeug: Reparatur +10", "fuer": ["depot"], "plus": {"reparatur": 10}},
+  "gepaeck": {"art": "menschen", "name": "Leichtes Gepäck", "text": "Kundschaftertrupp: Bewegung +1", "fuer": ["kundschafter"], "plus": {"bewegung": 1}},
+  "zielrechner": {"art": "maschinen", "name": "Zielrechner", "text": "Jagdläufer und Spinnendrohne: Angriff auf Boden +5", "fuer": ["jaeger", "spinne"], "plus": {"boden": 5}},
+  "haertung": {"art": "maschinen", "name": "Gehärteter Rumpf", "text": "Kampfroboter und Geschützläufer: Panzerung +5", "fuer": ["roboter", "geschuetz"], "plus": {"panzerung": 5}}
+}

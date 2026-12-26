@@ -5,7 +5,7 @@ import { macheRegeln, RUNDEN_MAX } from '../regeln/regeln.js';
 import { abstand, nachbarn } from '../regeln/hex.js';
 
 const lies = p => JSON.parse(readFileSync(new URL('../daten/' + p, import.meta.url)));
-const D = { einheiten: lies('einheiten.json'), gelaende: lies('gelaende.json') };
+const D = { einheiten: lies('einheiten.json'), gelaende: lies('gelaende.json'), technik: lies('technik.json') };
 const R = macheRegeln(D);
 const karten = readdirSync(new URL('../daten/karten', import.meta.url)).map(f => [f, lies('karten/' + f)]);
 

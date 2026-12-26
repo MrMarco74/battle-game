@@ -8,10 +8,10 @@ export const STUFEN = {
   schwer: { rauschen: 4, gefahr: 0.7, deckung: 0.5, auslassen: 0, hqSchutz: true, klugBauen: true, rueckzug: true, vorausschau: true },
 };
 const gegner = s => (s === 'A' ? 'B' : 'A');
-const GEBAEUDEWERT = { hq: 2000, fabrik: 450, mine: 500 };
+const GEBAEUDEWERT = { hq: 2000, fabrik: 450, mine: 500, labor: 400 };
 
 export function macheBot(D, R) {
-  const T = u => D.einheiten[u.typ];
+  const T = R.T;
   const wert = u => T(u).kosten;
 
   function wuerfel(z, saat) {
@@ -59,9 +59,9 @@ export function macheBot(D, R) {
     let summe = 0;
     const da = { ...u, x, y };
     for (const e of feinde) {
-      if (!R.feuerbereit(e) || !trifft(e, u, x, y)) continue;
+      if (!R.feuerbereit(e, z) || !trifft(e, u, x, y)) continue;
       const gezielt = trifft(e, u, u.x, u.y);
-      if (!gezielt && !R.lauert(e)) continue;
+      if (!gezielt && !R.lauert(e, z)) continue;
       summe += R.schaden(z, e, da, gezielt) * (gezielt ? 0.7 : 0.8);
     }
     return Math.min(summe, u.lp) * wert(u) / 100 + (summe >= u.lp ? wert(u) * 0.4 : 0);
@@ -76,12 +76,12 @@ export function macheBot(D, R) {
     const ort = z.ziel?.art === 'erreichen' ? z.ziel : null;
     const eigenes = z.gebaeude.find(g => g.art === 'hq' && g.seite === s) ?? (ort && ort.seite !== s ? ort : null);
     const fremdes = z.gebaeude.find(g => g.art === 'hq' && g.seite !== s) ?? (ort?.seite === s ? ort : eigenes);
-    const offen = z.gebaeude.filter(g => g.seite !== s);
+    const offen = z.gebaeude.filter(g => g.seite !== s && !(S.freund && g.art === 'hq'));
     const vergeben = new Set();
     let jetzt = z;
     const befiehl = b => { zuege.push(b); jetzt = R.plane(z, zuege).zustand; };
 
-    const meine = z.einheiten.filter(u => u.seite === s);
+    const meine = z.einheiten.filter(u => u.seite === s && (!S.freund || u.freund));
     for (const u of meine) {
       if (u.in === null) continue;
       const f = R.aussteigen(jetzt, u.id);
@@ -146,7 +146,10 @@ export function macheBot(D, R) {
         const halt = t.artillerie ? 4 : zielort.lp && !t.einnehmen ? Math.max(1, t.reichweite[1]) : 0;
         p -= Math.abs(Math.max(weg, halt) - halt) * (t.einnehmen ? 22 : 14);
         if (g && g.seite !== s && t.einnehmen) p += g.art === 'hq' ? 100000 : GEBAEUDEWERT[g.art];
-        if (ort?.seite === s && f.x === ort.x && f.y === ort.y && !R.fliegt(u)) p += 100000;
+        if (ort?.seite === s && !S.freund && !R.fliegt(u)) {
+          const d = abstand(f.x, f.y, ort.x, ort.y);
+          if (d === 0) p += ort.anzahl ? 3000 : 100000; else if (d === 1 && ort.anzahl) p += 3000;
+        }
         if (g && g.seite === s && g.art === 'fabrik') p -= 90;
         if (R.bewaffnet(u) && !kaputt && (!t.artillerie || f.bleibt)) {
           const da = { ...u, x: f.x, y: f.y };
@@ -165,7 +168,7 @@ export function macheBot(D, R) {
       if (!beste.bleibt) befiehl({ art: 'zug', id: u.id, x: beste.x, y: beste.y });
     }
 
-    baue(z, S, s, w, zuege, feinde, offen);
+    if (!S.freund) baue(z, S, s, w, zuege, feinde, offen);
     return zuege;
   }
 
@@ -204,7 +207,7 @@ export function macheBot(D, R) {
 
   function planeAngriffEinfach(z, S, saat) {
     const s = R.angreifende(z), w = wuerfel(z, saat + 5), schon = new Map(), angriffe = [];
-    const schuetzen = z.einheiten.filter(u => u.seite === s && R.ziele(z, u.id).length)
+    const schuetzen = z.einheiten.filter(u => u.seite === s && (!S.freund || u.freund) && R.ziele(z, u.id).length)
       .sort((a, b) => R.ziele(z, a.id).length - R.ziele(z, b.id).length || a.id - b.id);
     const bleibt = new Map();
     // Wie wahrscheinlich steht das Ziel nach seiner Bewegung noch in Reichweite?
@@ -301,6 +304,9 @@ export function macheBot(D, R) {
 
   const stufe = n => { const S = STUFEN[n]; if (!S) throw new Error('Unbekannte Spielstärke: ' + n); return S; };
   return {
+    // Verbündete des Spielers plant immer die mittlere Stufe, und nur ihre eigenen Einheiten.
+    freundZug: (z, n, saat = 1) => planeZugEinfach(z, { ...M, freund: true }, saat),
+    freundAngriff: (z, n, saat = 1) => planeAngriffEinfach(z, { ...M, freund: true }, saat),
     planeZug: (z, n, saat = 1) => (stufe(n).vorausschau ? planeZugVoraus : planeZugEinfach)(z, stufe(n), saat),
     planeAngriff: (z, n, saat = 1) => (stufe(n).vorausschau ? planeAngriffVoraus : planeAngriffEinfach)(z, stufe(n), saat),
   };

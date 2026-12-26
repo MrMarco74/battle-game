@@ -7,7 +7,7 @@ import { neueKampagne, stelleAuf, nachMission } from '../regeln/kampagne.js';
 import { mangel } from '../app/staende.js';
 
 const lies = p => JSON.parse(readFileSync(new URL('../daten/' + p, import.meta.url)));
-const D = { einheiten: lies('einheiten.json'), gelaende: lies('gelaende.json') }, R = macheRegeln(D);
+const D = { einheiten: lies('einheiten.json'), gelaende: lies('gelaende.json'), technik: lies('technik.json') }, R = macheRegeln(D);
 const stand = (L, gebaeude = []) => R.neuePartie({
   breite: 7, hoehe: 6, material: 0, gebaeude, gelaende: Array(6).fill('EEEEEEE'), einheiten: L.map(([typ, seite, x, y]) => ({ typ, seite, x, y })),
 }, 'abhang');

@@ -27,6 +27,7 @@ export function macheKlang(ctx, aus) {
       const t = jetzt();
       if (art === 'mg') for (let i = 0; i < 5; i++) { krach(t + i * .08, .07, .55, 3200, 500); ton(t + i * .08, .05, .3, 220, 70); }
       else if (art === 'strahl') { ton(t, .3, .28, 1500, 180, 'sawtooth'); krach(t, .2, .2, 5000, 900, 'bandpass', 3); }
+      else if (art === 'dorn' || art === 'sporen') { for (let i = 0; i < 3; i++) krach(t + i * .1, .16, .4, 2200, 600, 'bandpass', 2); ton(t, .3, .25, 160, 60); }
       else if (art === 'rakete') { krach(t, .75, .6, 500, 2600, 'bandpass', 1, .06); ton(t, .25, .4, 90, 45); }
       else { krach(t, .38, .9, 2600, 120); ton(t, .32, .8, 130, 36); }
     },

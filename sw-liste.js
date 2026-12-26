@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
- "version": "2026-12-26e",
- "stand": "187140d5b3",
+ "version": "2026-12-26f",
+ "stand": "dee7756f53",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -12,8 +12,12 @@ self.BATTLE = {
    "84e0ebbf2db30a102ab68fb0432dfc3c55753601b84900c5ccf143471546ce2d"
   ],
   [
+   "ansicht/gegenueber.js",
+   "059f085536b17cfd44a2366b3de361f9cf6548507e57ec37b69464847f1208ec"
+  ],
+  [
    "ansicht/karte.js",
-   "ac9e27084c6c37d5955ffbd20ca3d7245504887b20cfb842bb7f4a2f38601ca9"
+   "3c4148f4eb2962656713ddce36255b636e470695ae833022f50a8147234f32c4"
   ],
   [
    "ansicht/vitrine.js",
@@ -21,7 +25,7 @@ self.BATTLE = {
   ],
   [
    "app/app.js",
-   "6b76924368f31ddae03938c890f2825932885fa1747f52ebefb16d067aa16325"
+   "083ac39ea1fb688b38991cb73001bf1e1b106d4986cc1e7b31cb9c6efcccc902"
   ],
   [
    "app/denker.js",
@@ -29,7 +33,7 @@ self.BATTLE = {
   ],
   [
    "app/missionen.js",
-   "9c4c2b945a671fe602804f259c8fc85720545ba9121eb60f1a08cb72780d6801"
+   "c97ec21ddba703e3cde792b5c2c32e9978e8c5994fd5f15830c54c98bfcc3129"
   ],
   [
    "app/pwa.js",
@@ -37,19 +41,19 @@ self.BATTLE = {
   ],
   [
    "app/staende.js",
-   "ccbfdbc511476618463b932ef6cd2795febd1d53cdd466e5d4c787696f9a6a99"
+   "cf3653a1ecb23786411f9e05e1e5435acbf1e66fa5b2ce2287773acba8695da9"
   ],
   [
    "app/stil.css",
-   "96622aa74d3b4659e7f5bf934ce3d706c5879ab4945157902dd29f0c48c4b51e"
+   "f82231da19da9bb251cb5d84943e6ebff7b7a5df541033a8fd47547779d900d7"
   ],
   [
    "app/ton.js",
-   "9320f340c79e09c04dca002563efe12f1d21b57e1c1edae0992a292437e66d88"
+   "f082f5c58939cffdf5419528a4697bf3ba94575d922960759d2782c24ab05bc2"
   ],
   [
    "app/version.js",
-   "2ac2afa26c845d5c8e18a6aaf9a8da881f742196103879a8eed4e60092a69099"
+   "255bc08c36992a2284c6f407eefcd9e82f6d15c7c1902f7d2d01c4155ed7dfc4"
   ],
   [
    "app/vt323.woff2",
@@ -65,11 +69,11 @@ self.BATTLE = {
   ],
   [
    "daten/einheiten.json",
-   "90193ea1d5c67c964a10d604012c1b60177d3545b9461a1a3e37133bae0bd09e"
+   "28b007e2d7aeda3e1fb08f0ff0ff90ec48932465b4f67846028e1bc89c16cc9f"
   ],
   [
    "daten/gelaende.json",
-   "426d0cdf9cd7bcbaa6210906a83519ec6920e262f49bb9fa712286faedd87e06"
+   "f8439eaee825387c8744908900009825f19d777f1c30e4d7836477a9c7ae17a8"
   ],
   [
    "daten/karten/abhang.json",
@@ -94,6 +98,22 @@ self.BATTLE = {
   [
    "daten/missionen/m3.json",
    "077e4ae567af75c6694544e55bd82fd4cd2b387e08f1289770da443fc5431e3a"
+  ],
+  [
+   "daten/missionen/m4.json",
+   "92d38b2ceb8b3a7a0d066861ee9245e491ad1d0df457dc3a5d23310373510147"
+  ],
+  [
+   "daten/missionen/m5.json",
+   "d8c22dd059b274bcba3d984e8d269c00de286f164000dfdef68086c01b313513"
+  ],
+  [
+   "daten/missionen/m6.json",
+   "97e5e507f07b6104e85d01b807f8cad919c9055e9d77516654bf4afeb27cd20a"
+  ],
+  [
+   "daten/technik.json",
+   "645df26354ed3c553e714d8e2341ec76ef96a728d4138bb0c2b04bf3340c8f7c"
   ],
   [
    "index.html",
@@ -180,6 +200,10 @@ self.BATTLE = {
    "f153d40e9d8ac97e5f9373603d60d6aa06c61c7f745a89494096b06766db4b4c"
   ],
   [
+   "modelle/herz_leicht.glb",
+   "7af9605c6495cdb05a02e16c08b678e456141f8883d5aa73e0f01a65cfd7ec74"
+  ],
+  [
    "modelle/hubschrauber_leicht.glb",
    "7720fc24acaa58060764bd6e914b05573f80452a807e7a083d01d330deacd294"
   ],
@@ -208,6 +232,14 @@ self.BATTLE = {
    "d832d47d479167452d921509fea81218ca79f9fdfb0cee988fa00bc954de9e6d"
   ],
   [
+   "modelle/peitsche_leicht.glb",
+   "a115eb090570a1c6f5cf3ea00e26b298654be3786b8337290c9b7d0f39c0389d"
+  ],
+  [
+   "modelle/pflanze_leicht.glb",
+   "2f8aa32663b782c78795291628807e7c4110cb965681b6b548876ab6ebf820fd"
+  ],
+  [
    "modelle/pilze_leicht.glb",
    "81e2b2a7f135353ea22725d5185caddf4ad3f6772d556d9b63f50dbf772cb0ff"
   ],
@@ -216,16 +248,32 @@ self.BATTLE = {
    "b49b855bc2f261c609fce80a3e6e31316a0a8c9f9ba6fc375afd1db3c908f995"
   ],
   [
+   "modelle/ranke_leicht.glb",
+   "ad3360f583f4487c28d474957544bd489a7c5728014ed2e5b3cacb993322191b"
+  ],
+  [
    "modelle/roboter_leicht.glb",
    "0cbeee910de0fe9864e330be156d248e487524404e2dddc67a614f65b0338437"
+  ],
+  [
+   "modelle/roller_leicht.glb",
+   "c4990f4bf44cc9cf52cb88987945ddbbede1454ab5620d62b31285b71ea5d3d2"
   ],
   [
    "modelle/ruine_leicht.glb",
    "218f4d86aa2846c91a643c0663e17eb09900fdee0cf8d79304cf8b40ef8752ba"
   ],
   [
+   "modelle/samen_leicht.glb",
+   "8f313bca84949d3df750c0f681025b37bdbc27a9557344bedcc8310ef09582f9"
+  ],
+  [
    "modelle/spinne_leicht.glb",
    "69d5c715ac6b17224061226ae3e9ffadbb09f3ac22842c9cca7e0fa71eb28b98"
+  ],
+  [
+   "modelle/sporen_leicht.glb",
+   "23c36c83f0fbb861a9fdc8df4100d857256a913a15133f8a6479ba9edb0cf622"
   ],
   [
    "modelle/totbaum_leicht.glb",
@@ -237,7 +285,7 @@ self.BATTLE = {
   ],
   [
    "regeln/bot.js",
-   "5fb28330a454fd17d99f33aa3011493b927b15f21be62badd81ffd515411b77d"
+   "1dc22e2d2859e7dcbbf383d338a1c1c78c54580cdda13f51341df3d73eb7fee1"
   ],
   [
    "regeln/erfahrung.js",
@@ -249,11 +297,11 @@ self.BATTLE = {
   ],
   [
    "regeln/kampagne.js",
-   "bda73a31d3b6fc7c40ea04b65db5c36227b1e8b3d72beeec9414693d306181d3"
+   "369207b78aff603e263ead827fa6ba7a3eb517b57f64782c7ee65c95c31f47a9"
   ],
   [
    "regeln/regeln.js",
-   "5eb37f6a6653283f1831b28e30fb6a556f699b20e62a148a9a7830ba7aacceaf"
+   "9db6754855dda264cd0ec563267c46d2909e4ba95f30e66bc59bf078a5573d65"
   ],
   [
    "symbole/symbol-180.png",

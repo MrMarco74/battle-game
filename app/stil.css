@@ -66,3 +66,10 @@ div.terminal{display:grid;gap:12px;padding:14px;border:1px solid #2f5a35;border-
 .terminal i{position:absolute;width:.45em;height:.8em;margin:.18em 0 0 .06em;background:#8dff9b;animation:blinken 1s steps(2,jump-none) infinite}
 .terminal i[hidden]{display:none}
 @keyframes blinken{to{opacity:0}}
+.gegenueber{position:absolute;display:flex;flex-direction:column-reverse;pointer-events:none}.gegenueber.quer{flex-direction:row}
+.gegner{flex:1;min-width:0;min-height:0;padding:8px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-content:start;border-top:3px solid var(--seite);text-shadow:0 1px 4px #000,0 0 2px #000;transition:background .2s}
+.quer .gegner+.gegner{border-left:3px solid var(--dunkel)}.gegner b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gegner span{font-weight:700}
+.gegner i{grid-column:1/-1;height:8px;border-radius:4px;background:#14110dc0;overflow:hidden}.gegner u{display:block;height:100%;background:var(--seite);transition:width .35s}
+.gegner em{grid-column:1/-1;font-style:normal;font-size:13px}.gegner.treffer{animation:treffer .35s}
+@keyframes treffer{0%{background:#ff6a4a70}100%{background:#ff6a4a00}}
+@media(prefers-reduced-motion:reduce){.gegner.treffer{animation:none}}

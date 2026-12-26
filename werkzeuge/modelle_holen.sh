@@ -4,7 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 A=../battle-assets
 for n in kundschafter gelaende panzer raketen flak hubschrauber depot \
-         spinne jaeger roboter geschuetz abwehr drohne berger; do
+         spinne jaeger roboter geschuetz abwehr drohne berger \
+         ranke roller pflanze sporen peitsche samen herz; do
   cp "$A/entwurf/$n.glb" "$A/entwurf/${n}_leicht.glb" modelle/
 done
 # Umgebung wird immer in der leichten Fassung gezeichnet, nur der Bunker auch voll

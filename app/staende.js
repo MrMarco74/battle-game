@@ -5,10 +5,11 @@ const STUFEN = ['leicht', 'mittel', 'schwer'];
 const ART = 'battle-spielstand', SCHRITTE = ['zug', 'uebergabe', 'angriff', 'ende'];
 const ganz = n => Number.isSafeInteger(n), liste = Array.isArray, seite = s => s === 'A' || s === 'B';
 // Ältere Spielstände haben diese Felder nicht.
-const erfahrung = u => [u.ep, u.abschuesse, u.name, u.missionen].every(n => n == null || (ganz(n) && n >= 0));
+const technik = (L, D) => L == null || (liste(L) && L.every(k => Object.hasOwn(D.technik ?? {}, k)));
+const erfahrung = (u, D) => [u.ep, u.abschuesse, u.name, u.missionen].every(n => n == null || (ganz(n) && n >= 0)) && technik(u.kann, D);
 
-const veteran = (u, D) => u && Object.hasOwn(D.einheiten, u.typ) && ganz(u.ep) && erfahrung(u);
-const standGut = (s, D) => s?.seite === 'A' && ganz(s.benannt) && liste(s.kader) && s.kader.every(u => veteran(u, D))
+const veteran = (u, D) => u && Object.hasOwn(D.einheiten, u.typ) && ganz(u.ep) && erfahrung(u, D);
+const standGut = (s, D) => s?.seite === 'A' && ganz(s.benannt) && technik(s.technik, D) && (s.forschung == null || (ganz(s.forschung) && s.forschung >= 0)) && liste(s.kader) && s.kader.every(u => veteran(u, D))
   && liste(s.tafel) && s.tafel.every(g => veteran(g, D) && seite(g.seite) && ganz(g.runde) && ganz(g.mission));
 /** Fortschritt der Kampagne: { mission, stufe, stand }. mission ist die nächste zu spielende, ab 0. */
 export const kampagneGut = (k, D, anzahl) => Boolean(k && ganz(k.mission) && k.mission >= 0 && k.mission <= anzahl && STUFEN.includes(k.stufe) && standGut(k.stand, D));
@@ -21,11 +22,13 @@ export function mangel(p, D, karten) {
   const gut = karten.includes(z.karte) && SCHRITTE.includes(p.schritt) && liste(p.zuege) && liste(p.angriffe)
     && [z.runde, z.phase, z.breite, z.hoehe, z.material?.A, z.material?.B].every(ganz)
     && liste(z.gelaende) && z.gelaende.length === z.hoehe && z.gelaende.every(r => typeof r === 'string' && r.length === z.breite && [...r].every(g => Object.hasOwn(D.gelaende, g)))
-    && liste(z.gebaeude) && z.gebaeude.every(g => ['hq', 'fabrik', 'mine'].includes(g.art) && ganz(g.x) && ganz(g.y) && (g.seite == null || seite(g.seite)))
-    && liste(z.einheiten) && z.einheiten.every(u => Object.hasOwn(D.einheiten, u.typ) && seite(u.seite) && [u.id, u.x, u.y, u.lp].every(ganz) && erfahrung(u))
-    && (z.gefallene == null || (liste(z.gefallene) && z.gefallene.every(g => g && Object.hasOwn(D.einheiten, g.typ) && seite(g.seite) && ganz(g.runde) && erfahrung(g))))
+    && liste(z.gebaeude) && z.gebaeude.every(g => ['hq', 'fabrik', 'mine', 'labor'].includes(g.art) && ganz(g.x) && ganz(g.y) && (g.seite == null || seite(g.seite)))
+    && liste(z.einheiten) && z.einheiten.every(u => Object.hasOwn(D.einheiten, u.typ) && seite(u.seite) && [u.id, u.x, u.y, u.lp].every(ganz) && erfahrung(u, D))
+    && (z.gefallene == null || (liste(z.gefallene) && z.gefallene.every(g => g && Object.hasOwn(D.einheiten, g.typ) && seite(g.seite) && ganz(g.runde) && erfahrung(g, D))))
+    && (z.technik == null || [z.technik.A, z.technik.B].every(L => liste(L) && technik(L, D)))
+    && (p.freunde == null || (liste(p.freunde.zuege) && liste(p.freunde.angriffe)))
     && (z.benannt == null || [z.benannt.A, z.benannt.B].every(ganz))
-    && (z.ziel == null || (['erreichen', 'halten', 'hq'].includes(z.ziel.art) && seite(z.ziel.seite) && ganz(z.ziel.runde) && (z.ziel.art !== 'erreichen' || (ganz(z.ziel.x) && ganz(z.ziel.y)))))
+    && (z.ziel == null || (['erreichen', 'halten', 'hq'].includes(z.ziel.art) && seite(z.ziel.seite) && ganz(z.ziel.runde) && (z.ziel.art !== 'erreichen' || (ganz(z.ziel.x) && ganz(z.ziel.y) && (z.ziel.anzahl == null || ganz(z.ziel.anzahl))))))
     && (p.kampagne == null || (kampagneGut(p.kampagne, D, karten.length - 1) && liste(p.kampagne.reserve) && p.kampagne.reserve.every(u => veteran(u, D)) && p.bot?.seite === 'B'))
     && liste(z.wracks) && (z.sieger == null || seite(z.sieger))
     && (p.bot == null || (seite(p.bot.seite) && STUFEN.includes(p.bot.stufe) && ganz(p.bot.saat)));

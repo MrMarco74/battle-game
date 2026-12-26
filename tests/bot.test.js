@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { macheRegeln, RUNDEN_MAX } from '../regeln/regeln.js';
 import { macheBot } from '../regeln/bot.js';
 const lies = p => JSON.parse(readFileSync(new URL('../daten/' + p, import.meta.url)));
-const D = { einheiten: lies('einheiten.json'), gelaende: lies('gelaende.json') }, R = macheRegeln(D), B = macheBot(D, R);
+const D = { einheiten: lies('einheiten.json'), gelaende: lies('gelaende.json'), technik: lies('technik.json') }, R = macheRegeln(D), B = macheBot(D, R);
 const karten = Object.fromEntries(['abhang', 'taeler', 'senke'].map(k => [k, lies(`karten/${k}.json`)]));
 
 function partie(k, a, b, saat, phasen = Infinity) {

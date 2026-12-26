@@ -1,0 +1,195 @@
+{
+ "name": "Das grüne Tal",
+ "gruen": true,
+ "breite": 12,
+ "hoehe": 16,
+ "material": {
+  "A": 0,
+  "B": 0
+ },
+ "ziel": {
+  "art": "erreichen",
+  "seite": "A",
+  "runde": 15,
+  "x": 5,
+  "y": 1,
+  "anzahl": 4
+ },
+ "gelaende": [
+  "GGGWWEEWWGGG",
+  "GGWEEEEEEWGG",
+  "GWEEEEEEEEWG",
+  "WWEEWEEWEESS",
+  "WEEWWEEEWESG",
+  "EEEEEEWEESSG",
+  "~~EEWEEEESGG",
+  "~~~~EE~~~SSG",
+  "WWE~~~~~EESS",
+  "WEEEWWEEEESS",
+  "EEWEEWWEWESG",
+  "EWWEEEEWWESS",
+  "EEEEWEEEEESS",
+  "WEEEEEEWEEEG",
+  "GWEEEEEEEEWG",
+  "GGWEEEEEEWGG"
+ ],
+ "gebaeude": [],
+ "einheiten": [
+  {
+   "typ": "kundschafter",
+   "seite": "A",
+   "x": 4,
+   "y": 15
+  },
+  {
+   "typ": "kundschafter",
+   "seite": "A",
+   "x": 7,
+   "y": 15
+  },
+  {
+   "typ": "gelaende",
+   "seite": "A",
+   "x": 3,
+   "y": 14
+  },
+  {
+   "typ": "gelaende",
+   "seite": "A",
+   "x": 8,
+   "y": 14
+  },
+  {
+   "typ": "panzer",
+   "seite": "A",
+   "x": 5,
+   "y": 13
+  },
+  {
+   "typ": "panzer",
+   "seite": "A",
+   "x": 6,
+   "y": 13
+  },
+  {
+   "typ": "panzer",
+   "seite": "A",
+   "x": 4,
+   "y": 14
+  },
+  {
+   "typ": "raketen",
+   "seite": "A",
+   "x": 6,
+   "y": 15
+  },
+  {
+   "typ": "flak",
+   "seite": "A",
+   "x": 5,
+   "y": 15
+  },
+  {
+   "typ": "depot",
+   "seite": "A",
+   "x": 5,
+   "y": 14
+  },
+  {
+   "typ": "hubschrauber",
+   "seite": "A",
+   "x": 7,
+   "y": 14
+  },
+  {
+   "typ": "ranke",
+   "seite": "B",
+   "x": 2,
+   "y": 10
+  },
+  {
+   "typ": "ranke",
+   "seite": "B",
+   "x": 6,
+   "y": 9
+  },
+  {
+   "typ": "roller",
+   "seite": "B",
+   "x": 4,
+   "y": 9
+  },
+  {
+   "typ": "roller",
+   "seite": "B",
+   "x": 8,
+   "y": 10
+  },
+  {
+   "typ": "pflanze",
+   "seite": "B",
+   "x": 5,
+   "y": 7
+  },
+  {
+   "typ": "sporen",
+   "seite": "B",
+   "x": 5,
+   "y": 5
+  },
+  {
+   "typ": "peitsche",
+   "seite": "B",
+   "x": 6,
+   "y": 4
+  },
+  {
+   "typ": "herz",
+   "seite": "B",
+   "x": 4,
+   "y": 5
+  },
+  {
+   "typ": "ranke",
+   "seite": "B",
+   "x": 9,
+   "y": 7
+  },
+  {
+   "typ": "samen",
+   "seite": "B",
+   "x": 2,
+   "y": 5
+  },
+  {
+   "typ": "pflanze",
+   "seite": "B",
+   "x": 7,
+   "y": 3
+  },
+  {
+   "typ": "roller",
+   "seite": "B",
+   "x": 3,
+   "y": 2
+  },
+  {
+   "typ": "sporen",
+   "seite": "B",
+   "x": 5,
+   "y": 2
+  },
+  {
+   "typ": "peitsche",
+   "seite": "B",
+   "x": 4,
+   "y": 3
+  },
+  {
+   "typ": "roller",
+   "seite": "B",
+   "x": 10,
+   "y": 8
+  }
+ ]
+}

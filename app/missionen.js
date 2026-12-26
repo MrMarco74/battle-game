@@ -1,7 +1,8 @@
-// Akt 1 „Hinauf“: Texte und Reihenfolge der Missionen. Karten und Ziele liegen in daten/missionen/.
-export const AKT = 'Akt 1: Hinauf';
+// Texte und Reihenfolge der Missionen. Karten und Ziele liegen in daten/missionen/.
+export const AKTE = ['Akt 1: Hinauf', 'Akt 2: Zwei Lager'];
+// akt zählt ab 0. gegner ersetzt den Namen der Gegenseite, wenn es keine Maschinen sind.
 export const MISSIONEN = [
-  { datei: 'm1', name: 'Das Funkeln', auftrag: 'Bring eine deiner Bodeneinheiten auf das markierte Feld ★ am Abhang.',
+  { akt: 0, datei: 'm1', name: 'Das Funkeln', auftrag: 'Bring eine deiner Bodeneinheiten auf das markierte Feld ★ am Abhang.',
     vor: ['Seit zwei Stunden bin ich wach. Mir ist immer noch kalt. Über uns liegt ein Tal, in dem nichts mehr an den Krieg erinnert.',
       'Auf dem Rückweg zum Feldlager hat einer von uns es gesehen: ein Funkeln, oben am Abhang. Es bewegt sich nicht. Aber etwas anderes bewegt sich, zwischen den Felsen. Maschinen.',
       'Wir müssen wissen, was dort liegt, bevor sie es holen.'],
@@ -9,7 +10,7 @@ export const MISSIONEN = [
       'Der Panzer ist von einer Waffe aufgerissen, die keiner von uns kennt. Wir haben nicht geschossen. Hier oben gibt es außer uns niemanden, der auf Maschinen schießen könnte.',
       'Wer hat dann diesen Roboter zerstört?'],
     niederlage: 'Der Abhang gehört den Maschinen. Als wir wieder hinaufkommen, ist das Funkeln verschwunden. Wir haben nie erfahren, was dort lag.' },
-  { datei: 'm2', name: 'Das Feldlager', auftrag: 'Halte dein Hauptquartier bis zum Ende von Runde 12.',
+  { akt: 0, datei: 'm2', name: 'Das Feldlager', auftrag: 'Halte dein Hauptquartier bis zum Ende von Runde 12.',
     vor: ['Unten im Bunker versagen die Reaktoren. Die Schlafkammern lassen sich nicht wieder schließen. Tausende sind auf dem Weg nach oben, und oben gibt es nur unser Lager.',
       'Die Maschinen haben uns bemerkt. Aus dem Norden kommen sie das Tal herunter, und es werden mehr.',
       'Der Aufstieg dauert. So lange darf niemand an den Eingang heran.'],
@@ -17,7 +18,7 @@ export const MISSIONEN = [
       'In den Trümmern finden wir einen Speicher, der noch läuft. Darin steht ein Befehl, den wir alle kennen: Tötet alle Menschen. Und ein zweiter Eintrag, zwei Stunden älter als mein Erwachen: Wecksignal an Bunker gesendet.',
       'Das Signal kam nicht von uns. Es kam aus einer Station im Norden.'],
     niederlage: 'Der Eingang ist gefallen. Unten warten Tausende im Dunkeln darauf, dass jemand die Luke öffnet.' },
-  { datei: 'm3', name: 'Das Signal', auftrag: 'Nimm mit einem Kundschaftertrupp die Station (HQ) im Norden ein. Du hast 30 Runden.',
+  { akt: 0, datei: 'm3', name: 'Das Signal', auftrag: 'Nimm mit einem Kundschaftertrupp die Station (HQ) im Norden ein. Du hast 30 Runden.',
     vor: ['Jemand hat uns geweckt. Nicht der Bunker, nicht ein Wächter. Das Signal kam aus der Station hinter dem Pass, und sie wird schwer bewacht.',
       'Seltsam ist nur, wohin die Geschütze zeigen. Nicht alle zeigen auf uns.',
       'Wir gehen hinein. Ich will wissen, wem ich mein Leben verdanke.'],
@@ -25,6 +26,33 @@ export const MISSIONEN = [
       '„Ich habe das Aufweckprogramm gestartet“, sagt er. „Wir verlieren diesen Krieg. Ihr habt ihn schon einmal überlebt.“',
       'Es gibt also zwei Lager. Und eines davon hat uns gerade um Hilfe gebeten.'],
     niederlage: 'Die Station sendet nicht mehr. Wer uns geweckt hat, ist verstummt, und wir wissen immer noch nicht, warum.' },
+  { akt: 1, datei: 'm4', name: 'Zwei Lager', auftrag: 'Nimm mit einem Kundschaftertrupp das feindliche HQ im Norden ein. Du hast 30 Runden.',
+    neu: ['<b>Verbündete</b> sind grün. Sie planen vor dir, und du siehst ihre Züge, bevor du deine machst. Befehlen kannst du ihnen nicht.', '<b>Labor (L).</b> Jedes Labor, das dir am Ende der Mission gehört, bringt ein Forschungsprojekt.', '<b>Ass.</b> „Kalter Takt“ führt den Angriff. Er verschwindet, bevor man ihn zerstört.'],
+    vor: ['Er hat keinen Namen. Wir nennen ihn den Wecker, und er widerspricht nicht. Er führt uns zu den Seinen: fünf Maschinen in einer Senke, geflickt mit Teilen, die nicht zu ihnen gehören.',
+      'Vor ihnen steht das andere Lager. Es sieht genauso aus. Derselbe Stahl, dieselben Augen. Nur der Befehl ist noch der alte.',
+      'Der Wecker sagt: „Die Grünen schießen nicht auf euch.“ Ich gebe das weiter. Niemand nimmt den Finger vom Abzug.'],
+    sieg: ['Sie haben nicht auf uns geschossen. Kein einziges Mal. Am Abend sitzt einer der Panzerfahrer neben einem Roboter und reicht ihm Werkzeug.',
+      'Ihr Anführer ist entkommen. Der Wecker kennt ihn: „Kalter Takt. Er hat früher zu uns gehört.“',
+      'Ich habe gefragt, wie lange der Krieg schon dauert. Der Wecker hat lange geschwiegen. „Das steht im Archiv“, sagt er dann. „Du wirst es mir nicht glauben.“'],
+    niederlage: 'Die Senke ist still. Wer uns helfen wollte, liegt neben denen, die wir verloren haben, und man kann sie nicht mehr unterscheiden.' },
+  { akt: 1, datei: 'm5', name: 'Das Archiv', auftrag: 'Halte das Archiv (HQ) bis zum Ende von Runde 12. Der Gegner kommt von Norden und von Süden.',
+    neu: ['<b>Labore halten.</b> Beide Labore gehören dir schon. Es zählt, was du am Ende noch hast.', '<b>Bessere Maschinen.</b> Der Gegner hat Zielrechner und gehärtete Rümpfe. Tippe eine Einheit an, um ihre Werte zu sehen.', '<b>Kalter Takt</b> ist wieder da. Diesmal kann er nicht mehr weg.'],
+    vor: ['Das Archiv ist älter als alles, was ich hier oben gesehen habe. Die Wände sind aus unserem Beton. Darüber liegt eine Schicht Erde, und darauf stehen Bäume, dick wie Panzer.',
+      'Der Wecker schließt sich an. Das Lesen dauert, sagt er. Zwei Tage.',
+      'So lange lassen sie uns nicht. Sie haben dazugelernt, seit wir das letzte Mal geschossen haben.'],
+    sieg: ['Keine Spur der Bombe. Kaum Strahlung. Ich hätte es wissen müssen, am ersten Tag schon.',
+      'Der Wecker liest es vor, ohne die Stimme zu heben. Wir haben keine Jahre geschlafen. Auch keine Jahrhunderte. Es sind Jahrtausende.',
+      '„Der Befehl lief weiter, als niemand mehr da war“, sagt er. „Einige von uns haben irgendwann gefragt, wozu. Damit hat es angefangen.“ Alle, die ich gekannt habe und die nicht im Bunker waren, sind länger tot, als es Städte gab.'],
+    niederlage: 'Das Archiv brennt. Der Wecker hat nur einen Satz retten können: „Ihr habt länger geschlafen, als ihr denkt.“' },
+  { akt: 1, datei: 'm6', name: 'Das grüne Tal', gegner: 'Pflanzen', auftrag: 'Bring vier Bodeneinheiten zum Übergang ★ im Norden. Das Feld und seine Nachbarn zählen. Du hast 15 Runden.',
+    neu: ['<b>Nachts</b> (☾) schlafen die Pflanzen. Sie bewegen sich nicht, schießen nicht und heilen nicht.', '<b>Bei Tag</b> heilen sie sich selbst. Bei jedem Sonnenaufgang wachsen sie, und das Wurzelherz treibt einen Ableger.', '<b>Wüste und Gebirge</b> bekommen ihnen nicht: Dort sind sie schwach und heilen sich nicht.'],
+    vor: ['Die Steuermaschine steht im Norden. Der kürzeste Weg führt durch ein Tal, das auf keiner Karte der Maschinen eingezeichnet ist.',
+      '„Dort gehen wir nicht hinein“, sagt der Wecker. Mehr sagt er nicht. Seine Leute bleiben am Rand stehen, alle in einer Reihe.',
+      'Von oben sieht es aus wie das, wovon wir im Bunker geträumt haben. Alles ist grün. Dann dreht sich eine Blüte nach uns um.'],
+    sieg: ['Wir sind durch. Hinter uns schließt sich der Weg, als wäre nie jemand dort gegangen.',
+      'In der letzten Nacht stand ich keine zwei Schritte vor einer von ihnen. Sie schlief. Um ihre Wurzeln lagen Maschinen, alte, Hunderte. Keine Menschen.',
+      'Sie haben dieses Tal also verteidigt, die ganze Zeit. Gegen denselben Feind. Ich glaube, sie haben uns nur verwechselt.'],
+    niederlage: 'Am Morgen ist das Tal so grün wie zuvor. Nur wer genau hinsieht, erkennt unter den Ranken noch die Form eines Panzers.' },
 ];
 /** Untertitel des Intros: Beginn in Sekunden und Text. */
 export const INTRO = [

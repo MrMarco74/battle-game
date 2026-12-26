@@ -4,6 +4,8 @@ import { GLTFLoader } from '../lib/loaders/GLTFLoader.js';
 import { belebe } from './beleben.js';
 import { rang, RAENGE } from '../regeln/erfahrung.js';
 import { winkel } from './abzeichen.js';
+import { nachbarn } from '../regeln/hex.js';
+import { macheGegenueber } from './gegenueber.js';
 
 const S3 = Math.sqrt(3), HP = Math.PI / 2;
 const cl = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -16,13 +18,14 @@ const fb = (x, y, o = 4) => { let a = .5, s = 0; for (let i = 0; i < o; i++) { s
 // Höhe je Geländeart
 const HOEHE = { E: .45, W: .5, G: .75, '~': -.25, S: .42, V: .35, H: .55 };
 export const GROESSE = { panzer: .215, roboter: .235, hubschrauber: .2 };
-const SCHWEBT = { hubschrauber: 1.15, drohne: 1.15 };
+const SCHWEBT = { hubschrauber: 1.15, drohne: 1.15, samen: 1.05 };
 // Waffe je Einheit: bestimmt Geschosse, Farbe und Geräusch
-const WAFFE = { kundschafter: 'mg', gelaende: 'mg', flak: 'mg', panzer: 'kanone', roboter: 'kanone', raketen: 'rakete', hubschrauber: 'rakete', geschuetz: 'rakete' };
-const SCHWER = new Set(['panzer', 'raketen', 'flak', 'depot', 'roboter', 'geschuetz', 'abwehr', 'berger']);
-export const FARBE = { A: '#5aa0f2', B: '#f0553c' };
+const WAFFE = { kundschafter: 'mg', gelaende: 'mg', flak: 'mg', panzer: 'kanone', roboter: 'kanone', raketen: 'rakete', hubschrauber: 'rakete', geschuetz: 'rakete', ranke: 'dorn', roller: 'dorn', pflanze: 'dorn', peitsche: 'dorn', samen: 'dorn', sporen: 'sporen' };
+const SCHWER = new Set(['panzer', 'raketen', 'flak', 'depot', 'roboter', 'geschuetz', 'abwehr', 'berger', 'pflanze', 'sporen', 'herz']);
+export const FARBE = { A: '#5aa0f2', B: '#f0553c', F: '#5fd0a8' }; // F: Verbündete der Seite A
+const lager = u => (u.freund ? 'F' : u.seite);
 
-export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {} }) {
+export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {}, titel = u => u.typ, gelaende = {}, raender = () => ({ oben: 0, unten: 0 }) }) {
   const W = zustand.breite, H = zustand.hoehe;
   // Auf grossen Karten ebenso nah heranfahren wie auf der kleinsten
   const MASS = (10 * S3 + 1.4) / (W * S3 + 1.4), NAH = .4 * MASS;
@@ -99,10 +102,12 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {} 
   for (const f of ['erde', 'gras', 'fels', 'sand', 'seuche']) {
     const t = TL.load(`${modelle}boden/${f}.jpg`); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.MirroredRepeatWrapping; t.anisotropy = leicht ? 4 : 8; U5['t_' + f] = { value: t };
   }
+  const gruen = Boolean(zustand.gruen); // üppiges Land statt Steppe, Sand und Fels bleiben kahl
+  ground.material.customProgramCacheKey = () => 'boden' + gruen;
   ground.material.onBeforeCompile = s => {
     Object.assign(s.uniforms, U5);
     s.vertexShader = 'attribute vec4 sw;varying vec4 vS;varying vec3 vP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvS=sw;vP=position;');
-    s.fragmentShader = 'uniform sampler2D t_erde,t_gras,t_fels,t_sand,t_seuche;varying vec4 vS;varying vec3 vP;\n' + s.fragmentShader.replace('#include <map_fragment>', `vec2 q=vP.xz*.23;vec3 nn=abs(normalize(cross(dFdx(vP),dFdy(vP))));nn=pow(nn,vec3(3.));nn/=nn.x+nn.y+nn.z;vec3 e=texture2D(t_erde,q).rgb;vec3 g=texture2D(t_gras,q*1.25).rgb;e=mix(e,g*1.35,smoothstep(.25,.75,vS.x+dot(g,vec3(.6))-.18));e=mix(e,texture2D(t_sand,q*.8).rgb*.8,vS.z);e=mix(e,texture2D(t_seuche,q*1.1).rgb*1.9,vS.w);vec3 f=texture2D(t_fels,vP.zy*.3).rgb*nn.x+texture2D(t_fels,vP.xz*.3).rgb*nn.y+texture2D(t_fels,vP.xy*.3).rgb*nn.z;e=mix(e,f*1.25,vS.y);diffuseColor.rgb*=e*1.55;`);
+    s.fragmentShader = 'uniform sampler2D t_erde,t_gras,t_fels,t_sand,t_seuche;varying vec4 vS;varying vec3 vP;\n' + s.fragmentShader.replace('#include <map_fragment>', `vec2 q=vP.xz*.23;vec3 nn=abs(normalize(cross(dFdx(vP),dFdy(vP))));nn=pow(nn,vec3(3.));nn/=nn.x+nn.y+nn.z;vec3 e=texture2D(t_erde,q).rgb;vec3 g=texture2D(t_gras,q*1.25).rgb;e=mix(e,g*1.35,smoothstep(.25,.75,vS.x+dot(g,vec3(.6))-.18));e=mix(e,texture2D(t_sand,q*.8).rgb*.8,vS.z);e=mix(e,texture2D(t_seuche,q*1.1).rgb*1.9,vS.w);${gruen ? 'e=mix(e,vec3(.32,.52,.18)*(.1+dot(e,vec3(.75))),.8*(1.-vS.z));' : ''}vec3 f=texture2D(t_fels,vP.zy*.3).rgb*nn.x+texture2D(t_fels,vP.xz*.3).rgb*nn.y+texture2D(t_fels,vP.xy*.3).rgb*nn.z;e=mix(e,f*1.25,vS.y);diffuseColor.rgb*=e*1.55;`);
   };
   ground.receiveShadow = ground.castShadow = true; sc.add(ground);
   const wb = tex(256, (x, y) => fb(x / 20, y / 11, 4) * 255, 7);
@@ -160,9 +165,9 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {} 
     const gr = [], st = [], baum = [[], []], tot = [], pilz = [], berg = [[], []];
     for (let i = 0; i < (leicht ? 6000 : 22000); i++) {
       const x = (rn() - .5) * (LX - 6), z = (rn() - .5) * (LZ - 7), a = at(x, z); if (a.h < .24 || a.cr > .35 || a.m > .5) continue;
-      if ((a.q.S || 0) / a.W > .4 && rn() > .06) continue; if (fb(x * 1.1 + 50, z * 1.1) < .4 && rn() > .2) continue;
-      const col = new T.Color().setHSL(.1 + rn() * .07, .25 + rn() * .2, .16 + rn() * .17); if ((a.q.V || 0) / a.W > .5) col.setHSL(.84 + rn() * .08, .3, .2 + rn() * .12);
-      gr.push([x, a.h - .02, z, rn() * 6.3, .8 + rn() * .9, .08 + rn() * .12, 0, 0, col]);
+      if ((a.q.S || 0) / a.W > .4 && rn() > .06) continue; if (fb(x * 1.1 + 50, z * 1.1) < (gruen ? .2 : .4) && rn() > .2) continue;
+      const col = new T.Color().setHSL(.1 + rn() * .07, .25 + rn() * .2, .16 + rn() * .17); if (gruen) col.setHSL(.23 + rn() * .1, .45 + rn() * .25, .14 + rn() * .16); if ((a.q.V || 0) / a.W > .5) col.setHSL(.84 + rn() * .08, .3, .2 + rn() * .12);
+      gr.push([x, a.h - .02, z, rn() * 6.3, (.8 + rn() * .9) * (gruen ? 1.25 : 1), .08 + rn() * .12, 0, 0, col]);
     }
     for (let i = 0; i < (leicht ? 400 : 1200); i++) { const x = (rn() - .5) * (LX - 6), z = (rn() - .5) * (LZ - 7), a = at(x, z), k = (.02 + rn() ** 4 * .11) * (a.m > .4 ? 1.8 : 1); st.push([x, a.h, z, rn() * 6, k, k * .8, rn(), rn(), new T.Color().setHSL(.09, .12, .5 + rn() * .35)]); }
     // Mitte jedes Feldes bleibt frei, damit Einheiten sichtbar sind
@@ -171,7 +176,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {} 
       const t = cell(c, r), [x, z] = pos(c, r), innen = c >= 0 && r >= 0 && c < W && r < H; if (!innen && rn() > .5) continue;
       for (let i = 0; i < (t === 'W' ? (leicht ? 5 : 7) : 0); i++) {
         const [X, Z] = amRand(x, z), y = HY(X, Z); if (y < .25) continue;
-        const k = (.7 + rn() * .45) * .2, l = (rn() - .5) * .12; if (rn() < .2) { tot.push([X, y, Z, rn() * 6, k, k, l, l]); continue; }
+        const k = (.7 + rn() * .45) * .2, l = (rn() - .5) * .12; if (rn() < (gruen ? .03 : .2)) { tot.push([X, y, Z, rn() * 6, k, k, l, l]); continue; }
         const hu = .8 + rn() * .35; baum[rn() * 2 | 0].push([X, y, Z, rn() * 6, k, k * (.9 + rn() * .25), l, l, new T.Color(hu, hu, hu * .95)]);
       }
       if (t === 'G') for (let i = 0; i < 2; i++) { const [X, Z] = amRand(x, z), k = .1 + rn() * .11; berg[rn() * 2 | 0].push([X, HY(X, Z), Z, rn() * 6, k, k]); }
@@ -183,6 +188,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {} 
     um('kiefer', baum[0]); um('kiefer2', baum[1]); um('totbaum', tot); um('fels', berg[0]); um('felsnadel', berg[1]); um('pilze', pilz);
     const hq = zustand.gebaeude.filter(g => g.art === 'hq').map(g => { const [x, z] = pos(g.x, g.y), v = g.seite === 'A' ? 1 : -1; return [x, HY(x, z + v * .55) - .05, z + v * .55, v * HP, .15, .15]; });
     um('bunker', hq);
+    um('ruine', zustand.gebaeude.filter(g => g.art === 'labor').map(g => { const [x, z] = pos(g.x, g.y); return [x, HY(x, z - .5) - .03, z - .5, 0, .17, .17]; }));
     // Fabrik und Mine stehen hinten auf ihrem Feld, das Tor zur Kamera, damit die Einheit davor sichtbar bleibt
     for (const art of ['fabrik', 'mine']) um(art, zustand.gebaeude.filter(g => g.art === art).map(g => { const [x, z] = pos(g.x, g.y); return [x - .08, HY(x, z - .5) - .03, z - .5, -HP, .19, .19]; }));
   }
@@ -199,7 +205,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {} 
     const c = document.createElement('canvas'); c.width = 268; c.height = 80; const g = c.getContext('2d');
     if (rg) { g.globalAlpha = matt ? .55 : 1; g.fillStyle = '#14110d'; g.beginPath(); g.roundRect(194, 5, 70, 70, 14); g.fill(); g.lineWidth = 4; g.strokeStyle = '#ffc94d'; g.stroke(); winkel(g, 229, 40, rg); }
     g.globalAlpha = matt ? .55 : 1; g.fillStyle = '#14110dd8'; g.beginPath(); g.roundRect(4, 8, 184, 64, 14); g.fill(); g.lineWidth = 5; g.strokeStyle = FARBE[seite]; g.stroke();
-    g.fillStyle = FARBE[seite]; g.beginPath(); if (seite === 'A') { g.moveTo(34, 20); g.lineTo(54, 58); g.lineTo(14, 58); } else { g.moveTo(34, 16); g.lineTo(54, 40); g.lineTo(34, 64); g.lineTo(14, 40); } g.fill();
+    g.fillStyle = FARBE[seite]; g.beginPath(); if (seite !== 'B') { g.moveTo(34, 20); g.lineTo(54, 58); g.lineTo(14, 58); } else { g.moveTo(34, 16); g.lineTo(54, 40); g.lineTo(34, 64); g.lineTo(14, 40); } g.fill();
     g.fillStyle = lp < 35 ? '#ff8a70' : '#fff4e0'; g.font = '700 46px system-ui,sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillText(lp, zeichen ? 98 : 118, 42);
     if (zeichen) { g.fillStyle = '#ffc25a'; g.font = '700 40px system-ui,sans-serif'; g.fillText(zeichen, 160, 42); }
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; schildTex.set(key, t); return t;
@@ -211,8 +217,8 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {} 
   function neu(u) {
     const g = new T.Group(), h = new T.Group(), e = { g, h, typ: u.typ, seite: u.seite, anim: null, flug: SCHWEBT[u.typ] ?? 0 };
     h.position.y = e.flug; h.scale.setScalar(1.12); h.rotation.y = u.seite === 'A' ? HP : -HP; g.add(h);
-    const ring = new T.Mesh(new T.RingGeometry(.68, .77, 40), flach(FARBE[u.seite], .9)); ring.rotation.x = -HP; ring.position.y = .14; g.add(ring); e.ring = ring;
-    if (e.flug) { const l = new T.Mesh(new T.CylinderGeometry(.015, .015, e.flug, 4), flach(FARBE[u.seite], .7)); l.position.y = e.flug / 2; g.add(l); }
+    const ring = new T.Mesh(new T.RingGeometry(.68, .77, 40), flach(FARBE[lager(u)], .9)); ring.rotation.x = -HP; ring.position.y = .14; g.add(ring); e.ring = ring;
+    if (e.flug) { const l = new T.Mesh(new T.CylinderGeometry(.015, .015, e.flug, 4), flach(FARBE[lager(u)], .7)); l.position.y = e.flug / 2; g.add(l); }
     e.schild = new T.Sprite(new T.SpriteMaterial({ depthTest: false, transparent: true, toneMapped: false, fog: false })); e.schild.scale.set(1.605, .48, 1); e.schild.center.set(96 / 268, .5); e.schild.position.y = 1.55 + e.flug * .8; e.schild.renderOrder = 10; g.add(e.schild);
     lader(u.typ).then(q => {
       const o = q.scene.clone(); o.scale.setScalar(GROESSE[u.typ] ?? .21);
@@ -236,7 +242,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {} 
       if (u.in !== null) continue; da.add(u.id);
       const e = einheiten.get(u.id) ?? neu(u), [x, zz] = pos(u.x, u.y);
       if (e.g.position.x !== x || e.g.position.z !== zz) { setze(e, x, zz); schatten(); }
-      e.schild.material.map = schildBild(u.seite, u.lp, zeichen[u.id] ?? (voll.has(u.id) ? '+' : undefined), matt.has(u.id), rang(u)); e.schild.material.needsUpdate = true;
+      e.schild.material.map = schildBild(lager(u), u.lp, zeichen[u.id] ?? (voll.has(u.id) ? '+' : undefined), matt.has(u.id), rang(u)); e.schild.material.needsUpdate = true;
     }
     for (const id of [...einheiten.keys()]) if (!da.has(id)) weg(id);
     const wd = new Set(z.wracks.map(w => w.x + ',' + w.y)); for (const k of [...wracks.keys()]) if (!wd.has(k)) wrackWeg(k); for (const w of z.wracks) if (!wracks.has(w.x + ',' + w.y)) wrack(w);
@@ -244,8 +250,8 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {} 
   }
   const fahnen = new T.Group(); sc.add(fahnen); let fahnenStand = '';
   function zeigeBauten(z) {
-    const L = z.ziel?.art === 'erreichen' ? [...z.gebaeude, { art: 'ziel', x: z.ziel.x, y: z.ziel.y }] : z.gebaeude, k = JSON.stringify(L); if (k === fahnenStand) return; fahnenStand = k; leere(fahnen);
-    for (const g of L) { const c = g.art === 'ziel' ? '#ffc25a' : g.seite ? FARBE[g.seite] : '#d8d0c0'; const m = new T.Mesh(buendel([ringG(g.x, g.y, .99, .1)]), flach(c, .9)); fahnen.add(m); const t = document.createElement('canvas'); t.width = t.height = 96; const q = t.getContext('2d'); const zf = g.art === 'ziel'; q.fillStyle = zf ? c : '#14110dd8'; q.beginPath(); q.arc(48, 48, 42, 0, 7); q.fill(); q.lineWidth = 6; q.strokeStyle = zf ? '#14110d' : c; q.stroke(); q.fillStyle = zf ? '#14110d' : c; q.font = `700 ${zf ? 60 : 34}px system-ui`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText({ hq: 'HQ', fabrik: 'F', mine: 'M', ziel: '★' }[g.art], 48, 50); const s = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(t), depthTest: false, transparent: true, toneMapped: false, fog: false })); const [x, y] = pos(g.x, g.y); s.position.set(x + .62, 1.0, y - .62 * (g.seite === 'A' ? -1 : 1)); s.scale.setScalar(zf ? 1.1 : .6); if (zf) s.position.set(x, 1.4, y); s.renderOrder = 9; fahnen.add(s); }
+    const L = z.ziel?.art === 'erreichen' ? [...z.gebaeude, { art: 'ziel', x: z.ziel.x, y: z.ziel.y }, ...(z.ziel.anzahl ? nachbarn(z.ziel.x, z.ziel.y).map(([x, y]) => ({ art: 'rand', x, y })) : [])] : z.gebaeude, k = JSON.stringify(L); if (k === fahnenStand) return; fahnenStand = k; leere(fahnen);
+    for (const g of L) { const c = g.art === 'ziel' || g.art === 'rand' ? '#ffc25a' : g.seite ? FARBE[g.seite] : '#d8d0c0'; const m = new T.Mesh(buendel([ringG(g.x, g.y, .99, .1)]), flach(c, g.art === 'rand' ? .4 : .9)); fahnen.add(m); if (g.art === 'rand') continue; const t = document.createElement('canvas'); t.width = t.height = 96; const q = t.getContext('2d'); const zf = g.art === 'ziel'; q.fillStyle = zf ? c : '#14110dd8'; q.beginPath(); q.arc(48, 48, 42, 0, 7); q.fill(); q.lineWidth = 6; q.strokeStyle = zf ? '#14110d' : c; q.stroke(); q.fillStyle = zf ? '#14110d' : c; q.font = `700 ${zf ? 60 : 34}px system-ui`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText({ hq: 'HQ', fabrik: 'F', mine: 'M', labor: 'L', ziel: '★' }[g.art], 48, 50); const s = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(t), depthTest: false, transparent: true, toneMapped: false, fog: false })); const [x, y] = pos(g.x, g.y); s.position.set(x + .62, 1.0, y - .62 * (g.seite === 'A' ? -1 : 1)); s.scale.setScalar(zf ? 1.1 : .6); if (zf) s.position.set(x, 1.4, y); s.renderOrder = 9; fahnen.add(s); }
   }
 
   // ---- Licht ----
@@ -297,14 +303,14 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {} 
     const o = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(c), transparent: true, depthTest: false, toneMapped: false, fog: false })); o.scale.set(2.56 * gr, .64 * gr, 1); o.renderOrder = 20; const [a, b] = pos(x, y); sc.add(o);
     await dauer(900, t => { o.position.set(a, 1.9 + t * .8, b); o.material.opacity = 1 - t ** 3; }); sc.remove(o); o.material.map.dispose(); o.material.dispose();
   };
-  const wolke = async (p, farbe, gr, ms, hell = false) => {
-    const o = new T.Sprite(new T.SpriteMaterial({ map: sT, color: farbe, transparent: true, depthWrite: false, depthTest: !hell, toneMapped: !hell, blending: hell ? T.AdditiveBlending : T.NormalBlending })); o.position.copy(p); o.renderOrder = 6; sc.add(o);
-    await dauer(ms, t => { o.scale.setScalar(gr * (.35 + t * .8)); o.position.y = p.y + t * .35; o.material.opacity = 1 - t * t; }); sc.remove(o); o.material.dispose();
+  const wolke = async (p, farbe, gr, ms, hell = false, S = sc) => {
+    const o = new T.Sprite(new T.SpriteMaterial({ map: sT, color: farbe, transparent: true, depthWrite: false, depthTest: !hell, toneMapped: !hell, blending: hell ? T.AdditiveBlending : T.NormalBlending })); o.position.copy(p); o.renderOrder = 6; S.add(o);
+    await dauer(ms, t => { o.scale.setScalar(gr * (.35 + t * .8)); o.position.y = p.y + t * .35; o.material.opacity = 1 - t * t; }); S.remove(o); o.material.dispose();
   };
-  const blitz = (p, gr, ms) => { wolke(p, 0xfff0c0, gr, ms, true); wolke(p, 0xff9030, gr * 1.5, ms * 1.6, true); };
-  const truemmer = async p => {
-    const g = new T.InstancedMesh(new T.TetrahedronGeometry(.09), new T.MeshStandardMaterial({ color: 0x2e2620 }), 18), L = Array.from({ length: 18 }, () => [Math.random() * 6.3, .8 + Math.random() * 1.6, 2 + Math.random() * 2.5]); g.frustumCulled = false; sc.add(g);
-    await dauer(900, t => { L.forEach(([a, w, h], i) => { D.position.set(p.x + Math.cos(a) * w * t, p.y + h * t - 3.6 * t * t, p.z + Math.sin(a) * w * t); D.rotation.set(t * 9 + i, t * 7, 0); D.scale.setScalar(1); D.updateMatrix(); g.setMatrixAt(i, D.matrix); }); g.instanceMatrix.needsUpdate = true; }); sc.remove(g); g.geometry.dispose(); g.material.dispose();
+  const blitz = (p, gr, ms, S = sc) => { wolke(p, 0xfff0c0, gr, ms, true, S); wolke(p, 0xff9030, gr * 1.5, ms * 1.6, true, S); };
+  const truemmer = async (p, S = sc) => {
+    const g = new T.InstancedMesh(new T.TetrahedronGeometry(.09), new T.MeshStandardMaterial({ color: 0x2e2620 }), 18), L = Array.from({ length: 18 }, () => [Math.random() * 6.3, .8 + Math.random() * 1.6, 2 + Math.random() * 2.5]); g.frustumCulled = false; S.add(g);
+    await dauer(900, t => { L.forEach(([a, w, h], i) => { D.position.set(p.x + Math.cos(a) * w * t, p.y + h * t - 3.6 * t * t, p.z + Math.sin(a) * w * t); D.rotation.set(t * 9 + i, t * 7, 0); D.scale.setScalar(1); D.updateMatrix(); g.setMatrixAt(i, D.matrix); }); g.instanceMatrix.needsUpdate = true; }); S.remove(g); g.geometry.dispose(); g.material.dispose();
   };
   /** Ein Schusswechsel in Nahansicht: heranfahren, zielen, schiessen, Einschlag. */
   async function kampf(e, b, waffe, getroffen) {
@@ -313,12 +319,12 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {} 
     const kreis = [e, b].map((x, i) => { const m = new T.Mesh(new T.RingGeometry(.84, .98, 40), flach(i ? '#ff6a4a' : '#ffe08a', 1)); m.rotation.x = -HP; m.position.copy(x.g.position); m.position.y += .16; m.renderOrder = 4; sc.add(m); return m; });
     await dauer(750, t => kreis.forEach(m => m.scale.setScalar(1.7 - .7 * Math.min(1, t * 1.6))));
     ton('schuss', waffe);
-    const n = waffe === 'mg' ? 5 : waffe === 'rakete' ? 3 : 1, farbe = waffe === 'strahl' ? 0xff5038 : 0xffd070, richtung = q.clone().sub(p).normalize(), start = p.clone().addScaledVector(richtung, .55), bogen = waffe === 'rakete' ? L * .22 + .3 : 0, flug = waffe === 'rakete' ? 420 + L * 55 : 130 + L * 32;
+    const bogenschuss = waffe === 'rakete' || waffe === 'sporen', n = waffe === 'mg' ? 5 : waffe === 'dorn' || bogenschuss ? 3 : 1, farbe = waffe === 'strahl' ? 0xff5038 : waffe === 'dorn' ? 0xc8f060 : waffe === 'sporen' ? 0xe080e8 : 0xffd070, richtung = q.clone().sub(p).normalize(), start = p.clone().addScaledVector(richtung, .55), bogen = bogenschuss ? L * .22 + .3 : 0, flug = bogenschuss ? 420 + L * 55 : 130 + L * 32;
     dauer(260, t => { e.h.position.x = -richtung.x * .16 * Math.sin(t * Math.PI); e.h.position.z = -richtung.z * .16 * Math.sin(t * Math.PI); });
     const schuss = async i => {
-      await dauer(1 + i * (waffe === 'rakete' ? 130 : 80), () => {}); blitz(start, waffe === 'mg' ? .8 : 1.6, 150);
+      await dauer(1 + i * (bogenschuss ? 130 : 80), () => {}); if (waffe !== 'dorn' && waffe !== 'sporen') blitz(start, waffe === 'mg' ? .8 : 1.6, 150);
       const m = new T.Mesh(new T.CylinderGeometry(.045, .045, waffe === 'strahl' ? 1.1 : .45, 6), new T.MeshBasicMaterial({ color: farbe, toneMapped: false, fog: false })), ort = t => { const x = start.clone().lerp(q, t); x.y += Math.sin(t * Math.PI) * bogen; return x; }; sc.add(m); let rauch = 0;
-      await dauer(flug, t => { const a = ort(t); m.position.copy(a); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), ort(Math.min(1, t + .03)).sub(ort(Math.max(0, t - .03))).normalize()); if (waffe === 'rakete' && t > rauch) { rauch += .14; wolke(a, 0xb8b0a4, .55, 600); } });
+      await dauer(flug, t => { const a = ort(t); m.position.copy(a); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), ort(Math.min(1, t + .03)).sub(ort(Math.max(0, t - .03))).normalize()); if (bogenschuss && t > rauch) { rauch += .14; wolke(a, waffe === 'sporen' ? 0xb070c0 : 0xb8b0a4, .55, 600); } });
       sc.remove(m); m.geometry.dispose(); m.material.dispose(); blitz(q, waffe === 'mg' ? .9 : 2, 200);
     };
     await Promise.all(Array.from({ length: n }, (_, i) => schuss(i)));
@@ -329,14 +335,22 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {} 
   }
   const richte = (e, dx, dz) => { e.h.rotation.y = Math.atan2(-dz, dx); };
 
+  // ---- Gegenüberstellung, auf Wunsch statt der Nahansicht auf der Karte ----
+  let gross = false;
+  const duell = macheGegenueber({ R, eltern: canvas.parentElement, umgebung: sc.environment, texturen: U5, lader, dauer, wolke, blitz, truemmer, ton, groesse: GROESSE, schwebt: SCHWEBT, gruen, leicht });
+  const kaempfer = u => {
+    const feld = cell(u.x, u.y), g = gelaende[feld], r = u.rang ?? rang(u);
+    return { id: u.id, typ: u.typ, seite: u.seite, lp: u.lp, feld, bau: bauten.get(u.x + ',' + u.y)?.art, name: titel(u), farbe: FARBE[lager(u)], zusatz: [r ? RAENGE[r] : '', g ? g.name + (g.deckung ? `, Deckung ${g.deckung}` : '') : ''].filter(Boolean).join(' · ') };
+  };
+
   /** Spielt Ereignisse ab dem Zustand „vorher“ ab. melde(text) beschreibt den Schritt. */
   async function spiele(vorher, ereignisse, melde) {
     abbruch = false; tempo = 1; markiere(); zeige(vorher);
     const bauten = vorher.gebaeude.map(g => ({ ...g })), besetzt = new Map(vorher.einheiten.filter(u => u.in !== null).map(u => [u.id, u.in]));
-    const plus = id => { const u = U.get(id), e = einheiten.get(id); if (!e) return; e.schild.material.map = schildBild(u.seite, u.lp, [...besetzt.values()].includes(id) ? '+' : undefined, false, rang(u)); e.schild.material.needsUpdate = true; };
+    const plus = id => { const u = U.get(id), e = einheiten.get(id); if (!e) return; e.schild.material.map = schildBild(lager(u), u.lp, [...besetzt.values()].includes(id) ? '+' : undefined, false, rang(u)); e.schild.material.needsUpdate = true; };
     const U = new Map(vorher.einheiten.map(u => [u.id, { ...u }]));
-    const lpNeu = (id, lp) => { const u = U.get(id), e = einheiten.get(id); u.lp = lp; if (e) { e.schild.material.map = schildBild(u.seite, lp, undefined, false, u.rang ?? rang(u)); e.schild.material.needsUpdate = true; } };
-    for (const v of ereignisse) {
+    const lpNeu = (id, lp) => { const u = U.get(id), e = einheiten.get(id); u.lp = lp; if (e) { e.schild.material.map = schildBild(lager(u), lp, undefined, false, u.rang ?? rang(u)); e.schild.material.needsUpdate = true; } };
+    try { for (const [i, v] of ereignisse.entries()) {
       const u = U.get(v.id), e = einheiten.get(v.id);
       if (v.art === 'bewegt' || v.art === 'ausgestiegen') {
         const a = e ?? neu(u); if (!e) { setze(a, ...pos(...v.weg[0])); besetzt.delete(v.id); plus(v.aus); plus(v.id); } melde?.(v); blicke(...v.weg.at(-1)); zoomZiel = .72 * MASS; await dauer(250, () => {}); ton('fahren', v.weg.length * .24 / tempo, u.seite, SCHWER.has(u.typ), u.typ);
@@ -345,7 +359,12 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {} 
       } else if (v.art === 'eingestiegen') { melde?.(v); weg(v.id); besetzt.set(v.id, v.in); plus(v.in); ton('befehl'); await text(u.x, u.y, 'Eingestiegen', '#a8e07a'); }
       else if (v.art === 'angriff') {
         const z = U.get(v.ziel), b = einheiten.get(v.ziel); melde?.(v); if (!e || !b) continue;
-        await kampf(e, b, WAFFE[u.typ] ?? (u.seite === 'B' ? 'strahl' : 'kanone'), () => { lpNeu(v.ziel, v.lp); text(z.x, z.y, '−' + v.schaden, '#ffb070', 1.5); });
+        const waffe = WAFFE[u.typ] ?? (u.seite === 'B' ? 'strahl' : 'kanone');
+        if (gross && !abbruch) {
+          const f = ereignisse[i + 1], bleibt = f?.art === 'angriff' && [f.id, f.ziel].sort().join() === [v.id, v.ziel].sort().join(); blicke(z.x, z.y); richte(e, b.g.position.x - e.g.position.x, b.g.position.z - e.g.position.z);
+          await duell.zeige(kaempfer(u), kaempfer(z), waffe, v.lp, { nacht: n, bleibt, getroffen: () => lpNeu(v.ziel, v.lp) }); continue;
+        }
+        await kampf(e, b, waffe, () => { lpNeu(v.ziel, v.lp); text(z.x, z.y, '−' + v.schaden, '#ffb070', 1.5); });
       } else if (v.art === 'zerstoert') {
         melde?.(v); const [x, z] = pos(v.x, v.y), p = new T.Vector3(x, .9, z); blicke(v.x, v.y); zoomZiel = NAH; ton('explosion'); blitz(p, 4.2, 260); truemmer(p); weg(v.id); if (v.wrack) wrack(v);
         for (let i = 0; i < 7; i++) { const q = p.clone().add(new T.Vector3(Math.random() - .5, Math.random() * .7, Math.random() - .5)); wolke(q, i < 4 ? 0xff8a30 : 0x3a342e, 1.6 + Math.random() * 1.4, 500 + i * 190, i < 4); await dauer(70, () => {}); }
@@ -353,11 +372,14 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {} 
       } else if (v.art === 'verseucht') { lpNeu(v.id, v.lp); melde?.(v); await text(u.x, u.y, '−' + v.schaden, '#d890e0'); }
       else if (v.art === 'repariert') { ton('repariert'); blicke(u.x, u.y); lpNeu(v.id, v.lp); melde?.(v); await text(u.x, u.y, '+' + v.plus, '#a8e07a'); }
       else if (v.art === 'befoerdert') { u.rang = v.rang; melde?.(v); if (!e) continue; ton('repariert'); blicke(u.x, u.y); lpNeu(v.id, u.lp); await text(u.x, u.y, RAENGE[v.rang] + '!', '#ffc25a'); }
+      else if (v.art === 'gewachsen') { u.rang = v.rang; melde?.(v); if (!e) continue; blicke(u.x, u.y); lpNeu(v.id, u.lp); await text(u.x, u.y, 'Gewachsen', '#b8e070'); }
+      else if (v.art === 'getrieben') { const w = { id: v.id, typ: v.typ, seite: 'B', x: v.x, y: v.y, lp: 100, in: null }; U.set(v.id, w); melde?.(v); const a = neu(w); setze(a, ...pos(v.x, v.y)); lpNeu(v.id, 100); blicke(v.x, v.y); schatten(); await text(v.x, v.y, 'Neuer Trieb', '#b8e070'); }
+      else if (v.art === 'entkommen') { melde?.(v); blicke(v.x, v.y); zoomZiel = NAH; const [x, z] = pos(v.x, v.y); for (let i = 0; i < 5; i++) { wolke(new T.Vector3(x + Math.random() - .5, .6, z + Math.random() - .5), 0x8a8074, 2.2, 1100); await dauer(90, () => {}); } weg(v.id); await text(v.x, v.y, 'Entkommen', '#ffc25a', 1.4); }
       else if (v.art === 'geborgen') { wrackWeg(v.x + ',' + v.y); melde?.(v); await text(v.x, v.y, '+' + v.wert + ' M', '#ffe08a'); }
       else if (v.art === 'gebaut') { const w = { id: v.id, typ: v.typ, seite: vorher.phase === 1 ? 'A' : 'B', x: v.x, y: v.y, lp: 100, in: null }; U.set(v.id, w); melde?.(v); const a = neu(w); setze(a, ...pos(v.x, v.y)); lpNeu(v.id, 100); blicke(v.x, v.y); zoomZiel = .6 * MASS; ton('befehl'); schatten(); await text(v.x, v.y, 'Fertiggestellt', '#a8e07a'); }
       else if (v.art === 'bau_blockiert') { melde?.(v); blicke(v.x, v.y); await text(v.x, v.y, 'Kein Platz', '#ff8a70'); }
       else if (v.art === 'eingenommen') { melde?.(v); blicke(v.x, v.y); bauten.find(g => g.x === v.x && g.y === v.y).seite = v.seite; zeigeBauten({ gebaeude: bauten }); await text(v.x, v.y, 'Erobert', '#ffe08a'); }
-    }
+    } } finally { duell.schluss(); }
   }
 
   // ---- Bild für Bild ----
@@ -372,6 +394,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {} 
     if (fahrt) { const v = grenze(), p = fahrt.clone(); v(p); ziel.lerp(p, Math.min(1, d * 5)); if (zoomZiel === null && ziel.distanceTo(p) < .05) fahrt = null; } else if (zoomZiel !== null || ps.size > 1) grenze();
     if (schattenNeu > 0) { schattenNeu--; R.shadowMap.needsUpdate = true; }
     if (steht) return;
+    if (duell.an) { duell.zeichne(t, canvas.clientWidth, canvas.clientHeight, raender()); schattenNeu = 2; return; }
     const D1 = basis * zoom, w = .92; sc.fog.near = D1 * 1.1 + 4; sc.fog.far = D1 * 1.35 + 34; cam.far = D1 * 1.6 + 40; cam.near = D1 * .1; cam.updateProjectionMatrix(); cam.position.set(ziel.x + Math.sin(dreh) * D1 * Math.cos(w), ziel.y + D1 * Math.sin(w), ziel.z + Math.cos(dreh) * D1 * Math.cos(w)); cam.lookAt(ziel); R.render(sc, cam);
   });
   licht();
@@ -380,6 +403,8 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {} 
     zeige, markiere, spiele, nacht, uebersicht, blicke,
     set aufTipp(f) { aufTipp = f; },
     get bps() { return bps; },
+    /** Kämpfe als Gegenüberstellung zeigen */
+    set gross(ja) { gross = ja; },
     /** Hält das Zeichnen an, solange etwas anderes den Bildschirm füllt */
     halte(ja) { steht = ja; },
     schneller() { tempo = 2.5; }, ueberspringe() { abbruch = true; },
@@ -387,6 +412,6 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {} 
     bereit: () => Promise.all(Object.values(ladeCache)),
     /** Bildschirmpunkt der Feldmitte, für automatische Prüfungen */
     punkt(x, y) { const [a, b] = pos(x, y), v = new T.Vector3(a, bodenY(a, b), b).project(cam), r = canvas.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; },
-    weg() { beo.disconnect(); R.setAnimationLoop(null); R.dispose(); },
+    weg() { duell.weg(); beo.disconnect(); R.setAnimationLoop(null); R.dispose(); },
   };
 }
