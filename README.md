@@ -75,7 +75,8 @@ nutzt sie bewusst nicht, damit eine neue ZIP sofort die neue Fassung zeigt.
 ## Herkunft und Lizenzen
 
 Battle ist mit KI entstanden: Der Code kommt von Claude Code, Bilder und Filme aus ComfyUI,
-die Geräusche von ElevenLabs, die Musik von Lyria (Google Gemini). Idee und Entscheidungen
+die Geräusche von ElevenLabs, die Musik von Lyria (Google Gemini),
+das Slop-Schwein von Google Gemini. Idee und Entscheidungen
 stammen von MrMarco74.
 
 Die Geräusche liegen als eine Datei in `toene/toene.bin`, weil ElevenLabs die Weitergabe nur als Teil des Spiels erlaubt.
