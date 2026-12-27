@@ -78,8 +78,8 @@ export function macheBot(D, R) {
     const fremdes = z.gebaeude.find(g => g.art === 'hq' && g.seite !== s) ?? (ort?.seite === s ? ort : eigenes);
     const offen = z.gebaeude.filter(g => g.seite !== s && !(S.freund && ['hq', 'damm'].includes(g.art)) && (g.art !== 'damm' || z.ziel?.seite === s)); // Den Maschinen ist der Damm egal
     const vergeben = new Set();
-    let jetzt = z;
-    const befiehl = b => { zuege.push(b); jetzt = R.plane(z, zuege).zustand; };
+    const lauf = R.planung(z), jetzt = lauf.zustand;
+    const befiehl = b => { zuege.push(b); lauf.befiehl(b); };
 
     const meine = z.einheiten.filter(u => u.seite === s && (!S.freund || u.freund));
     for (const u of meine) {

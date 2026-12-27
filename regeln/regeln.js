@@ -15,10 +15,12 @@ const gegner = s => (s === 'A' ? 'B' : 'A');
 export function macheRegeln(D) {
   // Werte einer Einheit samt Technik und Spezialität. u.kann nennt Einträge aus D.technik;
   // was nicht zu ihrer Art passt, zählt nicht.
-  const gemerkt = new Map();
+  const gemerkt = new Map(), schnell = new WeakMap(); // schnell: je Liste kann, spart das Zusammensetzen des Schlüssels
   function T(u) {
     const t = D.einheiten[u.typ];
     if (!u.kann?.length) return t;
+    const s = schnell.get(u.kann);
+    if (s?.typ === u.typ) return s.w;
     const n = u.typ + '|' + u.kann.join();
     if (!gemerkt.has(n)) {
       const w = { ...t };
@@ -32,7 +34,9 @@ export function macheRegeln(D) {
       }
       gemerkt.set(n, w);
     }
-    return gemerkt.get(n);
+    const w = gemerkt.get(n);
+    schnell.set(u.kann, { typ: u.typ, w });
+    return w;
   }
   const fliegt = u => T(u).antrieb === 'luft';
   const bewaffnet = u => T(u).boden > 0 || T(u).luft > 0;
@@ -83,8 +87,8 @@ export function macheRegeln(D) {
 
   // ---- Bewegung ----
 
-  const gebunden = (z, u, x, y) => !fliegt(u) && nachbarn(x, y).some(([a, b]) => {
-    const v = aufFeld(z, a, b);
+  const gebunden = (z, u, x, y, wer) => !fliegt(u) && nachbarn(x, y).some(([a, b]) => {
+    const v = wer(a, b);
     return v && v.seite !== u.seite && !fliegt(v) && bewaffnet(v) && !schlaeft(z, v);
   });
 
@@ -97,10 +101,14 @@ export function macheRegeln(D) {
     if (!u || u.in !== null || schlaeft(z, u)) return [];
     const max = T(u).bewegung, start = u.y * z.breite + u.x;
     const beste = new Map([[start, { k: 0, von: null }]]), offen = [start], fertig = new Set();
+    // Einmal eintragen statt für jedes Feld alle Einheiten durchzusehen
+    const besetzt = new Map(), antrieb = T(u).antrieb;
+    for (const v of z.einheiten) { const n = v.y * z.breite + v.x; if (v.in === null && !besetzt.has(n)) besetzt.set(n, v); }
+    const wer = (x, y) => (imFeld(z, x, y) ? besetzt.get(y * z.breite + x) : undefined);
     const schritt = (x, y) => {
       if (!imFeld(z, x, y)) return null;
-      const v = aufFeld(z, x, y);
-      return v && v.seite !== u.seite ? null : gelaendeAuf(z, x, y).kosten[T(u).antrieb];
+      const v = wer(x, y);
+      return v && v.seite !== u.seite ? null : gelaendeAuf(z, x, y).kosten[antrieb];
     };
     while (offen.length) {
       let i = 0;
@@ -108,7 +116,7 @@ export function macheRegeln(D) {
       const n = offen.splice(i, 1)[0];
       if (fertig.has(n)) continue;
       fertig.add(n);
-      const x = n % z.breite, y = (n - x) / z.breite, extra = gebunden(z, u, x, y) ? 1 : 0;
+      const x = n % z.breite, y = (n - x) / z.breite, extra = gebunden(z, u, x, y, wer) ? 1 : 0;
       for (const [a, b] of nachbarn(x, y)) {
         const s = schritt(a, b);
         if (s === null) continue;
@@ -120,7 +128,7 @@ export function macheRegeln(D) {
     }
     const ziele = [];
     const nimm = (x, y, kosten, weg) => {
-      const v = aufFeld(z, x, y);
+      const v = wer(x, y);
       if (v && !kannEinsteigen(z, u, v)) return;
       ziele.push({ x, y, kosten, weg, einsteigen: v ? v.id : null });
     };
@@ -222,6 +230,12 @@ export function macheRegeln(D) {
       zustand: z, ereignisse, bewegt: [...lauf.bewegt], bau: lauf.bau,
       frei: z.material[ziehende(z)] - lauf.geborgen - lauf.verplant,
     };
+  }
+
+  /** Wie plane, aber Befehl für Befehl: Der Zwischenstand wird fortgeschrieben statt jedes Mal neu durchgespielt. */
+  function planung(zustand) {
+    const z = kopie(zustand), lauf = neuerLauf();
+    return { zustand: z, befiehl: b => fuehreAus(z, b, lauf, []) };
   }
 
   // ---- Kampf ----
@@ -456,6 +470,6 @@ export function macheRegeln(D) {
 
   return {
     T, neuePartie, amZiel, gerettet, linie, inFlut, kannZuenden, misstraut, schlaeft, karg, ziehende, angreifende, istNacht, einheit, aufFeld, gebaeudeAuf, gelaendeAuf,
-    erreichbar, aussteigen, baubar, plane, ziele, schaden, feuerbereit, lauert, fliegt, bewaffnet, loeseAuf, gibAuf,
+    erreichbar, aussteigen, baubar, plane, planung, ziele, schaden, feuerbereit, lauert, fliegt, bewaffnet, loeseAuf, gibAuf,
   };
 }
