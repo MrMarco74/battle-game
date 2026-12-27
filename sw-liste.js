@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
- "version": "2026-12-26h",
- "stand": "ec5e75c5c3",
+ "version": "2026-12-27",
+ "stand": "e8dbf54bbd",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -53,7 +53,7 @@ self.BATTLE = {
   ],
   [
    "app/version.js",
-   "fe5f57dad96a4b321eea3f992555e55fd218cc88f9040cf4d3f9153bc1a73021"
+   "eb464965e88464389b13baaec66153ecca262aa5ecb02b7b7ae677ce1788863c"
   ],
   [
    "app/vt323.woff2",
