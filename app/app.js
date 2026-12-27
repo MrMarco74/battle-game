@@ -646,7 +646,7 @@ function start() {
   $('kopf').hidden = $('fuss').hidden = true; const alt = lies();
   const frisch = () => (alt && alt.schritt !== 'ende' ? blatt('<h2>Neue Partie?</h2><p>Die laufende Partie wird dabei überschrieben.</p>', [knopf('Neu beginnen', neu), knopf('Abbrechen', start, { haupt: true })]) : neu());
   const m = knopf(musikText(), schalteMusik); beiMusik(() => { m.textContent = musikText(); }); musik(true);
-  blatt(`<h1><img src="bilder/schriftzug.webp" alt="BATTLE" width="990" height="713"></h1><p>Menschen gegen Maschinen. Allein gegen den Computer oder zu zweit an einem Gerät.</p><small id="fassung"></small>${speicherfehler ? '<p>Achtung: Dieser Browser speichert nichts, die Partie geht beim Schließen verloren.</p>' : ''}`, [
+  blatt(`<h1><img src="bilder/schriftzug.webp" alt="BATTLE" width="990" height="713"></h1>${speicherfehler ? '<p>Achtung: Dieser Browser speichert nichts, die Partie geht beim Schließen verloren.</p>' : ''}`, [
     ...(alt ? [knopf(`Fortsetzen (Runde ${alt.zustand.runde})`, () => { p = alt; wahl = ziel = fremd = null; sicher(async () => { await buehne(); musik(false); }); }, { haupt: true })] : []),
     knopf(lieskampagne() ? 'Kampagne fortsetzen' : 'Kampagne', kampagne, { haupt: !alt }),
     knopf('Einzelpartie', frisch),
@@ -654,11 +654,12 @@ function start() {
     paar(knopf('Hilfe', () => hilfe(start)), m),
     knopf('App aktualisieren', aktualisiere),
   ]);
-  const stand = () => { const e = $('fassung'); if (e) e.textContent = [`Fassung ${VERSION}`, pwa.standText()].filter(Boolean).join(' · '); };
+  const fuss = document.createElement('small'), oben = $('blatt').querySelector('h1'); fuss.id = 'fassung'; $('blatt').firstElementChild.append(fuss);
+  const stand = () => { const e = $('fassung'); if (e) e.textContent = [VERSION, pwa.standText()].filter(Boolean).join(' · '); };
   pwa.beiStand(stand); stand();
   const kaputt = leseStand(ABLAGE);
-  if (kaputt?.mangel) { const d = document.createElement('p'); d.textContent = kaputt.mangel; $('fassung').after(d, knopf('Alten Stand als Datei sichern', () => gibDatei(kaputt.roh, 'alter Stand'))); }
-  if (pwa.kannInstallieren()) { const d = document.createElement('p'); d.textContent = 'Als App: in Safari auf „Teilen“, dann „Zum Home-Bildschirm“.'; $('fassung').after(d); }
+  if (kaputt?.mangel) { const d = document.createElement('p'); d.textContent = kaputt.mangel; oben.after(d, knopf('Alten Stand als Datei sichern', () => gibDatei(kaputt.roh, 'alter Stand'))); }
+  if (pwa.kannInstallieren()) { const d = document.createElement('p'); d.textContent = 'Als App: in Safari auf „Teilen“, dann „Zum Home-Bildschirm“.'; oben.after(d); }
   $('blatt').classList.add('titel');
 }
 const fehler = e => { console.error(e); blatt('<h2>Das hat nicht geklappt</h2><p></p>', [knopf('Neu laden', () => location.reload(), { haupt: true })]); $('blatt').querySelector('p').textContent = e.message; };

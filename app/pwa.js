@@ -6,7 +6,7 @@ export const kannInstallieren = () => moeglich && !istApp() && /iPhone|iPad/.tes
 let gefunden = null, anmeldung = null, bereit = false, melder = () => {}, warNeu = false;
 export const beiStand = f => { melder = f; };
 /** Kurzer Text für den Startbildschirm. */
-export const standText = () => (!moeglich ? '' : anmeldung?.waiting ? 'Neue Fassung liegt bereit' : bereit ? 'Spielbar ohne Netz' : anmeldung ? 'Wird für das Spielen ohne Netz geladen …' : '');
+export const standText = () => (!moeglich ? '' : anmeldung?.waiting ? 'Neue Fassung liegt bereit' : !bereit && anmeldung ? 'Wird für das Spielen ohne Netz geladen …' : '');
 
 export async function registriere() {
   if (!moeglich) return;
