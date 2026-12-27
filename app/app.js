@@ -531,7 +531,7 @@ const tafel = L => { const N = L.filter(g => rang(g) >= VETERAN); return N.lengt
 function kampagne() {
   const k = lieskampagne();
   if (!k) {
-    blatt(`<h2>Kampagne</h2><p>Drei Akte mit je drei Missionen. Wer überlebt, sammelt Erfahrung und kommt in die nächste mit. Wer fällt, ist verloren.</p><p>Wie stark soll der Gegner sein?</p><div class="karten" id="wahlen"></div>`, [knopf('Zurück', start, { haupt: true })]);
+    blatt(`<h2>Kampagne</h2><p>Drei Akte mit je drei Missionen. Wer überlebt, sammelt Erfahrung und kommt in die nächste mit. Wer fällt, ist verloren.</p><p>Wie stark soll der Gegner sein?</p><div class="karten" id="wahlen"></div>`, [...(alleFilme ? [knopf('Filme ansehen', filmliste)] : []), knopf('Zurück', start, { haupt: true })]);
     return auswahl('wahlen', [['Leicht', 'Für die Geschichte.', 'leicht'], ['Mittel', 'Verzeiht wenige Fehler.', 'mittel'], ['Schwer', 'Denkt voraus.', 'schwer']].map(([t, x, stufe]) => [t, x, () => {
       const n = { mission: 0, stufe, stand: neueKampagne('A') }; try { localStorage.removeItem(EINSATZ); } catch { /* dann gibt es auch keinen */ } merke(n); speichereGesehen([]); film('intro', () => besprechung(n));
     }]));
@@ -540,7 +540,7 @@ function kampagne() {
   blatt(`<h2>Kampagne</h2><p>${AKTE[(m ?? MISSIONEN.at(-1)).akt]}. Gegner: ${STAERKE[k.stufe]}.</p><p>${m ? `Mission ${k.mission + 1} von ${MISSIONEN.length}: <b>${m.name}</b>` : 'Akt 3 ist geschafft. Die Geschichte geht in Akt 4 weiter, deine Veteranen warten so lange.'}</p>${fundliste(k.stand)}${k.stand.technik?.length ? `<h3>Erforscht</h3><ul>${k.stand.technik.map(n => `<li><b>${D.technik[n].name}</b>: ${D.technik[n].text}</li>`).join('')}</ul>` : ''}${mannschaft('Deine Veteranen', k.stand.kader.filter(u => rang(u) > 0))}${tafel(k.stand.tafel)}`, [
     ...(laeuft ? [knopf(laeuft.schritt === 'ende' ? 'Ergebnis ansehen' : `Fortsetzen (Runde ${laeuft.zustand.runde})`, () => spieleStand(laeuft), { haupt: true })] : []),
     ...(m ? [knopf(laeuft ? 'Mission von vorn' : 'Mission beginnen', () => besprechung(k), { haupt: !laeuft })] : []),
-    gesehen().length ? knopf('Filme ansehen', filmliste) : knopf('Intro ansehen', () => film('intro', kampagne)),
+    alleFilme || gesehen().length ? knopf('Filme ansehen', filmliste) : knopf('Intro ansehen', () => film('intro', kampagne)),
     knopf('Kampagne neu beginnen', () => blatt('<h2>Wirklich neu beginnen?</h2><p>Fortschritt, Veteranen und Gedenktafel gehen dabei verloren.</p>', [knopf('Neu beginnen', () => { localStorage.removeItem(KAMPAGNE); localStorage.removeItem(EINSATZ); kampagne(); }), knopf('Abbrechen', kampagne, { haupt: true })])),
     knopf('Zurück', start),
   ]);
@@ -549,7 +549,8 @@ function kampagne() {
 const GESEHEN = 'battle.filme';
 const gesehen = () => { try { return JSON.parse(localStorage.getItem(GESEHEN) ?? '[]').filter(n => FILME[n]); } catch { return []; } };
 const speichereGesehen = L => { try { localStorage.setItem(GESEHEN, JSON.stringify(L)); } catch { /* dann läuft der Film eben noch einmal */ } };
-const filmliste = () => blatt('<h2>Filme</h2>', [...['intro', ...gesehen()].map(n => knopf(FILME[n].name, () => film(n, filmliste))), knopf('Zurück', kampagne, { haupt: true })]);
+const alleFilme = new URLSearchParams(location.search).has('filme'); // zum Prüfen: zeigt auch Filme, die noch nicht dran waren
+const filmliste = () => blatt('<h2>Filme</h2>', [...(alleFilme ? Object.keys(FILME) : ['intro', ...gesehen()]).map(n => knopf(FILME[n].name, () => film(n, filmliste))), knopf('Zurück', kampagne, { haupt: true })]);
 /** Vor der Mission: offene Forschung und Spezialitäten vergeben. Liefert true, solange noch etwas zu wählen ist. */
 function vorbereitung(k) {
   const waehle = (html, L, tu) => { blatt(`${html}<div class="karten" id="wahlen"></div>`, [knopf('Zurück', kampagne)]); auswahl('wahlen', L.map(([n, t]) => [t.name, t.text, () => { const neu = { ...k, stand: tu(n) }; merke(neu); besprechung(neu); }])); return true; };

@@ -113,4 +113,11 @@ export const FILME = {
   flut: { name: 'Die Flut', text: [
     [0.4, 'Der Damm war älter als ihr Befehl.'], [5.4, 'Er hielt länger, als wir dachten. Dann nicht mehr.'], [10.4, 'Sie hatten nie gelernt, vor Wasser wegzulaufen.'], [15.5, 'Tausend Augen. Dann keins.'], [20.5, 'Zum ersten Mal standen wir zu dritt.'],
   ] },
+  // Akt 4: „Stille“ folgt auf den Sieg in Mission 10 (filmSieg), „Rückfallebene“ erst nach Gedenktafel und Abspann.
+  sieg: { name: 'Stille', text: [
+    [0.4, ''], [6.2, 'Der Befehl war zu Ende.'], [10.4, ''], [15.5, 'Er fragte, was man jetzt tut. Ich wusste es nicht.'], [20.5, ''], [25.6, 'Wir blieben oben.'],
+  ] },
+  mond: { name: 'Rückfallebene', text: [
+    [0.6, 'EARTH CONTROL: SIGNAL LOST'], [5.4, 'EARTH FORCES: ELIMINATED'], [10.4, 'DIRECTIVE: UNCHANGED'], [15.5, ''], [19.7, 'ACTIVATING FALLBACK'],
+  ] },
 };
