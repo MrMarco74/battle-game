@@ -26,6 +26,9 @@ steht in meinem Blog. Mit Claude war die ganze Kampagne in weniger als einem Tag
 
 Man kann mit KI heute also sehr schnell Spiele erzeugen. Ob die was taugen? Das muss jeder für sich selber entscheiden.
 
+Die ganze Geschichte mit mehr Bildern steht im Blogpost
+[Battle: Wie schnell baut man eigentlich ein Slop-Game?](https://familie-frischkorn.de/posts/2026-12-27-battle-slop-game-in-einem-tag.html)
+
 <br clear="right">
 
 ## Was drin ist
