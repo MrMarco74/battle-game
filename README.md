@@ -79,4 +79,8 @@ die Geräusche von ElevenLabs, die Musik von Lyria (Google Gemini). Idee und Ent
 stammen von MrMarco74.
 
 three.js steht unter der MIT-Lizenz, die Schrift VT323 unter der SIL Open Font License, siehe `windows/LIZENZEN.txt`.
-Für das Spiel selbst ist noch keine Lizenz festgelegt. Lesen und spielen ist gern gesehen, alles Weitere bitte vorher fragen.
+
+**Der Code steht unter der [MIT-Lizenz](LICENSE).** Dazu zählen auch die Spieldaten in `daten/`.
+
+Nicht darunter fallen Bilder, Filme, Musik, Geräusche und 3D-Modelle, also `bilder/`, `doku/`, `intro/`,
+`modelle/`, `musik/`, `symbole/` und `toene/`. Ansehen und mitspielen ist gern gesehen, für alles Weitere bitte vorher fragen.
