@@ -1,11 +1,42 @@
-# battle-game
+<p align="center"><img src="doku/schriftzug.jpg" alt="BATTLE" width="640"></p>
+
+# Battle
 
 Rundenstrategie auf Hexfeldern für den Browser. Menschen gegen Maschinen,
 gegen den Computer (drei Stärken) oder zu zweit an einem Gerät. Beide planen verdeckt, danach läuft alles gleichzeitig ab.
 
+![Kampfszene](doku/kampf.jpg)
+
+## Warum es das gibt
+
+<img src="doku/slop-game.png" alt="Slop Game: Ein Schwein mit Headset und Controller in einer Kiste voll Schlamm" width="300" align="right">
+
+Tja... alle reden über Slop-Games. Also Spiele, die jemand mit KI in Rekordzeit zusammenrührt
+und dann ins Netz kippt. Ich wollte selber ausprobieren, wie schnell man so ein Ding herstellen kann.
+
+Die Antwort: Sehr schnell. Erschreckend schnell.
+
+Battle ist mein altes Spiel aus den 90ern. Auf dem Amiga habe ich fast 2 Jahre gebraucht, und
+zwar nur für die Basics. Ein Stück der [Hintergrundgeschichte](https://familie-frischkorn.de/posts/2011-01-01-battle-ein-altes-spieleprojekt-von-1999.html)
+steht in meinem Blog. Mit Claude war die ganze Kampagne in weniger als einem Tag drin:
+
+- **Auf der Uhr:** knapp 20 Stunden vom ersten Satz bis zur fertigen Kampagne
+- **Davon gearbeitet:** rund 13 Stunden, der Rest war Pause
+- **Tokens:** rund 135 Millionen. Davon hat Claude rund 127 Millionen nur wieder und wieder gelesen, geschrieben hat Claude gut 1,1 Millionen
+
+Man kann mit KI heute also sehr schnell Spiele erzeugen. Ob die was taugen? Das muss jeder für sich selber entscheiden.
+
+<br clear="right">
+
+## Was drin ist
+
 Stand: Probefassung mit drei Karten, 21 Einheiten, Fabriken, Minen, Transport und der Kampagne
 Akt 1 bis 4 (zehn Missionen, Erfahrung, Forschung, Pflanzenwesen erst als Gegner, dann als Verbündete).
 Noch nicht drin: Marine, spielbare Pflanzenwesen, Online-Partien.
+
+| | |
+|---|---|
+| ![Mission 9: Der Damm](doku/damm.jpg) | ![Mission 10: Die Steuermaschine](doku/mission10.jpg) |
 
 ## Spielen unter Windows
 
@@ -21,6 +52,7 @@ Das fertige Paket `Battle-<Datum>.zip` hängt an den Releases. Entpacken, `ANLEI
 - `ansicht/` 3D-Darstellung mit three.js r170 aus `lib/`
 - `app/` Bedienung, Übergabe, Spielstände, Aktualisieren
 - `sw.js`, `sw-liste.js`, `manifest.json` Installation als App und Spielen ohne Netz
+- `doku/` Bilder für diese README
 - `modelle/`, `toene/`, `bilder/` Kopien aus `battle-assets`, geholt mit `werkzeuge/modelle_holen.sh`
 
 Kein Bauschritt, keine Pakete: Der Ordner wird so ausgeliefert, wie er ist.
