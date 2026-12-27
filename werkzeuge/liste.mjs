@@ -8,7 +8,7 @@ const ORDNER = ['app', 'ansicht', 'bilder', 'daten', 'lib', 'modelle', 'musik', 
 const alle = ordner => readdirSync(new URL(ordner + '/', wurzel), { withFileTypes: true })
   .flatMap(e => (e.isDirectory() ? alle(`${ordner}/${e.name}`) : [`${ordner}/${e.name}`]));
 // Volle Modelle bleiben draußen: Ohne Netz springt die leichte Fassung ein.
-const gross = f => f.endsWith('.glb') && !f.endsWith('_leicht.glb');
+const gross = f => f.endsWith('.glb') && !/_(leicht|fern)\.glb$/.test(f);
 
 export function inhalt() {
   const version = readFileSync(new URL('app/version.js', wurzel), 'utf8').match(/'([^']+)'/)[1];

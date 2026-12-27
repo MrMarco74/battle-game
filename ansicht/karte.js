@@ -152,10 +152,20 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
 
   // ---- Bewuchs und Umgebung ----
   const D = new T.Object3D(), glutM = [];
+  // Fernfassung: Aus der Höhe gesehen reichen auf dem Handy Modelle mit einem Fünftel der Dreiecke
+  let fern = false; const wechsel = []; // [Netz, nahe Form, ferne Form]
+  const tausche = w => { w[0].geometry = fern ? w[2] : w[1]; };
+  const fernLader = n => (leicht ? (ladeCache[n + '_fern'] ??= new GLTFLoader().loadAsync(`${modelle}${n}_fern.glb`).catch(() => null)) : Promise.resolve(null));
+  // Bewuchs liegt in Kacheln, damit nur gezeichnet wird, was im Bild ist
+  const KACHEL = 13;
   const inst = (g, m, L, sh = true) => {
+    const K = new Map(); for (const q of L) { const k = Math.floor(q[0] / KACHEL) + ',' + Math.floor(q[2] / KACHEL); if (!K.has(k)) K.set(k, []); K.get(k).push(q); }
+    return [...K.values()].map(l => kachel(g, m, l, sh));
+  };
+  const kachel = (g, m, L, sh) => {
     const I = new T.InstancedMesh(g, m, L.length);
     L.forEach((q, i) => { D.position.set(q[0], q[1], q[2]); D.rotation.set(q[6] || 0, q[3], q[7] || 0); D.scale.set(q[4], q[5], q[4]); D.updateMatrix(); I.setMatrixAt(i, D.matrix); if (q[8]) I.setColorAt(i, q[8]); });
-    I.castShadow = sh; I.receiveShadow = true; I.frustumCulled = false; sc.add(I); schatten(); return I;
+    I.castShadow = sh; I.receiveShadow = true; I.computeBoundingSphere(); sc.add(I); schatten(); return I;
   };
   const std = (c, o = {}) => new T.MeshStandardMaterial({ color: c, roughness: .95, ...o });
   {
@@ -184,7 +194,8 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     }
     inst(bl, std(0xffffff, { side: T.DoubleSide }), gr, false);
     inst(new T.IcosahedronGeometry(1, 1), std(0xffffff, { flatShading: true, map: U5.t_fels.value }), st, !leicht);
-    const um = (n, L) => L.length && lader(n, true).then(q => { q.scene.updateMatrixWorld(true); q.scene.traverse(m => { if (!m.isMesh) return; if (m.name === 'glut') glutM.push(m.material); inst(m.geometry.clone().applyMatrix4(m.matrixWorld), m.material, L, m.name !== 'glut'); }); licht(); });
+    const um = (n, L) => L.length && lader(n, true).then(q => { q.scene.updateMatrixWorld(true); q.scene.traverse(m => { if (!m.isMesh) return; if (m.name === 'glut') glutM.push(m.material); const g = m.geometry.clone().applyMatrix4(m.matrixWorld), I = inst(g, m.material, L, m.name !== 'glut');
+      fernLader(n).then(f => { const o = f?.scene.getObjectByName(m.name); if (!o?.isMesh) return; f.scene.updateMatrixWorld(true); const fg = o.geometry.clone().applyMatrix4(o.matrixWorld); for (const k of I) { const w = [k, g, fg]; wechsel.push(w); tausche(w); } }); }); licht(); });
     um('kiefer', baum[0]); um('kiefer2', baum[1]); um('totbaum', tot); um('fels', berg[0]); um('felsnadel', berg[1]); um('pilze', pilz);
     const hq = zustand.gebaeude.filter(g => g.art === 'hq').map(g => { const [x, z] = pos(g.x, g.y), v = g.seite === 'A' ? 1 : -1; return [x, HY(x, z + v * .55) - .05, z + v * .55, v * HP, .15, .15]; });
     um('bunker', hq);
@@ -224,6 +235,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
       const o = q.scene.clone(); o.scale.setScalar(GROESSE[u.typ] ?? .21);
       o.traverse(m => { if (!m.isMesh) return; m.castShadow = m.name !== 'glut'; m.receiveShadow = true; m.material = m.material.clone(); if (m.name === 'glut') glutM.push(m.material); });
       h.add(o); e.anim = belebe(u.typ, k => o.getObjectByName(k), u.id); licht(); schatten();
+      fernLader(u.typ).then(f => { if (!f) return; e.wechsel = []; o.traverse(m => { const q = m.isMesh && f.scene.getObjectByName(m.name); if (q?.isMesh) { const w = [m, m.geometry, q.geometry]; e.wechsel.push(w); tausche(w); } }); });
     });
     sc.add(g); einheiten.set(u.id, e); return e;
   }
@@ -423,7 +435,11 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     if (schattenNeu > 0) { schattenNeu--; R.shadowMap.needsUpdate = true; }
     if (steht) return;
     if (duell.an) { duell.zeichne(t, canvas.clientWidth, canvas.clientHeight, raender()); schattenNeu = 2; return; }
-    const D1 = basis * zoom, w = .92; sc.fog.near = D1 * 1.1 + 4; sc.fog.far = D1 * 1.35 + 34; cam.far = D1 * 1.6 + 40; cam.near = D1 * .1; cam.updateProjectionMatrix(); cam.position.set(ziel.x + Math.sin(dreh) * D1 * Math.cos(w), ziel.y + D1 * Math.sin(w), ziel.z + Math.cos(dreh) * D1 * Math.cos(w)); cam.lookAt(ziel); R.render(sc, cam);
+    const D1 = basis * zoom, w = .92; sc.fog.near = D1 * 1.1 + 4; sc.fog.far = D1 * 1.35 + 34; cam.far = D1 * 1.6 + 40; cam.near = D1 * .1; cam.updateProjectionMatrix(); cam.position.set(ziel.x + Math.sin(dreh) * D1 * Math.cos(w), ziel.y + D1 * Math.sin(w), ziel.z + Math.cos(dreh) * D1 * Math.cos(w)); cam.lookAt(ziel);
+    // Breite eines Feldes in Bildpunkten entscheidet, mit etwas Spiel gegen Hin- und Herspringen
+    const feld = S3 * canvas.clientHeight / (2 * Math.tan(cam.fov * Math.PI / 360) * D1);
+    if (leicht && fern !== feld < (fern ? 58 : 52)) { fern = !fern; wechsel.forEach(tausche); for (const e of einheiten.values()) e.wechsel?.forEach(tausche); }
+    R.render(sc, cam);
   });
   licht();
 

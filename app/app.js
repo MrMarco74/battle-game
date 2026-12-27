@@ -23,6 +23,7 @@ const KARTEN = [
   { datei: 'taeler', name: 'Zwei Täler', text: 'Mittel. Je eine Fabrik, zwei freie Minen, Gebirge in der Mitte.' },
   { datei: 'senke', name: 'Verseuchte Senke', text: 'Lang. Je eine Fabrik, dazu zwei freie Fabriken und zwei Minen im verseuchten Land.' },
 ];
+if (new URLSearchParams(location.search).has('bildrate')) KARTEN.push({ datei: '../messung/bildrate', name: 'Bildratentest', text: '18×24 Felder, 96 Einheiten. Nur zum Messen, B/s steht oben im Bild.' });
 const STAERKE = { leicht: 'Leicht', mittel: 'Mittel', schwer: 'Schwer' };
 const BAU = { hq: 'Hauptquartier', fabrik: 'Fabrik', mine: 'Mine', labor: 'Labor', damm: 'Damm' };
 

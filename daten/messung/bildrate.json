@@ -1,0 +1,672 @@
+{
+ "name": "Bildratentest",
+ "breite": 18,
+ "hoehe": 24,
+ "material": 500,
+ "gelaende": [
+  "EEEWGEWEEEEEEEEEEE",
+  "WEEEEEEEEEEGEEEEEE",
+  "EEEEGEEEEEEEEEEEEE",
+  "GEEEEWEEEEWWEEWEGE",
+  "EEEEEEEGEEWEEEEEEE",
+  "EEEGWEEEEEEEEEEEEE",
+  "EEEEEEEEEEWEEEEEEE",
+  "GGEEEEEGEWEEEEEEGG",
+  "GGEEEEEEEEEEEEEEGG",
+  "GGEEEEEEEEEEEWEWGG",
+  "GGEEEEWWWWWWGEEEGG",
+  "GGEEEWWW~~WWEWEEGG",
+  "GGEEEEWW~~WWEEEEGG",
+  "GGEEEWWWWWWWGEEEGG",
+  "GGEEEEEEEWEEEEEEGG",
+  "GGEEEEEGEEGEEWEEGG",
+  "GGEEEEEWEEEEEEEEGG",
+  "WEEEEGEEEEWEEEEEEW",
+  "EEGWEEEEEEGEEEEEEE",
+  "EEEEWEEEGEEEEEEEWE",
+  "EEEEEEEEEEEEEEEEEE",
+  "EEEEEEEEEEEWEEEEEE",
+  "EWWEEWEEEEEEEEWEEE",
+  "EEWEEGEEEEEGEEEGEE"
+ ],
+ "gebaeude": [
+  {
+   "art": "hq",
+   "seite": "A",
+   "x": 9,
+   "y": 21
+  },
+  {
+   "art": "fabrik",
+   "seite": "A",
+   "x": 6,
+   "y": 21
+  },
+  {
+   "art": "fabrik",
+   "seite": "A",
+   "x": 12,
+   "y": 21
+  },
+  {
+   "art": "mine",
+   "seite": "A",
+   "x": 3,
+   "y": 19
+  },
+  {
+   "art": "mine",
+   "seite": "A",
+   "x": 15,
+   "y": 19
+  },
+  {
+   "art": "hq",
+   "seite": "B",
+   "x": 9,
+   "y": 2
+  },
+  {
+   "art": "fabrik",
+   "seite": "B",
+   "x": 6,
+   "y": 2
+  },
+  {
+   "art": "fabrik",
+   "seite": "B",
+   "x": 12,
+   "y": 2
+  },
+  {
+   "art": "mine",
+   "seite": "B",
+   "x": 3,
+   "y": 4
+  },
+  {
+   "art": "mine",
+   "seite": "B",
+   "x": 15,
+   "y": 4
+  }
+ ],
+ "einheiten": [
+  {
+   "typ": "kundschafter",
+   "seite": "A",
+   "x": 13,
+   "y": 15
+  },
+  {
+   "typ": "panzer",
+   "seite": "A",
+   "x": 7,
+   "y": 20
+  },
+  {
+   "typ": "panzer",
+   "seite": "A",
+   "x": 11,
+   "y": 18
+  },
+  {
+   "typ": "raketen",
+   "seite": "A",
+   "x": 12,
+   "y": 19
+  },
+  {
+   "typ": "flak",
+   "seite": "A",
+   "x": 6,
+   "y": 17
+  },
+  {
+   "typ": "hubschrauber",
+   "seite": "A",
+   "x": 8,
+   "y": 20
+  },
+  {
+   "typ": "gelaende",
+   "seite": "A",
+   "x": 11,
+   "y": 19
+  },
+  {
+   "typ": "depot",
+   "seite": "A",
+   "x": 6,
+   "y": 16
+  },
+  {
+   "typ": "kundschafter",
+   "seite": "A",
+   "x": 13,
+   "y": 22
+  },
+  {
+   "typ": "panzer",
+   "seite": "A",
+   "x": 8,
+   "y": 21
+  },
+  {
+   "typ": "panzer",
+   "seite": "A",
+   "x": 16,
+   "y": 19
+  },
+  {
+   "typ": "raketen",
+   "seite": "A",
+   "x": 14,
+   "y": 18
+  },
+  {
+   "typ": "flak",
+   "seite": "A",
+   "x": 13,
+   "y": 18
+  },
+  {
+   "typ": "hubschrauber",
+   "seite": "A",
+   "x": 4,
+   "y": 22
+  },
+  {
+   "typ": "gelaende",
+   "seite": "A",
+   "x": 9,
+   "y": 19
+  },
+  {
+   "typ": "depot",
+   "seite": "A",
+   "x": 14,
+   "y": 20
+  },
+  {
+   "typ": "kundschafter",
+   "seite": "A",
+   "x": 17,
+   "y": 18
+  },
+  {
+   "typ": "panzer",
+   "seite": "A",
+   "x": 14,
+   "y": 19
+  },
+  {
+   "typ": "panzer",
+   "seite": "A",
+   "x": 9,
+   "y": 18
+  },
+  {
+   "typ": "raketen",
+   "seite": "A",
+   "x": 15,
+   "y": 15
+  },
+  {
+   "typ": "flak",
+   "seite": "A",
+   "x": 14,
+   "y": 21
+  },
+  {
+   "typ": "hubschrauber",
+   "seite": "A",
+   "x": 9,
+   "y": 20
+  },
+  {
+   "typ": "gelaende",
+   "seite": "A",
+   "x": 16,
+   "y": 17
+  },
+  {
+   "typ": "depot",
+   "seite": "A",
+   "x": 13,
+   "y": 17
+  },
+  {
+   "typ": "kundschafter",
+   "seite": "A",
+   "x": 12,
+   "y": 20
+  },
+  {
+   "typ": "panzer",
+   "seite": "A",
+   "x": 12,
+   "y": 22
+  },
+  {
+   "typ": "panzer",
+   "seite": "A",
+   "x": 17,
+   "y": 21
+  },
+  {
+   "typ": "raketen",
+   "seite": "A",
+   "x": 14,
+   "y": 22
+  },
+  {
+   "typ": "flak",
+   "seite": "A",
+   "x": 7,
+   "y": 17
+  },
+  {
+   "typ": "hubschrauber",
+   "seite": "A",
+   "x": 6,
+   "y": 20
+  },
+  {
+   "typ": "gelaende",
+   "seite": "A",
+   "x": 11,
+   "y": 17
+  },
+  {
+   "typ": "depot",
+   "seite": "A",
+   "x": 13,
+   "y": 20
+  },
+  {
+   "typ": "kundschafter",
+   "seite": "A",
+   "x": 4,
+   "y": 15
+  },
+  {
+   "typ": "panzer",
+   "seite": "A",
+   "x": 9,
+   "y": 22
+  },
+  {
+   "typ": "ranke",
+   "seite": "A",
+   "x": 7,
+   "y": 21
+  },
+  {
+   "typ": "roller",
+   "seite": "A",
+   "x": 17,
+   "y": 22
+  },
+  {
+   "typ": "pflanze",
+   "seite": "A",
+   "x": 4,
+   "y": 19
+  },
+  {
+   "typ": "peitsche",
+   "seite": "A",
+   "x": 8,
+   "y": 22
+  },
+  {
+   "typ": "sporen",
+   "seite": "A",
+   "x": 0,
+   "y": 17
+  },
+  {
+   "typ": "ranke",
+   "seite": "A",
+   "x": 16,
+   "y": 20
+  },
+  {
+   "typ": "roller",
+   "seite": "A",
+   "x": 6,
+   "y": 15
+  },
+  {
+   "typ": "pflanze",
+   "seite": "A",
+   "x": 2,
+   "y": 17
+  },
+  {
+   "typ": "peitsche",
+   "seite": "A",
+   "x": 17,
+   "y": 19
+  },
+  {
+   "typ": "sporen",
+   "seite": "A",
+   "x": 2,
+   "y": 15
+  },
+  {
+   "typ": "ranke",
+   "seite": "A",
+   "x": 12,
+   "y": 18
+  },
+  {
+   "typ": "roller",
+   "seite": "A",
+   "x": 1,
+   "y": 22
+  },
+  {
+   "typ": "spinne",
+   "seite": "B",
+   "x": 10,
+   "y": 3
+  },
+  {
+   "typ": "jaeger",
+   "seite": "B",
+   "x": 14,
+   "y": 7
+  },
+  {
+   "typ": "roboter",
+   "seite": "B",
+   "x": 14,
+   "y": 8
+  },
+  {
+   "typ": "geschuetz",
+   "seite": "B",
+   "x": 3,
+   "y": 7
+  },
+  {
+   "typ": "abwehr",
+   "seite": "B",
+   "x": 15,
+   "y": 1
+  },
+  {
+   "typ": "drohne",
+   "seite": "B",
+   "x": 1,
+   "y": 3
+  },
+  {
+   "typ": "berger",
+   "seite": "B",
+   "x": 2,
+   "y": 5
+  },
+  {
+   "typ": "spinne",
+   "seite": "B",
+   "x": 5,
+   "y": 3
+  },
+  {
+   "typ": "jaeger",
+   "seite": "B",
+   "x": 13,
+   "y": 4
+  },
+  {
+   "typ": "roboter",
+   "seite": "B",
+   "x": 1,
+   "y": 6
+  },
+  {
+   "typ": "geschuetz",
+   "seite": "B",
+   "x": 13,
+   "y": 8
+  },
+  {
+   "typ": "abwehr",
+   "seite": "B",
+   "x": 14,
+   "y": 5
+  },
+  {
+   "typ": "drohne",
+   "seite": "B",
+   "x": 17,
+   "y": 2
+  },
+  {
+   "typ": "berger",
+   "seite": "B",
+   "x": 8,
+   "y": 8
+  },
+  {
+   "typ": "spinne",
+   "seite": "B",
+   "x": 5,
+   "y": 7
+  },
+  {
+   "typ": "jaeger",
+   "seite": "B",
+   "x": 9,
+   "y": 4
+  },
+  {
+   "typ": "roboter",
+   "seite": "B",
+   "x": 17,
+   "y": 5
+  },
+  {
+   "typ": "geschuetz",
+   "seite": "B",
+   "x": 5,
+   "y": 2
+  },
+  {
+   "typ": "abwehr",
+   "seite": "B",
+   "x": 15,
+   "y": 2
+  },
+  {
+   "typ": "drohne",
+   "seite": "B",
+   "x": 8,
+   "y": 3
+  },
+  {
+   "typ": "berger",
+   "seite": "B",
+   "x": 17,
+   "y": 1
+  },
+  {
+   "typ": "spinne",
+   "seite": "B",
+   "x": 6,
+   "y": 5
+  },
+  {
+   "typ": "jaeger",
+   "seite": "B",
+   "x": 4,
+   "y": 8
+  },
+  {
+   "typ": "roboter",
+   "seite": "B",
+   "x": 0,
+   "y": 5
+  },
+  {
+   "typ": "geschuetz",
+   "seite": "B",
+   "x": 2,
+   "y": 1
+  },
+  {
+   "typ": "abwehr",
+   "seite": "B",
+   "x": 11,
+   "y": 4
+  },
+  {
+   "typ": "drohne",
+   "seite": "B",
+   "x": 7,
+   "y": 3
+  },
+  {
+   "typ": "berger",
+   "seite": "B",
+   "x": 5,
+   "y": 5
+  },
+  {
+   "typ": "spinne",
+   "seite": "B",
+   "x": 9,
+   "y": 6
+  },
+  {
+   "typ": "jaeger",
+   "seite": "B",
+   "x": 0,
+   "y": 2
+  },
+  {
+   "typ": "roboter",
+   "seite": "B",
+   "x": 5,
+   "y": 4
+  },
+  {
+   "typ": "geschuetz",
+   "seite": "B",
+   "x": 15,
+   "y": 6
+  },
+  {
+   "typ": "abwehr",
+   "seite": "B",
+   "x": 11,
+   "y": 5
+  },
+  {
+   "typ": "drohne",
+   "seite": "B",
+   "x": 1,
+   "y": 4
+  },
+  {
+   "typ": "berger",
+   "seite": "B",
+   "x": 15,
+   "y": 8
+  },
+  {
+   "typ": "spinne",
+   "seite": "B",
+   "x": 5,
+   "y": 8
+  },
+  {
+   "typ": "jaeger",
+   "seite": "B",
+   "x": 10,
+   "y": 4
+  },
+  {
+   "typ": "roboter",
+   "seite": "B",
+   "x": 15,
+   "y": 3
+  },
+  {
+   "typ": "geschuetz",
+   "seite": "B",
+   "x": 13,
+   "y": 6
+  },
+  {
+   "typ": "abwehr",
+   "seite": "B",
+   "x": 7,
+   "y": 1
+  },
+  {
+   "typ": "ranke",
+   "seite": "B",
+   "x": 10,
+   "y": 2
+  },
+  {
+   "typ": "roller",
+   "seite": "B",
+   "x": 3,
+   "y": 8
+  },
+  {
+   "typ": "pflanze",
+   "seite": "B",
+   "x": 3,
+   "y": 6
+  },
+  {
+   "typ": "peitsche",
+   "seite": "B",
+   "x": 8,
+   "y": 1
+  },
+  {
+   "typ": "ranke",
+   "seite": "B",
+   "x": 7,
+   "y": 2
+  },
+  {
+   "typ": "roller",
+   "seite": "B",
+   "x": 15,
+   "y": 5
+  },
+  {
+   "typ": "pflanze",
+   "seite": "B",
+   "x": 13,
+   "y": 1
+  },
+  {
+   "typ": "peitsche",
+   "seite": "B",
+   "x": 7,
+   "y": 5
+  },
+  {
+   "typ": "ranke",
+   "seite": "B",
+   "x": 12,
+   "y": 1
+  },
+  {
+   "typ": "roller",
+   "seite": "B",
+   "x": 6,
+   "y": 4
+  }
+ ]
+}

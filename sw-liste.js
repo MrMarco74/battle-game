@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-26h",
- "stand": "42d2102472",
+ "stand": "aab8d72023",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -17,7 +17,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/karte.js",
-   "e512f1b850d3ed6e19c0ab4c7b6fd7ddd24e9b35899c1d5327f72413a9f8a2ee"
+   "000ca94d396c8662bcdad1147dfb741887e4da396d94d655ed795d42448c2ff0"
   ],
   [
    "ansicht/vitrine.js",
@@ -25,7 +25,7 @@ self.BATTLE = {
   ],
   [
    "app/app.js",
-   "9a1939f832e29a4a1b2f5d5bd3d05a53039fef6a43456d7b05970e543dd60e79"
+   "9935c3b9957d9d5c4207b8de57fccd6b01b236869aae264c77f2cc215b9fa5c4"
   ],
   [
    "app/denker.js",
@@ -88,6 +88,10 @@ self.BATTLE = {
    "cba32d3a22d1b53e544ab47351745aac4e56d65f4b68b3991c4db3aea544f9e0"
   ],
   [
+   "daten/messung/bildrate.json",
+   "f634754decf752ccf98c790ec973ce1dccb615ff5b8efd82eb60ac9f62ef60d9"
+  ],
+  [
    "daten/missionen/m1.json",
    "3abf6951777e734e31fb0fec2b6d755134caf0b7ae2df529cd3290def7e71847"
   ],
@@ -148,8 +152,16 @@ self.BATTLE = {
    "b5827ee00c82ed6adef15788e7c7b20ad9bf23110553449e27b89928cda16afb"
   ],
   [
+   "modelle/abwehr_fern.glb",
+   "3702e2b73deb24937c41fabe3994d4c48f0dc72df2e0b035b669751d1e094d85"
+  ],
+  [
    "modelle/abwehr_leicht.glb",
    "2631a6380fa306705e0d7668a529703c01214bf75df9a8e889e62dbea73d1552"
+  ],
+  [
+   "modelle/berger_fern.glb",
+   "76b083bb12a32a0f0a479145422d300732794e1acab7fe7220fe8d4049446c94"
   ],
   [
    "modelle/berger_leicht.glb",
@@ -176,116 +188,232 @@ self.BATTLE = {
    "98148ea4420d762b43349e1c23a69562b00a439451b33602fc5c72e89ff91c58"
   ],
   [
+   "modelle/bunker_fern.glb",
+   "a89dd83ad2b01ab4705698c8b36b2f5835e743e9692218953c2f651a7bfd891d"
+  ],
+  [
    "modelle/bunker_leicht.glb",
    "702389b01abf8da7fb70e8b0139cffb061aac9118ab1769895355948db9a1803"
+  ],
+  [
+   "modelle/depot_fern.glb",
+   "e7bf780983527ea43c209cea3ce9574def3bc19c2e3f9c2fab1ab740d5e98631"
   ],
   [
    "modelle/depot_leicht.glb",
    "c339f661f68238046f9a5d39390b53f226612d73c0a64647fb28f860fd4f2dc7"
   ],
   [
+   "modelle/drohne_fern.glb",
+   "4907b36c1aceec7ab520ea063eb2fd16bd4333783f18ddd14493b7ce4874eeda"
+  ],
+  [
    "modelle/drohne_leicht.glb",
    "6c40b976badca05a7b342af9a5fabd3b2c24547e24dd8b7a5e5d5c2b5d3a6875"
+  ],
+  [
+   "modelle/fabrik_fern.glb",
+   "7ab2492157a6d629dee5784edd6163c52f3dbc065ef958160f389d3c4f75b494"
   ],
   [
    "modelle/fabrik_leicht.glb",
    "ee3643e6d28f2b77356f269a0ce5299709b0647cefb72081e332530a6a1748c2"
   ],
   [
+   "modelle/fels_fern.glb",
+   "4bb619a80714af800dbe638ac9bf0ce82727a9c19d1a839df7871a3d4d452505"
+  ],
+  [
    "modelle/fels_leicht.glb",
    "52474b1914ea995ad05b8abe02c83fed413754fb663ca056cab18dfe373671bc"
+  ],
+  [
+   "modelle/felsnadel_fern.glb",
+   "a7f187093fda85e1eaca18d74185104d4321aae6713e37db9b1bf1d4cd2b653e"
   ],
   [
    "modelle/felsnadel_leicht.glb",
    "a618e25df0c9b050b9c20ba980e64eca5f7ab9eb797d53c51bc34752e11acbdf"
   ],
   [
+   "modelle/flak_fern.glb",
+   "c21e57208ea6301e77a67d47450de8d8768709daaaa3ccc05c11038e077bef0f"
+  ],
+  [
    "modelle/flak_leicht.glb",
    "6b062d27a90f5913a551e58d8689ccd8af851c9fc4b8342f36528b39a85c9cad"
+  ],
+  [
+   "modelle/gelaende_fern.glb",
+   "404de3afb1ee27e423f9c4f4792b14b19e98851573cf24ae39091e3f72e89812"
   ],
   [
    "modelle/gelaende_leicht.glb",
    "2fb4f655e9e592b75e277234c0e52704f306fb3e1bfa732e4db5fbd5b5e63b99"
   ],
   [
+   "modelle/geschuetz_fern.glb",
+   "2d88fb5168b2c318ed859d7a1bdec96bb1e88a562ec15c385d6bb756e42c960a"
+  ],
+  [
    "modelle/geschuetz_leicht.glb",
    "f153d40e9d8ac97e5f9373603d60d6aa06c61c7f745a89494096b06766db4b4c"
+  ],
+  [
+   "modelle/herz_fern.glb",
+   "4bb39c161768d6d8109fc2d3167c255393158d31fca65fe730b543c2e311f74c"
   ],
   [
    "modelle/herz_leicht.glb",
    "7af9605c6495cdb05a02e16c08b678e456141f8883d5aa73e0f01a65cfd7ec74"
   ],
   [
+   "modelle/hubschrauber_fern.glb",
+   "55d90fddceade7ba3d7bf3e09e57442ba6be550d885210ac7cbb3694353ae718"
+  ],
+  [
    "modelle/hubschrauber_leicht.glb",
    "7720fc24acaa58060764bd6e914b05573f80452a807e7a083d01d330deacd294"
+  ],
+  [
+   "modelle/jaeger_fern.glb",
+   "5cb25306e31c4229cf038808f90c4e0a70b048884f3a9f9d59d0e967fb722af6"
   ],
   [
    "modelle/jaeger_leicht.glb",
    "78da652a21f788c8f5bf245e2f7e979b3decb65e29496ae46ec05464f43110ea"
   ],
   [
+   "modelle/kiefer2_fern.glb",
+   "b795e2c790f295fb21150cc758deefb76cc35aff868d8be9367e7d548ce26e16"
+  ],
+  [
    "modelle/kiefer2_leicht.glb",
    "c0993ab0e9c0ad9e80f31ae21cb70290e227e3f67ba2fccec5b074e3e90bc0cc"
+  ],
+  [
+   "modelle/kiefer_fern.glb",
+   "a63ebc17d679011531ac1d71ef9230e21016b0d703bc99a043d970a063f94562"
   ],
   [
    "modelle/kiefer_leicht.glb",
    "2278990f14df5692a4f194f16881cb12358ef08d8966f25117130271ac6f3a50"
   ],
   [
+   "modelle/kundschafter_fern.glb",
+   "df55a417905c220914eab256d292e2eee753f3710f2ef87a0f9ce253f701fd61"
+  ],
+  [
    "modelle/kundschafter_leicht.glb",
    "84cff76f7af657663926f2027c19ca29fe4fb17e53f2bc2bb8198d3ece8ce5ff"
+  ],
+  [
+   "modelle/mine_fern.glb",
+   "20cd0080d480be4f29ad9706486bc16eb3c3679d8ac1e216e77cf6293aebe286"
   ],
   [
    "modelle/mine_leicht.glb",
    "39f3f121e1ef3dd10d01d20d6f1d26a4ab3a6abbd0e8cf9728f56c72de7e902a"
   ],
   [
+   "modelle/panzer_fern.glb",
+   "679eac4bf4043572e68f62d4da175ba0a258e78312d0fa679c9cd0d24dc83e3a"
+  ],
+  [
    "modelle/panzer_leicht.glb",
    "d832d47d479167452d921509fea81218ca79f9fdfb0cee988fa00bc954de9e6d"
+  ],
+  [
+   "modelle/peitsche_fern.glb",
+   "4e739ba101f39c765679a881b21851b4332263267a3bb8f0f21ef56790dfa575"
   ],
   [
    "modelle/peitsche_leicht.glb",
    "a115eb090570a1c6f5cf3ea00e26b298654be3786b8337290c9b7d0f39c0389d"
   ],
   [
+   "modelle/pflanze_fern.glb",
+   "34790426421929bc4b1f215c2973d8a96c97826223e063a4bd9fd10bf0d881d4"
+  ],
+  [
    "modelle/pflanze_leicht.glb",
    "2f8aa32663b782c78795291628807e7c4110cb965681b6b548876ab6ebf820fd"
+  ],
+  [
+   "modelle/pilze_fern.glb",
+   "f6ceed1093b50b980239c9ad30e416cf3592b470285a2eae2b09a3e27ee36caf"
   ],
   [
    "modelle/pilze_leicht.glb",
    "81e2b2a7f135353ea22725d5185caddf4ad3f6772d556d9b63f50dbf772cb0ff"
   ],
   [
+   "modelle/raketen_fern.glb",
+   "57a8fd5d06ac177aaa7912abc4356530c847244ce0bc293d89fecd61d8651b82"
+  ],
+  [
    "modelle/raketen_leicht.glb",
    "b49b855bc2f261c609fce80a3e6e31316a0a8c9f9ba6fc375afd1db3c908f995"
+  ],
+  [
+   "modelle/ranke_fern.glb",
+   "94d0f0bf8dc0ebccbd64b901877829c041e6e35962ca001faae46042af660890"
   ],
   [
    "modelle/ranke_leicht.glb",
    "ad3360f583f4487c28d474957544bd489a7c5728014ed2e5b3cacb993322191b"
   ],
   [
+   "modelle/roboter_fern.glb",
+   "7726a9b9b1dc39b716fd2abb43c47d29d3ac9d49ff2b2855a0378bf99553835b"
+  ],
+  [
    "modelle/roboter_leicht.glb",
    "0cbeee910de0fe9864e330be156d248e487524404e2dddc67a614f65b0338437"
+  ],
+  [
+   "modelle/roller_fern.glb",
+   "887fb1049cac4acd47814b223684445237d4fb51e36934ebc213ee51ec2f9aa8"
   ],
   [
    "modelle/roller_leicht.glb",
    "c4990f4bf44cc9cf52cb88987945ddbbede1454ab5620d62b31285b71ea5d3d2"
   ],
   [
+   "modelle/ruine_fern.glb",
+   "0a847c5b5ed7fb4886b32930f0be6efe6521733945a44766dc7ea9bed5b56f4c"
+  ],
+  [
    "modelle/ruine_leicht.glb",
    "218f4d86aa2846c91a643c0663e17eb09900fdee0cf8d79304cf8b40ef8752ba"
+  ],
+  [
+   "modelle/samen_fern.glb",
+   "136d8f6b851129affaa27d19cd0e1eaa05a6cc1aa5c519416e22ba2bb02a7a93"
   ],
   [
    "modelle/samen_leicht.glb",
    "8f313bca84949d3df750c0f681025b37bdbc27a9557344bedcc8310ef09582f9"
   ],
   [
+   "modelle/spinne_fern.glb",
+   "55fb9c8846a8074ddd1abccb011c054d61245d95a78cd08ce0b8089e2a2ac02e"
+  ],
+  [
    "modelle/spinne_leicht.glb",
    "69d5c715ac6b17224061226ae3e9ffadbb09f3ac22842c9cca7e0fa71eb28b98"
   ],
   [
+   "modelle/sporen_fern.glb",
+   "404d5b241a190c47ee9bb1c4fb0051897d61565a38a227d9dd101d08b54a9444"
+  ],
+  [
    "modelle/sporen_leicht.glb",
    "23c36c83f0fbb861a9fdc8df4100d857256a913a15133f8a6479ba9edb0cf622"
+  ],
+  [
+   "modelle/totbaum_fern.glb",
+   "249e4cbc36630dfff04d71fe031dd3f1696c1484d90e4f8a05b36ea09bd5410c"
   ],
   [
    "modelle/totbaum_leicht.glb",
