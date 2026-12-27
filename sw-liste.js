@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
- "version": "2026-12-27b",
- "stand": "4d46534ecf",
+ "version": "2026-12-27c",
+ "stand": "ba53b87a90",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -25,7 +25,7 @@ self.BATTLE = {
   ],
   [
    "app/app.js",
-   "60ecc1cbe89e84240887731b3f226ed34173cbc044b8e644ba1a235a51360a41"
+   "e5c7edcce1f1267096babc419c570e4fad9b305d892e19d21c3174a263cb8284"
   ],
   [
    "app/denker.js",
@@ -49,11 +49,11 @@ self.BATTLE = {
   ],
   [
    "app/ton.js",
-   "f082f5c58939cffdf5419528a4697bf3ba94575d922960759d2782c24ab05bc2"
+   "a170c39288d553dede0a03e0f9fc5d721f35f8b571846a8ef0d5a6674500cd62"
   ],
   [
    "app/version.js",
-   "2501d91806a08ef0dd523b4c7c1519042addd930c56031504ed0f4837a872caf"
+   "5791efa843c3c675a319d324026d42b44db4eabd846679d86deda17131427f1f"
   ],
   [
    "app/vt323.woff2",
@@ -464,132 +464,8 @@ self.BATTLE = {
    "3ed863993c407e25686d59d5b96d6e46c3d2d6e2cf839457c760a66a34f08d31"
   ],
   [
-   "toene/befehl_1.mp3",
-   "e21b47245866c9cf5b49d84a4a6c2e81c8e98222b2038f455c1cdbf8a40fdf91"
-  ],
-  [
-   "toene/befehl_2.mp3",
-   "bfde22ddeebca87eee40e5c4df07e203ea2e96a6c6d50064fa1177efda358c1a"
-  ],
-  [
-   "toene/beine_1.mp3",
-   "8b7b1978e6cc2faa3e5cc4ccc10c10174f1bf133de76c69e56d33f1b37c2871b"
-  ],
-  [
-   "toene/beine_2.mp3",
-   "169919a5680dd97c2238d62576d74e6a16c87893f8a61660cea70de7051e8a08"
-  ],
-  [
-   "toene/dran_1.mp3",
-   "ca62856dc1827476a8c99145aa48f5800dab5217e94bbb63908cdc7eee2f8dff"
-  ],
-  [
-   "toene/dran_2.mp3",
-   "18dde0a14a5019bd82382e2c11d58a270e5f3e758a20d1654f1d6453f1bc3b2a"
-  ],
-  [
-   "toene/drohne_1.mp3",
-   "3f6a623cc12f5ceef23ef9b189952991bc8595adc94543650fd3ddba1ac93503"
-  ],
-  [
-   "toene/drohne_2.mp3",
-   "2d6de8649876917e56d27c9e0610df12f15fa212a1a16a571da3664662f7b7ad"
-  ],
-  [
-   "toene/explosion_1.mp3",
-   "a796eb81707c8a33c56090e98dae08b79b75e5a518e4ed28b2f34cb60a32ab30"
-  ],
-  [
-   "toene/explosion_2.mp3",
-   "3b329d34cb9100d4b09b215cd76b758fdd9ba5ea2faf25865fe0552cb311a86c"
-  ],
-  [
-   "toene/fuss_1.mp3",
-   "f1545598806cf4ff3ae2e87dd5300b4361841436ef951101ae09ffedc6819e52"
-  ],
-  [
-   "toene/fuss_2.mp3",
-   "27db29b4cdd87a01cf78aa61494fb7721eded4ca958531dc254edac49dd78883"
-  ],
-  [
-   "toene/hubschrauber_1.mp3",
-   "cbb217247c38a348d3a11fe75bf4120ab7bdf5a2817552214c2067b2521e588f"
-  ],
-  [
-   "toene/hubschrauber_2.mp3",
-   "eb7a285960403b0328c9e00802623de6733ae65e7c21302288cad65bceec0bcd"
-  ],
-  [
-   "toene/kanone_1.mp3",
-   "5b47cfd549265309c4c9ddff5e2790824f4b4ffa3f4cd6554a67d51b1f049d2e"
-  ],
-  [
-   "toene/kanone_2.mp3",
-   "f8df60ac66103a107403d5b877e0c0f0ebce0f2d846857a8b1316cd224073c08"
-  ],
-  [
-   "toene/kette_1.mp3",
-   "a5e4e7713b96098b9bfdc34b0fe5dde436254460ea4c934e0c8d6f5bf350ffd1"
-  ],
-  [
-   "toene/kette_2.mp3",
-   "cc72562ac712f14a3ec3f708cb0286ed7fcfbe760ecd81b41e4262d829a125a1"
-  ],
-  [
-   "toene/mg_1.mp3",
-   "8693478eeed8631a677e3687aad7b7d98f4ffd9f9b0d53b496baaa01728ca2c8"
-  ],
-  [
-   "toene/mg_2.mp3",
-   "6762086807a7da99a300be20a36a16c542c3758bfa6d7873bf9bebd98ef3d2b8"
-  ],
-  [
-   "toene/rad_1.mp3",
-   "10e2dc98f8d4a30c096f03717f088e18cf8864af2b01f339e8125267a6145b12"
-  ],
-  [
-   "toene/rad_2.mp3",
-   "375b28bcebe0eac8b42afa5897dd28b14a1450ce6310b86fce1ad02c39195a93"
-  ],
-  [
-   "toene/rakete_1.mp3",
-   "ad9c453b3969c612f5b5fe162188d5fab8682f72039e83fdebb8e044a2eb755a"
-  ],
-  [
-   "toene/rakete_2.mp3",
-   "8683f703d46c66057367e95ca33c4beba4e6f1ec685eea8313d704dddc951b41"
-  ],
-  [
-   "toene/repariert_1.mp3",
-   "0d5ad5261c31840b16d8a14cc0cbc668969ce48f099e0e58ff3a28b8048d2796"
-  ],
-  [
-   "toene/repariert_2.mp3",
-   "3923b7684a4fcd365eecc3b1c263cd2fb638d9f4350283e102fdf746e162a0ce"
-  ],
-  [
-   "toene/sieg_1.mp3",
-   "30aaf205bdf9c164b1bacdcbcdf3ead5510e2fcf007b9e3f00bc7f5150c4b64f"
-  ],
-  [
-   "toene/sieg_2.mp3",
-   "26572795802bddcd67aea0d96c94d7ba15efc24c9b6dcd058bf78b9801733333"
-  ],
-  [
-   "toene/strahl_1.mp3",
-   "1f87eb16086a5b1bfe823a8c6bc2c9da435252f97a0a30a0578cae0fd8054e9b"
-  ],
-  [
-   "toene/strahl_2.mp3",
-   "c232cb620a4a071934b12dc5ff74e7bed31b46f393123b8913eefda588f071cc"
-  ],
-  [
-   "toene/treffer_1.mp3",
-   "4e5760ad8bd701367b2077eaa07fba326573470d1ab20c7ef30aee283a3e18bf"
-  ],
-  [
-   "toene/treffer_2.mp3",
-   "d2947e35e3d6ba4afd197a77c19036b1d4d056d447ce36a1cddb149200b122a3"
+   "toene/toene.bin",
+   "73a8c1db6badecdab3d264c9553833655b37c2a8485ecdb14ac7aebc42fc767c"
   ]
  ]
 };

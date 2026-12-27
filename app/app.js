@@ -622,7 +622,7 @@ function abspann(stand) {
   rolle.innerHTML = `<h1>BATTLE</h1><p class="von"><small>Ein Spiel von</small>MrMarco74</p>${AKTE.map((a, i) => teil(a, MISSIONEN.filter(m => m.akt === i).map(m => [m.name]))).join('')}`
     + teil('Heimgekehrt', [...veteranen.map(u => [name(u), `${RAENGE[rang(u)]}, ${abschuesse(u)}`]), ...(andere > 0 ? [[`${veteranen.length ? 'und ' : ''}${andere === 1 ? 'eine weitere Einheit' : `${andere} weitere Einheiten`}`]] : [])])
     + teil('Geblieben', stand.tafel.map(g => [name(g), wo(g)]))
-    + teil('Werkzeuge', [['three.js', '3D-Darstellung'], ['VT323', 'Schrift'], ['Krea 2 und LTX-2.5', 'Bilder und Filme, mit KI erzeugt']])
+    + teil('Werkzeuge', [['three.js', '3D-Darstellung'], ['VT323', 'Schrift'], ['Claude Code', 'Programm, mit KI geschrieben'], ['Krea 2 und LTX-2.5', 'Bilder und Filme, mit KI erzeugt'], ['Lyria von Google', 'Musik, mit KI erzeugt'], ['ElevenLabs', 'Geräusche, mit KI erzeugt']])
     + '<p class="gruss">Danke fürs Spielen.</p>';
   let fertig = false, y = 0, vor = 0, haelt = false, unten = 0;
   const schluss = () => { if (fertig) return; fertig = true; d.remove(); musik(false); if (!einmal('mond', kampagne)) kampagne(); };

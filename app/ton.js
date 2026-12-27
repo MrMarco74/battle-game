@@ -1,4 +1,4 @@
-// Geräusche. Zuerst die Dateien aus toene/ (Herkunft: battle-assets/toene), sonst im Browser erzeugt.
+// Geräusche. Zuerst die Aufnahmen aus toene/toene.bin (Herkunft: battle-assets/toene), sonst im Browser erzeugt.
 
 /** Baut alle Geräusche für einen (auch Offline-)Audiokontext. */
 export function macheKlang(ctx, aus) {
@@ -43,7 +43,17 @@ let ctx = null, klang = null, an = true, ausgang = null;
 const VARIANTEN = 2, DATEIEN = ['mg', 'kanone', 'rakete', 'strahl', 'treffer', 'explosion', 'kette', 'rad', 'fuss', 'beine', 'hubschrauber', 'drohne', 'repariert', 'dran', 'befehl', 'sieg'];
 const LAUT = { kette: .5, rad: .5, fuss: .6, beine: .55, hubschrauber: .55, drohne: .5, befehl: .4, dran: .5, mg: .8, treffer: .8 };
 const puffer = {};
-const ladeToene = () => { for (const n of DATEIEN) for (let i = 1; i <= VARIANTEN; i++) fetch(`toene/${n}_${i}.mp3`).then(a => (a.ok ? a.arrayBuffer() : Promise.reject())).then(b => new Promise((ja, nein) => ctx.decodeAudioData(b, ja, nein))).then(b => { (puffer[n] ??= []).push(b); }).catch(() => { /* dann gilt das erzeugte Geräusch */ }); };
+/** Alle Aufnahmen stecken in einer Datei, gepackt von werkzeuge/toene.mjs. */
+async function ladeToene() {
+  try {
+    const a = await fetch('toene/toene.bin'); if (!a.ok) throw new Error(a.status);
+    const b = await a.arrayBuffer(), n = new DataView(b).getUint32(0, true), wo = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n)));
+    for (const name of DATEIEN) for (let i = 1; i <= VARIANTEN; i++) {
+      const [ort, lang] = wo[`${name}_${i}`] ?? []; if (!lang) continue;
+      new Promise((ja, nein) => ctx.decodeAudioData(b.slice(4 + n + ort, 4 + n + ort + lang), ja, nein)).then(p => { (puffer[name] ??= []).push(p); }).catch(() => { /* dann gilt das erzeugte Geräusch */ });
+    }
+  } catch (e) { console.warn('Geräusche', e); }
+}
 /** Spielt eine Aufnahme, bei dauer als Schleife mit Ausblenden. Falsch, wenn keine geladen ist. */
 function aufnahme(name, dauer) {
   const L = puffer[name]; if (!L?.length) return false;

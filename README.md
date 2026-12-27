@@ -78,6 +78,8 @@ Battle ist mit KI entstanden: Der Code kommt von Claude Code, Bilder und Filme a
 die Geräusche von ElevenLabs, die Musik von Lyria (Google Gemini). Idee und Entscheidungen
 stammen von MrMarco74.
 
+Die Geräusche liegen als eine Datei in `toene/toene.bin`, weil ElevenLabs die Weitergabe nur als Teil des Spiels erlaubt.
+
 three.js steht unter der MIT-Lizenz, die Schrift VT323 unter der SIL Open Font License, siehe `windows/LIZENZEN.txt`.
 
 **Der Code steht unter der [MIT-Lizenz](LICENSE).** Dazu zählen auch die Spieldaten in `daten/`.

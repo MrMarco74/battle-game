@@ -13,5 +13,5 @@ for n in kiefer kiefer2 totbaum fels felsnadel pilze ruine bunker fabrik mine; d
 cp "$A"/boden/*.jpg modelle/boden/
 du -sh modelle
 mkdir -p bilder; cp "$A"/titel/titel_*.jpg bilder/
-mkdir -p toene; cp "$A"/toene/fertig/*.mp3 toene/
+node werkzeuge/toene.mjs "$A"/toene/fertig
 mkdir -p musik; cp "$A"/musik/titel.mp3 musik/
