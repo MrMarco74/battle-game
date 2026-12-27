@@ -1,5 +1,5 @@
 // Texte und Reihenfolge der Missionen. Karten und Ziele liegen in daten/missionen/.
-export const AKTE = ['Akt 1: Hinauf', 'Akt 2: Zwei Lager', 'Akt 3: Das Bündnis'];
+export const AKTE = ['Akt 1: Hinauf', 'Akt 2: Zwei Lager', 'Akt 3: Das Bündnis', 'Akt 4: Die Steuermaschine'];
 // akt zählt ab 0. gegner ersetzt den Namen der Gegenseite, wenn es keine Maschinen sind.
 export const MISSIONEN = [
   { akt: 0, datei: 'm1', name: 'Das Funkeln', auftrag: 'Bring eine deiner Bodeneinheiten auf das markierte Feld ★ am Abhang.',
@@ -81,6 +81,15 @@ export const MISSIONEN = [
       'Wir standen am Ufer, der Wecker, eine der Blüten und ich. Keiner von uns wusste, was man in so einem Moment sagt.',
       'Im Norden brennt noch Licht. Die Steuermaschine hat ihre Armee verloren. Den Befehl hat sie noch.'],
     niederlage: 'Der Damm steht. Unter ihm ziehen sie vorbei, Reihe um Reihe, und keiner sieht zu uns hinauf.' },
+  { akt: 3, datei: 'm10', filmSieg: 'sieg', name: 'Die Steuermaschine', auftrag: 'Durchbrich die Außenlinie und nimm mit einem Kundschaftertrupp den Kern (HQ) im Norden ein. Du hast 36 Runden.',
+    neu: ['<b>Außenlinie.</b> Sechs Abwehrtürme sperren die Lücken zwischen den Bergen. Oben siehst du, wie viele noch stehen.', '<b>Gegenschlag.</b> Fallen alle sechs Türme, wirft die Steuermaschine ihre Reserve in die Schlacht. Spätestens in Runde 12 kommt sie von selbst.', '<b>Verbündete an beiden Flanken.</b> Im Westen die Pflanzen, im Osten der Wecker und die Seinen. Den Kern müssen Menschen einnehmen.'],
+    vor: ['Es sind weniger Lichter, als ich gedacht hatte. Eine Reihe Türme zwischen den Bergen, dahinter ein einziges Gebäude.',
+      '„Dort steht, was den Befehl gibt“, sagt der Wecker. „Es hat ihn nie verstanden. Es hat ihn nur nie beendet.“',
+      'Links von uns bewegt sich das Gras gegen den Wind. Rechts stehen Maschinen, die uns nicht mehr ansehen wie Ziele. Wir haben alles mitgebracht, was noch fährt.'],
+    sieg: ['Das Summen hört auf. Erst da merke ich, dass es die ganze Zeit da war.',
+      'Draußen bleiben die Maschinen stehen, mitten im Schritt. Eine Ranke tastet nach einer von ihnen und lässt sie wieder los.',
+      'Wir lesen die Namen vor, bis es hell wird.'],
+    niederlage: 'Die Lichter im Norden brennen weiter. Die Reihe schließt sich, und der Befehl läuft.' },
 ];
 /** Funde je Karte. Mit allen dreien trauen uns die Pflanzen in Akt 3 vom ersten Tag an. */
 export const FUNDTEXT = {

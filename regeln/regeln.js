@@ -69,6 +69,9 @@ export function macheRegeln(D) {
     if (karte.ziel) z.ziel = { ...karte.ziel };
     if (karte.flut) z.flut = [...karte.flut]; // Zeilen wie im Gelände, '#' wird überflutet
     if (karte.fund) z.fund = { ...karte.fund, gesichert: false };
+    // Verstärkung: { seite, runde, linie?, einheiten: [{ typ, x, y }] }. Kommt in dieser Runde, mit linie schon früher,
+    // sobald keine Einheit mit dem Merkmal linie mehr steht.
+    if (karte.wellen) z.wellen = kopie(karte.wellen);
     zahleErtrag(z);
     return z;
   }
@@ -388,7 +391,7 @@ export function macheRegeln(D) {
     }
 
     // 7. Sieg
-    const erledigt = s => !z.einheiten.some(u => u.seite === s && !u.freund) && !z.gebaeude.some(g => g.art === 'fabrik' && g.seite === s);
+    const erledigt = s => !z.einheiten.some(u => u.seite === s && !u.freund) && !z.gebaeude.some(g => g.art === 'fabrik' && g.seite === s) && !z.wellen?.some(w => w.seite === s);
     const siegt = (s, grund) => { z.sieger = s; z.grund = grund; E.push({ art: 'sieg', seite: s, grund }); };
     const Z = z.ziel, amEnde = z.phase === 2 && z.runde >= (Z?.runde ?? RUNDEN_MAX);
     const erreicht = Z?.art === 'erreichen' && amZiel(z) >= (Z.anzahl ?? 1);
@@ -405,10 +408,32 @@ export function macheRegeln(D) {
       const d = bauten('A') - bauten('B') || wert('A') - wert('B');
       siegt(d > 0 ? 'A' : 'B', 'rundengrenze');
     } else {
-      if (z.phase === 2) { z.phase = 1; z.runde++; if ((z.runde - 1) % TAG === 0) wachse(z, E); } else z.phase = 2;
+      if (z.phase === 2) { z.phase = 1; z.runde++; if ((z.runde - 1) % TAG === 0) wachse(z, E); if (z.wellen) verstaerke(z, E); } else z.phase = 2;
       zahleErtrag(z);
     }
     return { zustand: z, ereignisse: E };
+  }
+
+  /** So viele Einheiten der Außenlinie stehen noch. */
+  const linie = z => z.einheiten.filter(u => u.linie).length;
+  /** Fällige Verstärkung betritt die Karte, je Einheit auf dem nächsten freien Feld zum vorgesehenen. */
+  function verstaerke(z, E) {
+    const faellig = w => z.runde >= w.runde || (w.linie && !linie(z));
+    for (const w of z.wellen.filter(faellig)) {
+      const neue = [];
+      for (const { typ, x, y } of w.einheiten) {
+        let platz = null;
+        for (let b = 0; b < z.hoehe; b++) for (let a = 0; a < z.breite; a++) {
+          const d = abstand(a, b, x, y);
+          if ((!platz || d < platz.d) && !aufFeld(z, a, b) && !gebaeudeAuf(z, a, b) && D.gelaende[z.gelaende[b][a]].kosten[D.einheiten[typ].antrieb] != null) platz = { d, x: a, y: b };
+        }
+        if (!platz) continue;
+        const u = { id: z.naechsteId++, typ, seite: w.seite, x: platz.x, y: platz.y, lp: 100, gefahren: false, in: null, seit: 0, ep: 0, abschuesse: 0, kann: [...z.technik[w.seite]] };
+        z.einheiten.push(u); neue.push({ id: u.id, typ, x: u.x, y: u.y });
+      }
+      if (neue.length) E.push({ art: 'verstaerkung', seite: w.seite, einheiten: neue });
+    }
+    z.wellen = z.wellen.filter(w => !faellig(w));
   }
 
   /** Sonnenaufgang: Jede Pflanze wird stärker, jedes Wurzelherz treibt einen Ableger. */
@@ -430,7 +455,7 @@ export function macheRegeln(D) {
   }
 
   return {
-    T, neuePartie, amZiel, gerettet, inFlut, kannZuenden, misstraut, schlaeft, karg, ziehende, angreifende, istNacht, einheit, aufFeld, gebaeudeAuf, gelaendeAuf,
+    T, neuePartie, amZiel, gerettet, linie, inFlut, kannZuenden, misstraut, schlaeft, karg, ziehende, angreifende, istNacht, einheit, aufFeld, gebaeudeAuf, gelaendeAuf,
     erreichbar, aussteigen, baubar, plane, ziele, schaden, feuerbereit, lauert, fliegt, bewaffnet, loeseAuf, gibAuf,
   };
 }

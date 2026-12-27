@@ -118,7 +118,7 @@ const schussfelder = u => {
 };
 
 function kopf(z, text, seite) {
-  $('kopf').hidden = false; $('runde').textContent = `Runde ${z.runde}${z.ziel ? `/${z.ziel.runde}` : ''}${z.ziel?.anzahl ? ` · ${z.ziel.art === 'flut' ? 'Flut' : '★'} ${R.amZiel(z)}/${z.ziel.anzahl}` : ''}${z.ziel?.retten ? ` · ♥ ${R.gerettet(z)}/${z.ziel.retten}` : ''}`;
+  $('kopf').hidden = false; $('runde').textContent = `Runde ${z.runde}${z.ziel ? `/${z.ziel.runde}` : ''}${z.ziel?.anzahl ? ` · ${z.ziel.art === 'flut' ? 'Flut' : '★'} ${R.amZiel(z)}/${z.ziel.anzahl}` : ''}${z.ziel?.retten ? ` · ♥ ${R.gerettet(z)}/${z.ziel.retten}` : ''}${z.wellen?.some(w => w.linie) ? ` · Türme ${R.linie(z)}` : ''}`;
   const t = (z.runde - 1) % 6; $('tage').innerHTML = [0, 1, 2, 3, 4, 5].map(i => { const s = i < 4 ? '☀︎' : '☾'; return i === t ? `<b>${s}</b>` : s; }).join('');
   $('material').textContent = z.gebaeude.some(g => g.art === 'fabrik') && seite ? `${p.schritt === 'zug' && !spielt ? plan().frei : z.material[seite]} M` : '';
   $('lage').textContent = text; $('kopf').style.setProperty('--seite', seite ? `var(--${seite})` : 'var(--akzent)');
@@ -288,6 +288,7 @@ function bericht() {
     else if (e.art === 'entkommen') L.push(`<b>${n(e.id)} ist schwer getroffen und entkommt</b>`);
     else if (e.art === 'gewachsen') L.push(`${n(e.id)} wächst: ${RAENGE[e.rang]}`);
     else if (e.art === 'getrieben') L.push(`${SEITE[e.seite ?? 'B'].zeichen} Neuer Trieb: ${D.einheiten[e.typ].name}`);
+    else if (e.art === 'verstaerkung') L.push(`<b>${SEITE[e.seite].zeichen} Verstärkung trifft ein: ${e.einheiten.length} Einheiten</b>`);
     else if (e.art === 'fund') L.push(`<b>${n(e.id)} sichert einen Fund</b>`);
     else if (e.art === 'flut') L.push(`<b>Der Damm bricht: ${e.maschinen} Maschinen fortgespült</b>`);
     else if (e.art === 'geborgen') L.push(`${n(e.id)} birgt ${e.wert} Material`);
@@ -302,7 +303,7 @@ function bericht() {
 const NAME = (id, L) => voll(L.find(u => u.id === id));
 async function wiederhole(live = false) {
   const { vorher, ereignisse } = p.letzte, bekannt = [...vorher.einheiten];
-  for (const e of ereignisse) if (e.art === 'gebaut' || e.art === 'getrieben') bekannt.push({ id: e.id, typ: e.typ });
+  for (const e of ereignisse) if (e.art === 'gebaut' || e.art === 'getrieben') bekannt.push({ id: e.id, typ: e.typ }); else if (e.art === 'verstaerkung') bekannt.push(...e.einheiten);
   spielt = true; ansicht.nacht(R.istNacht(vorher)); kopf(vorher, 'Beide Pläne laufen ab', null); if (live) schritte(vorher, 'kampf'); else $('schritte').hidden = true;
   const weg = knopf('Überspringen', () => ansicht.ueberspringe(), { aus: true }); setTimeout(() => { weg.disabled = false; }, 1500);
   const k = [weg], n = id => NAME(id, bekannt);
@@ -310,7 +311,7 @@ async function wiederhole(live = false) {
   const satz = e => ({
     bewegt: () => `${n(e.id)} bewegt sich`, angriff: () => `${n(e.id)} ${e.gezielt ? 'trifft' : 'schießt aus der Lauer auf'} ${n(e.ziel)}: −${e.schaden} LP`,
     zerstoert: () => `${D.einheiten[e.typ].name} zerstört`, repariert: () => `${n(e.id)} repariert: +${e.plus} LP`, verseucht: () => `${n(e.id)} leidet im verseuchten Land: −${e.schaden} LP`,
-    befoerdert: () => `${n(e.id)} steigt auf: ${RAENGE[e.rang]}`, eingenommen: () => 'Gebäude eingenommen', fund: () => `${n(e.id)} sichert einen Fund`, flut: () => 'Der Damm bricht!', entkommen: () => `${n(e.id)} entkommt`, gewachsen: () => `${n(e.id)} wächst mit der Sonne`, getrieben: () => `Ein neuer Trieb: ${D.einheiten[e.typ].name}`, geborgen: () => `${n(e.id)} birgt ${e.wert} Material`, gebaut: () => `${D.einheiten[e.typ].name} gebaut`, eingestiegen: () => `${n(e.id)} steigt ein`, bau_blockiert: () => 'Die Fabrik ist besetzt, es wird nichts gebaut', ausgestiegen: () => `${n(e.id)} steigt aus`,
+    befoerdert: () => `${n(e.id)} steigt auf: ${RAENGE[e.rang]}`, eingenommen: () => 'Gebäude eingenommen', fund: () => `${n(e.id)} sichert einen Fund`, flut: () => 'Der Damm bricht!', entkommen: () => `${n(e.id)} entkommt`, gewachsen: () => `${n(e.id)} wächst mit der Sonne`, verstaerkung: () => `${SEITE[e.seite].name}: Verstärkung trifft ein`, getrieben: () => `Ein neuer Trieb: ${D.einheiten[e.typ].name}`, geborgen: () => `${n(e.id)} birgt ${e.wert} Material`, gebaut: () => `${D.einheiten[e.typ].name} gebaut`, eingestiegen: () => `${n(e.id)} steigt ein`, bau_blockiert: () => 'Die Fabrik ist besetzt, es wird nichts gebaut', ausgestiegen: () => `${n(e.id)} steigt aus`,
   })[e.art]?.();
   if (!ereignisse.length) { $('info').innerHTML = '<b>Zuschauen</b><br>In dieser Phase ist nichts passiert.'; await new Promise(r => setTimeout(r, 1200)); }
   try { await ansicht.spiele(vorher, ereignisse, e => { $('info').innerHTML = `<b>${e.art === 'angriff' ? 'Kampf' : 'Zuschauen'}</b><br>${satz(e) ?? ''}`; }); } catch (e) { console.error('Wiedergabe', e); } // Der Ausgang ist schon gespeichert, es geht weiter.
@@ -531,13 +532,13 @@ const tafel = L => { const N = L.filter(g => rang(g) >= VETERAN); return N.lengt
 function kampagne() {
   const k = lieskampagne();
   if (!k) {
-    blatt(`<h2>Kampagne</h2><p>Drei Akte mit je drei Missionen. Wer überlebt, sammelt Erfahrung und kommt in die nächste mit. Wer fällt, ist verloren.</p><p>Wie stark soll der Gegner sein?</p><div class="karten" id="wahlen"></div>`, [...(alleFilme ? [knopf('Filme ansehen', filmliste)] : []), knopf('Zurück', start, { haupt: true })]);
+    blatt(`<h2>Kampagne</h2><p>Drei Akte mit je drei Missionen, dann die letzte Schlacht. Wer überlebt, sammelt Erfahrung und kommt in die nächste mit. Wer fällt, ist verloren.</p><p>Wie stark soll der Gegner sein?</p><div class="karten" id="wahlen"></div>`, [...(alleFilme ? [knopf('Filme ansehen', filmliste)] : []), knopf('Zurück', start, { haupt: true })]);
     return auswahl('wahlen', [['Leicht', 'Für die Geschichte.', 'leicht'], ['Mittel', 'Verzeiht wenige Fehler.', 'mittel'], ['Schwer', 'Denkt voraus.', 'schwer']].map(([t, x, stufe]) => [t, x, () => {
       const n = { mission: 0, stufe, stand: neueKampagne('A') }; try { localStorage.removeItem(EINSATZ); } catch { /* dann gibt es auch keinen */ } merke(n); speichereGesehen([]); film('intro', () => besprechung(n));
     }]));
   }
   const e = leseStand(EINSATZ)?.partie, laeuft = e?.kampagne?.mission === k.mission && (e.schritt !== 'ende' || e.zustand.sieger === 'A') ? e : null, m = MISSIONEN[k.mission];
-  blatt(`<h2>Kampagne</h2><p>${AKTE[(m ?? MISSIONEN.at(-1)).akt]}. Gegner: ${STAERKE[k.stufe]}.</p><p>${m ? `Mission ${k.mission + 1} von ${MISSIONEN.length}: <b>${m.name}</b>` : 'Akt 3 ist geschafft. Die Geschichte geht in Akt 4 weiter, deine Veteranen warten so lange.'}</p>${fundliste(k.stand)}${k.stand.technik?.length ? `<h3>Erforscht</h3><ul>${k.stand.technik.map(n => `<li><b>${D.technik[n].name}</b>: ${D.technik[n].text}</li>`).join('')}</ul>` : ''}${mannschaft('Deine Veteranen', k.stand.kader.filter(u => rang(u) > 0))}${tafel(k.stand.tafel)}`, [
+  blatt(`<h2>Kampagne</h2><p>${AKTE[(m ?? MISSIONEN.at(-1)).akt]}. Gegner: ${STAERKE[k.stufe]}.</p><p>${m ? `Mission ${k.mission + 1} von ${MISSIONEN.length}: <b>${m.name}</b>` : 'Der Befehl ist zu Ende. Du hast die Kampagne geschafft.'}</p>${fundliste(k.stand)}${k.stand.technik?.length ? `<h3>Erforscht</h3><ul>${k.stand.technik.map(n => `<li><b>${D.technik[n].name}</b>: ${D.technik[n].text}</li>`).join('')}</ul>` : ''}${mannschaft('Deine Veteranen', k.stand.kader.filter(u => rang(u) > 0))}${tafel(k.stand.tafel)}`, [
     ...(laeuft ? [knopf(laeuft.schritt === 'ende' ? 'Ergebnis ansehen' : `Fortsetzen (Runde ${laeuft.zustand.runde})`, () => spieleStand(laeuft), { haupt: true })] : []),
     ...(m ? [knopf(laeuft ? 'Mission von vorn' : 'Mission beginnen', () => besprechung(k), { haupt: !laeuft })] : []),
     alleFilme || gesehen().length ? knopf('Filme ansehen', filmliste) : knopf('Intro ansehen', () => film('intro', kampagne)),
@@ -584,7 +585,7 @@ function missionsende() {
   merke(neu);
   if (einmal(m.filmSieg, missionsende)) return;
   erzaehle(`<h2>▲ ${m.name}: geschafft</h2><p>${GRUND[z.grund]} Runde ${z.runde}.</p>${absaetze(m.sieg)}${z.fund?.gesichert ? `<p><b>Gesichert:</b> ${FUNDTEXT[m.datei]}</p>` : ''}${mannschaft('Kommen mit', neu.stand.kader.filter(u => rang(u) > 0))}${gedenken({ gefallene: z.gefallene.filter(g => g.seite === 'A') })}`,
-    [neu.mission < MISSIONEN.length ? knopf(MISSIONEN[neu.mission].akt > m.akt ? `Weiter mit ${AKTE[m.akt + 1]}` : 'Nächste Mission', () => besprechung(neu), { haupt: true }) : knopf('Ende von Akt 3', kampagne, { haupt: true }), ...kampf, knopf('Startbildschirm', start)], { durch: true, seite: 'A' });
+    [neu.mission < MISSIONEN.length ? knopf(MISSIONEN[neu.mission].akt > m.akt ? `Weiter mit ${AKTE[m.akt + 1]}` : 'Nächste Mission', () => besprechung(neu), { haupt: true }) : knopf('Ende der Kampagne', kampagne, { haupt: true }), ...kampf, knopf('Startbildschirm', start)], { durch: true, seite: 'A' });
 }
 /** Spielt einen Film passend zur Bildschirmlage. Ohne Netz oder bei Fehlern geht es direkt weiter. */
 async function film(name, danach) {

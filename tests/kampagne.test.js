@@ -27,7 +27,7 @@ test('Erreichen: Bodeneinheit auf dem Feld gewinnt, fliegende und fremde nicht',
   }
 });
 test('Zeitgrenze: Halten gewinnt, Erreichen und Einnehmen verlieren', () => {
-  [['B', 'zeit'], ['A', 'gehalten'], ['B', 'zeit'], ['B', 'zeit'], ['A', 'gehalten'], ['B', 'zeit'], ['A', 'gehalten'], ['B', 'zeit'], ['B', 'zeit']].forEach(([sieger, grund], i) => {
+  [['B', 'zeit'], ['A', 'gehalten'], ['B', 'zeit'], ['B', 'zeit'], ['A', 'gehalten'], ['B', 'zeit'], ['A', 'gehalten'], ['B', 'zeit'], ['B', 'zeit'], ['B', 'zeit']].forEach(([sieger, grund], i) => {
     const z = neu(i); z.runde = z.ziel.runde; z.phase = 1;
     const mitte = leer(z); assert.equal(mitte.sieger, null); const n = leer(mitte);
     assert.deepEqual([n.sieger, n.grund], [sieger, grund], MISSIONEN[i].datei);
@@ -169,4 +169,16 @@ test('Funde liegen auf freien Feldern, die ein Trupp zu Fuß erreicht, und haben
     const offen = [[start.x, start.y]], da = new Set([offen[0] + '']); for (const [x, y] of offen) for (let b = y - 1; b <= y + 1; b++) for (let a = x - 1; a <= x + 1; a++) if (abstand(x, y, a, b) === 1 && gut(a, b) && !da.has([a, b] + '')) { da.add([a, b] + ''); offen.push([a, b]); }
     assert.ok(da.has([k.fund.x, k.fund.y] + ''), n); assert.ok(FUNDTEXT[n], n);
   }
+});
+test('Gegenschlag: kommt in seiner Runde oder sobald die Außenlinie fällt, genau einmal und auf freie Felder', () => {
+  const i = NAMEN.indexOf('m10'), menge = neu(i).wellen[0].einheiten.length, runde = z => leer(leer(z));
+  const ruhig = () => { const z = neu(i); z.einheiten = z.einheiten.filter(u => u.linie || u.typ === 'kundschafter'); return z; };
+  let z = runde(ruhig()); assert.equal(z.wellen.length, 1); assert.equal(R.linie(z), 6);
+  z.runde = z.wellen[0].runde - 1; const vorher = z.einheiten.length; z = runde(z);
+  assert.equal(z.einheiten.length, vorher + menge); assert.equal(z.wellen.length, 0); assert.equal(runde(z).einheiten.length, vorher + menge);
+  z = ruhig(); z.einheiten = z.einheiten.filter(u => !u.linie); z.gebaeude = z.gebaeude.filter(g => g.art !== 'fabrik'); // Ausstehende Verstärkung zählt noch als Gegner
+  z.einheiten[0].x = z.wellen[0].einheiten[0].x; z.einheiten[0].y = z.wellen[0].einheiten[0].y; z = runde(z);
+  assert.equal(z.sieger, null); assert.equal(z.einheiten.filter(u => u.seite === 'B').length, menge);
+  assert.equal(new Set(z.einheiten.map(u => `${u.x},${u.y}`)).size, z.einheiten.length);
+  for (const u of z.einheiten.filter(v => v.seite === 'B')) { assert.notEqual(D.gelaende[z.gelaende[u.y][u.x]].kosten[D.einheiten[u.typ].antrieb] ?? null, null); assert.deepEqual(u.kann, z.technik.B); }
 });
