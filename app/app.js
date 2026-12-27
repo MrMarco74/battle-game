@@ -619,7 +619,7 @@ function abspann(stand) {
   const veteranen = stand.kader.filter(u => rang(u) >= VETERAN).sort((a, b) => b.ep - a.ep), andere = stand.kader.length - veteranen.length;
   const d = document.createElement('div'), rolle = document.createElement('div');
   d.className = 'intro abspann'; rolle.className = 'rolle';
-  rolle.innerHTML = `<h1>BATTLE</h1>${AKTE.map((a, i) => teil(a, MISSIONEN.filter(m => m.akt === i).map(m => [m.name]))).join('')}`
+  rolle.innerHTML = `<h1>BATTLE</h1><p class="von"><small>Ein Spiel von</small>MrMarco74</p>${AKTE.map((a, i) => teil(a, MISSIONEN.filter(m => m.akt === i).map(m => [m.name]))).join('')}`
     + teil('Heimgekehrt', [...veteranen.map(u => [name(u), `${RAENGE[rang(u)]}, ${abschuesse(u)}`]), ...(andere > 0 ? [[`${veteranen.length ? 'und ' : ''}${andere === 1 ? 'eine weitere Einheit' : `${andere} weitere Einheiten`}`]] : [])])
     + teil('Geblieben', stand.tafel.map(g => [name(g), wo(g)]))
     + teil('Werkzeuge', [['three.js', '3D-Darstellung'], ['VT323', 'Schrift'], ['Krea 2 und LTX-2.5', 'Bilder und Filme, mit KI erzeugt']])

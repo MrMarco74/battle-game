@@ -5,7 +5,7 @@ gegen den Computer (drei Stärken) oder zu zweit an einem Gerät. Beide planen v
 
 Stand: Probefassung mit drei Karten, 21 Einheiten, Fabriken, Minen, Transport und der Kampagne
 Akt 1 bis 4 (zehn Missionen, Erfahrung, Forschung, Pflanzenwesen erst als Gegner, dann als Verbündete).
-Noch nicht drin: Marine, spielbare Pflanzenwesen, Akt 4, Online-Partien.
+Noch nicht drin: Marine, spielbare Pflanzenwesen, Online-Partien.
 
 ## Spielen unter Windows
 
@@ -37,4 +37,11 @@ nutzt sie bewusst nicht, damit eine neue ZIP sofort die neue Fassung zeigt.
 
 `?leicht` und `?voll` an der Adresse erzwingen die Fassung der Modelle.
 
+## Herkunft und Lizenzen
+
+Battle ist mit KI entstanden: Der Code kommt von Claude Code, Bilder und Filme aus ComfyUI,
+die Geräusche von ElevenLabs, die Musik von Lyria (Google Gemini). Idee und Entscheidungen
+stammen von MrMarco74.
+
 three.js steht unter der MIT-Lizenz, die Schrift VT323 unter der SIL Open Font License, siehe `windows/LIZENZEN.txt`.
+Für das Spiel selbst ist noch keine Lizenz festgelegt. Lesen und spielen ist gern gesehen, alles Weitere bitte vorher fragen.
