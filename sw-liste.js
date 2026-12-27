@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
- "version": "2026-12-27",
- "stand": "10286e0565",
+ "version": "2026-12-27b",
+ "stand": "4d46534ecf",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -25,7 +25,7 @@ self.BATTLE = {
   ],
   [
    "app/app.js",
-   "1ba2f72a511d5eea12fba1374b3649d4ed34aef3fb06cde7bbdfc87da0b51f5b"
+   "60ecc1cbe89e84240887731b3f226ed34173cbc044b8e644ba1a235a51360a41"
   ],
   [
    "app/denker.js",
@@ -45,7 +45,7 @@ self.BATTLE = {
   ],
   [
    "app/stil.css",
-   "54fdc7cc84f9931b82c1b07a1ccd9fdaafa935db16a0db4afba86e9e6b9b0707"
+   "3e3a790b6946682b559b40e5261084999ffa0d90360b6eab5d796b10f3a5b3f2"
   ],
   [
    "app/ton.js",
@@ -53,11 +53,15 @@ self.BATTLE = {
   ],
   [
    "app/version.js",
-   "eb464965e88464389b13baaec66153ecca262aa5ecb02b7b7ae677ce1788863c"
+   "2501d91806a08ef0dd523b4c7c1519042addd930c56031504ed0f4837a872caf"
   ],
   [
    "app/vt323.woff2",
    "95eda898aec83fbac3d6aa2145d9ef1257437ae6955bdfa318493a0c94a5e43b"
+  ],
+  [
+   "bilder/schriftzug.webp",
+   "a40596a904708f603d4b6e79c67ef36c4f67f4da957670a1eca4249bcc005eba"
   ],
   [
    "bilder/titel_hoch.jpg",

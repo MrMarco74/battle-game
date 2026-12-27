@@ -39,11 +39,11 @@ button.klein{float:right;flex:none;min-height:36px;margin:0 0 4px 10px;padding:6
 #blatt.titel{background:linear-gradient(#14110d99,#14110d00 34%,#14110d00 58%,#14110dd9 88%),url(../bilder/titel_hoch.jpg) 50% 62%/cover,var(--dunkel)}
 #blatt.titel>div{min-height:100%;grid-template-rows:auto auto 1fr;align-content:end;text-align:center}
 #blatt.titel>div>:nth-child(3){align-self:start}
-#blatt.titel h1{font-size:clamp(56px,18vw,92px);font-weight:900;letter-spacing:.06em;margin-right:-.06em;color:#fff4e0;text-shadow:0 2px 0 #7a3a12,0 6px 26px #1a0d04}
+#blatt.titel h1{font-size:clamp(56px,18vw,92px);letter-spacing:0;color:#fff4e0}#blatt.titel h1 img{display:block;margin:0 auto;height:auto;width:min(74vw,36vh,380px);filter:drop-shadow(0 2px 2px #000) drop-shadow(0 0 14px #000c)}
 #blatt.titel p,#blatt.titel small{color:#fff4e0;text-shadow:0 1px 6px #000,0 0 2px #000}
 #blatt.titel button:not(.haupt){background:#2a2219e6}
 @media(orientation:landscape){#blatt.titel{background-image:linear-gradient(#14110d99,#14110d00 40%,#14110dd9 95%),url(../bilder/titel_quer.jpg);background-position:50% 50%}}
-@media(orientation:landscape) and (max-height:600px){#blatt.titel>div{max-width:760px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}#blatt.titel>div>:not(button){grid-column:1/-1}#blatt.titel h1{font-size:60px}}
+@media(orientation:landscape) and (max-height:600px){#blatt.titel>div{max-width:760px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}#blatt.titel>div>:not(button){grid-column:1/-1}#blatt.titel h1 img{width:min(33vh,190px)}#blatt.titel h1+p{display:none}}
 
 .bauliste{display:grid;grid-template-columns:1fr 46px;gap:8px}.bauliste button:not(.frage){display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left}.bauliste i{font-style:normal;color:var(--akzent);white-space:nowrap}
 .karten{display:grid;gap:10px}.karten button{text-align:left;font-weight:400;line-height:1.35;padding:12px 14px}.karten b{font-size:18px;color:var(--akzent)}
