@@ -62,6 +62,9 @@ button.klein{float:right;flex:none;min-height:36px;margin:0 0 4px 10px;padding:6
 div.terminal{display:grid;gap:12px;padding:14px;border:1px solid #2f5a35;border-radius:8px;background:repeating-linear-gradient(#07120a 0 2px,#0a180d 2px 4px);cursor:pointer}
 #blatt .terminal p,.intro .terminal{color:#8dff9b;text-shadow:0 0 7px #2fae45}
 .intro .terminal{text-shadow:0 0 5px #000,0 0 12px #000,0 2px 3px #000}
+.abspann .rolle{height:100%;overflow-y:auto;scrollbar-width:none;box-sizing:border-box;padding:100vh 24px 45vh;text-align:center;color:#e8dcc0}
+.abspann .rolle h1{font-size:clamp(44px,12vmin,90px);letter-spacing:.12em;margin:0 0 12vh}.abspann .rolle h3{margin:9vh 0 14px;color:var(--akzent)}
+.abspann .rolle p{position:static;padding:0;margin:0 0 14px;font-size:20px}.abspann .rolle small{display:block;font-size:14px;opacity:.65}.abspann .rolle .gruss{margin-top:16vh;font-size:26px}
 .terminal .rest{color:transparent;text-shadow:none}
 .terminal i{position:absolute;width:.45em;height:.8em;margin:.18em 0 0 .06em;background:#8dff9b;animation:blinken 1s steps(2,jump-none) infinite}
 .terminal i[hidden]{display:none}

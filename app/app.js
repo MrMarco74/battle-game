@@ -541,6 +541,7 @@ function kampagne() {
   blatt(`<h2>Kampagne</h2><p>${AKTE[(m ?? MISSIONEN.at(-1)).akt]}. Gegner: ${STAERKE[k.stufe]}.</p><p>${m ? `Mission ${k.mission + 1} von ${MISSIONEN.length}: <b>${m.name}</b>` : 'Der Befehl ist zu Ende. Du hast die Kampagne geschafft.'}</p>${fundliste(k.stand)}${k.stand.technik?.length ? `<h3>Erforscht</h3><ul>${k.stand.technik.map(n => `<li><b>${D.technik[n].name}</b>: ${D.technik[n].text}</li>`).join('')}</ul>` : ''}${mannschaft('Deine Veteranen', k.stand.kader.filter(u => rang(u) > 0))}${tafel(k.stand.tafel)}`, [
     ...(laeuft ? [knopf(laeuft.schritt === 'ende' ? 'Ergebnis ansehen' : `Fortsetzen (Runde ${laeuft.zustand.runde})`, () => spieleStand(laeuft), { haupt: true })] : []),
     ...(m ? [knopf(laeuft ? 'Mission von vorn' : 'Mission beginnen', () => besprechung(k), { haupt: !laeuft })] : []),
+    ...(m ? [] : [knopf('Abspann ansehen', () => abspann(k.stand), { haupt: !laeuft })]),
     alleFilme || gesehen().length ? knopf('Filme ansehen', filmliste) : knopf('Intro ansehen', () => film('intro', kampagne)),
     knopf('Kampagne neu beginnen', () => blatt('<h2>Wirklich neu beginnen?</h2><p>Fortschritt, Veteranen und Gedenktafel gehen dabei verloren.</p>', [knopf('Neu beginnen', () => { localStorage.removeItem(KAMPAGNE); localStorage.removeItem(EINSATZ); kampagne(); }), knopf('Abbrechen', kampagne, { haupt: true })])),
     knopf('Zurück', start),
@@ -585,7 +586,7 @@ function missionsende() {
   merke(neu);
   if (einmal(m.filmSieg, missionsende)) return;
   erzaehle(`<h2>▲ ${m.name}: geschafft</h2><p>${GRUND[z.grund]} Runde ${z.runde}.</p>${absaetze(m.sieg)}${z.fund?.gesichert ? `<p><b>Gesichert:</b> ${FUNDTEXT[m.datei]}</p>` : ''}${mannschaft('Kommen mit', neu.stand.kader.filter(u => rang(u) > 0))}${gedenken({ gefallene: z.gefallene.filter(g => g.seite === 'A') })}`,
-    [neu.mission < MISSIONEN.length ? knopf(MISSIONEN[neu.mission].akt > m.akt ? `Weiter mit ${AKTE[m.akt + 1]}` : 'Nächste Mission', () => besprechung(neu), { haupt: true }) : knopf('Ende der Kampagne', kampagne, { haupt: true }), ...kampf, knopf('Startbildschirm', start)], { durch: true, seite: 'A' });
+    [neu.mission < MISSIONEN.length ? knopf(MISSIONEN[neu.mission].akt > m.akt ? `Weiter mit ${AKTE[m.akt + 1]}` : 'Nächste Mission', () => besprechung(neu), { haupt: true }) : knopf('Ende der Kampagne', () => abspann(neu.stand), { haupt: true }), ...kampf, knopf('Startbildschirm', start)], { durch: true, seite: 'A' });
 }
 /** Spielt einen Film passend zur Bildschirmlage. Ohne Netz oder bei Fehlern geht es direkt weiter. */
 async function film(name, danach) {
@@ -610,6 +611,35 @@ async function film(name, danach) {
   };
   hoch.onchange = () => { lade().catch(() => { /* die laufende Fassung spielt weiter */ }); }; // Gerät gedreht: gleiche Stelle, andere Fassung
   try { await lade(); } catch (e) { console.warn('Film', name, e); schluss(); }
+}
+/** Abspann nach der letzten Mission. Läuft von selbst, der Finger hält ihn an und schiebt ihn. Danach folgt einmal „Rückfallebene“. */
+function abspann(stand) {
+  const name = u => voll({ ...u, seite: 'A' }), wo = g => `${MISSIONEN[g.mission]?.name ?? ''}, Runde ${g.runde}`;
+  const teil = (titel, L) => (L.length ? `<h3>${titel}</h3>${L.map(([a, b]) => `<p>${a}${b ? `<small>${b}</small>` : ''}</p>`).join('')}` : '');
+  const veteranen = stand.kader.filter(u => rang(u) >= VETERAN).sort((a, b) => b.ep - a.ep), andere = stand.kader.length - veteranen.length;
+  const d = document.createElement('div'), rolle = document.createElement('div');
+  d.className = 'intro abspann'; rolle.className = 'rolle';
+  rolle.innerHTML = `<h1>BATTLE</h1>${AKTE.map((a, i) => teil(a, MISSIONEN.filter(m => m.akt === i).map(m => [m.name]))).join('')}`
+    + teil('Heimgekehrt', [...veteranen.map(u => [name(u), `${RAENGE[rang(u)]}, ${abschuesse(u)}`]), ...(andere > 0 ? [[`${veteranen.length ? 'und ' : ''}${andere === 1 ? 'eine weitere Einheit' : `${andere} weitere Einheiten`}`]] : [])])
+    + teil('Geblieben', stand.tafel.map(g => [name(g), wo(g)]))
+    + teil('Werkzeuge', [['three.js', '3D-Darstellung'], ['VT323', 'Schrift'], ['Krea 2 und LTX-2.5', 'Bilder und Filme, mit KI erzeugt']])
+    + '<p class="gruss">Danke fürs Spielen.</p>';
+  let fertig = false, y = 0, vor = 0, haelt = false, unten = 0;
+  const schluss = () => { if (fertig) return; fertig = true; d.remove(); musik(false); if (!einmal('mond', kampagne)) kampagne(); };
+  const weg = knopf('Überspringen', schluss); weg.className = 'weg';
+  d.append(rolle, weg); document.body.append(d); musik(true);
+  rolle.onpointerdown = () => { haelt = true; };
+  rolle.onpointerup = rolle.onpointercancel = () => { haelt = false; };
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) { rolle.scrollTop = rolle.clientHeight * .8; weg.textContent = 'Weiter'; return; }
+  const lauf = t => {
+    if (fertig) return;
+    const dt = Math.min(100, t - (vor || t)); vor = t;
+    if (haelt || Math.abs(rolle.scrollTop - y) > 2) y = rolle.scrollTop; else { y += dt * .045; rolle.scrollTop = y; } // von Hand geschoben: dort weiter
+    unten = rolle.scrollTop + rolle.clientHeight >= rolle.scrollHeight - 2 && !haelt ? unten + dt : 0;
+    if (unten > 3500) return schluss();
+    requestAnimationFrame(lauf);
+  };
+  requestAnimationFrame(lauf);
 }
 const paar = (...k) => { const d = document.createElement('div'); d.className = 'paar'; d.append(...k); return d; };
 function start() {
