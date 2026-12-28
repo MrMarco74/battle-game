@@ -212,6 +212,7 @@ export function macheBot(D, R) {
           p += R.gelaendeAuf(jetzt, f.x, f.y).deckung * S.deckung;
           if (S.gefahr > 0.5 && t.partei === 'menschen' && !g && jetzt.gelaende[f.y][f.x] === 'V') p -= 5 * wert(u) / 100;
         }
+        if (S.gefahr > 0.5 && !R.fliegt(u)) p -= R.imSchlag(jetzt, f.x, f.y) / 100 * wert(u) * 2; // Angekündigten Orbitalschlägen ausweichen
         if (u.freund) p -= 60 * nass(f.x, f.y);
         if (t.birgt && jetzt.wracks.some(q => q.x === f.x && q.y === f.y)) p += 60;
         if (!beste || p > beste.p) beste = { ...f, p };
@@ -263,6 +264,10 @@ export function macheBot(D, R) {
     let beste = { p: R.SATELLIT.material, b: befehl({ einsatz: 'material' }) };
     const nimm = (p, b) => { if (p > beste.p) beste = { p, b: befehl(b) }; };
     for (const id of L.kapsel) { const u = R.einheit(z, id); nimm(Math.min(R.SATELLIT.heilt, 100 - u.lp) * wert(u) / 100, { einsatz: 'kapsel', id }); }
+    if (L.orbital) { // Der Gegner kann ausweichen, deshalb zählt nur ein Teil. Es gibt ihn nur einmal, also muss es sich lohnen.
+      const trifftWas = q => z.einheiten.filter(u => u.in === null && !R.fliegt(u)).reduce((n, u) => n + (R.SCHLAG[abstand(q.x, q.y, u.x, u.y)] ?? 0) / 100 * wert(u) * (u.seite === s ? -1 : .5), 0);
+      for (const q of [...feinde, ...(z.spuren?.[s] ?? [])]) { const p = trifftWas(q); if (p >= 600) nimm(p, { einsatz: 'orbital', x: q.x, y: q.y }); }
+    }
     if (z.nebel && S.klugBauen) {
       const nah = (M, q) => M.filter(v => abstand(v.x, v.y, q.x, q.y) <= R.SATELLIT.radius), spuren = z.spuren?.[s] ?? [];
       const gezogen = new Set(zuege.map(b => b.id)), rohre = z.einheiten.filter(u => u.seite === s && u.in === null && T(u).artillerie && !gezogen.has(u.id));

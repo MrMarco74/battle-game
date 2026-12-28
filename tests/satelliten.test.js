@@ -4,8 +4,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { macheRegeln } from '../regeln/regeln.js';
 import { mangel } from '../app/staende.js';
+import { macheBot } from '../regeln/bot.js';
+import { abstand } from '../regeln/hex.js';
 const lies = p => JSON.parse(readFileSync(new URL('../daten/' + p, import.meta.url)));
-const D = { einheiten: lies('einheiten.json'), gelaende: lies('gelaende.json'), technik: lies('technik.json') }, R = macheRegeln(D);
+const D = { einheiten: lies('einheiten.json'), gelaende: lies('gelaende.json'), technik: lies('technik.json') }, R = macheRegeln(D), bot = macheBot(D, R);
 let id;
 const e = (typ, seite, x, y, mehr = {}) => ({ id: id++, typ, seite, x, y, lp: 100, ep: 0, gefahren: false, in: null, seit: 0, abschuesse: 0, kann: [], ...mehr });
 /** Offenes Feld 14 x 14, Zentrum bei (2,2), beide Seiten haben eine ferne Fabrik. */
@@ -97,4 +99,29 @@ test('Wer in ein Fahrzeug steigt, bekommt die Kapsel nicht mehr', () => {
   const z = feld([() => e('kundschafter', 'A', 5, 12, { lp: 40 }), () => e('depot', 'A', 6, 12), () => e('roboter', 'B', 9, 1)]);
   const n = R.loeseAuf(z, [sat('kapsel', { id: 1 }), { art: 'zug', id: 1, x: 6, y: 12 }], []);
   assert.equal(R.einheit(n.zustand, 1).in, 2); assert.equal(n.ereignisse.find(q => q.art === 'satellit').plus, 0);
+});
+test('Orbitalschlag: einmal, für beide angekündigt, trifft nach dem nächsten eigenen Kampf auch Eigene und Bunker', () => {
+  const karte = JSON.parse(readFileSync(new URL('../daten/missionen/d1.json', import.meta.url)));
+  karte.ziel = undefined; karte.wellen = undefined; karte.zentrum = karte.zentrum.map(g => ({ ...g, seite: 'A' }));
+  const setz = (typ, seite, x, y) => ({ typ, seite, x, y });
+  karte.einheiten = [setz('panzer', 'A', 6, 10), setz('kundschafter', 'A', 5, 18), setz('greifer', 'B', 5, 6), setz('roboter', 'B', 6, 7), setz('geschuetz', 'B', 6, 4), setz('drohne', 'B', 7, 6), setz('jaeger', 'B', 6, 0)];
+  let z = R.neuePartie(karte, 'd1'); z.satellit.A = 1; const ziel = { x: 6, y: 6 };
+  const befehl = { art: 'satellit', einsatz: 'orbital', ...ziel };
+  assert.ok(R.einsaetze(z).orbital); assert.throws(() => R.loeseAuf(z, [{ art: 'satellit', einsatz: 'orbital', x: 99, y: 0 }], []));
+  const a = R.loeseAuf(z, [befehl], []); z = a.zustand;
+  assert.equal(z.orbital.A, 0); assert.ok(!a.ereignisse.some(e => e.art === 'einschlag')); assert.equal(R.imSchlag(z, 6, 6), 100); assert.equal(R.imSchlag(z, 6, 4), 50); assert.equal(R.imSchlag(z, 6, 3), 0);
+  assert.ok(R.sicht(z, 'B').signale.some(q => q.art === 'orbital')); assert.ok(R.wahrnehmung(R.neuePartie(karte, 'd1'), z, a.ereignisse, 'B').ereignisse.some(e => e.einsatz === 'orbital'));
+  const b = R.loeseAuf(z, [], []); z = b.zustand; assert.ok(!b.ereignisse.some(e => e.art === 'einschlag')); assert.equal(R.einsaetze(z)?.orbital, undefined);
+  const eigener = z.einheiten.find(u => u.typ === 'panzer'); Object.assign(eigener, { x: 6, y: 8 }); z.sperren = z.sperren.filter(q => q.x !== 6 || q.y !== 8); assert.ok(z.minen.length && z.sperren.length);
+  const vor = z, c = R.loeseAuf(z, [], []); z = c.zustand; const e = c.ereignisse.find(q => q.art === 'einschlag'); assert.ok(e);
+  const typen = z.einheiten.map(u => u.typ); for (const t of ['greifer', 'roboter']) assert.ok(!typen.includes(t), t); for (const t of ['geschuetz', 'drohne', 'jaeger', 'panzer']) assert.ok(typen.includes(t), t);
+  assert.ok(z.einheiten.find(u => u.typ === 'drohne').lp === 100 && z.einheiten.find(u => u.typ === 'geschuetz').lp <= 50); assert.ok(z.einheiten.find(u => u.typ === 'panzer').lp <= 50);
+  assert.ok(z.gebaeude.some(g => g.art === 'bunker' && g.x === 5)); for (const q of [...z.minen, ...z.sperren]) assert.ok(abstand(q.x, q.y, 6, 6) > 2);
+  for (const s of ['A', 'B']) assert.ok(R.wahrnehmung(vor, c.zustand, c.ereignisse, s).ereignisse.some(q => q.art === 'einschlag')); assert.equal(R.imSchlag(z, 6, 6), 0);
+});
+test('Orbitalschlag: Der Computer räumt das angekündigte Gebiet', () => {
+  const karte = JSON.parse(readFileSync(new URL('../daten/missionen/d1.json', import.meta.url))); karte.wellen = undefined;
+  karte.einheiten = [{ typ: 'panzer', seite: 'A', x: 6, y: 16 }, { typ: 'kundschafter', seite: 'A', x: 5, y: 18 }, { typ: 'jaeger', seite: 'B', x: 6, y: 4 }, { typ: 'roboter', seite: 'B', x: 7, y: 3 }];
+  let z = R.neuePartie(karte, 'd1'); z = R.loeseAuf(z, [], []).zustand; z.signale.push({ art: 'orbital', seite: 'A', x: 6, y: 3, rest: 1 });
+  z = R.loeseAuf(z, bot.planeZug(R.sicht(z, 'B'), 'mittel', 1), []).zustand; for (const u of z.einheiten.filter(v => v.seite === 'B')) assert.equal(u.typ === 'jaeger' ? R.imSchlag(z, u.x, u.y) : 0, 0, u.typ);
 });

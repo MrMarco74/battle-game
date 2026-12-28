@@ -4,9 +4,9 @@
   "hoehe": 24,
  "nebel": true,
   "material": {"A": 300, "B": 200},
-  "ziel": {"art": "hq", "seite": "A", "runde": 36},
+  "ziel": {"art": "hq", "seite": "A", "runde": 44},
   "technik": {"B": ["zielrechner", "haertung"]},
-  "wellen": [{"seite": "B", "runde": 12, "linie": true, "einheiten": [{"typ": "jaeger", "x": 7, "y": 2}, {"typ": "jaeger", "x": 11, "y": 2}, {"typ": "jaeger", "x": 5, "y": 3}, {"typ": "spinne", "x": 8, "y": 1}, {"typ": "spinne", "x": 10, "y": 1}, {"typ": "roboter", "x": 7, "y": 3}, {"typ": "roboter", "x": 9, "y": 4}, {"typ": "roboter", "x": 11, "y": 3}, {"typ": "roboter", "x": 6, "y": 2}, {"typ": "geschuetz", "x": 8, "y": 4}, {"typ": "geschuetz", "x": 10, "y": 4}, {"typ": "drohne", "x": 7, "y": 4}, {"typ": "drohne", "x": 12, "y": 3}, {"typ": "abwehr", "x": 10, "y": 2}]}],
+  "wellen": [{"seite": "B", "runde": 12, "linie": true, "einheiten": [{"typ": "jaeger", "x": 7, "y": 2}, {"typ": "jaeger", "x": 11, "y": 2}, {"typ": "jaeger", "x": 5, "y": 3}, {"typ": "spinne", "x": 8, "y": 1}, {"typ": "spinne", "x": 10, "y": 1}, {"typ": "roboter", "x": 7, "y": 3}, {"typ": "roboter", "x": 9, "y": 4}, {"typ": "roboter", "x": 11, "y": 3}, {"typ": "geschuetz", "x": 8, "y": 4}, {"typ": "geschuetz", "x": 10, "y": 4}, {"typ": "drohne", "x": 7, "y": 4}, {"typ": "drohne", "x": 12, "y": 3}, {"typ": "abwehr", "x": 10, "y": 2}]}],
   "gelaende": [
     "GGGGEEEEEEEEEEGGGG",
     "GGGEEEEEEEEEEEEGGG",

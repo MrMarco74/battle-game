@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-28",
- "stand": "97b2d53482",
+ "stand": "284737d008",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -17,7 +17,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/karte.js",
-   "420a6385874657db09d9f38d96b7f6cf8478052f449f32086a41475a6a241781"
+   "08f5fa365b409e2523febc78cfe75e2753e63a278016bb2d4a1d7ea45dd2f053"
   ],
   [
    "ansicht/vitrine.js",
@@ -25,7 +25,7 @@ self.BATTLE = {
   ],
   [
    "app/app.js",
-   "a9b1b4d6d14d2b4319be1c45d40ee337df9ee7f17d530391df2af4c8fe56a944"
+   "342005fb15186937f3f8ce78d52cfb30539346f746acacb940f6a0a9f42305b3"
   ],
   [
    "app/denker.js",
@@ -45,7 +45,7 @@ self.BATTLE = {
   ],
   [
    "app/missionen.js",
-   "b7bc2175d9be6f1c123d6c076679dc66d8fc01460ec6d7c1684a2139994dd4c9"
+   "22d04d9e19d49c5b1bf4fc16530ce63a6747b388a79d17c6fbde506b0fe1ca9a"
   ],
   [
    "app/pwa.js",
@@ -53,7 +53,7 @@ self.BATTLE = {
   ],
   [
    "app/staende.js",
-   "a0019710f86fa230acb5ee7555b10a2af33ceaa38469dff1d6b86610686627ab"
+   "c6d436f392b63ae5ff3c56f29fdd9777099322b7d4fc66287eb99f39491566ab"
   ],
   [
    "app/stil.css",
@@ -73,7 +73,7 @@ self.BATTLE = {
   ],
   [
    "app/welt.js",
-   "d55c559759643917d7db42a902de29b4763a861c968f562a720cb5b0c6555de3"
+   "8af3c749f38e82bfc666b5a6ca98c8c66b05aaec76603f877081f349d35cad01"
   ],
   [
    "bilder/schriftzug.webp",
@@ -148,12 +148,16 @@ self.BATTLE = {
    "0af0979b3b1fefea5a24d15f41250fc675a4fd7fe7d0746ec96344a1920d9fbb"
   ],
   [
+   "daten/missionen/d1.json",
+   "87ed125124791bb015118afe2a452725fbfda6bc0c9a0dfa0782ab94fac127a2"
+  ],
+  [
    "daten/missionen/m1.json",
    "5cabf6aa806e8a33f13ef286aa0d216d0c00189640d8f976324e99cec536fea3"
   ],
   [
    "daten/missionen/m10.json",
-   "da5f43e155c28a73dfc34c4fa9e30fe2c3d4f1a32b623399d339f20cfb6adcd5"
+   "a62b9485782d543c614c77bdb75fd06181eb9bc8223f084ed98501aadd959654"
   ],
   [
    "daten/missionen/m2.json",
@@ -613,7 +617,7 @@ self.BATTLE = {
   ],
   [
    "regeln/bot.js",
-   "3a9b635dcfee0c1b84312b9e9e903613bdc3ff1e4fb42ef5adc16af9f53ec36f"
+   "489a72c05a3bd4d238b49d03fde557121daaa72a6b64325d7ea61eb254348628"
   ],
   [
    "regeln/erfahrung.js",
@@ -629,7 +633,7 @@ self.BATTLE = {
   ],
   [
    "regeln/regeln.js",
-   "40aef69f2428fed9c19b2912dd1a9fa13651bf5ea4a2db50e491b9074a3e981d"
+   "9f045bdd450ad40e72e8307b4c6f2b69fc8ea30ff27938a3bb21150b019bb2c3"
   ],
   [
    "symbole/symbol-180.png",

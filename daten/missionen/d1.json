@@ -1,0 +1,100 @@
+{
+  "name": "Der Marsch nach Norden",
+  "breite": 14,
+  "hoehe": 20,
+  "nebel": true,
+  "ausbau": true,
+  "technik": {"B": ["zielrechner", "haertung"]},
+  "material": {"A": 500, "B": 250},
+  "bunker": [
+    {"x": 5, "y": 6, "seite": "B"},
+    {"x": 8, "y": 6, "seite": "B"}
+  ],
+  "sperren": [
+    {"x": 6, "y": 8},
+    {"x": 7, "y": 8}
+  ],
+  "minen": [
+    {"x": 4, "y": 7, "seite": "B"},
+    {"x": 9, "y": 7, "seite": "B"}
+  ],
+  "zentrum": [
+    {"x": 7, "y": 13}
+  ],
+  "orbital": {"A": 1},
+  "wellen": [
+    {"seite": "B", "runde": 10, "einheiten": [{"typ": "roboter", "x": 5, "y": 0}, {"typ": "roboter", "x": 8, "y": 0}, {"typ": "jaeger", "x": 6, "y": 0}, {"typ": "jaeger", "x": 7, "y": 0}]}
+  ],
+  "ziel": {"art": "erreichen", "seite": "A", "runde": 36, "x": 6, "y": 1, "anzahl": 4},
+  "gelaende": [
+    "GGGEEEEEEEEGGG",
+    "GGEEEEEEEEEEGG",
+    "GEEEWEEEEWEEEG",
+    "EEEEEEEEEEEEEE",
+    "GEEEEEEEEEEEEG",
+    "GGGEEEEEEEEGGG",
+    "GGGGEEEEEEGGGG",
+    "GGGGEEEEEEGGGG",
+    "GGGEEEEEEEEGGG",
+    "EEEEEWEEWEEEEE",
+    "WEEEEEEEEEEEEW",
+    "EEWEEEEEEEEWEE",
+    "EEEEEEWWEEEEEE",
+    "EGGEEEEEEEEGGE",
+    "EEGEEEEEEEEGEE",
+    "EEEEWEEEEWEEEE",
+    "WEEEEEEEEEEEEW",
+    "EEEEEEEEEEEEEE",
+    "GEEEEEEEEEEEEG",
+    "GGWEEEEEEEEWGG"
+  ],
+  "gebaeude": [
+    {"art": "hq", "seite": "A", "x": 6, "y": 19},
+    {"art": "fabrik", "seite": "A", "x": 8, "y": 18},
+    {"art": "mine", "seite": "A", "x": 3, "y": 18},
+    {"art": "mine", "seite": null, "x": 1, "y": 11},
+    {"art": "mine", "seite": null, "x": 12, "y": 11},
+    {"art": "fabrik", "seite": "B", "x": 4, "y": 2},
+    {"art": "fabrik", "seite": "B", "x": 8, "y": 2},
+    {"art": "mine", "seite": "B", "x": 11, "y": 2},
+    {"art": "labor", "seite": null, "x": 10, "y": 14}
+  ],
+  "einheiten": [
+    {"typ": "kundschafter", "seite": "A", "x": 5, "y": 18},
+    {"typ": "kundschafter", "seite": "A", "x": 8, "y": 17},
+    {"typ": "sturm", "seite": "A", "x": 6, "y": 17},
+    {"typ": "pionier", "seite": "A", "x": 6, "y": 18},
+    {"typ": "haubitze", "seite": "A", "x": 7, "y": 19},
+    {"typ": "panzer", "seite": "A", "x": 4, "y": 17},
+    {"typ": "panzer", "seite": "A", "x": 9, "y": 17},
+    {"typ": "panzer", "seite": "A", "x": 5, "y": 16},
+    {"typ": "panzer", "seite": "A", "x": 8, "y": 16},
+    {"typ": "panzer", "seite": "A", "x": 7, "y": 16},
+    {"typ": "gelaende", "seite": "A", "x": 3, "y": 17},
+    {"typ": "gelaende", "seite": "A", "x": 10, "y": 17},
+    {"typ": "raketen", "seite": "A", "x": 5, "y": 19},
+    {"typ": "raketen", "seite": "A", "x": 8, "y": 19},
+    {"typ": "flak", "seite": "A", "x": 7, "y": 18},
+    {"typ": "hubschrauber", "seite": "A", "x": 10, "y": 18},
+    {"typ": "depot", "seite": "A", "x": 4, "y": 18},
+    {"typ": "ranke", "seite": "A", "x": 1, "y": 16, "freund": true},
+    {"typ": "ranke", "seite": "A", "x": 2, "y": 16, "freund": true},
+    {"typ": "roller", "seite": "A", "x": 1, "y": 17, "freund": true},
+    {"typ": "jaeger", "seite": "A", "x": 11, "y": 17, "freund": true},
+    {"typ": "roboter", "seite": "A", "x": 12, "y": 17, "freund": true},
+    {"typ": "jaeger", "seite": "A", "x": 12, "y": 16, "freund": true},
+    {"typ": "spinne", "seite": "B", "x": 4, "y": 10},
+    {"typ": "spinne", "seite": "B", "x": 9, "y": 10},
+    {"typ": "jaeger", "seite": "B", "x": 3, "y": 11},
+    {"typ": "roboter", "seite": "B", "x": 6, "y": 10},
+    {"typ": "greifer", "seite": "B", "x": 5, "y": 6},
+    {"typ": "greifer", "seite": "B", "x": 8, "y": 6},
+    {"typ": "geschuetz", "seite": "B", "x": 6, "y": 5},
+    {"typ": "geschuetz", "seite": "B", "x": 7, "y": 5},
+    {"typ": "belagerer", "seite": "B", "x": 6, "y": 4},
+    {"typ": "roboter", "seite": "B", "x": 5, "y": 7},
+    {"typ": "abwehr", "seite": "B", "x": 7, "y": 3},
+    {"typ": "leger", "seite": "B", "x": 5, "y": 4},
+    {"typ": "berger", "seite": "B", "x": 6, "y": 3}
+  ]
+}

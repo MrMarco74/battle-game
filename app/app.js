@@ -139,22 +139,24 @@ let sat = null;
 const satWahl = () => (sat && sat.p === p && p.schritt === 'zug' ? sat : null);
 const satBefehl = () => (p.schritt === 'zug' ? p.zuege.find(b => b.art === 'satellit') : null);
 const SAT = {
+  orbital: ['Orbitalschlag', () => 'Nur einmal. Trifft am Ende deines nächsten Zuges alles am Boden, auch deine Einheiten: im Ziel und daneben tödlich, zwei Felder weiter 50 LP. Auch Minen und Sperren sind dann weg. Alle sehen vorher, wo er einschlägt.', '#ff7050'],
   aufklaerung: ['Aufklärung', () => `Deckt ein Gebiet auf, ${R.SATELLIT.radius} Felder um den Punkt, auch Minen und Wald. Gilt ab dem Ende des Kampfes für deine nächste Zielwahl und deinen nächsten Zug.`, '#8fe0ff'],
   stoerung: ['Störsignal', () => `Gegner im Gebiet sehen nur noch ein Feld weit, ${R.SATELLIT.radius} Felder um den Punkt. Der Gegner bemerkt die Störung.`, '#d890e0'],
   kapsel: ['Reparaturkapsel', () => `Bis zu ${R.SATELLIT.heilt} LP für eine Einheit am Boden, nach dem Kampf. Fällt sie vorher, ist die Kapsel verloren.`, GRUEN],
   material: ['Materialkapsel', () => `${R.SATELLIT.material} Material, nach dem Kampf.`],
 };
 const satName = b => SAT[b.einsatz][0];
-const umkreis = (z, m) => { const L = []; for (let y = 0; y < z.hoehe; y++) for (let x = 0; x < z.breite; x++) if (abstand(m.x, m.y, x, y) <= R.SATELLIT.radius) L.push({ x, y }); return L; };
+const umkreis = (z, m) => { const L = []; for (let y = 0; y < z.hoehe; y++) for (let x = 0; x < z.breite; x++) if (abstand(m.x, m.y, x, y) <= ((m.einsatz ?? m.art) === 'orbital' ? R.SCHLAG.length - 1 : R.SATELLIT.radius)) L.push({ x, y }); return L; };
 /** Gebiete auf der Karte: laufende Einsätze, soweit diese Seite sie kennt, und der eigene Befehl für diese Phase. */
-const satGebiete = z => [...(offen().signale ?? []).map(q => ({ felder: umkreis(z, q), farbe: SAT[q.art][2], staerke: .1, rand: .3 })), ...[satBefehl()].filter(b => b?.x !== undefined).map(b => ({ felder: umkreis(z, b), farbe: SAT[b.einsatz][2], staerke: .18, rand: .5 }))];
+const satGebiete = z => [...(offen().signale ?? []).map(q => ({ felder: umkreis(z, q), farbe: SAT[q.art][2], staerke: q.art === 'orbital' ? .3 : .1, rand: q.art === 'orbital' ? .8 : .3 })), ...[satBefehl()].filter(b => b?.x !== undefined).map(b => ({ felder: umkreis(z, b), farbe: SAT[b.einsatz][2], staerke: .18, rand: .5 }))];
 /** Einsätze der Satelliten: auswählen, zurücknehmen oder nachsehen, wann sie wieder bereit sind. */
 function satellitenblatt() {
   const s = amZug(), z = plan().zustand, ab = R.satellitAb(z, s), da = satBefehl(), L = da ? null : R.einsaetze(z), schluss = knopf('Zurück zur Karte', () => { zu(); zeichne(); }, { haupt: true });
   const pause = R.satellitPause(p.zustand, R.ziehende(p.zustand));
   const text = da ? `Befohlen: <b>${satName(da)}</b>. Danach sind die Satelliten ${pause} Runden lang nicht bereit.` : L ? `Ein Einsatz, danach sind die Satelliten ${pause} Runden lang nicht bereit.` : `Wieder bereit in <b>Runde ${ab}</b>. Verlierst du das Kontrollzentrum, sind auch die Satelliten weg.`;
   blatt(`<h2>Satelliten</h2><p>${text}</p><div id="einsaetze" class="karten"></div>`, [...(da ? [knopf('Doch nicht', () => { p.zuege = p.zuege.filter(b => b !== da); ton('befehl'); sichere(); zu(); zeichne(); })] : []), schluss], { durch: true, seite: s });
-  if (L) for (const n of ['aufklaerung', 'stoerung', 'kapsel', 'material']) {
+  if (L) for (const n of ['orbital', 'aufklaerung', 'stoerung', 'kapsel', 'material']) {
+    if (n === 'orbital' && !L.orbital) continue;
     const geht = n === 'kapsel' ? L.kapsel.length : L[n]; if (n === 'stoerung' && !z.nebel) continue;
     const b = knopf('', () => { wahl = ziel = fremd = werk = null; sat = { p, einsatz: n }; zu(); if (n === 'material') satBestaetige(); else { ton('tipp'); zeichne(); } }, { aus: !geht });
     b.innerHTML = `<b>${SAT[n][0]}</b><br><span>${geht ? SAT[n][1]() : 'Keine deiner Bodeneinheiten ist beschädigt.'}</span>`; $('einsaetze').append(b);
@@ -356,7 +358,7 @@ async function loese() {
   p = { ...p, zustand, zuege: [], angriffe: [], freunde: null, letzte: ich ? R.wahrnehmung(vorher, zustand, ereignisse, ich) : { vorher, ereignisse }, schritt: zustand.sieger ? 'ende' : 'zug' }; if (p.fern) fern.naechstePhase(p); sichere();
   await wiederhole(true); if (p.schritt === 'ende') { ton('sieg'); siegerblatt(); } else bericht();
 }
-const satSatz = (e, n) => (e.einsatz === 'aufklaerung' ? 'Satelliten klären ein Gebiet auf' : e.einsatz === 'stoerung' ? 'Störsignal: Im Gebiet sieht man nur noch ein Feld weit' : e.einsatz === 'material' ? `Materialkapsel: +${e.wert} Material` : e.id !== undefined ? `Reparaturkapsel für ${n(e.id)}: +${e.plus} LP` : 'Die Reparaturkapsel ist verloren, die Einheit gibt es nicht mehr');
+const satSatz = (e, n) => (e.einsatz === 'orbital' ? 'Orbitalschlag angekündigt. Er kommt in einer Runde, das Gebiet ist auf der Karte rot' : e.einsatz === 'aufklaerung' ? 'Satelliten klären ein Gebiet auf' : e.einsatz === 'stoerung' ? 'Störsignal: Im Gebiet sieht man nur noch ein Feld weit' : e.einsatz === 'material' ? `Materialkapsel: +${e.wert} Material` : e.id !== undefined ? `Reparaturkapsel für ${n(e.id)}: +${e.plus} LP` : 'Die Reparaturkapsel ist verloren, die Einheit gibt es nicht mehr');
 function bericht() {
   const { vorher, ereignisse } = letzter(), s = R.ziehende(p.zustand), geld = p.zustand.gebaeude.some(g => g.art === 'fabrik') ? ` Du hast ${p.zustand.material[s]} Material.` : '', n = id => { const u = R.einheit(vorher, id); return u ? `${SEITE[u.seite].zeichen} ${voll(u)}` : 'Ein ungesehener Gegner'; }, L = [];
   for (const e of ereignisse) {
@@ -377,6 +379,7 @@ function bericht() {
     else if (e.art === 'verstaerkung') L.push(`<b>${SEITE[e.seite].zeichen} Verstärkung trifft ein: ${e.einheiten.length} Einheiten</b>`);
     else if (e.art === 'uebergelaufen') L.push(`<b>${n(e.id)} läuft zu ${e.seite === augen() ? 'uns' : 'den Menschen'} über</b>`);
     else if (e.art === 'fund') L.push(`<b>${n(e.id)} sichert einen Fund</b>`);
+    else if (e.art === 'einschlag') L.push(`<b>Orbitalschlag: ${e.treffer.length ? `${e.treffer.length} ${e.treffer.length === 1 ? 'Einheit' : 'Einheiten'} getroffen` : 'niemand getroffen'}</b>`);
     else if (e.art === 'flut') L.push(`<b>Der Damm bricht: ${e.maschinen} Maschinen fortgespült</b>`);
     else if (e.art === 'geborgen') L.push(`${n(e.id)} birgt ${e.wert} Material`);
     else if (e.art === 'gebaut') L.push(`${SEITE[R.ziehende(vorher)].zeichen} ${D.einheiten[e.typ].name} gebaut`);
@@ -398,7 +401,7 @@ async function wiederhole(live = false) {
   const satz = e => ({
     bewegt: () => `${n(e.id)} bewegt sich`, hinterhalt: () => `${n(e.id)} stößt im Nebel auf einen Gegner`, verhindert: () => `${n(e.id)} kommt nicht zu ihrem Befehl`, mine: () => `${n(e.id)} gerät auf eine Mine: −${e.schaden} LP`, vermint: () => `${n(e.id)} legt eine Mine`, gesperrt: () => `${n(e.id)} baut eine Panzersperre`, geraeumt: () => `${n(e.id)} räumt eine ${e.sperre ? 'Panzersperre' : 'Mine'}`, verschwunden: () => `${n(e.id)} verschwindet im Nebel`, angriff: () => `${n(e.id)} ${e.gezielt ? 'trifft' : 'schießt aus der Lauer auf'} ${n(e.ziel)}: −${e.schaden} LP`,
     satellit: () => satSatz(e, n), zerstoert: () => `${D.einheiten[e.typ].name} zerstört`, repariert: () => `${n(e.id)} repariert: +${e.plus} LP`, verseucht: () => `${n(e.id)} leidet im verseuchten Land: −${e.schaden} LP`,
-    befoerdert: () => `${n(e.id)} steigt auf: ${RAENGE[e.rang]}`, eingenommen: () => 'Gebäude eingenommen', fund: () => `${n(e.id)} sichert einen Fund`, flut: () => 'Der Damm bricht!', entkommen: () => `${n(e.id)} entkommt`, gewachsen: () => `${n(e.id)} wächst mit der Sonne`, verstaerkung: () => `${SEITE[e.seite].name}: Verstärkung trifft ein`, uebergelaufen: () => `${n(e.id)} läuft über`, getrieben: () => `Ein neuer Trieb: ${D.einheiten[e.typ].name}`, geborgen: () => `${n(e.id)} birgt ${e.wert} Material`, gebaut: () => `${D.einheiten[e.typ].name} gebaut`, eingestiegen: () => `${n(e.id)} steigt ein`, bau_blockiert: () => 'Die Fabrik ist besetzt, es wird nichts gebaut', ausgestiegen: () => `${n(e.id)} steigt aus`,
+    befoerdert: () => `${n(e.id)} steigt auf: ${RAENGE[e.rang]}`, eingenommen: () => 'Gebäude eingenommen', fund: () => `${n(e.id)} sichert einen Fund`, flut: () => 'Der Damm bricht!', einschlag: () => 'Orbitalschlag!', entkommen: () => `${n(e.id)} entkommt`, gewachsen: () => `${n(e.id)} wächst mit der Sonne`, verstaerkung: () => `${SEITE[e.seite].name}: Verstärkung trifft ein`, uebergelaufen: () => `${n(e.id)} läuft über`, getrieben: () => `Ein neuer Trieb: ${D.einheiten[e.typ].name}`, geborgen: () => `${n(e.id)} birgt ${e.wert} Material`, gebaut: () => `${D.einheiten[e.typ].name} gebaut`, eingestiegen: () => `${n(e.id)} steigt ein`, bau_blockiert: () => 'Die Fabrik ist besetzt, es wird nichts gebaut', ausgestiegen: () => `${n(e.id)} steigt aus`,
   })[e.art]?.();
   if (!ereignisse.length) { $('info').innerHTML = '<b>Zuschauen</b><br>In dieser Phase ist nichts passiert.'; await new Promise(r => setTimeout(r, 1200)); }
   try { await ansicht.spiele(vorher, ereignisse, e => { $('info').innerHTML = `<b>${e.art === 'angriff' ? 'Kampf' : 'Zuschauen'}</b><br>${satz(e) ?? ''}`; }); } catch (e) { console.error('Wiedergabe', e); } // Der Ausgang ist schon gespeichert, es geht weiter.
@@ -456,6 +459,7 @@ const hilfetext = () => `<h2>So geht Battle</h2><ul>
 <li><b>Bunker (B).</b> Nur Einheiten, die Gebäude einnehmen, passen hinein. Sie haben dort 60 % Deckung, schießen stärker und ein Feld weiter. Artillerie und Sturmtrupps halbieren die Deckung.</li>
 <li><b>Minen und Sperren.</b> Pioniertrupp und Minenleger legen Minen und bauen Panzersperren auf Nachbarfeldern, je ${R.STELLUNG} Material statt einer Fahrt. Fremde Minen siehst du nicht, außer ein eigener Pionier steht direkt daneben. Eine Mine kostet ${R.MINE} LP. An Sperren kommen Räder und Ketten nicht vorbei, Beine nur langsam.</li>
 <li><b>Kontrollzentrum (K).</b> Wer es hält, steuert die alten Satelliten: alle ${R.SATELLIT.pause} Runden ein Einsatz beim Bewegen. Aufklärung deckt ein Gebiet auf, das Störsignal nimmt Gegnern im Nebel die Sicht, Kapseln bringen ${R.SATELLIT.material} Material oder bis zu ${R.SATELLIT.heilt} LP. Nach dem Einnehmen dauert es eine Runde, bis sie antworten.</li>
+<li><b>Orbitalschlag.</b> Nur in der Kampagne und nur einmal. Er schlägt eine Runde nach dem Befehl ein und trifft in zwei Feldern Umkreis alles am Boden, auch Eigene und auch in Bunkern. Beide Seiten sehen vorher, wo.</li>
 <li><b>Sturmtrupp und Sturmgreifer</b> sind für den Nahkampf gebaut und nehmen Gebäude ein.</li>
 <li><b>Gelände</b> gibt Deckung und kostet Bewegung. Neben bewaffneten Gegnern kommt man langsamer voran. Verseuchtes Land schadet den Menschen.</li>
 <li><b>Bauen.</b> Tippe deine Fabrik (F) an und wähle eine Einheit. Sie erscheint nach dem Kampf, wenn das Feld dann frei ist.</li>

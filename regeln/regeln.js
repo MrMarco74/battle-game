@@ -13,6 +13,7 @@ const GELEIT = 3; // So nah muss eine Kampfeinheit einem Wurzelherz sein, damit 
 const MINE = 40; // Schaden einer Mine
 const STELLUNG = 50; // Material für Legen, Sperren und Räumen
 const SATELLIT = { pause: 3, radius: 3, dauer: 2, heilt: 50, material: 150 }; // pause in Runden, dauer in Phasen nach der Auflösung
+const SCHLAG = [100, 100, 50]; // Orbitalschlag: Schaden im Ziel, daneben und zwei Felder weiter. Panzerung und Deckung helfen nicht.
 const WUCHS = 100; // Erfahrung, die eine Pflanze bei jedem Sonnenaufgang gewinnt
 const kopie = o => JSON.parse(JSON.stringify(o));
 const gegner = s => (s === 'A' ? 'B' : 'A');
@@ -93,11 +94,13 @@ export function macheRegeln(D) {
   /** Runde, ab der die Satelliten dieser Seite wieder bereit sind, null ohne Kontrollzentrum. */
   const satellitPause = (z, s) => SATELLIT.pause - (z.technik?.[s]?.includes('bahn') ? 1 : 0);
   const satellitAb = (z, s) => (z.satellit && haeltZentrum(z, s) ? z.satellit[s] : null);
+  /** Angekündigter Orbitalschlag auf diesem Feld: der Schaden, sonst 0. */
+  const imSchlag = (z, x, y) => Math.max(0, ...(z.signale ?? []).filter(q => q.art === 'orbital').map(q => SCHLAG[abstand(q.x, q.y, x, y)] ?? 0));
   /** Was die ziehende Seite jetzt befehlen kann. kapsel nennt die Einheiten, die sie reparieren könnte. */
   function einsaetze(z) {
     const s = ziehende(z), ab = satellitAb(z, s);
     if (ab === null || ab > z.runde) return null;
-    return { aufklaerung: true, stoerung: Boolean(z.nebel), material: true, kapsel: z.einheiten.filter(u => u.seite === s && u.in === null && !fliegt(u) && u.lp < 100).map(u => u.id) };
+    return { ...(z.orbital?.[s] ? { orbital: true } : {}), aufklaerung: true, stoerung: Boolean(z.nebel), material: true, kapsel: z.einheiten.filter(u => u.seite === s && u.in === null && !fliegt(u) && u.lp < 100).map(u => u.id) };
   }
 
   // ---- Sicht und Nebel. Ohne z.nebel sieht jede Seite alles. ----
@@ -123,8 +126,8 @@ export function macheRegeln(D) {
     if (z.blick || (!z.nebel && !z.minen)) return z;
     if (z.minen) z.minen = z.minen.filter(m => kenntMine(zustand, seite, m));
     if (z.satellit) { // Störungen spürt man, die Aufklärung des Gegners nicht
-      z.signale = z.signale.filter(q => q.seite === seite || q.art === 'stoerung');
-      z.satellit[gegner(seite)] = 0;
+      z.signale = z.signale.filter(q => q.seite === seite || q.art !== 'aufklaerung'); // Den Orbitalschlag sieht jeder kommen
+      z.satellit[gegner(seite)] = 0; if (z.orbital) z.orbital[gegner(seite)] = 0;
     }
     if (!z.nebel) { z.blick = seite; return z; }
     z.einheiten = z.einheiten.filter(v => sieht(zustand, seite, v));
@@ -170,7 +173,7 @@ export function macheRegeln(D) {
     // sobald keine Einheit mit dem Merkmal linie mehr steht.
     if (karte.wellen) z.wellen = kopie(karte.wellen);
     if (ausbau) { z.ausbau = true; z.minen = kopie(karte.minen ?? []); z.sperren = kopie(karte.sperren ?? []); for (const b of karte.bunker ?? []) z.gebaeude.push({ art: 'bunker', seite: null, ...b }); }
-    if (ausbau && karte.zentrum) { z.satellit = { A: 0, B: 0 }; z.signale = []; for (const b of karte.zentrum) z.gebaeude.push({ art: 'zentrum', seite: null, ...b }); }
+    if (ausbau && karte.zentrum) { z.satellit = { A: 0, B: 0 }; z.signale = []; for (const b of karte.zentrum) z.gebaeude.push({ art: 'zentrum', seite: null, ...b }); if (karte.orbital) z.orbital = { A: 0, B: 0, ...karte.orbital }; }
     if (ausbau && karte.gesperrt) z.gesperrt = kopie(karte.gesperrt); // Neuerungen, die erst später in der Kampagne vorkommen
     if (nebel) { z.nebel = true; z.spuren = { A: [], B: [] }; }
     zahleErtrag(z);
@@ -319,8 +322,8 @@ export function macheRegeln(D) {
     if (b.art === 'satellit') {
       const L = einsaetze(z);
       if (!L || lauf.satellit) falsch('Satelliten nicht bereit');
-      if (!(b.einsatz === 'kapsel' ? L.kapsel.includes(b.id) : ['aufklaerung', 'stoerung', 'material'].includes(b.einsatz) && L[b.einsatz])) falsch('Einsatz nicht möglich');
-      if (['aufklaerung', 'stoerung'].includes(b.einsatz) && !(Number.isInteger(b.x) && Number.isInteger(b.y) && imFeld(z, b.x, b.y))) falsch('Einsatz außerhalb der Karte');
+      if (!(b.einsatz === 'kapsel' ? L.kapsel.includes(b.id) : ['aufklaerung', 'stoerung', 'material', 'orbital'].includes(b.einsatz) && L[b.einsatz])) falsch('Einsatz nicht möglich');
+      if (['aufklaerung', 'stoerung', 'orbital'].includes(b.einsatz) && !(Number.isInteger(b.x) && Number.isInteger(b.y) && imFeld(z, b.x, b.y))) falsch('Einsatz außerhalb der Karte');
       lauf.satellit = b;
       return;
     }
@@ -553,11 +556,25 @@ export function macheRegeln(D) {
     if (lauf.satellit) {
       const { einsatz, id, x, y } = lauf.satellit, e = { art: 'satellit', einsatz, seite: zs };
       z.satellit[zs] = z.runde + satellitPause(z, zs);
+      if (einsatz === 'orbital') z.orbital[zs]--;
       if (einsatz === 'kapsel') {
         const u = einheit(z, id), plus = u && u.in === null ? Math.min(SATELLIT.heilt, 100 - u.lp) : 0; // Ist sie gefallen, ist die Kapsel verloren
         if (u) { u.lp += plus; E.push({ ...e, id, x: u.x, y: u.y, plus, lp: u.lp }); } else E.push({ ...e, plus: 0 });
       } else if (einsatz === 'material') { z.material[zs] += SATELLIT.material; E.push({ ...e, wert: SATELLIT.material }); }
       else E.push({ ...e, x, y });
+    }
+
+    // Orbitalschlag: trifft nach dem nächsten eigenen Kampf alles am Boden, auch Eigene. Gebäude bleiben stehen.
+    for (const q of (z.signale ?? []).filter(v => v.art === 'orbital' && v.rest === 1)) {
+      const treffer = [], tot = [];
+      for (const v of z.einheiten.filter(w => w.in === null && !fliegt(w))) {
+        const w = SCHLAG[abstand(q.x, q.y, v.x, v.y)]; if (!w) continue;
+        v.lp = Math.max(0, v.lp - w); treffer.push({ id: v.id, lp: v.lp }); if (!v.lp) tot.push(v);
+      }
+      const heil = m => abstand(q.x, q.y, m.x, m.y) >= SCHLAG.length;
+      if (z.minen) { z.minen = z.minen.filter(heil); z.sperren = z.sperren.filter(heil); }
+      E.push({ art: 'einschlag', seite: q.seite, x: q.x, y: q.y, treffer });
+      for (const v of tot) faellt(v);
     }
 
     // 5. Einnehmen
@@ -633,7 +650,7 @@ export function macheRegeln(D) {
     if (z.signale) {
       z.signale = z.signale.map(q => ({ ...q, rest: q.rest - 1 })).filter(q => q.rest > 0);
       const b = lauf.satellit;
-      if (b && ['aufklaerung', 'stoerung'].includes(b.einsatz)) z.signale.push({ art: b.einsatz, seite: zs, x: b.x, y: b.y, rest: SATELLIT.dauer });
+      if (b && ['aufklaerung', 'stoerung', 'orbital'].includes(b.einsatz)) z.signale.push({ art: b.einsatz, seite: zs, x: b.x, y: b.y, rest: SATELLIT.dauer });
     }
     if (z.nebel) {
       for (const u of z.einheiten) if (feuer.has(u.id)) u.blitz = true; else delete u.blitz;
@@ -695,7 +712,7 @@ export function macheRegeln(D) {
       ereignisse = ereignisse.filter(e => e.art !== 'vermint' || kenntMine(nachher, seite, e));
     }
     if (vorher.satellit) { // Vom Gegner bemerkt man nur Störungen und Kapseln an sichtbaren Einheiten
-      ereignisse = ereignisse.filter(e => e.art !== 'satellit' || e.seite === seite || e.einsatz === 'stoerung'
+      ereignisse = ereignisse.filter(e => e.art !== 'satellit' || e.seite === seite || ['stoerung', 'orbital'].includes(e.einsatz)
         || (e.einsatz === 'kapsel' && nachher.einheiten.some(u => u.id === e.id && sieht(nachher, seite, u))));
     }
     if (!vorher.nebel) return { vorher: sicht(vorher, seite), ereignisse };
@@ -703,7 +720,7 @@ export function macheRegeln(D) {
     for (const u of [...nachher.einheiten, ...vorher.einheiten]) typ.set(u.id, u); // Überläufer zählen in dieser Phase noch zur alten Seite
     const fremd = id => typ.get(id)?.seite !== seite, am = new Map(vorher.einheiten.map(u => [u.id, u]));
     const zeigt = new Set(nachher.einheiten.filter(u => sieht(nachher, seite, u)).map(u => u.id)), L = [];
-    for (const e of ereignisse) if (e.art === 'angriff') { zeigt.add(e.id); zeigt.add(e.ziel); } else if (e.art === 'mine') zeigt.add(e.id);
+    for (const e of ereignisse) if (e.art === 'angriff') { zeigt.add(e.id); zeigt.add(e.ziel); } else if (e.art === 'mine') zeigt.add(e.id); else if (e.art === 'einschlag') for (const q of e.treffer) zeigt.add(q.id);
     const E = [];
     for (const e of ereignisse) {
       if ((e.art === 'bewegt' || e.art === 'ausgestiegen') && fremd(e.id)) {
@@ -724,7 +741,7 @@ export function macheRegeln(D) {
       } else E.push(e);
     }
     const dazu = new Set([...v.einheiten, ...L].map(u => u.id));
-    for (const id of zeigt) if (!dazu.has(id) && am.has(id) && !E.some(e => e.art === 'bewegt' && e.id === id) && ereignisse.some(e => (e.art === 'angriff' && (e.id === id || e.ziel === id)) || (e.art === 'mine' && e.id === id))) L.push(am.get(id));
+    for (const id of zeigt) if (!dazu.has(id) && am.has(id) && !E.some(e => e.art === 'bewegt' && e.id === id) && ereignisse.some(e => (e.art === 'angriff' && (e.id === id || e.ziel === id)) || (e.art === 'mine' && e.id === id) || (e.art === 'einschlag' && e.treffer.some(q => q.id === id)))) L.push(am.get(id));
     return { vorher: { ...v, einheiten: [...v.einheiten, ...kopie(L)].sort((a, b) => a.id - b.id) }, ereignisse: E };
   }
 
@@ -736,6 +753,6 @@ export function macheRegeln(D) {
     T, neuePartie, amZiel, gerettet, linie, inFlut, kannZuenden, misstraut, schlaeft, karg, ziehende, angreifende, istNacht, einheit, aufFeld, gebaeudeAuf, gelaendeAuf,
     geleitet, erreichbar, aussteigen, baubar, plane, planung, ziele, schaden, feuerbereit, lauert, fliegt, bewaffnet, loeseAuf, gibAuf, sicht, sieht, siehtFeld, weitblick, wahrnehmung,
     schrittkosten, sperreAuf, imBunker, weite, kenntMine, pionierarbeit, STELLUNG, MINE,
-    einsaetze, satellitAb, satellitPause, unterAuge, gestoert, SATELLIT,
+    einsaetze, satellitAb, satellitPause, imSchlag, SCHLAG, unterAuge, gestoert, SATELLIT,
   };
 }

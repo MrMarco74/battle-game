@@ -275,3 +275,9 @@ test('Überläufer: wechseln in ihrer Runde als Verbündete, vorher verrät sie 
   const neu = z.einheiten.filter(u => ids.includes(u.id)); assert.equal(neu.length, E.filter(e => e.art === 'uebergelaufen').length); assert.ok(neu.length && neu.every(u => u.seite === 'A' && u.freund && !u.wechselt));
   assert.ok(!R.sicht(z, 'A').spuren.A.some(q => ids.includes(q.id)));
 });
+test('Akt 4: zwei Pflichtmissionen, die Kampagne hat 20 davon und 12 Nebenkämpfe, den Orbitalschlag gibt es genau einmal', () => {
+  assert.deepEqual(MISSIONEN.filter(m => m.akt === 3).map(m => m.datei), ['d1', 'm10']);
+  assert.deepEqual([MISSIONEN.filter(m => !m.neben).length, MISSIONEN.filter(m => m.neben).length], [20, 12]);
+  assert.deepEqual(MISSIONEN.filter(m => lies(`missionen/${m.datei}`).orbital).map(m => m.datei), ['d1']); assert.deepEqual(lies('missionen/d1').orbital, { A: 1 });
+  for (const m of MISSIONEN.filter(m => m.akt === 3)) assert.equal(Number(m.auftrag.match(/Du hast (\d+)/)[1]), lies(`missionen/${m.datei}`).ziel.runde, m.datei);
+});
