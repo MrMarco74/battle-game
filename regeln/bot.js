@@ -8,7 +8,7 @@ export const STUFEN = {
   schwer: { rauschen: 4, gefahr: 0.7, deckung: 0.5, auslassen: 0, hqSchutz: true, klugBauen: true, rueckzug: true, vorausschau: true },
 };
 const gegner = s => (s === 'A' ? 'B' : 'A');
-const GEBAEUDEWERT = { hq: 2000, fabrik: 450, mine: 500, labor: 400, damm: 700, bunker: 60 };
+const GEBAEUDEWERT = { hq: 2000, fabrik: 450, mine: 500, labor: 400, damm: 700, bunker: 60, zentrum: 420 };
 
 export function macheBot(D, R) {
   const T = R.T;
@@ -206,7 +206,11 @@ export function macheBot(D, R) {
       if (!beste.bleibt) befiehl({ art: 'zug', id: u.id, x: beste.x, y: beste.y });
     }
 
-    if (!S.freund) baue(z, S, s, w, zuege, vermutet, offen);
+    if (!S.freund) {
+      const einsatz = satellitenplan(z, S, s, zuege, feinde);
+      if (einsatz) zuege.push(einsatz);
+      baue(z, S, s, w, zuege, vermutet, offen);
+    }
     return zuege;
   }
 
@@ -236,6 +240,24 @@ export function macheBot(D, R) {
     if (beste && s === 'B' && ['rad', 'kette'].includes(T(beste.e).antrieb) && abstand(beste.e.x, beste.e.y, beste.x, beste.y) <= T(beste.e).bewegung
       && jetzt.sperren.length < 4) return { ...beste, art: 'sperren' };
     return beste;
+  }
+
+  /** Einsatz der Satelliten: der mit dem größten geschätzten Nutzen in Material. Kennt nur, was z zeigt. */
+  function satellitenplan(z, S, s, zuege, feinde) {
+    const L = R.einsaetze(z);
+    if (!L) return null;
+    const befehl = b => ({ art: 'satellit', ...b });
+    let beste = { p: R.SATELLIT.material, b: befehl({ einsatz: 'material' }) };
+    const nimm = (p, b) => { if (p > beste.p) beste = { p, b: befehl(b) }; };
+    for (const id of L.kapsel) { const u = R.einheit(z, id); nimm(Math.min(R.SATELLIT.heilt, 100 - u.lp) * wert(u) / 100, { einsatz: 'kapsel', id }); }
+    if (z.nebel && S.klugBauen) {
+      const nah = (M, q) => M.filter(v => abstand(v.x, v.y, q.x, q.y) <= R.SATELLIT.radius), spuren = z.spuren?.[s] ?? [];
+      const gezogen = new Set(zuege.map(b => b.id)), rohre = z.einheiten.filter(u => u.seite === s && u.in === null && T(u).artillerie && !gezogen.has(u.id));
+      const treffbar = q => rohre.some(u => trifft(z, u, { ...q, kann: [] }, q.x, q.y));
+      for (const q of spuren) nimm(nah(spuren, q).reduce((n, v) => n + (treffbar(v) ? 110 : 30), 0), { einsatz: 'aufklaerung', x: q.x, y: q.y });
+      if (L.stoerung) for (const q of feinde) nimm(nah(feinde, q).reduce((n, v) => n + (T(v).artillerie ? 90 : 35), 0), { einsatz: 'stoerung', x: q.x, y: q.y });
+    }
+    return beste.b;
   }
 
   function baue(z, S, s, w, zuege, feinde, offen) {

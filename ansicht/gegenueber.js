@@ -8,7 +8,7 @@ const HP = Math.PI / 2;
 export const figuren = (lp, einzeln = false) => (einzeln ? Math.min(1, Math.ceil(lp / 100)) : Math.ceil(Math.max(0, lp) / 20));
 const PLATZ = [[1, .1], [-.15, 1.75], [-.3, -1.65], [-1.75, .55], [-2.1, -1.3]]; // vorn zuerst, Blick nach +x
 const BODEN = { E: 'gras', W: 'gras', H: 'erde', G: 'fels', S: 'sand', V: 'seuche', '~': 'erde' };
-const GEBAEUDE = { hq: ['bunker', .42], labor: ['ruine', .45], fabrik: ['fabrik', .5], mine: ['mine', .5], bunker: ['bunker', .3] };
+const GEBAEUDE = { hq: ['bunker', .42], labor: ['ruine', .45], fabrik: ['fabrik', .5], mine: ['mine', .5], bunker: ['stellung', .5], zentrum: ['zentrum', .5] };
 
 export function macheGegenueber({ R, eltern, umgebung, texturen, lader, dauer, wolke, blitz, truemmer, ton, groesse, schwebt, gruen, leicht }) {
   const haelfte = i => {

@@ -1,0 +1,100 @@
+// Kontrollzentrum und Satelliten.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { macheRegeln } from '../regeln/regeln.js';
+import { mangel } from '../app/staende.js';
+const lies = p => JSON.parse(readFileSync(new URL('../daten/' + p, import.meta.url)));
+const D = { einheiten: lies('einheiten.json'), gelaende: lies('gelaende.json'), technik: lies('technik.json') }, R = macheRegeln(D);
+let id;
+const e = (typ, seite, x, y, mehr = {}) => ({ id: id++, typ, seite, x, y, lp: 100, ep: 0, gefahren: false, in: null, seit: 0, abschuesse: 0, kann: [], ...mehr });
+/** Offenes Feld 14 x 14, Zentrum bei (2,2), beide Seiten haben eine ferne Fabrik. */
+function feld(einheiten, { nebel = true, haelt = 'A', ...mehr } = {}) {
+  id = 1;
+  const karte = { breite: 14, hoehe: 14, material: 300, gelaende: Array(14).fill('E'.repeat(14)), zentrum: [{ x: 2, y: 2 }], einheiten: [],
+    gebaeude: [{ art: 'fabrik', seite: 'A', x: 0, y: 13 }, { art: 'fabrik', seite: 'B', x: 13, y: 0 }] };
+  const z = R.neuePartie(karte, 'taeler', { nebel, ausbau: true });
+  z.gebaeude.find(g => g.art === 'zentrum').seite = haelt;
+  z.einheiten = einheiten.map(f => f()); z.naechsteId = 100;
+  return Object.assign(z, mehr);
+}
+const sat = (einsatz, mehr = {}) => ({ art: 'satellit', einsatz, ...mehr });
+const zug = (z, zuege = [], angriffe = []) => R.loeseAuf(z, zuege, angriffe).zustand;
+const ids = (z, s) => R.sicht(z, s).einheiten.map(u => u.id);
+
+test('Ohne Stellungen gibt es kein Zentrum und keine Satelliten', () => {
+  for (const k of ['taeler', 'senke']) {
+    const karte = lies(`karten/${k}.json`), ohne = R.neuePartie(karte, k), mit = R.neuePartie(karte, k, { ausbau: true });
+    assert.equal(ohne.satellit, undefined); assert.equal(ohne.signale, undefined); assert.ok(!ohne.gebaeude.some(g => g.art === 'zentrum'));
+    assert.equal(mit.gebaeude.filter(g => g.art === 'zentrum' && g.seite === null).length, 1); assert.equal(R.einsaetze(mit), null);
+    const g = karte.zentrum[0]; assert.equal(mit.gebaeude.filter(q => q.x === g.x && q.y === g.y).length, 1);
+  }
+});
+test('Einsatz nur mit eigenem Zentrum, einmal je Zug und danach drei Runden Pause', () => {
+  const E = [() => e('panzer', 'A', 5, 12), () => e('roboter', 'B', 9, 1)];
+  for (const haelt of [null, 'B']) assert.throws(() => zug(feld(E, { haelt }), [sat('material')]));
+  let z = feld(E);
+  assert.throws(() => zug(z, [sat('material'), sat('material')]));
+  assert.throws(() => zug(z, [sat('laser')])); assert.throws(() => zug(z, [sat('toString')])); assert.throws(() => zug(z, [sat('aufklaerung', { x: 14, y: 2 })])); assert.throws(() => zug(z, [sat('aufklaerung')]));
+  const ohne = zug(z).material.A; z = zug(z, [sat('material')]); assert.equal(z.material.A, ohne + 150);
+  const bereit = []; for (let i = 0; i < 6; i++) { if (z.phase === 1) bereit.push([z.runde, Boolean(R.einsaetze(z))]); z = zug(z); }
+  assert.deepEqual(bereit, [[2, false], [3, false], [4, true]]);
+});
+test('Nach der Einnahme antworten die Satelliten eine Runde später, dem Vorbesitzer gar nicht mehr', () => {
+  let z = feld([() => e('kundschafter', 'A', 2, 3), () => e('roboter', 'B', 9, 1)], { haelt: 'B' });
+  z = zug(z, [{ art: 'zug', id: 1, x: 2, y: 2 }]); assert.equal(z.gebaeude.find(g => g.art === 'zentrum').seite, 'A'); assert.equal(z.satellit.A, 2);
+  assert.equal(R.einsaetze(z), null, 'B ist am Zug und hat es verloren'); z = zug(z); assert.ok(R.einsaetze(z));
+});
+test('Verlieren und Zurückholen verkürzt die Pause nicht', () => {
+  let z = feld([() => e('kundschafter', 'A', 2, 3), () => e('roboter', 'B', 9, 1)], { haelt: 'B' }); z.satellit.A = 4;
+  assert.equal(zug(z, [{ art: 'zug', id: 1, x: 2, y: 2 }]).satellit.A, 4);
+});
+test('Aufklärung zeigt Gegner und Minen, auch im Wald, nur der eigenen Seite und bis zum Ende des nächsten eigenen Zuges', () => {
+  let z = feld([() => e('haubitze', 'A', 8, 11), () => e('roboter', 'B', 8, 5), () => e('spinne', 'B', 8, 1)]);
+  z.gelaende[5] = 'EEEEEEEEWEEEEE'; z.minen = [{ x: 9, y: 5, seite: 'B' }, { x: 13, y: 9, seite: 'B' }];
+  assert.deepEqual(ids(z, 'A'), [1]); assert.equal(R.sicht(z, 'A').minen.length, 0);
+  z = zug(z, [sat('aufklaerung', { x: 8, y: 6 })]);
+  assert.deepEqual(ids(z, 'A'), [1, 2]); assert.deepEqual(R.sicht(z, 'A').minen, [{ x: 9, y: 5, seite: 'B' }]);
+  assert.deepEqual(R.ziele(R.sicht(z, 'A'), 1).map(q => q.id), [2], 'Die Haubitze darf auf das Aufgedeckte schießen');
+  assert.equal(R.sicht(z, 'B').signale.length, 0, 'Der Gegner erfährt nichts davon'); assert.equal(R.sicht(z, 'B').satellit.A, 0);
+  const n = R.loeseAuf(z, [], [{ id: 1, ziel: 2 }]); assert.ok(n.ereignisse.some(q => q.art === 'angriff' && q.id === 1)); z = n.zustand;
+  assert.ok(ids(z, 'A').includes(2)); z = zug(z); z.einheiten.forEach(u => delete u.blitz); assert.ok(!ids(z, 'A').includes(2)); assert.equal(z.signale.length, 0);
+});
+test('Störung nimmt dem Gegner die Sicht im Gebiet, nicht außerhalb und nicht der eigenen Seite', () => {
+  let z = feld([() => e('kundschafter', 'A', 8, 8), () => e('spinne', 'B', 8, 5), () => e('spinne', 'B', 0, 4), () => e('kundschafter', 'A', 0, 7)]);
+  assert.deepEqual(ids(z, 'B'), [1, 2, 3, 4]); z = zug(z, [sat('stoerung', { x: 8, y: 6 })]);
+  assert.deepEqual(ids(z, 'B'), [2, 3, 4]); assert.deepEqual(ids(z, 'A'), [1, 2, 3, 4]); assert.equal(R.sicht(z, 'B').signale.length, 1, 'Eine Störung spürt man');
+  z = zug(zug(z)); assert.deepEqual(ids(z, 'B'), [1, 2, 3, 4]);
+  assert.throws(() => zug(feld([() => e('panzer', 'A', 5, 12), () => e('roboter', 'B', 9, 1)], { nebel: false }), [sat('stoerung', { x: 5, y: 5 })]), 'Ohne Nebel gibt es nichts zu stören');
+});
+test('Kapsel repariert höchstens bis 100, nie Flieger, und ist mit der Einheit verloren', () => {
+  const E = [() => e('panzer', 'A', 5, 12, { lp: 30 }), () => e('panzer', 'A', 9, 12, { lp: 80 }), () => e('hubschrauber', 'A', 1, 12, { lp: 10 }), () => e('roboter', 'B', 9, 1)];
+  const z = feld(E); assert.deepEqual(R.einsaetze(z).kapsel, [1, 2]);
+  assert.equal(R.einheit(zug(z, [sat('kapsel', { id: 1 })]), 1).lp, 80); assert.equal(R.einheit(zug(z, [sat('kapsel', { id: 2 }), { art: 'zug', id: 2, x: 9, y: 11 }]), 2).lp, 100);
+  for (const falsch of [3, 4, 99]) assert.throws(() => zug(z, [sat('kapsel', { id: falsch })]));
+  const t = feld([() => e('kundschafter', 'A', 5, 12, { lp: 1 }), () => e('roboter', 'B', 5, 11)]), n = R.loeseAuf(t, [sat('kapsel', { id: 1 })], [{ id: 2, ziel: 1 }]);
+  assert.equal(R.einheit(n.zustand, 1), undefined); assert.equal(n.zustand.satellit.A, 4);
+});
+test('Die Wiedergabe verrät dem Gegner weder Aufklärung noch Material, nur Störung und sichtbare Kapseln', () => {
+  const E = [() => e('panzer', 'A', 5, 12, { lp: 30 }), () => e('panzer', 'A', 9, 3, { lp: 30 }), () => e('roboter', 'B', 9, 1)];
+  const sieht = (b, s) => { const z = feld(E), n = R.loeseAuf(z, [b], []); return R.wahrnehmung(z, n.zustand, n.ereignisse, s).ereignisse.filter(q => q.art === 'satellit').length; };
+  for (const [b, B] of [[sat('aufklaerung', { x: 9, y: 2 }), 0], [sat('material'), 0], [sat('stoerung', { x: 9, y: 2 }), 1], [sat('kapsel', { id: 1 }), 0], [sat('kapsel', { id: 2 }), 1]]) { assert.equal(sieht(b, 'A'), 1); assert.equal(sieht(b, 'B'), B, b.einsatz); }
+});
+test('Spielstände mit Satelliten werden geprüft', () => {
+  const p = f => { const z = R.neuePartie(lies('karten/taeler.json'), 'taeler', { ausbau: true, nebel: true }); z.signale.push({ art: 'stoerung', seite: 'A', x: 3, y: 3, rest: 2 }); f?.(z); return mangel({ zustand: z, schritt: 'zug', zuege: [], angriffe: [], bot: null }, D, ['taeler']); };
+  assert.equal(p(), null);
+  for (const f of [z => { delete z.satellit; }, z => { z.satellit.A = 'x'; }, z => { z.signale[0].art = 'laser'; }, z => { z.signale[0].rest = null; }, z => { z.signale = null; }]) assert.notEqual(p(f), null, String(f));
+});
+test('Gebiet reicht genau drei Felder weit', () => {
+  const z = zug(feld([() => e('kundschafter', 'A', 0, 11), () => e('roboter', 'B', 11, 6), () => e('roboter', 'B', 12, 6)]), [sat('aufklaerung', { x: 8, y: 6 })]);
+  assert.deepEqual(ids(z, 'A'), [1, 2]);
+});
+test('Störung blendet auch Gebäude', () => {
+  const z = feld([() => e('kundschafter', 'A', 13, 2), () => e('spinne', 'B', 0, 4)]);
+  assert.deepEqual(ids(z, 'B'), [1, 2]); assert.deepEqual(ids(zug(z, [sat('stoerung', { x: 12, y: 2 })]), 'B'), [2]);
+});
+test('Wer in ein Fahrzeug steigt, bekommt die Kapsel nicht mehr', () => {
+  const z = feld([() => e('kundschafter', 'A', 5, 12, { lp: 40 }), () => e('depot', 'A', 6, 12), () => e('roboter', 'B', 9, 1)]);
+  const n = R.loeseAuf(z, [sat('kapsel', { id: 1 }), { art: 'zug', id: 1, x: 6, y: 12 }], []);
+  assert.equal(R.einheit(n.zustand, 1).in, 2); assert.equal(n.ereignisse.find(q => q.art === 'satellit').plus, 0);
+});

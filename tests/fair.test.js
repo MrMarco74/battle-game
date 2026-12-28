@@ -11,21 +11,28 @@ const D = { einheiten: lies('einheiten.json'), gelaende: lies('gelaende.json'), 
 const R = macheRegeln(D), B = macheBot(D, R);
 const kopie = o => JSON.parse(JSON.stringify(o)), gegner = s => (s === 'A' ? 'B' : 'A');
 
-/** Verändert, was seite nicht sehen kann. art: weg | wund | material */
+/** Verändert, was seite nicht sehen kann. art: weg | wund | material | stellung */
 function faelsche(z, seite, art) {
   const f = kopie(z), g = gegner(seite), verborgen = new Set(z.einheiten.filter(u => !R.sieht(z, seite, u)).map(u => u.id));
   if (art === 'weg') f.einheiten = f.einheiten.filter(u => !verborgen.has(u.id) && !verborgen.has(u.in));
   if (art === 'wund') for (const u of f.einheiten) if (verborgen.has(u.id)) { u.lp = 1; u.ep = 700; u.gefahren = !u.gefahren; }
   if (art === 'material') { f.material[g] += 5000; f.spuren[g] = []; f.wellen = [{ seite: g, runde: z.runde + 1, einheiten: [{ typ: 'roboter', x: 0, y: 0 }] }]; }
+  if (art === 'stellung' && f.satellit) { // fremde Minen, fremde Aufklärung und wann der Gegner seine Satelliten wieder hat
+    f.minen = f.minen.filter(m => m.seite === seite || R.sicht(z, seite).minen.some(q => q.x === m.x && q.y === m.y));
+    f.signale = f.signale.filter(q => q.seite === seite || q.art === 'stoerung'); f.signale.push({ art: 'aufklaerung', seite: g, x: 5, y: 5, rest: 2 }); f.satellit[g] = 99;
+  }
   return { stand: f, verborgen: verborgen.size };
 }
 
-for (const [karte, stufe, phasen] of [['senke', 'leicht', 24], ['taeler', 'mittel', 24], ['senke', 'mittel', 24], ['senke', 'schwer', 8]]) {
-  test(`Bot ${stufe} auf ${karte}: Verborgenes ändert seinen Plan nicht`, () => {
-    let z = R.neuePartie(lies(`karten/${karte}.json`), karte, { nebel: true }), geprueft = 0;
+for (const [karte, stufe, phasen, ausbau = false] of [['senke', 'leicht', 24], ['taeler', 'mittel', 24], ['senke', 'mittel', 24], ['senke', 'schwer', 8], ['taeler', 'mittel', 24, true], ['senke', 'mittel', 24, true], ['taeler', 'schwer', 8, true]]) {
+  test(`Bot ${stufe} auf ${karte}${ausbau ? ' mit Stellungen' : ''}: Verborgenes ändert seinen Plan nicht`, () => {
+    let z = R.neuePartie(lies(`karten/${karte}.json`), karte, { nebel: true, ausbau }), geprueft = 0; const einsaetze = new Set();
+    if (ausbau) z.gebaeude.find(g => g.art === 'zentrum').seite = 'A';
     for (let n = 0; n < phasen && !z.sieger; n++) {
+      if (ausbau && n === 11) z.gebaeude.find(g => g.art === 'zentrum').seite = 'B';
       const zug = B.planeZug(z, stufe, 7), angriff = B.planeAngriff(z, stufe, 7);
-      for (const art of ['weg', 'wund', 'material']) {
+      for (const b of zug) if (b.art === 'satellit') einsaetze.add(b.einsatz);
+      for (const art of ['weg', 'wund', 'material', 'stellung']) {
         const a = faelsche(z, R.ziehende(z), art), b = faelsche(z, R.angreifende(z), art);
         assert.deepEqual(B.planeZug(a.stand, stufe, 7), zug, `Zug, ${art}, Runde ${z.runde}`);
         assert.deepEqual(B.planeAngriff(b.stand, stufe, 7), angriff, `Angriff, ${art}, Runde ${z.runde}`);
@@ -33,6 +40,7 @@ for (const [karte, stufe, phasen] of [['senke', 'leicht', 24], ['taeler', 'mitte
       }
       z = R.loeseAuf(z, zug, angriff).zustand;
     }
-    assert.ok(geprueft > 50, 'Es gab genug Verborgenes zu prüfen: ' + geprueft);
+    if (ausbau) assert.ok(einsaetze.size, 'Die Satelliten kamen zum Einsatz');
+    assert.ok(geprueft > (phasen > 8 ? 50 : 20), 'Es gab genug Verborgenes zu prüfen: ' + geprueft);
   });
 }

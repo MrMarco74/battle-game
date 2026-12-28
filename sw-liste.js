@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-28",
- "stand": "2e395b3e9f",
+ "stand": "d87f629743",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -13,11 +13,11 @@ self.BATTLE = {
   ],
   [
    "ansicht/gegenueber.js",
-   "3b7385d57ff0406d1a57e1e3058b3e03d0db2db51b552a972513873ffefd1655"
+   "6850b89a069751c118ca9f30734ab402e0b856faf7a6f06301cd62b958586604"
   ],
   [
    "ansicht/karte.js",
-   "30048e6064bc741b82c4fcff26efd8b968d85b6dbc9e07cff2d2cd206376ff14"
+   "0f78da5611acc6578fd5fc556dc51aa7a26a5b0c32d5942e36df24893f92a260"
   ],
   [
    "ansicht/vitrine.js",
@@ -25,7 +25,7 @@ self.BATTLE = {
   ],
   [
    "app/app.js",
-   "010fb50e757a003f62cbd8948a3a132f7aca7addc17c7b66efab4f28e1a3db8a"
+   "3396abef39178d83186f7f106f9511ae4a76211272d6ef99bb95f200353e2591"
   ],
   [
    "app/denker.js",
@@ -49,7 +49,7 @@ self.BATTLE = {
   ],
   [
    "app/staende.js",
-   "691e69f36a078fb5f080549348ffc3cad78ddd90f66ceb094fdc69522ff2d56b"
+   "da6a14896d1f102f4f32837d08aa0c2af5dfa58254a8504a4d9b863a013cb0c1"
   ],
   [
    "app/stil.css",
@@ -93,11 +93,11 @@ self.BATTLE = {
   ],
   [
    "daten/karten/senke.json",
-   "a67eac4be8113c4c139e67625d4446b7de7432903f7bff1425d70acce2d464d6"
+   "761cb2d919e6378cbb31aa3ab198be7f9e15e1e520a813697f4098ca307e4dfb"
   ],
   [
    "daten/karten/taeler.json",
-   "217cd5fadc17b84d4d695290ae483a6ffc247c26adfcee91311dc3f8bc994f95"
+   "60db6697baae8656a7320e8ab21cf636997789b44e343d95826892fec025f6f0"
   ],
   [
    "daten/messung/bildrate.json",
@@ -468,6 +468,14 @@ self.BATTLE = {
    "23c36c83f0fbb861a9fdc8df4100d857256a913a15133f8a6479ba9edb0cf622"
   ],
   [
+   "modelle/stellung_fern.glb",
+   "899447d06d6c631e3eb45296ef1df373d0c24b120fe1877b53aa456741966212"
+  ],
+  [
+   "modelle/stellung_leicht.glb",
+   "2a03eea1a1c8e4240629073a89f3ac02b983496115730c2e997572a600886d21"
+  ],
+  [
    "modelle/sturm_fern.glb",
    "3bf3c1c21de09836d61585630aab1420ba9b04388243cc2701444696ced06025"
   ],
@@ -482,6 +490,14 @@ self.BATTLE = {
   [
    "modelle/totbaum_leicht.glb",
    "78cfb13be6ece1863f51e3c18ef5c3cff0399a4ee774f2058913d1f96bd5e3a1"
+  ],
+  [
+   "modelle/zentrum_fern.glb",
+   "37c04c956555e7fac9760e29f07c95a4d78adc231752db8990a961e6a4374b5b"
+  ],
+  [
+   "modelle/zentrum_leicht.glb",
+   "f074c360c417dde2d930c31cac6482e93080a553cc43fd92e0d878f853594c69"
   ],
   [
    "musik/mission1.mp3",
@@ -505,7 +521,7 @@ self.BATTLE = {
   ],
   [
    "regeln/bot.js",
-   "0e62e109058661396613329e8b742d52a8721d9c4e6cb110a615f8246b18a211"
+   "bba8b4106e3ec39b50600e249f86eacb3fa83607e912165f4baab01e7f7ce7d7"
   ],
   [
    "regeln/erfahrung.js",
@@ -521,7 +537,7 @@ self.BATTLE = {
   ],
   [
    "regeln/regeln.js",
-   "2772f34ca331be6b766201e392d04b2d51a243b8f505766df0e6d690af05a424"
+   "b366ee0984a9ff84c440c7b297786a28b9e13e1aab82e6111b2420a40730dd4e"
   ],
   [
    "symbole/symbol-180.png",

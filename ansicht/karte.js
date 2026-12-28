@@ -4,7 +4,7 @@ import { GLTFLoader } from '../lib/loaders/GLTFLoader.js';
 import { belebe } from './beleben.js';
 import { rang, RAENGE } from '../regeln/erfahrung.js';
 import { winkel } from './abzeichen.js';
-import { nachbarn } from '../regeln/hex.js';
+import { abstand, nachbarn } from '../regeln/hex.js';
 import { macheGegenueber } from './gegenueber.js';
 
 const S3 = Math.sqrt(3), HP = Math.PI / 2;
@@ -27,6 +27,7 @@ const lager = u => (u.freund ? 'F' : u.seite);
 
 export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {}, titel = u => u.typ, gelaende = {}, raender = () => ({ oben: 0, unten: 0 }) }) {
   const W = zustand.breite, H = zustand.hoehe;
+  const schuesseln = []; let besitz = zustand.gebaeude;
   // Auf grossen Karten ebenso nah heranfahren wie auf der kleinsten
   const MASS = (10 * S3 + 1.4) / (W * S3 + 1.4), NAH = .4 * MASS;
   const mx = (W - .5) / 2, mz = (H - 1) / 2;
@@ -135,10 +136,10 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   /** gruppen: [{ felder:[{x,y}], farbe, voll }], linien: [{ von:[x,y], nach:[x,y], farbe }] */
   function markiere(gruppen = [], linien = []) {
     leere(marken);
-    for (const { felder, farbe, staerke = .3 } of gruppen) {
+    for (const { felder, farbe, staerke = .3, rand = .95 } of gruppen) {
       if (!felder.length) continue;
       const a = new T.Mesh(buendel(felder.map(f => ringG(f.x, f.y, .92, 0, true))), flach(farbe, staerke));
-      const b = new T.Mesh(buendel(felder.map(f => ringG(f.x, f.y, .94, .07))), flach(farbe, .95));
+      const b = new T.Mesh(buendel(felder.map(f => ringG(f.x, f.y, .94, .07))), flach(farbe, rand));
       a.renderOrder = 1; b.renderOrder = 2; marken.add(a, b);
     }
     for (const { punkte, farbe, hoch = .35 } of linien) {
@@ -194,14 +195,19 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     }
     inst(bl, std(0xffffff, { side: T.DoubleSide }), gr, false);
     inst(new T.IcosahedronGeometry(1, 1), std(0xffffff, { flatShading: true, map: U5.t_fels.value }), st, !leicht);
-    const um = (n, L) => L.length && lader(n, true).then(q => { q.scene.updateMatrixWorld(true); q.scene.traverse(m => { if (!m.isMesh) return; if (m.name === 'glut') glutM.push(m.material); const g = m.geometry.clone().applyMatrix4(m.matrixWorld), I = inst(g, m.material, L, m.name !== 'glut');
+    const um = (n, L) => L.length && lader(n, true).then(q => { q.scene.updateMatrixWorld(true); q.scene.traverse(m => { if (!m.isMesh || m.name === 'schuessel') return; if (m.name === 'glut') glutM.push(m.material); const g = m.geometry.clone().applyMatrix4(m.matrixWorld), I = inst(g, m.material, L, m.name !== 'glut');
       fernLader(n).then(f => { const o = f?.scene.getObjectByName(m.name); if (!o?.isMesh) return; f.scene.updateMatrixWorld(true); const fg = o.geometry.clone().applyMatrix4(o.matrixWorld); for (const k of I) { const w = [k, g, fg]; wechsel.push(w); tausche(w); } }); }); licht(); });
     um('kiefer', baum[0]); um('kiefer2', baum[1]); um('totbaum', tot); um('fels', berg[0]); um('felsnadel', berg[1]); um('pilze', pilz);
     const hq = zustand.gebaeude.filter(g => g.art === 'hq').map(g => { const [x, z] = pos(g.x, g.y), v = g.seite === 'A' ? 1 : -1; return [x, HY(x, z + v * .55) - .05, z + v * .55, v * HP, .15, .15]; });
     um('bunker', hq);
     um('ruine', zustand.gebaeude.filter(g => g.art === 'labor').map(g => { const [x, z] = pos(g.x, g.y); return [x, HY(x, z - .5) - .03, z - .5, 0, .17, .17]; }));
     // Fabrik und Mine stehen hinten auf ihrem Feld, das Tor zur Kamera, damit die Einheit davor sichtbar bleibt
-    for (const art of ['fabrik', 'mine']) um(art, zustand.gebaeude.filter(g => g.art === art).map(g => { const [x, z] = pos(g.x, g.y); return [x - .08, HY(x, z - .5) - .03, z - .5, -HP, .19, .19]; }));
+    for (const [art, modell, dx, s] of [['fabrik', 'fabrik', -.08, .19], ['mine', 'mine', -.08, .19], ['zentrum', 'zentrum', 0, .19], ['bunker', 'stellung', 0, .21]]) um(modell, zustand.gebaeude.filter(g => g.art === art).map(g => { const [x, z] = pos(g.x, g.y); return [x + dx, HY(x, z - .5) - .03, z - .5, -HP, s, s]; }));
+    // Die Schüssel des Kontrollzentrums dreht sich, sobald es jemand hält
+    for (const g of zustand.gebaeude) if (g.art === 'zentrum') lader('zentrum', true).then(q => {
+      const o = q.scene.getObjectByName('schuessel')?.clone(); if (!o) return; const h = new T.Group(), [x, z] = pos(g.x, g.y);
+      h.position.set(x, HY(x, z - .5) - .03, z - .5); h.rotation.y = -HP; h.scale.setScalar(.19); o.traverse(m => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); h.add(o); sc.add(h); schuesseln.push({ o, x: g.x, y: g.y }); schatten();
+    });
   }
   function lader(n, immerLeicht = false) {
     const f = n + (leicht || immerLeicht ? '_leicht' : '');
@@ -287,13 +293,9 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     for (let i = 0; i <= b - a + 1; i++) { const q = new T.Mesh(new T.BoxGeometry(.34, h, .6), mat); q.position.set(x0 - S3 / 2 + i * S3, oben + .2 - h / 2, z0 - .98); L.push(q); }
     for (const m of L) { m.castShadow = m.receiveShadow = true; mauer.add(m); } sc.add(mauer);
   } }
-  // Bunker, Minen und Panzersperren: einfache Formen aus Code
-  const beton = new T.MeshStandardMaterial({ color: 0x8f8a7e, roughness: .95 }), dunkel = new T.MeshStandardMaterial({ color: 0x17140f, roughness: 1 }), stahl = new T.MeshStandardMaterial({ color: 0x6b5a4a, roughness: .7, metalness: .35 });
+  // Minen und Panzersperren: einfache Formen aus Code
+  const dunkel = new T.MeshStandardMaterial({ color: 0x17140f, roughness: 1 }), stahl = new T.MeshStandardMaterial({ color: 0x6b5a4a, roughness: .7, metalness: .35 });
   const block = (geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; return m; };
-  for (const g of zustand.gebaeude) if (g.art === 'bunker') { // hinten auf dem Feld, wie die Fabrik
-    const [x, z] = pos(g.x, g.y), b = new T.Group(); b.position.set(x, HY(x, z - .5) - .04, z - .5);
-    b.add(block(new T.CylinderGeometry(.5, .66, .42, 8), beton, 0, .2, 0), block(new T.CylinderGeometry(.57, .57, .1, 8), beton, 0, .46, 0), block(new T.BoxGeometry(.66, .09, .3), dunkel, 0, .32, .4)); sc.add(b);
-  }
   const FORM = { igel: new T.BoxGeometry(.07, .62, .07), teller: new T.CylinderGeometry(.13, .15, .07, 12), knopf: new T.CylinderGeometry(.05, .05, .05, 8) };
   const hindernisse = new T.Group(); sc.add(hindernisse); let hindernisStand = '';
   /** Minen (nur die bekannten, der Aufrufer filtert) und Panzersperren. */
@@ -311,13 +313,14 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   }
   const fahnen = new T.Group(); sc.add(fahnen); let fahnenStand = '';
   function zeigeBauten(z) {
+    besitz = z.gebaeude;
     const L = z.ziel?.art === 'erreichen' ? [...z.gebaeude, { art: 'ziel', x: z.ziel.x, y: z.ziel.y }, ...(z.ziel.anzahl ? nachbarn(z.ziel.x, z.ziel.y).map(([x, y]) => ({ art: 'rand', x, y })) : [])] : [...z.gebaeude]; if (z.fund && !z.fund.gesichert) L.push({ art: 'fund', x: z.fund.x, y: z.fund.y }); const k = JSON.stringify([L, z.geflutet]); if (k === fahnenStand) return; fahnenStand = k; leere(fahnen);
     if (z.flut) { // Flutzone: vorher nur ein blauer Rand, danach Wasser
       const F = z.flut.flatMap((r, y) => [...r].flatMap((c, x) => (c === '#' ? [[x, y]] : [])));
       const m = new T.Mesh(buendel(F.map(([x, y]) => (z.geflutet ? ringG(x, y, 1, 0, true) : ringG(x, y, .9, .1)))), flach(z.geflutet ? '#2f5f70' : '#3fa9ff', z.geflutet ? .85 : .75)); m.renderOrder = 1; fahnen.add(m);
     }
     if (mauer) mauer.visible = !z.geflutet;
-    for (const g of L) { const c = g.art === 'ziel' || g.art === 'rand' ? '#ffc25a' : g.art === 'fund' ? '#8fe0ff' : g.seite ? FARBE[g.seite] : '#d8d0c0'; const m = new T.Mesh(buendel([ringG(g.x, g.y, .99, .1)]), flach(c, g.art === 'rand' ? .4 : .9)); fahnen.add(m); if (g.art === 'rand') continue; const t = document.createElement('canvas'); t.width = t.height = 96; const q = t.getContext('2d'); const zf = g.art === 'ziel'; q.fillStyle = zf ? c : '#14110dd8'; q.beginPath(); q.arc(48, 48, 42, 0, 7); q.fill(); q.lineWidth = 6; q.strokeStyle = zf ? '#14110d' : c; q.stroke(); q.fillStyle = zf ? '#14110d' : c; q.font = `700 ${zf ? 60 : 34}px system-ui`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText({ hq: 'HQ', fabrik: 'F', mine: 'M', labor: 'L', damm: 'D', bunker: 'B', fund: '?', ziel: '★' }[g.art], 48, 50); const s = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(t), depthTest: false, transparent: true, toneMapped: false, fog: false })); const [x, y] = pos(g.x, g.y); s.position.set(x + .62, 1.0, y - .62 * (g.seite === 'A' ? -1 : 1)); s.scale.setScalar(zf ? 1.1 : .6); if (zf) s.position.set(x, 1.4, y); s.renderOrder = 9; fahnen.add(s); }
+    for (const g of L) { const c = g.art === 'ziel' || g.art === 'rand' ? '#ffc25a' : g.art === 'fund' ? '#8fe0ff' : g.seite ? FARBE[g.seite] : '#d8d0c0'; const m = new T.Mesh(buendel([ringG(g.x, g.y, .99, .1)]), flach(c, g.art === 'rand' ? .4 : .9)); fahnen.add(m); if (g.art === 'rand') continue; const t = document.createElement('canvas'); t.width = t.height = 96; const q = t.getContext('2d'); const zf = g.art === 'ziel'; q.fillStyle = zf ? c : '#14110dd8'; q.beginPath(); q.arc(48, 48, 42, 0, 7); q.fill(); q.lineWidth = 6; q.strokeStyle = zf ? '#14110d' : c; q.stroke(); q.fillStyle = zf ? '#14110d' : c; q.font = `700 ${zf ? 60 : 34}px system-ui`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText({ hq: 'HQ', fabrik: 'F', mine: 'M', labor: 'L', damm: 'D', bunker: 'B', zentrum: 'K', fund: '?', ziel: '★' }[g.art], 48, 50); const s = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(t), depthTest: false, transparent: true, toneMapped: false, fog: false })); const [x, y] = pos(g.x, g.y); s.position.set(x + .62, 1.0, y - .62 * (g.seite === 'A' ? -1 : 1)); s.scale.setScalar(zf ? 1.1 : .6); if (zf) s.position.set(x, 1.4, y); s.renderOrder = 9; fahnen.add(s); }
   }
 
   // ---- Licht ----
@@ -337,7 +340,9 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   const strahl = new T.Raycaster(), ebene = new T.Plane(new T.Vector3(0, 1, 0), 0);
   function feldBei(px, py) {
     const b = canvas.getBoundingClientRect(); strahl.setFromCamera(new T.Vector2((px - b.left) / b.width * 2 - 1, 1 - (py - b.top) / b.height * 2), cam);
-    let h = .5; const p = new T.Vector3(); for (let i = 0; i < 5; i++) { ebene.constant = -h; if (!strahl.ray.intersectPlane(ebene, p)) return null; h = Math.max(HY(p.x, p.z), .13); }
+    // Von oben am Strahl entlang bis zum Boden: Im Gebirge zählt der erste Hang, den der Finger trifft
+    const p = new T.Vector3(); let h = 4; for (; h > .13; h -= .06) { ebene.constant = -h; if (!strahl.ray.intersectPlane(ebene, p)) return null; if (HY(p.x, p.z) >= h) break; }
+    if (h <= .13) { ebene.constant = -.13; if (!strahl.ray.intersectPlane(ebene, p)) return null; }
     let best = null, d = 1.05; for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { const [x, z] = pos(c, r), e = Math.hypot(x - p.x, z - p.z); if (e < d) { d = e; best = [c, r]; } } return best;
   }
   canvas.addEventListener('pointerdown', e => { ps.set(e.pointerId, [e.clientX, e.clientY]); canvas.setPointerCapture(e.pointerId); pd = null; tipp = ps.size === 1 ? [e.clientX, e.clientY, performance.now()] : null; });
@@ -449,6 +454,14 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
         const m = v.einheiten[v.einheiten.length >> 1]; melde?.(v); ton('befehl'); blicke(m.x, m.y); schatten(); await text(m.x, m.y, 'Verstärkung!', v.seite === 'B' ? '#ff8a70' : '#a8e07a', 1.6); await dauer(900, () => {});
       }
       else if (v.art === 'entkommen') { melde?.(v); blicke(v.x, v.y); zoomZiel = NAH; const [x, z] = pos(v.x, v.y); for (let i = 0; i < 5; i++) { wolke(new T.Vector3(x + Math.random() - .5, .6, z + Math.random() - .5), 0x8a8074, 2.2, 1100); await dauer(90, () => {}); } weg(v.id); await text(v.x, v.y, 'Entkommen', '#ffc25a', 1.4); }
+      else if (v.art === 'satellit') {
+        const k = bauten.find(g => g.art === 'zentrum' && g.seite === v.seite), [fx, fy] = v.x !== undefined ? [v.x, v.y] : k ? [k.x, k.y] : [W >> 1, H >> 1], farbe = v.einsatz === 'stoerung' ? '#d890e0' : v.einsatz === 'aufklaerung' ? '#8fe0ff' : '#a8e07a';
+        melde?.(v); ton('befehl'); blicke(fx, fy); const [x, z] = pos(fx, fy);
+        if (v.einsatz === 'aufklaerung' || v.einsatz === 'stoerung') for (const r of [1, 2, 3]) { const F = []; for (let b = 0; b < H; b++) for (let a = 0; a < W; a++) if (abstand(fx, fy, a, b) === r) F.push({ x: a, y: b }); markiere([{ felder: F, farbe, staerke: .4, rand: .6 }]); await dauer(260, () => {}); }
+        else if (v.plus !== 0) wolke(new T.Vector3(x, .5, z), 0xb8b0a4, 2, 900);
+        if (v.id !== undefined && u) lpNeu(v.id, v.lp);
+        await text(fx, fy, v.einsatz === 'aufklaerung' ? 'Aufklärung' : v.einsatz === 'stoerung' ? 'Gestört' : v.einsatz === 'material' ? `+${v.wert} M` : v.plus ? `+${v.plus}` : 'Kapsel verloren', farbe, 1.4); markiere();
+      }
       else if (v.art === 'geborgen') { wrackWeg(v.x + ',' + v.y); melde?.(v); await text(v.x, v.y, '+' + v.wert + ' M', '#ffe08a'); }
       else if (v.art === 'gebaut') { const w = { id: v.id, typ: v.typ, seite: vorher.phase === 1 ? 'A' : 'B', x: v.x, y: v.y, lp: 100, in: null }; U.set(v.id, w); melde?.(v); const a = neu(w); setze(a, ...pos(v.x, v.y)); lpNeu(v.id, 100); blicke(v.x, v.y); zoomZiel = .6 * MASS; ton('befehl'); schatten(); await text(v.x, v.y, 'Fertiggestellt', '#a8e07a'); }
       else if (v.art === 'bau_blockiert') { melde?.(v); blicke(v.x, v.y); await text(v.x, v.y, 'Kein Platz', '#ff8a70'); }
@@ -484,6 +497,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   R.setAnimationLoop(ms => {
     const t = ms / 1000, d = Math.min(.1, t - lt); lt = t; fc++; if (t - ft > 1) { bps = Math.round(fc / (t - ft)); fc = 0; ft = t; }
     for (const l of [...laufend]) { l.t = abbruch ? 1 : Math.min(1, l.t + d * 1000 * tempo / l.ms); l.f(l.t); if (l.t >= 1) { laufend.delete(l); l.r(); } }
+    for (const s of schuesseln) if (besitz.some(g => g.x === s.x && g.y === s.y && g.seite)) s.o.rotation.y += d * .35;
     if (n !== nt) { n = nt > n ? Math.min(1, n + d / 1.5) : Math.max(0, n - d / 1.5); licht(); }
     { const g = cl(zoom * 1.5, .75, 1.45); for (const e of einheiten.values()) { e.anim?.(t); e.schild.scale.set(1.605 * g, .48 * g, 1); } for (const s of fahnen.children) if (s.isSprite) s.scale.setScalar(.55 * g); }
     wb.offset.set(t * .006, t * .01); for (const m of marken.children) if (m.renderOrder === 2) m.material.opacity = .8 + Math.sin(t * 3) * .15;
