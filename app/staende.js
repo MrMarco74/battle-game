@@ -30,6 +30,7 @@ export function mangel(p, D, karten) {
     && (z.benannt == null || [z.benannt.A, z.benannt.B].every(ganz))
     && (z.ziel == null || (['erreichen', 'halten', 'hq', 'flut'].includes(z.ziel.art) && seite(z.ziel.seite) && ganz(z.ziel.runde) && (z.ziel.retten == null || ganz(z.ziel.retten)) && (z.ziel.art !== 'flut' || (ganz(z.ziel.anzahl) && z.flut != null && z.gebaeude.some(g => g.art === 'damm'))) && (z.ziel.art !== 'erreichen' || (ganz(z.ziel.x) && ganz(z.ziel.y) && (z.ziel.anzahl == null || ganz(z.ziel.anzahl))))))
     && (p.kampagne == null || (kampagneGut(p.kampagne, D, karten.length - 1) && liste(p.kampagne.reserve) && p.kampagne.reserve.every(u => veteran(u, D)) && p.bot?.seite === 'B'))
+    && (z.nebel == null || (z.nebel === true && [z.spuren?.A, z.spuren?.B].every(L => liste(L) && L.every(q => q && Object.hasOwn(D.einheiten, q.typ) && [q.id, q.x, q.y, q.runde].every(ganz)))))
     && (z.flut == null || (liste(z.flut) && z.flut.length === z.hoehe && z.flut.every(r => typeof r === 'string' && r.length === z.breite)))
     && (z.wellen == null || (liste(z.wellen) && z.wellen.every(w => w && seite(w.seite) && ganz(w.runde) && liste(w.einheiten) && w.einheiten.every(u => u && Object.hasOwn(D.einheiten, u.typ) && ganz(u.x) && ganz(u.y)))))
     && (z.fund == null || (ganz(z.fund.x) && ganz(z.fund.y) && typeof z.fund.gesichert === 'boolean')) && (z.misstrauen == null || ganz(z.misstrauen))

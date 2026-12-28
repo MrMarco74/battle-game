@@ -247,6 +247,25 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   }
   const wrackWeg = k => { if (wracks.has(k)) { sc.remove(wracks.get(k)); wracks.delete(k); schatten(); } };
 
+  // ---- Nebel: dunkle Felder und graue Schattenfiguren an den letzten bekannten Orten ----
+  const dunst = new T.Group(), spuren = new Map(); sc.add(dunst); let dunstStand = '';
+  const frage = (() => { const c = document.createElement('canvas'); c.width = c.height = 80; const g = c.getContext('2d'); g.fillStyle = '#14110dd8'; g.strokeStyle = '#c9c4ba'; g.lineWidth = 5; g.beginPath(); g.arc(40, 40, 34, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#f0ebe0'; g.font = '700 50px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 40, 43); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; })();
+  function geist(q) { // Umriss einer Einheit, die nicht mehr zu sehen ist
+    const g = new T.Group(), h = new T.Group(), [x, z] = pos(q.x, q.y), flug = SCHWEBT[q.typ] ?? 0; g.position.set(x, bodenY(x, z), z); h.position.y = flug; h.scale.setScalar(1.12); h.rotation.y = q.seite === 'A' ? HP : -HP; g.add(h);
+    const ring = new T.Mesh(new T.RingGeometry(.6, .68, 40), flach('#c9c4ba', .55)); ring.rotation.x = -HP; ring.position.y = .14; ring.renderOrder = 3; g.add(ring);
+    const s = new T.Sprite(new T.SpriteMaterial({ map: frage, depthTest: false, transparent: true, opacity: .9, toneMapped: false, fog: false })); s.scale.set(.52, .52, 1); s.position.y = 1.55 + flug * .8; s.renderOrder = 9; g.add(s);
+    lader(q.typ).then(f => { const o = f.scene.clone(); o.scale.setScalar(GROESSE[q.typ] ?? .21); const m = new T.MeshStandardMaterial({ color: 0xa8a49c, roughness: 1, transparent: true, opacity: .42, depthWrite: false }); o.traverse(k => { if (k.isMesh) { k.material = m; k.castShadow = false; k.renderOrder = 3; } }); h.add(o); });
+    sc.add(g); return g;
+  }
+  /** bild: { felder: [{x,y}], spuren: [{id,typ,seite,x,y,her}] } oder null für freie Sicht */
+  function nebel(bild) {
+    const key = bild ? bild.felder.map(f => f.x + ',' + f.y).join(' ') : '';
+    if (key !== dunstStand) { dunstStand = key; leere(dunst); if (key) { const m = new T.Mesh(buendel(bild.felder.map(f => ringG(f.x, f.y, 1, 0, true))), flach(0x10141c, .5)); m.renderOrder = 1; dunst.add(m); } }
+    const da = new Map((bild?.spuren ?? []).map(q => [`${q.id},${q.typ},${q.x},${q.y}`, q]));
+    for (const [k, e] of [...spuren]) if (!da.has(k)) { sc.remove(e); spuren.delete(k); }
+    for (const [k, q] of da) if (!spuren.has(k)) spuren.set(k, geist(q));
+  }
+
   /** Stellung ohne Animation zeigen. zeichen: { id: '…' }, matt: Set von ids */
   function zeige(z, { zeichen = {}, matt = new Set() } = {}) {
     const da = new Set(), voll = new Set(z.einheiten.filter(u => u.in !== null).map(u => u.in));
@@ -377,11 +396,14 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     const lpNeu = (id, lp) => { const u = U.get(id), e = einheiten.get(id); u.lp = lp; if (e) { e.schild.material.map = schildBild(lager(u), lp, undefined, false, u.rang ?? rang(u)); e.schild.material.needsUpdate = true; } };
     try { for (const [i, v] of ereignisse.entries()) {
       const u = U.get(v.id), e = einheiten.get(v.id);
+      if (!u && ['repariert', 'befoerdert', 'gewachsen', 'verseucht', 'eingestiegen'].includes(v.art)) continue; // im Nebel erst danach aufgetaucht
       if (v.art === 'bewegt' || v.art === 'ausgestiegen') {
         const a = e ?? neu(u); if (!e) { setze(a, ...pos(...v.weg[0])); besetzt.delete(v.id); plus(v.aus); plus(v.id); } melde?.(v); blicke(...v.weg.at(-1)); zoomZiel = .72 * MASS; await dauer(250, () => {}); ton('fahren', v.weg.length * .24 / tempo, u.seite, SCHWER.has(u.typ), u.typ);
         for (let i = 1; i < v.weg.length; i++) { const [x, z] = pos(...v.weg[i - 1]), [p, q] = pos(...v.weg[i]); richte(a, p - x, q - z); await dauer(230, t => { setze(a, x + (p - x) * t, z + (q - z) * t); schatten(); }); }
         [u.x, u.y] = v.weg.at(-1);
-      } else if (v.art === 'eingestiegen') { melde?.(v); weg(v.id); besetzt.set(v.id, v.in); plus(v.in); ton('befehl'); await text(u.x, u.y, 'Eingestiegen', '#a8e07a'); }
+      } else if (v.art === 'verschwunden') { melde?.(v); if (!e) continue; blicke(u.x, u.y); const L = []; e.g.traverse(m => { if (m.material) { m.material.transparent = true; L.push([m.material, m.material.opacity]); } }); await dauer(450, t => L.forEach(([m, o]) => { m.opacity = o * (1 - t); })); weg(v.id); }
+      else if (v.art === 'hinterhalt') { melde?.(v); blicke(v.x, v.y); ton('treffer'); await text(u.x, u.y, 'Hinterhalt!', '#ff8a70', 1.4); }
+      else if (v.art === 'eingestiegen') { melde?.(v); weg(v.id); besetzt.set(v.id, v.in); plus(v.in); ton('befehl'); await text(u.x, u.y, 'Eingestiegen', '#a8e07a'); }
       else if (v.art === 'angriff') {
         const z = U.get(v.ziel), b = einheiten.get(v.ziel); melde?.(v); if (!e || !b) continue;
         const waffe = WAFFE[u.typ] ?? (u.seite === 'B' ? 'strahl' : 'kanone');
@@ -448,7 +470,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   licht();
 
   return {
-    zeige, markiere, spiele, nacht, uebersicht, blicke,
+    zeige, nebel, markiere, spiele, nacht, uebersicht, blicke,
     set aufTipp(f) { aufTipp = f; },
     get bps() { return bps; },
     /** Kämpfe als Gegenüberstellung zeigen */

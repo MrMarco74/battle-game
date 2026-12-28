@@ -52,7 +52,8 @@ const lies = () => { return leseStand(ABLAGE)?.partie ?? null; };
 let denker = null, denkNr = 0;
 const botDran = () => p?.bot && amZug() === p.bot.seite;
 function denke(art) {
-  const auftrag = { nr: ++denkNr, D, art, zustand: p.zustand, stufe: p.bot.stufe, saat: p.bot.saat };
+  // Im Nebel verlässt nur das die Hand, was diese Seite sieht. Der Bot filtert zusätzlich selbst.
+  const s = art.endsWith('Zug') ? R.ziehende(p.zustand) : R.angreifende(p.zustand), auftrag = { nr: ++denkNr, D, art, zustand: p.zustand.nebel ? R.sicht(p.zustand, s) : p.zustand, stufe: p.bot.stufe, saat: p.bot.saat };
   const selbst = () => macheBot(D, R)[art](auftrag.zustand, auftrag.stufe, auftrag.saat);
   return new Promise((gut, schlecht) => {
     const ersatz = () => { denker?.terminate(); denker = null; try { gut(selbst()); } catch (e) { schlecht(e); } };
@@ -63,7 +64,7 @@ function denke(art) {
   });
 }
 async function botZieht() {
-  const q = p; spielt = true; $('fuss').hidden = false; kopf(p.zustand, 'Computer überlegt', p.bot.seite);
+  const q = p; spielt = true; $('fuss').hidden = false; kopf(offen(), 'Computer überlegt', p.bot.seite);
   fuss('<b>Der Computer überlegt</b><br>Er plant verdeckt, genau wie du.', []);
   try {
     const plan = await denke(p.schritt === 'zug' ? 'planeZug' : 'planeAngriff');
@@ -101,11 +102,20 @@ const einheitText = u => {
   const t = typ(u), [a, b] = t.reichweite, w = a === b ? a : `${a}–${b}`;
   const kampf = t.boden || t.luft ? `Boden ${t.boden} · Luft ${t.luft} · Weite ${w}` : 'unbewaffnet';
   if (u.in !== null) return `<b>${voll(u)}</b> · LP ${u.lp} · an Bord`;
-  const m = p.zustand.einheiten.length && anBord(p.schritt === 'zug' && !spielt ? plan().zustand : p.zustand, u.id);
+  const m = p.zustand.einheiten.length && anBord(p.schritt === 'zug' && !spielt ? plan().zustand : offen(), u.id);
   return `<b>${voll(u)}</b>${u.freund ? ' · verbündet' : ''}${u.ass ? ' · Ass' : ''}${rang(u) ? ` · ${RAENGE[rang(u)]}` : ''}${R.misstraut(p.zustand, u) ? ' · wartet ab' : R.schlaeft(p.zustand, u) ? ' · schläft' : ''}${m ? ` (mit ${typ(m).name})` : ''} · LP ${u.lp} · ${kampf} · Panzerung ${t.panzerung}`;
 };
 
 // ---- Zustand für die Anzeige ----
+/** Seite, durch deren Augen die Karte gezeigt wird. null: alles offen, auch nach dem Ende. */
+const blick = () => (p.zustand.nebel && p.bot && p.schritt !== 'ende' ? (p.bot.seite === 'A' ? 'B' : 'A') : null);
+const offen = () => (blick() ? R.sicht(p.zustand, blick()) : p.zustand);
+/** Was die Karte für den Nebel braucht: nicht eingesehene Felder und die letzten Sichtungen. */
+function nebelbild(z, s) {
+  if (!z.nebel || !s) return null;
+  const felder = []; for (let y = 0; y < z.hoehe; y++) for (let x = 0; x < z.breite; x++) if (!R.siehtFeld(z, s, x, y)) felder.push({ x, y });
+  return { felder, spuren: (z.spuren?.[s] ?? []).map(q => ({ ...q, seite: s === 'A' ? 'B' : 'A' })) };
+}
 const amZug = () => (p.schritt === 'zug' ? R.ziehende(p.zustand) : R.angreifende(p.zustand));
 const plan = () => (p.schritt === 'zug' ? R.plane(p.zustand, alleZuege()) : null);
 const eigeneFabrik = (z, x, y) => { const g = R.gebaeudeAuf(z, x, y); return g?.art === 'fabrik' && g.seite === amZug() ? g : null; };
@@ -140,13 +150,13 @@ const fuss = (html, knoepfe, u = null, klein = []) => { $('fuss').hidden = false
 // ---- Planen ----
 function zeichne() {
   if (spielt) return;
-  const s = amZug(), zugPhase = p.schritt === 'zug', q = plan(), z = zugPhase ? q.zustand : p.zustand, zeichen = {}, matt = new Set(), gruppenBau = [];
+  const s = amZug(), zugPhase = p.schritt === 'zug', q = plan(), z = zugPhase ? q.zustand : offen(), zeichen = {}, matt = new Set(), gruppenBau = [];
   for (const u of z.einheiten) {
     if (!meine(u)) continue;
     if (zugPhase) { if (q.bewegt.includes(u.id)) { zeichen[u.id] = '✓'; matt.add(u.id); } }
     else { const b = befehlVon(u.id); if (b) zeichen[u.id] = b.ziel === null ? '✕' : '➤'; else if (R.lauert(u, z)) zeichen[u.id] = '◉'; else matt.add(u.id); }
   }
-  ansicht.zeige(z, { zeichen, matt }); ansicht.nacht(R.istNacht(z));
+  ansicht.nebel(nebelbild(p.zustand, blick())); ansicht.zeige(z, { zeichen, matt }); ansicht.nacht(R.istNacht(z));
   kopf(z, `${SEITE[s].zeichen} ${SEITE[s].name}`, s); schritte(p.zustand, p.schritt);
 
   // Zusatzknöpfe einer Einheit beim Bewegen: Trupp aussteigen lassen, Fabrik unter ihr öffnen
@@ -218,13 +228,15 @@ function tippe(feld) {
   if (spielt) { ansicht.schneller(); return; }
   if (!p || !['zug', 'angriff'].includes(p.schritt) || $('blatt').className) return;
   if (!feld) { wahl = ziel = fremd = null; return zeichne(); }
-  const [x, y] = feld, s = amZug(), zugPhase = p.schritt === 'zug', z = zugPhase ? plan().zustand : p.zustand, u = R.aufFeld(z, x, y);
+  const [x, y] = feld, s = amZug(), zugPhase = p.schritt === 'zug', z = zugPhase ? plan().zustand : offen(), u = R.aufFeld(z, x, y);
   if (zugPhase && wahl && (!u || (u.seite === s && u.id !== wahl))) {
     if (ziel && ziel.x === x && ziel.y === y) return bestaetige();
     if (!plan().bewegt.includes(wahl) && zielfelder(z, R.einheit(z, wahl)).some(e => e.x === x && e.y === y)) { ziel = { x, y }; return zeichne(); }
   }
   if (!zugPhase && wahl && u && u.seite !== s && R.ziele(z, wahl).some(e => e.id === u.id)) { if (ziel === u.id) return bestaetige(); ziel = u.id; return zeichne(); }
   if (zugPhase && !u && eigeneFabrik(z, x, y)) { wahl = ziel = fremd = null; zeichne(); ton('tipp'); return fabrikblatt(x, y); }
+  const spur = !u && blick() && p.zustand.spuren[blick()].find(q => q.x === x && q.y === y);
+  if (spur) { wahl = ziel = fremd = null; ton('tipp'); zeichne(); const her = p.zustand.runde - spur.runde; $('info').innerHTML = `<b>${D.einheiten[spur.typ].name}</b><br>Hier zuletzt gesehen${her ? `, vor ${her === 1 ? 'einer Runde' : her + ' Runden'}` : ', in dieser Runde'}. Wo die Einheit jetzt steht, weißt du nicht.`; return; }
   ziel = null; wahl = u && meine(u) && u.id !== wahl ? u.id : null; fremd = u && !meine(u) && u.id !== fremd ? u.id : null;
   ton('tipp'); zeichne();
 }
@@ -257,7 +269,7 @@ function nimmZurueck() {
   zeichne();
 }
 function beende() {
-  const z = p.schritt === 'zug' ? plan() : null, n = ohneBefehl(z ? z.zustand : p.zustand, z).length;
+  const z = p.schritt === 'zug' ? plan() : null, n = ohneBefehl(z ? z.zustand : offen(), z).length;
   const los = () => { zu(); wahl = ziel = fremd = null; if (p.fern) sicher(() => fern.schicke(p)); else if (p.schritt === 'zug') { p.schritt = 'uebergabe'; sichere(); if (p.bot) sicher(botZieht); else uebergabe(); } else loese(); };
   if (!n) return los();
   const text = p.schritt === 'zug' ? `${n === 1 ? 'Eine Einheit bleibt' : n + ' Einheiten bleiben'} stehen.` : `${n === 1 ? 'Eine Einheit hätte' : n + ' Einheiten hätten'} ein Ziel, ${n === 1 ? 'hat' : 'haben'} aber keinen Befehl.`;
@@ -275,18 +287,20 @@ function uebergabe() {
   blatt(`<h2>${SEITE[s].zeichen} ${SEITE[s].name} sind dran</h2><p>Gib das Gerät weiter. ${SEITE[R.ziehende(z)].name} haben ihre Züge verdeckt geplant.</p><p>Das machst du jetzt:</p><ol><li><b>Angreifen:</b> Wähle Ziele, falls Gegner in Reichweite sind.</li><li><b>Kampf:</b> Beide Pläne laufen ab.</li><li><b>Bewegen:</b> Plane deine eigenen Züge.</li><li><b>Weitergeben.</b></li></ol>`, k, { seite: s });
 }
 async function loese() {
-  const vorher = p.zustand, { zustand, ereignisse } = R.loeseAuf(vorher, ...(p.freunde && R.ziehende(vorher) !== 'A' ? [p.zuege, alleAngriffe()] : [alleZuege(), p.angriffe]));
+  const ich = blick(), vorher = p.zustand, { zustand, ereignisse } = R.loeseAuf(vorher, ...(p.freunde && R.ziehende(vorher) !== 'A' ? [p.zuege, alleAngriffe()] : [alleZuege(), p.angriffe]));
   // Vor der Animation speichern: Wer die Seite schliesst, kann nichts ungeschehen machen.
-  p = { ...p, zustand, zuege: [], angriffe: [], freunde: null, letzte: { vorher, ereignisse }, schritt: zustand.sieger ? 'ende' : 'zug' }; if (p.fern) fern.naechstePhase(p); sichere();
+  p = { ...p, zustand, zuege: [], angriffe: [], freunde: null, letzte: ich ? R.wahrnehmung(vorher, zustand, ereignisse, ich) : { vorher, ereignisse }, schritt: zustand.sieger ? 'ende' : 'zug' }; if (p.fern) fern.naechstePhase(p); sichere();
   await wiederhole(true); if (p.schritt === 'ende') { ton('sieg'); siegerblatt(); } else bericht();
 }
 function bericht() {
-  const { vorher, ereignisse } = p.letzte, s = R.ziehende(p.zustand), geld = p.zustand.gebaeude.some(g => g.art === 'fabrik') ? ` Du hast ${p.zustand.material[s]} Material.` : '', n = id => `${SEITE[R.einheit(vorher, id).seite].zeichen} ${NAME(id, vorher.einheiten)}`, L = [];
+  const { vorher, ereignisse } = p.letzte, s = R.ziehende(p.zustand), geld = p.zustand.gebaeude.some(g => g.art === 'fabrik') ? ` Du hast ${p.zustand.material[s]} Material.` : '', n = id => { const u = R.einheit(vorher, id); return u ? `${SEITE[u.seite].zeichen} ${voll(u)}` : 'Ein ungesehener Gegner'; }, L = [];
   for (const e of ereignisse) {
     if (e.art === 'angriff') L.push(`${n(e.id)} → ${n(e.ziel)}: −${e.schaden} LP${e.gezielt ? '' : ' (gelauert)'}`);
     else if (e.art === 'zerstoert') L.push(`<b>${n(e.id)} zerstört${e.mit?.length ? ', samt Trupp an Bord' : ''}</b>`);
     else if (e.art === 'eingenommen') L.push(`<b>${n(e.id)} nimmt ${BAU[R.gebaeudeAuf(vorher, e.x, e.y).art]} ein</b>`);
     else if (e.art === 'befoerdert') L.push(`<b>${n(e.id)} steigt auf: ${RAENGE[e.rang]}</b>`);
+    else if (e.art === 'hinterhalt') L.push(`<b>${n(e.id)} stößt im Nebel auf einen Gegner und hält an</b>`);
+    else if (e.art === 'verhindert') L.push(`${n(e.id)} kann nicht aussteigen`);
     else if (e.art === 'entkommen') L.push(`<b>${n(e.id)} ist schwer getroffen und entkommt</b>`);
     else if (e.art === 'gewachsen') L.push(`${n(e.id)} wächst: ${RAENGE[e.rang]}`);
     else if (e.art === 'getrieben') L.push(`${SEITE[e.seite ?? 'B'].zeichen} Neuer Trieb: ${D.einheiten[e.typ].name}`);
@@ -302,25 +316,26 @@ function bericht() {
   const los = () => { zu(); ansicht.uebersicht(); sicher(botDran() ? botZieht : planer); };
   blatt(`<h2>Kampfbericht</h2>${ereignisse.some(e => e.art === 'angriff') ? '' : '<p>Kein Schuss ist gefallen: Nach den Bewegungen stand niemand in Reichweite.</p>'}${L.length ? `<ul>${L.map(t => `<li>${t}</li>`).join('')}</ul>` : ''}<p>${botDran() ? '<b>Der Computer plant jetzt seinen Zug.</b> Danach wählst du deine Ziele.' : p.fern && p.schritt === 'angriff' ? '<b>Du bist dran.</b> Dein Mitspieler plant verdeckt den nächsten Zug, du wählst jetzt deine Ziele.' : `<b>${p.bot ? 'Du bist' : 'Du bleibst'} dran.</b> Bewege jetzt deine ${SEITE[s].name}.${geld}`}</p>`, [knopf(botDran() || p.schritt === 'angriff' ? 'Weiter' : 'Jetzt bewegen', los, { haupt: true }), knopf('Noch einmal ansehen', async () => { zu(); await wiederhole(true); bericht(); })], { durch: true, seite: s });
 }
-const NAME = (id, L) => voll(L.find(u => u.id === id));
+const NAME = (id, L) => { const u = L.find(v => v.id === id); return u ? voll(u) : 'Ein ungesehener Gegner'; };
 async function wiederhole(live = false) {
   const { vorher, ereignisse } = p.letzte, bekannt = [...vorher.einheiten];
   for (const e of ereignisse) if (e.art === 'gebaut' || e.art === 'getrieben') bekannt.push({ id: e.id, typ: e.typ }); else if (e.art === 'verstaerkung') bekannt.push(...e.einheiten);
-  spielt = true; ansicht.nacht(R.istNacht(vorher)); kopf(vorher, 'Beide Pläne laufen ab', null); if (live) schritte(vorher, 'kampf'); else $('schritte').hidden = true;
+  spielt = true; ansicht.nebel(nebelbild(vorher, vorher.blick)); ansicht.nacht(R.istNacht(vorher)); kopf(vorher, 'Beide Pläne laufen ab', null); if (live) schritte(vorher, 'kampf'); else $('schritte').hidden = true;
   const weg = knopf('Überspringen', () => ansicht.ueberspringe(), { aus: true }); setTimeout(() => { weg.disabled = false; }, 1500);
   const k = [weg], n = id => NAME(id, bekannt);
   fuss('<b>Zuschauen</b><br>Karte antippen beschleunigt.', k);
   const satz = e => ({
-    bewegt: () => `${n(e.id)} bewegt sich`, angriff: () => `${n(e.id)} ${e.gezielt ? 'trifft' : 'schießt aus der Lauer auf'} ${n(e.ziel)}: −${e.schaden} LP`,
+    bewegt: () => `${n(e.id)} bewegt sich`, hinterhalt: () => `${n(e.id)} stößt im Nebel auf einen Gegner`, verhindert: () => `${n(e.id)} kann nicht aussteigen`, verschwunden: () => `${n(e.id)} verschwindet im Nebel`, angriff: () => `${n(e.id)} ${e.gezielt ? 'trifft' : 'schießt aus der Lauer auf'} ${n(e.ziel)}: −${e.schaden} LP`,
     zerstoert: () => `${D.einheiten[e.typ].name} zerstört`, repariert: () => `${n(e.id)} repariert: +${e.plus} LP`, verseucht: () => `${n(e.id)} leidet im verseuchten Land: −${e.schaden} LP`,
     befoerdert: () => `${n(e.id)} steigt auf: ${RAENGE[e.rang]}`, eingenommen: () => 'Gebäude eingenommen', fund: () => `${n(e.id)} sichert einen Fund`, flut: () => 'Der Damm bricht!', entkommen: () => `${n(e.id)} entkommt`, gewachsen: () => `${n(e.id)} wächst mit der Sonne`, verstaerkung: () => `${SEITE[e.seite].name}: Verstärkung trifft ein`, getrieben: () => `Ein neuer Trieb: ${D.einheiten[e.typ].name}`, geborgen: () => `${n(e.id)} birgt ${e.wert} Material`, gebaut: () => `${D.einheiten[e.typ].name} gebaut`, eingestiegen: () => `${n(e.id)} steigt ein`, bau_blockiert: () => 'Die Fabrik ist besetzt, es wird nichts gebaut', ausgestiegen: () => `${n(e.id)} steigt aus`,
   })[e.art]?.();
   if (!ereignisse.length) { $('info').innerHTML = '<b>Zuschauen</b><br>In dieser Phase ist nichts passiert.'; await new Promise(r => setTimeout(r, 1200)); }
   try { await ansicht.spiele(vorher, ereignisse, e => { $('info').innerHTML = `<b>${e.art === 'angriff' ? 'Kampf' : 'Zuschauen'}</b><br>${satz(e) ?? ''}`; }); } catch (e) { console.error('Wiedergabe', e); } // Der Ausgang ist schon gespeichert, es geht weiter.
+  if (vorher.nebel) { ansicht.nebel(nebelbild(p.zustand, blick())); ansicht.zeige(offen()); }
   spielt = false;
 }
 function siegerblatt() {
-  const z = p.zustand; ansicht.zeige(z); $('kopf').hidden = $('fuss').hidden = true;
+  const z = p.zustand; ansicht.nebel(null); ansicht.zeige(z); $('kopf').hidden = $('fuss').hidden = true;
   if (p.kampagne) return missionsende();
   if (p.fern) return blatt(`<h2>${SEITE[z.sieger].zeichen} ${z.sieger === p.fern.seite ? 'Du gewinnst' : 'Dein Mitspieler gewinnt'}</h2><p>${GRUND[z.grund]} Runde ${z.runde}.</p>${gedenken(z)}`,
     [...(p.letzte && z.grund !== 'aufgegeben' ? [knopf('Letzten Kampf ansehen', async () => { zu(); await wiederhole(); siegerblatt(); })] : []), knopf('Partie entfernen', () => fern.entferne(p, siegerblatt)), knopf('Startbildschirm', start, { haupt: true })], { durch: true, seite: z.sieger });
@@ -362,6 +377,7 @@ const HILFE = `<h2>So geht Battle</h2><ul>
 <li><b>Zwei Phasen je Runde.</b> Erst bewegen die Menschen und die Maschinen greifen an, dann umgekehrt.</li>
 <li><b>Verdeckt.</b> Wer angreift, sieht nur die alte Stellung. Zuerst laufen alle Bewegungen, danach fallen die Schüsse. Wer weggefahren ist, wird nicht getroffen.</li>
 <li><b>Computergegner.</b> Er hält sich an dieselben Regeln, bekommt kein zusätzliches Material und kennt deine verdeckten Pläne nicht.</li>
+<li><b>Nebel des Krieges.</b> Gegen den Computer wählbar. Gelände und Gebäude siehst du immer, Gegner nur in Sichtweite: Kundschafter, Spinnendrohne und Bergungsroboter 4 Felder, Flieger 5, Artillerie 2, die meisten anderen 3, nachts jeweils 1 weniger. Im Wald siehst du sie nur von direkt daneben. Wer schießt, verrät sich. Graue Figuren mit „?“ zeigen, wo ein Gegner zuletzt stand. Wer auf einen ungesehenen Gegner stößt, hält davor an. Der Computer sieht genauso wenig wie du.</li>
 <li><b>Lauern (◉).</b> Einheiten ohne Angriffsbefehl schießen mit halber Kraft auf Gegner, die dann in Reichweite stehen. Artillerie lauert nicht.</li>
 <li><b>Gegenüberstellung.</b> Im Menü (☰) einschaltbar: Schütze und Ziel stehen sich dann groß gegenüber. Je 20 Lebenspunkte steht eine Figur.</li>
 <li><b>Artillerie</b> trifft 3 bis 5 Felder weit, aber nicht, wenn sie zuletzt gefahren ist.</li>
@@ -480,8 +496,8 @@ async function buehne() {
     const leicht = istLeicht();
     blatt('<h2>Karte wird aufgebaut …</h2>', []); await new Promise(r => setTimeout(r, 30));
     ansicht = macheAnsicht(c, p.zustand, { leicht, modelle: 'modelle/', ton, titel: voll, gelaende: D.gelaende, raender: () => ({ oben: $('kopf').hidden ? 0 : $('kopf').offsetHeight, unten: $('fuss').hidden ? 0 : $('fuss').offsetHeight }) }); ansicht.gross = grossAn(); ansichtKarte = p.zustand.karte; ansicht.aufTipp = tippe;
-    ansicht.zeige(p.zustand); ansicht.nacht(R.istNacht(p.zustand), true); await ansicht.bereit();
-  }
+    ansicht.nebel(nebelbild(p.zustand, blick())); ansicht.zeige(offen()); ansicht.nacht(R.istNacht(p.zustand), true); await ansicht.bereit();
+  } else { ansicht.nebel(nebelbild(p.zustand, blick())); ansicht.zeige(offen()); }
   await weiter();
 }
 const auswahl = (id, L) => { for (const [titel, text, tu] of L) { const b = knopf('', tu); b.innerHTML = `<b>${titel}</b><br>${text}`; $(id).append(b); } };
@@ -498,12 +514,14 @@ function seitenwahl(stufe) {
   blatt('<h2>Welche Seite führst du?</h2><p>Der Computer sieht nur, was du an seiner Stelle auch sähest. Deine verdeckten Pläne kennt er nicht.</p><div class="karten" id="wahlen"></div>', [knopf('Zurück', gegnerwahl, { haupt: true })]);
   auswahl('wahlen', [['▲ Menschen', 'Fangen an. Nehmen mit dem Kundschaftertrupp ein.', () => kartenwahl({ seite: 'B', stufe })], ['◆ Maschinen', 'Greifen zuerst an. Nehmen mit dem Bergungsroboter ein.', () => kartenwahl({ seite: 'A', stufe })]]);
 }
+let mitNebel = true;
 function kartenwahl(bot) {
   blatt(`<h2>Welche Karte?</h2>${bot ? '' : '<p>Macht unter euch aus, wer die Menschen ▲ und wer die Maschinen ◆ führt. Die Menschen fangen an.</p>'}<div class="karten" id="wahlen"></div>`, [knopf('Zurück', () => (bot ? seitenwahl(bot.stufe) : gegnerwahl()), { haupt: true })]);
-  auswahl('wahlen', KARTEN.map(k => [k.name, k.text, () => beginne(k.datei, bot)]));
+  auswahl('wahlen', KARTEN.map(k => [k.name, k.text, () => beginne(k.datei, bot, Boolean(bot) && mitNebel)]));
+  if (bot) { const b = knopf('', () => { mitNebel = !mitNebel; sag(); }), sag = () => { b.innerHTML = `<b>${mitNebel ? '☑' : '☐'} Nebel des Krieges</b><span>${mitNebel ? 'Gegner siehst du nur in Sichtweite. Der Computer auch.' : 'Beide Seiten sehen die ganze Karte.'}</span>`; b.setAttribute('aria-pressed', mitNebel); }; sag(); $('wahlen').before(b); b.className = 'nebelwahl'; }
 }
 async function neu() { gegnerwahl(); }
-async function beginne(datei, bot = null) { p = { bot: bot && { ...bot, saat: Date.now() % 1000003 }, zustand: R.neuePartie(await hole(`daten/karten/${datei}.json`), datei), schritt: 'zug', zuege: [], angriffe: [], letzte: null }; wahl = ziel = fremd = null; sichere(); await sicher(buehne); if (ansicht) einstieg(); }
+async function beginne(datei, bot = null, nebel = false) { p = { bot: bot && { ...bot, saat: Date.now() % 1000003 }, zustand: R.neuePartie(await hole(`daten/karten/${datei}.json`), datei, { nebel }), schritt: 'zug', zuege: [], angriffe: [], letzte: null }; wahl = ziel = fremd = null; sichere(); await sicher(buehne); if (ansicht) einstieg(); }
 function einstieg() {
   const ich = p.bot?.seite === 'A' ? 'B' : 'A', fabrik = p.zustand.gebaeude.some(g => g.art === 'fabrik'), wer = ich === 'A' ? 'Kundschaftertrupp' : 'Bergungsroboter';
   const schritt = ich === 'B' ? 'Der Computer hat seinen ersten Zug schon verdeckt geplant. Wähle Ziele, falls ein Gegner in Reichweite ist, und tippe auf „Fertig“. Danach bewegst du.'
@@ -682,7 +700,7 @@ sicher(async () => {
   const [einheiten, gelaende, technik] = await Promise.all(['einheiten', 'gelaende', 'technik'].map(n => hole(`daten/${n}.json`)));
   D = { einheiten, gelaende, technik }; R = macheRegeln(D);
   fern = macheFernspiel({ D, R, SEITE, KARTEN, blatt, knopf, setze, auswahl, hole, zu, ton, start, siegerblatt, loese: () => sicher(loese), wiederhole, get p() { return p; },
-    spiele: spieleStand, ruhe: () => { ansicht.markiere(); ansicht.zeige(p.zustand); ansicht.nacht(R.istNacht(p.zustand)); $('kopf').hidden = $('fuss').hidden = true; } });
+    spiele: spieleStand, ruhe: () => { ansicht.markiere(); ansicht.nebel(null); ansicht.zeige(p.zustand); ansicht.nacht(R.istNacht(p.zustand)); $('kopf').hidden = $('fuss').hidden = true; } });
   start(); pwa.registriere();
 });
 // Für automatische Prüfungen

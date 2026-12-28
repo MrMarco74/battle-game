@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-28",
- "stand": "2ce58367df",
+ "stand": "0a8d789ce0",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -17,7 +17,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/karte.js",
-   "38a3fc49c3a73c5ca1f1284627832921492b8dddb16cf7f03b2bc7bed6f80f3a"
+   "b5ed664d176b9ca6d30384ec2270dc8b2d9cf835242a1a0b586884e11c9ef205"
   ],
   [
    "ansicht/vitrine.js",
@@ -25,7 +25,7 @@ self.BATTLE = {
   ],
   [
    "app/app.js",
-   "9038b62eac421c1618fb3c30cdcc8afa68cd2b1af3403d639e1b4d8cc723d5cb"
+   "0ce71e1b42a1039d233bb155c2bd983bf92327814a5af3647ff40e729a3c7030"
   ],
   [
    "app/denker.js",
@@ -49,11 +49,11 @@ self.BATTLE = {
   ],
   [
    "app/staende.js",
-   "43ef10d75702f841c95b6e14917f224e98701fca012d94f566021eec0f5f7b18"
+   "adc0015b6c456ca1d2f45435fd51c3ccb6b81acc7b793c8dc159d4a9ff5ec740"
   ],
   [
    "app/stil.css",
-   "87671fedae7c039c6fc82261eb83628970783f02e8119cb975210f0e8c737e75"
+   "9c96572938a8b24906758f954690abc068abe9f5e93e5bb57592c2654932cde1"
   ],
   [
    "app/ton.js",
@@ -81,7 +81,7 @@ self.BATTLE = {
   ],
   [
    "daten/einheiten.json",
-   "28b007e2d7aeda3e1fb08f0ff0ff90ec48932465b4f67846028e1bc89c16cc9f"
+   "e94d491ab37d5e33f17e51d565b8000b388942cbf80459253e91e06f8ae2d8b9"
   ],
   [
    "daten/gelaende.json",
@@ -457,7 +457,7 @@ self.BATTLE = {
   ],
   [
    "regeln/bot.js",
-   "0f105a7107b79512c9f44bfd57bcb4777011bfb452a8e28bdf65aaf7a6c3f2a5"
+   "84857d300d5db5930723e5c4dc68b3481c82af146f6d434c18fc118722062dfd"
   ],
   [
    "regeln/erfahrung.js",
@@ -473,7 +473,7 @@ self.BATTLE = {
   ],
   [
    "regeln/regeln.js",
-   "2025ae24f6bfdd3b6c41d37003dc4f7f4c109898c93117f69420f4298531117b"
+   "928aa25515cd24c82f5ef001d2723b9bd50b00a295b4c3643269681118f1c6d0"
   ],
   [
    "symbole/symbol-180.png",

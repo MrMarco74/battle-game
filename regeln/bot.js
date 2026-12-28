@@ -72,6 +72,8 @@ export function macheBot(D, R) {
   function planeZugEinfach(z, S, saat) {
     const s = R.ziehende(z), w = wuerfel(z, saat), wege = macheWege(z), zuege = [];
     const feinde = z.einheiten.filter(u => u.seite !== s && u.in === null);
+    // Im Nebel zieht es ihn auch dorthin, wo zuletzt jemand stand. Beschießen kann er dort nichts.
+    const vermutet = [...feinde, ...(z.spuren?.[s] ?? []).map(q => ({ ...q, seite: gegner(s), lp: 100, in: null, kann: [] }))];
     // Ohne Hauptquartier zählt das Missionsziel: für die eine Seite zum Hinkommen, für die andere zum Schützen.
     const ort = z.ziel?.art === 'erreichen' ? z.ziel : null;
     const eigenes = z.gebaeude.find(g => g.art === 'hq' && g.seite === s) ?? (ort && ort.seite !== s ? ort : null);
@@ -92,7 +94,7 @@ export function macheBot(D, R) {
     // Steht ein gegnerischer Einnehmer bald vor dem Hauptquartier, stellt sich jemand hinein.
     const fertig = new Set();
     if (S.hqSchutz && eigenes) {
-      const eilig = feinde.some(e => T(e).einnehmen && wege(e, e.x, e.y, eigenes) <= T(e).bewegung * 3);
+      const eilig = vermutet.some(e => T(e).einnehmen && wege(e, e.x, e.y, eigenes) <= T(e).bewegung * 3);
       if (eilig) {
         const da = R.aufFeld(z, eigenes.x, eigenes.y);
         if (da && da.seite === s) fertig.add(da.id);
@@ -102,6 +104,14 @@ export function macheBot(D, R) {
           if (wer) { befiehl({ art: 'zug', id: wer[0].id, x: eigenes.x, y: eigenes.y }); fertig.add(wer[0].id); }
         }
       }
+    }
+
+    // Im Nebel sieht er zu spät, wer kommt. Deshalb steht immer jemand Bewaffnetes im Hauptquartier, sobald er drei hat.
+    let hueter = null;
+    if (z.nebel && S.hqSchutz && eigenes && !fertig.size) {
+      const L = frei.filter(u => R.bewaffnet(u) && !R.fliegt(u) && !T(u).artillerie && !T(u).einnehmen);
+      if (L.length >= 3) hueter = L.sort((a, b) => wege(a, a.x, a.y, eigenes) - wege(b, b.x, b.y, eigenes) || wert(a) - wert(b) || a.id - b.id)[0];
+      if (hueter && hueter.x === eigenes.x && hueter.y === eigenes.y) fertig.add(hueter.id);
     }
 
     // Wer auf dem eigenen Damm steht, bleibt dort und sprengt, sobald es sich lohnt.
@@ -144,8 +154,9 @@ export function macheBot(D, R) {
         const wund = frei.filter(v => v !== u && !R.fliegt(v)).sort((a, b) => a.lp - b.lp
           || wege(a, a.x, a.y, fremdes) - wege(b, b.x, b.y, fremdes) || a.id - b.id)[0];
         if (wund) zielort = jetzt.einheiten.find(v => v.id === wund.id) ?? wund;
-      } else if (R.bewaffnet(u)) {
-        const f = feinde.map(e => {
+      } else if (u === hueter) zielort = eigenes;
+      else if (R.bewaffnet(u)) {
+        const f = vermutet.map(e => {
           const k = R.fliegt(e) ? t.luft : t.boden;
           if (!k) return null;
           const druck = S.hqSchutz && T(e).einnehmen && eigenes ? Math.max(0, 14 - wege(e, e.x, e.y, eigenes)) : 0;
@@ -186,7 +197,7 @@ export function macheBot(D, R) {
       if (!beste.bleibt) befiehl({ art: 'zug', id: u.id, x: beste.x, y: beste.y });
     }
 
-    if (!S.freund) baue(z, S, s, w, zuege, feinde, offen);
+    if (!S.freund) baue(z, S, s, w, zuege, vermutet, offen);
     return zuege;
   }
 
@@ -321,11 +332,13 @@ export function macheBot(D, R) {
   }
 
   const stufe = n => { const S = STUFEN[n]; if (!S) throw new Error('Unbekannte Spielstärke: ' + n); return S; };
+  // Im Nebel plant er mit dem, was seine Seite sieht. Das gilt hier und nicht erst beim Aufrufer, damit niemand es vergisst.
+  const zieht = z => (z.nebel ? R.sicht(z, R.ziehende(z)) : z), schiesst = z => (z.nebel ? R.sicht(z, R.angreifende(z)) : z);
   return {
     // Verbündete des Spielers plant immer die mittlere Stufe, und nur ihre eigenen Einheiten.
-    freundZug: (z, n, saat = 1) => planeZugEinfach(z, { ...M, freund: true }, saat),
-    freundAngriff: (z, n, saat = 1) => planeAngriffEinfach(z, { ...M, freund: true }, saat),
-    planeZug: (z, n, saat = 1) => (stufe(n).vorausschau ? planeZugVoraus : planeZugEinfach)(z, stufe(n), saat),
-    planeAngriff: (z, n, saat = 1) => (stufe(n).vorausschau ? planeAngriffVoraus : planeAngriffEinfach)(z, stufe(n), saat),
+    freundZug: (z, n, saat = 1) => planeZugEinfach(zieht(z), { ...M, freund: true }, saat),
+    freundAngriff: (z, n, saat = 1) => planeAngriffEinfach(schiesst(z), { ...M, freund: true }, saat),
+    planeZug: (z, n, saat = 1) => (stufe(n).vorausschau ? planeZugVoraus : planeZugEinfach)(zieht(z), stufe(n), saat),
+    planeAngriff: (z, n, saat = 1) => (stufe(n).vorausschau ? planeAngriffVoraus : planeAngriffEinfach)(schiesst(z), stufe(n), saat),
   };
 }
