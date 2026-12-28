@@ -3,7 +3,7 @@
 # Battle
 
 Rundenstrategie auf Hexfeldern für den Browser. Menschen gegen Maschinen,
-gegen den Computer (drei Stärken) oder zu zweit an einem Gerät. Beide planen verdeckt, danach läuft alles gleichzeitig ab.
+gegen den Computer (drei Stärken) oder zu zweit, an einem Gerät oder per Fernpartie. Beide planen verdeckt, danach läuft alles gleichzeitig ab.
 
 ![Kampfszene](doku/kampf.jpg)
 
@@ -35,11 +35,23 @@ Die ganze Geschichte mit mehr Bildern steht im Blogpost
 
 Stand: Probefassung mit drei Karten, 21 Einheiten, Fabriken, Minen, Transport und der Kampagne
 Akt 1 bis 4 (zehn Missionen, Erfahrung, Forschung, Pflanzenwesen erst als Gegner, dann als Verbündete).
-Noch nicht drin: Marine, spielbare Pflanzenwesen, Online-Partien.
+Noch nicht drin: Marine, spielbare Pflanzenwesen, Live-Partien über einen Server.
 
 | | |
 |---|---|
 | ![Mission 9: Der Damm](doku/damm.jpg) | ![Mission 10: Die Steuermaschine](doku/mission10.jpg) |
+
+## Fernpartie: zu zweit wie früher per Post
+
+Zwei Leute spielen auf zwei Rechnern, auch zeitversetzt und ohne Spielserver. Beide wählen denselben Ordner,
+den Syncthing, Nextcloud oder etwas Ähnliches abgleicht. Battle legt dort nur kleine Zugdateien ab, verschlüsselt mit einem
+Partiecode, den man dem Mitspieler einmal schickt. Sobald beide Pläne da sind, rechnet jedes Gerät die Phase selbst aus
+und vergleicht eine Prüfsumme der Stellung.
+
+- Geht nur in Chrome oder Edge am Rechner, über HTTPS oder `localhost`. Firefox, Safari und Handys können keine Ordner freigeben.
+- Lässt sich der andere Zeit, kann man ihn anstupsen. Auf Wunsch meldet sich dabei sein Handy über die App ntfy:
+  Dann läuft der Spruch, und nur der, unverschlüsselt über den öffentlichen Dienst ntfy.sh.
+- Im letzten Release steckt die Fernpartie noch nicht. Aus diesem Repo: `python3 -m http.server`, dann `http://localhost:8000`.
 
 ## Spielen unter Windows
 
@@ -54,6 +66,7 @@ Das fertige Paket `Battle-<Datum>.zip` hängt an den Releases. Entpacken, `ANLEI
 - `daten/` Einheiten, Gelände, Karten
 - `ansicht/` 3D-Darstellung mit three.js r170 aus `lib/`
 - `app/` Bedienung, Übergabe, Spielstände, Aktualisieren
+- `app/fern.js`, `app/fernspiel.js` Fernpartie: Dateiformat und Verschlüsselung, Oberfläche
 - `sw.js`, `sw-liste.js`, `manifest.json` Installation als App und Spielen ohne Netz
 - `doku/` Bilder für diese README
 - `modelle/`, `toene/`, `bilder/` Kopien aus `battle-assets`, geholt mit `werkzeuge/modelle_holen.sh`

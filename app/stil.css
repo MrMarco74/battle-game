@@ -76,3 +76,4 @@ div.terminal{display:grid;gap:12px;padding:14px;border:1px solid #2f5a35;border-
 .gegner em{grid-column:1/-1;font-style:normal;font-size:13px}.gegner.treffer{animation:treffer .35s}
 @keyframes treffer{0%{background:#ff6a4a70}100%{background:#ff6a4a00}}
 @media(prefers-reduced-motion:reduce){.gegner.treffer{animation:none}}
+#blatt .code{display:block;margin:8px 0;font:600 21px ui-monospace,monospace;letter-spacing:.04em;color:var(--hell);user-select:all}

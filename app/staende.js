@@ -43,7 +43,7 @@ export const packe = (p, name) => JSON.stringify({ art: ART, format: p.zustand.f
 export function entpacke(text, D, karten) {
   let d; try { d = JSON.parse(text); } catch { throw new Error('Das ist kein Spielstand von Battle.'); }
   if (d?.art !== ART) throw new Error('Das ist kein Spielstand von Battle.');
-  const { kampagne, ...rest } = d.partie ?? {}, partie = { ...rest, letzte: null }, m = mangel(partie, D, karten);
+  const { kampagne, fern, ...rest } = d.partie ?? {}, partie = { ...rest, letzte: null }, m = mangel(partie, D, karten);
   if (m) throw new Error(m);
   return { name: String(d.name ?? 'Import').slice(0, 30), partie };
 }

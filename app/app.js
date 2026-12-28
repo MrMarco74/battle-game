@@ -10,6 +10,7 @@ import { VERSION } from './version.js';
 import * as pwa from './pwa.js';
 import { PLAETZE, mangel, kampagneGut, packe, entpacke } from './staende.js';
 import { FUNDE, neueKampagne, stelleAuf, nachMission, forsche, spezialisiere } from '../regeln/kampagne.js';
+import { macheFernspiel } from './fernspiel.js';
 import { AKTE, MISSIONEN, FILME, FUNDTEXT } from './missionen.js';
 
 const $ = id => document.getElementById(id);
@@ -27,13 +28,14 @@ if (new URLSearchParams(location.search).has('bildrate')) KARTEN.push({ datei: '
 const STAERKE = { leicht: 'Leicht', mittel: 'Mittel', schwer: 'Schwer' };
 const BAU = { hq: 'Hauptquartier', fabrik: 'Fabrik', mine: 'Mine', labor: 'Labor', damm: 'Damm' };
 
+let fern = null;
 let D, R, ansicht = null, ansichtKarte = null;
-// p: gespeicherte Partie. schritt: zug → uebergabe → angriff → (Auflösung) → zug … ende
+// p: gespeicherte Partie. schritt: zug → uebergabe → angriff → (Auflösung) → zug … ende. In Fernpartien: zug oder angriff → warten → (Auflösung) …
 let p = null, wahl = null, ziel = null, fremd = null, spielt = false;
 
 // ---- Speichern ----
 let speicherfehler = false;
-const sichere = () => { try { localStorage.setItem(p.kampagne ? EINSATZ : ABLAGE, JSON.stringify(p)); } catch { speicherfehler = true; } };
+const sichere = () => { try { if (p.fern) return fern.sichere(p); localStorage.setItem(p.kampagne ? EINSATZ : ABLAGE, JSON.stringify(p)); } catch { speicherfehler = true; } };
 const KARTENNAMEN = () => KARTEN.map(k => k.datei);
 // Ergebnis: null (leer), { name, zeit, partie } oder { name, mangel, roh } für unlesbare Stände.
 function leseStand(ort) {
@@ -125,8 +127,8 @@ function kopf(z, text, seite) {
 }
 /** Leiste mit den Schritten des Spielers, der das Gerät gerade hält. Die Partie beginnt mit Bewegen. */
 function schritte(z, jetzt) {
-  if (p.bot) {
-    const ich = R.ziehende(z) !== p.bot.seite, B = [['zug', 'Bewegen'], ['k1', 'Kampf'], ['angriff', 'Angreifen'], ['k2', 'Kampf']], j = B.findIndex(a => a[0] === (jetzt === 'kampf' ? (ich ? 'k1' : 'k2') : jetzt)); $('schritte').hidden = false;
+  if (p.bot || p.fern) {
+    const ich = p.fern ? R.ziehende(z) === p.fern.seite : R.ziehende(z) !== p.bot.seite, B = [['zug', 'Bewegen'], ['k1', 'Kampf'], ['angriff', 'Angreifen'], ['k2', 'Kampf']], j = B.findIndex(a => a[0] === (jetzt === 'kampf' ? (ich ? 'k1' : 'k2') : jetzt)); $('schritte').hidden = false;
     $('schritte').innerHTML = B.map(([, t], i) => `<span class="${i === j ? 'jetzt' : i < j ? 'fertig' : ''}">${i + 1} ${t}</span>`).join(''); return;
   }
   const L = z.runde === 1 && z.phase === 1 && jetzt === 'zug' ? [['zug', 'Bewegen']] : [['angriff', 'Angreifen'], ['kampf', 'Kampf'], ['zug', 'Bewegen']];
@@ -198,7 +200,7 @@ function zeichne() {
     }
   } else {
     const L = ohneBefehl(z, q); gruppen.push({ felder: L, farbe: HELL, staerke: .35 });
-    const k = [zurueck, ...(L.length ? [knopf('Nächste Einheit', () => { wahl = L[0].id; ansicht.blicke(L[0].x, L[0].y); zeichne(); }, { haupt: true })] : []), knopf(zugPhase && !p.bot ? 'Fertig, weitergeben' : 'Fertig, Kampf zeigen', beende, { haupt: !L.length })];
+    const k = [zurueck, ...(L.length ? [knopf('Nächste Einheit', () => { wahl = L[0].id; ansicht.blicke(L[0].x, L[0].y); zeichne(); }, { haupt: true })] : []), knopf(p.fern ? 'Fertig, Plan abschicken' : zugPhase && !p.bot ? 'Fertig, weitergeben' : 'Fertig, Kampf zeigen', beende, { haupt: !L.length })];
     // Fabriken, die noch bauen können: hineinspringen statt suchen
     const frei = zugPhase ? z.gebaeude.filter(g => eigeneFabrik(z, g.x, g.y) && !q.bau.some(b => b.x === g.x && b.y === g.y)) : [];
     const bauen = frei.length && q.frei >= Math.min(...R.baubar(s).map(t => D.einheiten[t].kosten));
@@ -256,7 +258,7 @@ function nimmZurueck() {
 }
 function beende() {
   const z = p.schritt === 'zug' ? plan() : null, n = ohneBefehl(z ? z.zustand : p.zustand, z).length;
-  const los = () => { zu(); wahl = ziel = fremd = null; if (p.schritt === 'zug') { p.schritt = 'uebergabe'; sichere(); if (p.bot) sicher(botZieht); else uebergabe(); } else loese(); };
+  const los = () => { zu(); wahl = ziel = fremd = null; if (p.fern) sicher(() => fern.schicke(p)); else if (p.schritt === 'zug') { p.schritt = 'uebergabe'; sichere(); if (p.bot) sicher(botZieht); else uebergabe(); } else loese(); };
   if (!n) return los();
   const text = p.schritt === 'zug' ? `${n === 1 ? 'Eine Einheit bleibt' : n + ' Einheiten bleiben'} stehen.` : `${n === 1 ? 'Eine Einheit hätte' : n + ' Einheiten hätten'} ein Ziel, ${n === 1 ? 'hat' : 'haben'} aber keinen Befehl.`;
   blatt(`<h2>Wirklich beenden?</h2><p>${text}</p>`, [knopf('Beenden', los, { haupt: true }), knopf('Weiter planen', zu)], { durch: true, seite: amZug() });
@@ -275,7 +277,7 @@ function uebergabe() {
 async function loese() {
   const vorher = p.zustand, { zustand, ereignisse } = R.loeseAuf(vorher, ...(p.freunde && R.ziehende(vorher) !== 'A' ? [p.zuege, alleAngriffe()] : [alleZuege(), p.angriffe]));
   // Vor der Animation speichern: Wer die Seite schliesst, kann nichts ungeschehen machen.
-  p = { ...p, zustand, zuege: [], angriffe: [], freunde: null, letzte: { vorher, ereignisse }, schritt: zustand.sieger ? 'ende' : 'zug' }; sichere();
+  p = { ...p, zustand, zuege: [], angriffe: [], freunde: null, letzte: { vorher, ereignisse }, schritt: zustand.sieger ? 'ende' : 'zug' }; if (p.fern) fern.naechstePhase(p); sichere();
   await wiederhole(true); if (p.schritt === 'ende') { ton('sieg'); siegerblatt(); } else bericht();
 }
 function bericht() {
@@ -298,7 +300,7 @@ function bericht() {
     else if (e.art === 'verseucht') L.push(`${n(e.id)} im verseuchten Land: −${e.schaden} LP`);
   }
   const los = () => { zu(); ansicht.uebersicht(); sicher(botDran() ? botZieht : planer); };
-  blatt(`<h2>Kampfbericht</h2>${ereignisse.some(e => e.art === 'angriff') ? '' : '<p>Kein Schuss ist gefallen: Nach den Bewegungen stand niemand in Reichweite.</p>'}${L.length ? `<ul>${L.map(t => `<li>${t}</li>`).join('')}</ul>` : ''}<p>${botDran() ? '<b>Der Computer plant jetzt seinen Zug.</b> Danach wählst du deine Ziele.' : `<b>${p.bot ? 'Du bist' : 'Du bleibst'} dran.</b> Bewege jetzt deine ${SEITE[s].name}.${geld}`}</p>`, [knopf(botDran() ? 'Weiter' : 'Jetzt bewegen', los, { haupt: true }), knopf('Noch einmal ansehen', async () => { zu(); await wiederhole(true); bericht(); })], { durch: true, seite: s });
+  blatt(`<h2>Kampfbericht</h2>${ereignisse.some(e => e.art === 'angriff') ? '' : '<p>Kein Schuss ist gefallen: Nach den Bewegungen stand niemand in Reichweite.</p>'}${L.length ? `<ul>${L.map(t => `<li>${t}</li>`).join('')}</ul>` : ''}<p>${botDran() ? '<b>Der Computer plant jetzt seinen Zug.</b> Danach wählst du deine Ziele.' : p.fern && p.schritt === 'angriff' ? '<b>Du bist dran.</b> Dein Mitspieler plant verdeckt den nächsten Zug, du wählst jetzt deine Ziele.' : `<b>${p.bot ? 'Du bist' : 'Du bleibst'} dran.</b> Bewege jetzt deine ${SEITE[s].name}.${geld}`}</p>`, [knopf(botDran() || p.schritt === 'angriff' ? 'Weiter' : 'Jetzt bewegen', los, { haupt: true }), knopf('Noch einmal ansehen', async () => { zu(); await wiederhole(true); bericht(); })], { durch: true, seite: s });
 }
 const NAME = (id, L) => voll(L.find(u => u.id === id));
 async function wiederhole(live = false) {
@@ -320,10 +322,12 @@ async function wiederhole(live = false) {
 function siegerblatt() {
   const z = p.zustand; ansicht.zeige(z); $('kopf').hidden = $('fuss').hidden = true;
   if (p.kampagne) return missionsende();
+  if (p.fern) return blatt(`<h2>${SEITE[z.sieger].zeichen} ${z.sieger === p.fern.seite ? 'Du gewinnst' : 'Dein Mitspieler gewinnt'}</h2><p>${GRUND[z.grund]} Runde ${z.runde}.</p>${gedenken(z)}`,
+    [...(p.letzte && z.grund !== 'aufgegeben' ? [knopf('Letzten Kampf ansehen', async () => { zu(); await wiederhole(); siegerblatt(); })] : []), knopf('Partie entfernen', () => fern.entferne(p, siegerblatt)), knopf('Startbildschirm', start, { haupt: true })], { durch: true, seite: z.sieger });
   blatt(`<h2>${SEITE[z.sieger].zeichen} ${p.bot ? (z.sieger === p.bot.seite ? 'Der Computer gewinnt' : 'Du gewinnst') : `${SEITE[z.sieger].name} gewinnen`}</h2><p>${GRUND[z.grund]} Runde ${z.runde}.${p.bot ? ` Spielstärke: ${STAERKE[p.bot.stufe]}.` : ''}</p>${gedenken(z)}`,
     [...(p.letzte && z.grund !== 'aufgegeben' ? [knopf('Letzten Kampf ansehen', async () => { zu(); await wiederhole(); siegerblatt(); })] : []), knopf('Neue Partie', () => neu(), { haupt: true })], { durch: true, seite: z.sieger });
 }
-const weiter = async () => { if (p.schritt === 'ende') siegerblatt(); else if (botDran()) { zu(); ansicht.uebersicht(); await botZieht(); } else if (p.schritt === 'uebergabe') uebergabe(); else { zu(); ansicht.uebersicht(); await planer(); } };
+const weiter = async () => { if (p.schritt === 'ende') siegerblatt(); else if (botDran()) { zu(); ansicht.uebersicht(); await botZieht(); } else if (p.schritt === 'uebergabe') uebergabe(); else if (p.schritt === 'warten') sicher(() => fern.warte(p)); else { zu(); ansicht.uebersicht(); await planer(); } };
 
 // ---- Einheitenblatt: grosses, drehbares Modell und alle Werte ----
 const ANTRIEB = { fuss: 'zu Fuß', rad: 'Räder', kette: 'Ketten', beine: 'Beine', wurzel: 'Wurzeln', luft: 'fliegt' };
@@ -389,10 +393,10 @@ function menue() {
     knopf(`Gegenüberstellung im Kampf: ${grossAn() ? 'an' : 'aus'}`, () => { schalteGross(); menueNeu(); }),
     knopf(`Ton: ${tonAn() ? 'an' : 'aus'}`, () => { schalteTon(!tonAn()); menueNeu(); }),
     knopf('Ton testen', async () => { const text = await testeTon(); zu(); blatt(`<h2>Tontest</h2><p>${text}</p>`, [knopf('Zurück', menueNeu, { haupt: true })], { durch: true, seite: s }); }),
-    knopf('Spielstände', () => staende(menueNeu, !p.kampagne)),
+    knopf('Spielstände', () => staende(menueNeu, !p.kampagne && !p.fern)),
     knopf('Einheiten', () => lexikon(menueNeu)),
     knopf('Hilfe', () => hilfe(menueNeu)),
-    knopf('Aufgeben', () => blatt(`<h2>Wirklich aufgeben?</h2><p>${p.kampagne ? 'Die Mission ist dann verloren. Du kannst sie von vorn beginnen, mit den Veteranen vom Missionsbeginn.' : `${SEITE[s === 'A' ? 'B' : 'A'].name} gewinnen dann sofort.`}</p>`, [knopf('Aufgeben', () => { p.zustand = R.gibAuf(p.zustand, s); p.schritt = 'ende'; p.zuege = []; p.angriffe = []; wahl = ziel = fremd = null; sichere(); ansicht.markiere(); siegerblatt(); }), knopf('Weiterspielen', zu, { haupt: true })], { durch: true, seite: s })),
+    knopf('Aufgeben', () => blatt(`<h2>Wirklich aufgeben?</h2><p>${p.kampagne ? 'Die Mission ist dann verloren. Du kannst sie von vorn beginnen, mit den Veteranen vom Missionsbeginn.' : `${SEITE[s === 'A' ? 'B' : 'A'].name} gewinnen dann sofort.`}</p>`, [knopf('Aufgeben', () => { if (p.fern) { wahl = ziel = fremd = null; return sicher(() => fern.gibAuf(p)); } p.zustand = R.gibAuf(p.zustand, s); p.schritt = 'ende'; p.zuege = []; p.angriffe = []; wahl = ziel = fremd = null; sichere(); ansicht.markiere(); siegerblatt(); }), knopf('Weiterspielen', zu, { haupt: true })], { durch: true, seite: s })),
     knopf('Startbildschirm', start),
   ], { durch: true, seite: s });
 }
@@ -650,6 +654,7 @@ function start() {
     ...(alt ? [knopf(`Fortsetzen (Runde ${alt.zustand.runde})`, () => { p = alt; wahl = ziel = fremd = null; sicher(async () => { await buehne(); musik(false); }); }, { haupt: true })] : []),
     knopf(lieskampagne() ? 'Kampagne fortsetzen' : 'Kampagne', kampagne, { haupt: !alt }),
     knopf('Einzelpartie', frisch),
+    knopf(`Fernpartie${fern.wieviele() ? ` (${fern.wieviele()}× du dran)` : ''}`, () => sicher(fern.oeffne)),
     paar(knopf('Spielstände', () => staende(start)), knopf('Einheiten', () => lexikon(start))),
     paar(knopf('Hilfe', () => hilfe(start)), m),
     knopf('App aktualisieren', aktualisiere),
@@ -670,7 +675,10 @@ $('menue').onclick = menue;
 setInterval(() => { if (ansicht) $('bps').textContent = `${ansicht.bps} B/s`; }, 1000);
 sicher(async () => {
   const [einheiten, gelaende, technik] = await Promise.all(['einheiten', 'gelaende', 'technik'].map(n => hole(`daten/${n}.json`)));
-  D = { einheiten, gelaende, technik }; R = macheRegeln(D); start(); pwa.registriere();
+  D = { einheiten, gelaende, technik }; R = macheRegeln(D);
+  fern = macheFernspiel({ D, R, SEITE, KARTEN, blatt, knopf, setze, auswahl, hole, zu, ton, start, siegerblatt, loese: () => sicher(loese), wiederhole, get p() { return p; },
+    spiele: spieleStand, ruhe: () => { ansicht.markiere(); ansicht.zeige(p.zustand); ansicht.nacht(R.istNacht(p.zustand)); $('kopf').hidden = $('fuss').hidden = true; } });
+  start(); pwa.registriere();
 });
 // Für automatische Prüfungen
 window.battle = { get p() { return p; }, get R() { return R; }, get spielt() { return spielt; }, get ansicht() { return ansicht; } };
