@@ -137,7 +137,7 @@ export function macheRegeln(D) {
     // Verstärkung: { seite, runde, linie?, einheiten: [{ typ, x, y }] }. Kommt in dieser Runde, mit linie schon früher,
     // sobald keine Einheit mit dem Merkmal linie mehr steht.
     if (karte.wellen) z.wellen = kopie(karte.wellen);
-    if (ausbau) { z.ausbau = true; z.minen = []; z.sperren = kopie(karte.sperren ?? []); }
+    if (ausbau) { z.ausbau = true; z.minen = []; z.sperren = kopie(karte.sperren ?? []); for (const b of karte.bunker ?? []) z.gebaeude.push({ art: 'bunker', seite: null, ...b }); }
     if (nebel) { z.nebel = true; z.spuren = { A: [], B: [] }; }
     zahleErtrag(z);
     return z;

@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-28",
- "stand": "0a8d789ce0",
+ "stand": "612157e0a8",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -9,23 +9,27 @@ self.BATTLE = {
   ],
   [
    "ansicht/beleben.js",
-   "84e0ebbf2db30a102ab68fb0432dfc3c55753601b84900c5ccf143471546ce2d"
+   "eb14b0058dcd99b74092ee6d9ccfe4f30a4639f77b8c78fab5da415ce4813a2c"
   ],
   [
    "ansicht/gegenueber.js",
-   "059f085536b17cfd44a2366b3de361f9cf6548507e57ec37b69464847f1208ec"
+   "3b7385d57ff0406d1a57e1e3058b3e03d0db2db51b552a972513873ffefd1655"
   ],
   [
    "ansicht/karte.js",
-   "b5ed664d176b9ca6d30384ec2270dc8b2d9cf835242a1a0b586884e11c9ef205"
+   "25139660f08913b0daf43eefd0094e13d8453741bc060e5b9ca5625fac2a24ea"
+  ],
+  [
+   "ansicht/platzhalter.js",
+   "f58b751dc128cf53073d0cbeed81f93cba2dc1f30cd8a90ff34920c2db407a51"
   ],
   [
    "ansicht/vitrine.js",
-   "1da3d261f953ca7afcec4195ccfc73a000d9a2731f699caa01d192151a99ab24"
+   "b5b5cd9472614678ebff56a322e15b1d1c0515936a9e0bd7e10527f21a16524d"
   ],
   [
    "app/app.js",
-   "0ce71e1b42a1039d233bb155c2bd983bf92327814a5af3647ff40e729a3c7030"
+   "010fb50e757a003f62cbd8948a3a132f7aca7addc17c7b66efab4f28e1a3db8a"
   ],
   [
    "app/denker.js",
@@ -49,7 +53,7 @@ self.BATTLE = {
   ],
   [
    "app/staende.js",
-   "adc0015b6c456ca1d2f45435fd51c3ccb6b81acc7b793c8dc159d4a9ff5ec740"
+   "691e69f36a078fb5f080549348ffc3cad78ddd90f66ceb094fdc69522ff2d56b"
   ],
   [
    "app/stil.css",
@@ -57,7 +61,7 @@ self.BATTLE = {
   ],
   [
    "app/ton.js",
-   "751fd47d964d85ede859d8571ec0d84d81bcc48b70877d95c7dabc3e43b6c65b"
+   "9d76c4ffe62d14a85fe604dc26812f85e8bdb8406126d6e09b2320e7e7a7623e"
   ],
   [
    "app/version.js",
@@ -81,11 +85,11 @@ self.BATTLE = {
   ],
   [
    "daten/einheiten.json",
-   "e94d491ab37d5e33f17e51d565b8000b388942cbf80459253e91e06f8ae2d8b9"
+   "4f483546f6c07a01af62293ee19473bafa64e6d45e2962ecbca3c1feca7f1e4d"
   ],
   [
    "daten/gelaende.json",
-   "f8439eaee825387c8744908900009825f19d777f1c30e4d7836477a9c7ae17a8"
+   "88f17aff39c24680641b2e1b220dff41f585c233fd0a932bae45e76d1c39b8d2"
   ],
   [
    "daten/karten/abhang.json",
@@ -93,11 +97,11 @@ self.BATTLE = {
   ],
   [
    "daten/karten/senke.json",
-   "a2b6eaef6bd98888c1ca15614efecc685eb9e4b7e2f999391ff99a4f9843e706"
+   "a67eac4be8113c4c139e67625d4446b7de7432903f7bff1425d70acce2d464d6"
   ],
   [
    "daten/karten/taeler.json",
-   "cba32d3a22d1b53e544ab47351745aac4e56d65f4b68b3991c4db3aea544f9e0"
+   "217cd5fadc17b84d4d695290ae483a6ffc247c26adfcee91311dc3f8bc994f95"
   ],
   [
    "daten/messung/bildrate.json",
@@ -145,7 +149,7 @@ self.BATTLE = {
   ],
   [
    "daten/technik.json",
-   "645df26354ed3c553e714d8e2341ec76ef96a728d4138bb0c2b04bf3340c8f7c"
+   "ce3d64ec8d32c33a842dc3bbbc9cc1cf66ebbb39d830cb3a2fb1609c3290a395"
   ],
   [
    "index.html",
@@ -457,7 +461,7 @@ self.BATTLE = {
   ],
   [
    "regeln/bot.js",
-   "84857d300d5db5930723e5c4dc68b3481c82af146f6d434c18fc118722062dfd"
+   "0e62e109058661396613329e8b742d52a8721d9c4e6cb110a615f8246b18a211"
   ],
   [
    "regeln/erfahrung.js",
@@ -473,7 +477,7 @@ self.BATTLE = {
   ],
   [
    "regeln/regeln.js",
-   "928aa25515cd24c82f5ef001d2723b9bd50b00a295b4c3643269681118f1c6d0"
+   "2772f34ca331be6b766201e392d04b2d51a243b8f505766df0e6d690af05a424"
   ],
   [
    "symbole/symbol-180.png",

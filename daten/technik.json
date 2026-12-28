@@ -1,8 +1,8 @@
 {
-  "zielsicher": {"art": "spezialitaet", "name": "Zielsicher", "text": "Angriff +10", "fuer": ["panzer", "gelaende", "raketen", "hubschrauber"], "plus": {"boden": 10, "luft": 10}},
-  "zaeh": {"art": "spezialitaet", "name": "Zäh", "text": "Panzerung +5", "fuer": ["panzer", "flak", "hubschrauber", "kundschafter"], "plus": {"panzerung": 5}},
-  "flink": {"art": "spezialitaet", "name": "Flink", "text": "Bewegung +1", "fuer": ["gelaende", "kundschafter", "depot"], "plus": {"bewegung": 1}},
-  "weitblick": {"art": "spezialitaet", "name": "Weitblick", "text": "Reichweite +1", "fuer": ["raketen", "flak"], "plus": {"weite": 1}},
+  "zielsicher": {"art": "spezialitaet", "name": "Zielsicher", "text": "Angriff +10", "fuer": ["panzer", "gelaende", "raketen", "hubschrauber", "sturm", "haubitze"], "plus": {"boden": 10, "luft": 10}},
+  "zaeh": {"art": "spezialitaet", "name": "Zäh", "text": "Panzerung +5", "fuer": ["panzer", "flak", "hubschrauber", "kundschafter", "pionier", "sturm"], "plus": {"panzerung": 5}},
+  "flink": {"art": "spezialitaet", "name": "Flink", "text": "Bewegung +1", "fuer": ["gelaende", "kundschafter", "depot", "pionier"], "plus": {"bewegung": 1}},
+  "weitblick": {"art": "spezialitaet", "name": "Weitblick", "text": "Reichweite +1", "fuer": ["raketen", "flak", "haubitze"], "plus": {"weite": 1}},
   "meister": {"art": "spezialitaet", "name": "Meisterhand", "text": "Reparatur +10", "fuer": ["depot"], "plus": {"reparatur": 10}},
   "hartkern": {"art": "menschen", "name": "Hartkernmunition", "text": "Panzer und Geländewagen: Angriff auf Boden +10", "fuer": ["panzer", "gelaende"], "plus": {"boden": 10}},
   "verbund": {"art": "menschen", "name": "Verbundpanzerung", "text": "Panzer, Flakpanzer und Geländewagen: Panzerung +5", "fuer": ["panzer", "flak", "gelaende"], "plus": {"panzerung": 5}},

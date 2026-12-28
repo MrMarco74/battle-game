@@ -1,5 +1,6 @@
 // Bewegliche Teile der Modelle: k(name) liefert ein Teil, Rückgabe ist eine Funktion der Zeit.
-export function belebe(typ,k,x=0){const T=n=>k(n),A=(...n)=>n.map(T).filter(Boolean),dreh=(L,a,f)=>t=>L.forEach(o=>o.rotation[a]=f(t));
+import{bild}from'./platzhalter.js';
+export function belebe(typ,k,x=0){typ=bild(typ);const T=n=>k(n),A=(...n)=>n.map(T).filter(Boolean),dreh=(L,a,f)=>t=>L.forEach(o=>o.rotation[a]=f(t));
  const F=[];
  if(['panzer','gelaende','raketen','flak','jaeger','berger'].includes(typ))F.push(dreh(A('turm'),'y',t=>Math.sin(t*.4+x)*.4));
  if(['geschuetz','abwehr'].includes(typ))F.push(dreh(A('turm','glut'),'y',t=>Math.sin(t*.45+x)*.4));

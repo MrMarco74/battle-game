@@ -61,7 +61,7 @@ function aufnahme(name, dauer) {
   if (dauer) { const ende = t + Math.max(.5, dauer); s.loop = true; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(laut, t + .12); g.gain.setValueAtTime(laut, ende - .2); g.gain.linearRampToValueAtTime(0, ende + .15); s.stop(ende + .2); }
   return true;
 }
-const FAHRT = { kundschafter: 'fuss', gelaende: 'rad', depot: 'rad', panzer: 'kette', raketen: 'kette', flak: 'kette', berger: 'kette', hubschrauber: 'hubschrauber', drohne: 'drohne' };
+const FAHRT = { kundschafter: 'fuss', pionier: 'fuss', sturm: 'fuss', haubitze: 'kette', gelaende: 'rad', depot: 'rad', panzer: 'kette', raketen: 'kette', flak: 'kette', berger: 'kette', hubschrauber: 'hubschrauber', drohne: 'drohne' };
 try { an = localStorage.getItem(ABLAGE) !== 'aus'; } catch { /* ohne Speicher bleibt der Ton an */ }
 /**
  * iOS schaltet Webton mit dem Stummschalter stumm, solange die Seite nicht als Medienwiedergabe gilt.

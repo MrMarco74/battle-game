@@ -21,6 +21,7 @@
     "GWEEEEEEEEWG",
     "GGWEEEEEEWGG"
   ],
+  "bunker": [{"x": 8, "y": 11}, {"x": 3, "y": 4}],
   "gebaeude": [
     {"art": "hq", "seite": "A", "x": 6, "y": 15},
     {"art": "fabrik", "seite": "A", "x": 3, "y": 14},

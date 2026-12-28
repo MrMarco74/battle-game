@@ -21,12 +21,12 @@ const GRUND = { hauptquartier: 'Das Hauptquartier ist gefallen.', vernichtet: 'D
 const HELL = '#ffe08a', ROT = '#ff6a4a', BLAU = '#4fb4ff', GRUEN = '#8fe06a', GOLD = '#ffc25a';
 const KARTEN = [
   { datei: 'abhang', name: 'Der Abhang', text: 'Kurz. Keine Fabriken, gut zum Lernen.' },
-  { datei: 'taeler', name: 'Zwei Täler', text: 'Mittel. Je eine Fabrik, zwei freie Minen, Gebirge in der Mitte.' },
-  { datei: 'senke', name: 'Verseuchte Senke', text: 'Lang. Je eine Fabrik, dazu zwei freie Fabriken und zwei Minen im verseuchten Land.' },
+  { datei: 'taeler', name: 'Zwei Täler', text: 'Mittel. Je eine Fabrik, zwei freie Bergwerke, Gebirge in der Mitte.' },
+  { datei: 'senke', name: 'Verseuchte Senke', text: 'Lang. Je eine Fabrik, dazu zwei freie Fabriken und zwei Bergwerke im verseuchten Land.' },
 ];
 if (new URLSearchParams(location.search).has('bildrate')) KARTEN.push({ datei: '../messung/bildrate', name: 'Bildratentest', text: '18×24 Felder, 96 Einheiten. Nur zum Messen, B/s steht oben im Bild.' });
 const STAERKE = { leicht: 'Leicht', mittel: 'Mittel', schwer: 'Schwer' };
-const BAU = { hq: 'Hauptquartier', fabrik: 'Fabrik', mine: 'Mine', labor: 'Labor', damm: 'Damm' };
+const BAU = { hq: 'Hauptquartier', fabrik: 'Fabrik', mine: 'Bergwerk', labor: 'Labor', damm: 'Damm', bunker: 'Bunker' };
 
 let fern = null;
 let D, R, ansicht = null, ansichtKarte = null;
@@ -52,8 +52,8 @@ const lies = () => { return leseStand(ABLAGE)?.partie ?? null; };
 let denker = null, denkNr = 0;
 const botDran = () => p?.bot && amZug() === p.bot.seite;
 function denke(art) {
-  // Im Nebel verlässt nur das die Hand, was diese Seite sieht. Der Bot filtert zusätzlich selbst.
-  const s = art.endsWith('Zug') ? R.ziehende(p.zustand) : R.angreifende(p.zustand), auftrag = { nr: ++denkNr, D, art, zustand: p.zustand.nebel ? R.sicht(p.zustand, s) : p.zustand, stufe: p.bot.stufe, saat: p.bot.saat };
+  // Im Nebel und bei Minen verlässt nur das die Hand, was diese Seite kennt. Der Bot filtert zusätzlich selbst.
+  const s = art.endsWith('Zug') ? R.ziehende(p.zustand) : R.angreifende(p.zustand), auftrag = { nr: ++denkNr, D, art, zustand: R.sicht(p.zustand, s), stufe: p.bot.stufe, saat: p.bot.saat };
   const selbst = () => macheBot(D, R)[art](auftrag.zustand, auftrag.stufe, auftrag.saat);
   return new Promise((gut, schlecht) => {
     const ersatz = () => { denker?.terminate(); denker = null; try { gut(selbst()); } catch (e) { schlecht(e); } };
@@ -99,7 +99,7 @@ const voll = u => { const n = rang(u) >= VETERAN && nameVon(u); return typ(u).na
 const gedenken = z => { const L = z.gefallene ?? []; return L.length ? `<h3>Gefallen</h3><ul>${L.map(u => `<li>${SEITE[u.seite].zeichen} <b>${voll(u)}</b>, ${RAENGE[rang(u)]}, Runde ${u.runde}, ${abschuesse(u)}</li>`).join('')}</ul>` : ''; };
 const abschuesse = u => `${u.abschuesse ?? 0} ${u.abschuesse === 1 ? 'Abschuss' : 'Abschüsse'}`;
 const einheitText = u => {
-  const t = typ(u), [a, b] = t.reichweite, w = a === b ? a : `${a}–${b}`;
+  const t = typ(u), [a, b] = R.weite(p.zustand, u), w = a === b ? a : `${a}–${b}`;
   const kampf = t.boden || t.luft ? `Boden ${t.boden} · Luft ${t.luft} · Weite ${w}` : 'unbewaffnet';
   if (u.in !== null) return `<b>${voll(u)}</b> · LP ${u.lp} · an Bord`;
   const m = p.zustand.einheiten.length && anBord(p.schritt === 'zug' && !spielt ? plan().zustand : offen(), u.id);
@@ -109,7 +109,11 @@ const einheitText = u => {
 // ---- Zustand für die Anzeige ----
 /** Seite, durch deren Augen die Karte gezeigt wird. null: alles offen, auch nach dem Ende. */
 const blick = () => (p.zustand.nebel && p.bot && p.schritt !== 'ende' ? (p.bot.seite === 'A' ? 'B' : 'A') : null);
-const offen = () => (blick() ? R.sicht(p.zustand, blick()) : p.zustand);
+/** Seite, die gerade zuschaut, solange es etwas zu verbergen gibt. Fremde Minen bleiben auch ohne Nebel geheim. */
+const augen = () => blick() ?? (p.zustand.minen && p.schritt !== 'ende' ? (p.bot ? (p.bot.seite === 'A' ? 'B' : 'A') : p.fern ? p.fern.seite : amZug()) : null);
+const offen = () => (augen() ? R.sicht(p.zustand, augen()) : p.zustand);
+/** Der letzte Kampf, wie ihn diese Seite kennt. Am gemeinsamen Gerät sehen ihn beide nacheinander, deshalb erst hier gefiltert. */
+const letzter = () => { const { vorher, ereignisse } = p.letzte, s = augen(); return s && !vorher.blick ? R.wahrnehmung(vorher, p.zustand, ereignisse, s) : p.letzte; };
 /** Was die Karte für den Nebel braucht: nicht eingesehene Felder und die letzten Sichtungen. */
 function nebelbild(z, s) {
   if (!z.nebel || !s) return null;
@@ -120,11 +124,15 @@ const amZug = () => (p.schritt === 'zug' ? R.ziehende(p.zustand) : R.angreifende
 const plan = () => (p.schritt === 'zug' ? R.plane(p.zustand, alleZuege()) : null);
 const eigeneFabrik = (z, x, y) => { const g = R.gebaeudeAuf(z, x, y); return g?.art === 'fabrik' && g.seite === amZug() ? g : null; };
 const anBord = (z, id) => z.einheiten.find(u => u.in === id) ?? null;
+// Pionierarbeit statt einer Fahrt: { id, art } für die gewählte Einheit
+let werk = null;
+const arbeit = id => werk?.id === id;
+const WERK = { legen: ['Mine legen', 'Legt hier eine Mine. Der Gegner sieht sie nicht.'], sperren: ['Sperre bauen', 'Baut hier eine Panzersperre. Räder und Ketten kommen nicht mehr durch, auch deine nicht.'], raeumen: ['Räumen', 'Räumt dieses Feld frei.'] };
 /** Wohin die gewählte Einheit kann: fahren, einsteigen oder aus dem Fahrzeug aussteigen. */
-const zielfelder = (z, u) => (u.in === null ? R.erreichbar(z, u.id) : R.aussteigen(z, u.id).map(f => ({ ...f, kosten: 0, einsteigen: null, weg: [[u.x, u.y], [f.x, f.y]] })));
+const zielfelder = (z, u) => (arbeit(u.id) ? R.pionierarbeit(z, u.id).filter(f => f.art === werk.art).map(f => ({ ...f, kosten: 0, einsteigen: null, weg: [[u.x, u.y], [f.x, f.y]] })) : u.in === null ? R.erreichbar(z, u.id) : R.aussteigen(z, u.id).map(f => ({ ...f, kosten: 0, einsteigen: null, weg: [[u.x, u.y], [f.x, f.y]] })));
 const befehlVon = id => p.angriffe.find(a => a.id === id);
 const schussfelder = u => {
-  const [min, max] = typ(u).reichweite, L = [];
+  const [min, max] = R.weite(p.zustand, u), L = [];
   if (max > 0) for (let y = 0; y < p.zustand.hoehe; y++) for (let x = 0; x < p.zustand.breite; x++) { const a = abstand(u.x, u.y, x, y); if (a >= Math.max(1, min) && a <= max) L.push({ x, y }); }
   return L;
 };
@@ -165,6 +173,10 @@ function zeichne() {
     if (m && !q.bewegt.includes(m.id) && R.aussteigen(z, m.id).length) k.push(knopf('Aussteigen', () => { wahl = m.id; ziel = null; zeichne(); }));
     const g = u.in === null && R.gebaeudeAuf(z, u.x, u.y);
     if (g && g.art === 'damm' && g.seite === s && typ(u).einnehmen && !q.bewegt.includes(u.id)) k.push(knopf(`Damm sprengen (${R.amZiel(z)}/${z.ziel.anzahl})`, () => sprengblatt(z, u), { aus: !R.kannZuenden(z, u.id) }));
+    if (typ(u).pionier && z.ausbau && !q.bewegt.includes(u.id)) {
+      const L = R.pionierarbeit(z, u.id);
+      for (const art of ['legen', 'sperren', 'raeumen']) if (L.some(f => f.art === art)) k.push(knopf(arbeit(u.id) && werk.art === art ? 'Doch fahren' : `${WERK[art][0]} (${R.STELLUNG} M)`, () => { werk = arbeit(u.id) && werk.art === art ? null : { id: u.id, art }; ziel = null; zeichne(); }, { aus: q.frei < R.STELLUNG }));
+    }
     if (eigeneFabrik(z, u.x, u.y)) k.push(knopf('Fabrik', () => fabrikblatt(u.x, u.y)));
     return k;
   };
@@ -186,12 +198,12 @@ function zeichne() {
     gruppen.push({ felder: [u], farbe: HELL });
     if (q.bewegt.includes(u.id)) fuss(`${einheitText(u)}<br>Hat ihren Befehl schon.`, [zurueck, ende], u, extra(u));
     else {
-      const L = zielfelder(z, u); gruppen.push({ felder: L.filter(e => e.einsteigen === null), farbe: BLAU, staerke: .24 }, { felder: L.filter(e => e.einsteigen !== null), farbe: GRUEN, staerke: .5 });
+      const L = zielfelder(z, u); gruppen.push({ felder: L.filter(e => e.einsteigen === null), farbe: arbeit(u.id) ? GOLD : BLAU, staerke: arbeit(u.id) ? .4 : .24 }, { felder: L.filter(e => e.einsteigen !== null), farbe: GRUEN, staerke: .5 });
       const e = ziel && L.find(a => a.x === ziel.x && a.y === ziel.y);
       if (e) { gruppen.push({ felder: [e], farbe: HELL, staerke: .5 }); linien.push({ punkte: e.weg, farbe: HELL }); }
       const land = e && R.gelaendeAuf(z, e.x, e.y);
       const bau = e && R.gebaeudeAuf(z, e.x, e.y), nimmt = bau && bau.seite !== s && typ(u).einnehmen && e.einsteigen === null;
-      const hinweis = e?.einsteigen ? `Steigt ins ${typ(R.einheit(z, e.einsteigen)).name} ein, aussteigen geht ab nächster Runde.` : nimmt ? `Nimmt ${BAU[bau.art]} ein, wenn die Einheit den Angriff übersteht.` : u.in !== null ? (e ? `Steigt hier aus: ${land.name}, Deckung ${land.deckung} %` : 'Blaues Feld zum Aussteigen antippen.') : e ? `Ziel: ${land.name}, Deckung ${land.deckung} %, Weg ${e.kosten} von ${typ(u).bewegung}` : typ(u).artillerie ? 'Feld antippen. Wer fährt, schießt im nächsten Angriff nicht.' : L.some(a => a.einsteigen !== null) ? 'Blaues Feld antippen, oder das grüne zum Einsteigen.' : 'Leuchtendes Feld antippen.';
+      const hinweis = arbeit(u.id) ? (e ? `${WERK[werk.art][1]} Kostet ${R.STELLUNG} Material, die Einheit bleibt dafür stehen.` : `<b>${WERK[werk.art][0]}:</b> goldenes Nachbarfeld antippen.`) : e?.einsteigen ? `Steigt ins ${typ(R.einheit(z, e.einsteigen)).name} ein, aussteigen geht ab nächster Runde.` : nimmt ? `Nimmt ${BAU[bau.art]} ein, wenn die Einheit den Angriff übersteht.` : bau?.art === 'bunker' ? `Bunker: Deckung ${land.deckung} %, stärkeres Feuer, ein Feld mehr Reichweite.` : u.in !== null ? (e ? `Steigt hier aus: ${land.name}, Deckung ${land.deckung} %` : 'Blaues Feld zum Aussteigen antippen.') : e ? `Ziel: ${land.name}, Deckung ${land.deckung} %, Weg ${e.kosten} von ${typ(u).bewegung}` : typ(u).artillerie ? 'Feld antippen. Wer fährt, schießt im nächsten Angriff nicht.' : L.some(a => a.einsteigen !== null) ? 'Blaues Feld antippen, oder das grüne zum Einsteigen.' : 'Leuchtendes Feld antippen.';
       fuss(`${einheitText(u)}<br>${hinweis}`, [zurueck, knopf('Bestätigen', bestaetige, { haupt: true, aus: !e })], u, extra(u));
     }
   } else if (u) {
@@ -213,7 +225,7 @@ function zeichne() {
     const k = [zurueck, ...(L.length ? [knopf('Nächste Einheit', () => { wahl = L[0].id; ansicht.blicke(L[0].x, L[0].y); zeichne(); }, { haupt: true })] : []), knopf(p.fern ? 'Fertig, Plan abschicken' : zugPhase && !p.bot ? 'Fertig, weitergeben' : 'Fertig, Kampf zeigen', beende, { haupt: !L.length })];
     // Fabriken, die noch bauen können: hineinspringen statt suchen
     const frei = zugPhase ? z.gebaeude.filter(g => eigeneFabrik(z, g.x, g.y) && !q.bau.some(b => b.x === g.x && b.y === g.y)) : [];
-    const bauen = frei.length && q.frei >= Math.min(...R.baubar(s).map(t => D.einheiten[t].kosten));
+    const bauen = frei.length && q.frei >= Math.min(...R.baubar(s, z).map(t => D.einheiten[t].kosten));
     const text = zugPhase
       ? L.length ? `<b>Bewege deine Einheiten</b><br>${L.length === 1 ? 'Eine leuchtet noch' : `${L.length} leuchten noch`}. Antippen, dann ein blaues Feld wählen.` : `<b>Alle Einheiten sind verplant</b><br>Tippe auf „Fertig“${p.bot ? ', dann läuft der Kampf ab' : ' und gib das Gerät weiter'}.`
       : L.length ? `<b>Wähle Ziele für deine Einheiten</b><br>${L.length === 1 ? 'Eine leuchtet und hat' : `${L.length} leuchten und haben`} Gegner in Reichweite. Die ${SEITE[R.ziehende(z)].name} könnten aber wegfahren.` : p.angriffe.length ? '<b>Alle Ziele sind gewählt</b><br>Tippe auf „Fertig“, dann läuft der Kampf ab.' : '<b>Noch kein Gegner in Reichweite</b><br>Du musst nichts tun: Deine Einheiten (◉) schießen von selbst, wenn einer nahe kommt.';
@@ -229,7 +241,7 @@ function tippe(feld) {
   if (!p || !['zug', 'angriff'].includes(p.schritt) || $('blatt').className) return;
   if (!feld) { wahl = ziel = fremd = null; return zeichne(); }
   const [x, y] = feld, s = amZug(), zugPhase = p.schritt === 'zug', z = zugPhase ? plan().zustand : offen(), u = R.aufFeld(z, x, y);
-  if (zugPhase && wahl && (!u || (u.seite === s && u.id !== wahl))) {
+  if (zugPhase && wahl && (!u || (arbeit(wahl) && u.id !== wahl) || (u.seite === s && u.id !== wahl))) {
     if (ziel && ziel.x === x && ziel.y === y) return bestaetige();
     if (!plan().bewegt.includes(wahl) && zielfelder(z, R.einheit(z, wahl)).some(e => e.x === x && e.y === y)) { ziel = { x, y }; return zeichne(); }
   }
@@ -237,14 +249,14 @@ function tippe(feld) {
   if (zugPhase && !u && eigeneFabrik(z, x, y)) { wahl = ziel = fremd = null; zeichne(); ton('tipp'); return fabrikblatt(x, y); }
   const spur = !u && blick() && p.zustand.spuren[blick()].find(q => q.x === x && q.y === y);
   if (spur) { wahl = ziel = fremd = null; ton('tipp'); zeichne(); const her = p.zustand.runde - spur.runde; $('info').innerHTML = `<b>${D.einheiten[spur.typ].name}</b><br>Hier zuletzt gesehen${her ? `, vor ${her === 1 ? 'einer Runde' : her + ' Runden'}` : ', in dieser Runde'}. Wo die Einheit jetzt steht, weißt du nicht.`; return; }
-  ziel = null; wahl = u && meine(u) && u.id !== wahl ? u.id : null; fremd = u && !meine(u) && u.id !== fremd ? u.id : null;
+  ziel = werk = null; wahl = u && meine(u) && u.id !== wahl ? u.id : null; fremd = u && !meine(u) && u.id !== fremd ? u.id : null;
   ton('tipp'); zeichne();
 }
 function setzeAngriff(id, z) { ton('befehl'); p.angriffe = p.angriffe.filter(a => a.id !== id); if (z !== undefined) p.angriffe.push({ id, ziel: z }); ziel = null; wahl = null; sichere(); zeichne(); }
 function bestaetige() {
   if (ziel === null || !wahl) return;
   if (p.schritt === 'angriff') return setzeAngriff(wahl, ziel);
-  ton('befehl'); p.zuege.push({ art: R.einheit(plan().zustand, wahl).in === null ? 'zug' : 'aussteigen', id: wahl, x: ziel.x, y: ziel.y }); wahl = ziel = null; sichere(); zeichne();
+  ton('befehl'); p.zuege.push({ art: arbeit(wahl) ? werk.art : R.einheit(plan().zustand, wahl).in === null ? 'zug' : 'aussteigen', id: wahl, x: ziel.x, y: ziel.y }); wahl = ziel = werk = null; sichere(); zeichne();
 }
 /** Letzte Warnung vor der Flut: Wer steht noch im Flussbett? */
 function sprengblatt(z, u) {
@@ -259,13 +271,13 @@ function fabrikblatt(x, y) {
   const steht = R.aufFeld(q.zustand, x, y), zurueck = () => { zu(); fabrikblatt(x, y); };
   blatt(`<h2>Fabrik</h2><p>Du hast <b>${frei} Material</b>. Die Einheit steht nach dem nächsten Kampf auf dem Fabrikfeld.</p>${steht ? `<p><b>Achtung:</b> Hier steht noch ${typ(steht).name}. Bleibt das Feld besetzt, wird nichts gebaut und nichts bezahlt.</p>` : ''}<div class="bauliste" id="bauliste"></div>`,
     [...(da ? [knopf(`${D.einheiten[da.typ].name} doch nicht bauen`, () => setze(null))] : []), knopf('Zurück zur Karte', () => { zu(); zeichne(); }, { haupt: true })], { durch: true, seite: s });
-  for (const n of R.baubar(s)) {
+  for (const n of R.baubar(s, q.zustand)) {
     const t = D.einheiten[n], b = knopf('', () => setze(n), { aus: t.kosten > frei }); b.innerHTML = `<span>${n === da?.typ ? '✓ ' : ''}${t.name}</span><i>${t.kosten} M</i>`;
     const i = knopf('?', () => details(n, { zurueck })); i.className = 'frage'; i.ariaLabel = `${t.name}: Details`; $('bauliste').append(b, i);
   }
 }
 function nimmZurueck() {
-  if (ziel !== null) ziel = null; else if (wahl || fremd) wahl = fremd = null; else { (p.schritt === 'zug' ? p.zuege : p.angriffe).pop(); sichere(); }
+  if (ziel !== null) ziel = null; else if (wahl && arbeit(wahl)) werk = null; else if (wahl || fremd) wahl = fremd = null; else { (p.schritt === 'zug' ? p.zuege : p.angriffe).pop(); sichere(); }
   zeichne();
 }
 function beende() {
@@ -278,7 +290,7 @@ function beende() {
 
 // ---- Übergabe und Auflösung ----
 function uebergabe() {
-  const z = p.zustand, s = R.angreifende(z);
+  const z = offen(), s = R.angreifende(z);
   ansicht.markiere(); ansicht.zeige(z); ansicht.nacht(R.istNacht(z)); $('kopf').hidden = $('fuss').hidden = true;
   const kampf = p.letzte?.ereignisse.some(e => e.art === 'angriff');
   const los = () => { zu(); ton('dran'); p.schritt = 'angriff'; sichere(); ansicht.uebersicht(); zeichne(); };
@@ -293,14 +305,18 @@ async function loese() {
   await wiederhole(true); if (p.schritt === 'ende') { ton('sieg'); siegerblatt(); } else bericht();
 }
 function bericht() {
-  const { vorher, ereignisse } = p.letzte, s = R.ziehende(p.zustand), geld = p.zustand.gebaeude.some(g => g.art === 'fabrik') ? ` Du hast ${p.zustand.material[s]} Material.` : '', n = id => { const u = R.einheit(vorher, id); return u ? `${SEITE[u.seite].zeichen} ${voll(u)}` : 'Ein ungesehener Gegner'; }, L = [];
+  const { vorher, ereignisse } = letzter(), s = R.ziehende(p.zustand), geld = p.zustand.gebaeude.some(g => g.art === 'fabrik') ? ` Du hast ${p.zustand.material[s]} Material.` : '', n = id => { const u = R.einheit(vorher, id); return u ? `${SEITE[u.seite].zeichen} ${voll(u)}` : 'Ein ungesehener Gegner'; }, L = [];
   for (const e of ereignisse) {
     if (e.art === 'angriff') L.push(`${n(e.id)} → ${n(e.ziel)}: −${e.schaden} LP${e.gezielt ? '' : ' (gelauert)'}`);
     else if (e.art === 'zerstoert') L.push(`<b>${n(e.id)} zerstört${e.mit?.length ? ', samt Trupp an Bord' : ''}</b>`);
     else if (e.art === 'eingenommen') L.push(`<b>${n(e.id)} nimmt ${BAU[R.gebaeudeAuf(vorher, e.x, e.y).art]} ein</b>`);
     else if (e.art === 'befoerdert') L.push(`<b>${n(e.id)} steigt auf: ${RAENGE[e.rang]}</b>`);
     else if (e.art === 'hinterhalt') L.push(`<b>${n(e.id)} stößt im Nebel auf einen Gegner und hält an</b>`);
-    else if (e.art === 'verhindert') L.push(`${n(e.id)} kann nicht aussteigen`);
+    else if (e.art === 'verhindert') L.push(`${n(e.id)} kommt nicht zu ihrem Befehl: Das Feld ist besetzt oder zu weit weg`);
+    else if (e.art === 'mine') L.push(`<b>${n(e.id)} gerät auf eine Mine: −${e.schaden} LP</b>`);
+    else if (e.art === 'vermint') L.push(`${n(e.id)} legt eine Mine`);
+    else if (e.art === 'gesperrt') L.push(`${n(e.id)} baut eine Panzersperre`);
+    else if (e.art === 'geraeumt') L.push(`${n(e.id)} räumt eine ${e.sperre ? 'Panzersperre' : 'Mine'}`);
     else if (e.art === 'entkommen') L.push(`<b>${n(e.id)} ist schwer getroffen und entkommt</b>`);
     else if (e.art === 'gewachsen') L.push(`${n(e.id)} wächst: ${RAENGE[e.rang]}`);
     else if (e.art === 'getrieben') L.push(`${SEITE[e.seite ?? 'B'].zeichen} Neuer Trieb: ${D.einheiten[e.typ].name}`);
@@ -318,20 +334,20 @@ function bericht() {
 }
 const NAME = (id, L) => { const u = L.find(v => v.id === id); return u ? voll(u) : 'Ein ungesehener Gegner'; };
 async function wiederhole(live = false) {
-  const { vorher, ereignisse } = p.letzte, bekannt = [...vorher.einheiten];
+  const { vorher, ereignisse } = letzter(), bekannt = [...vorher.einheiten];
   for (const e of ereignisse) if (e.art === 'gebaut' || e.art === 'getrieben') bekannt.push({ id: e.id, typ: e.typ }); else if (e.art === 'verstaerkung') bekannt.push(...e.einheiten);
   spielt = true; ansicht.nebel(nebelbild(vorher, vorher.blick)); ansicht.nacht(R.istNacht(vorher)); kopf(vorher, 'Beide Pläne laufen ab', null); if (live) schritte(vorher, 'kampf'); else $('schritte').hidden = true;
   const weg = knopf('Überspringen', () => ansicht.ueberspringe(), { aus: true }); setTimeout(() => { weg.disabled = false; }, 1500);
   const k = [weg], n = id => NAME(id, bekannt);
   fuss('<b>Zuschauen</b><br>Karte antippen beschleunigt.', k);
   const satz = e => ({
-    bewegt: () => `${n(e.id)} bewegt sich`, hinterhalt: () => `${n(e.id)} stößt im Nebel auf einen Gegner`, verhindert: () => `${n(e.id)} kann nicht aussteigen`, verschwunden: () => `${n(e.id)} verschwindet im Nebel`, angriff: () => `${n(e.id)} ${e.gezielt ? 'trifft' : 'schießt aus der Lauer auf'} ${n(e.ziel)}: −${e.schaden} LP`,
+    bewegt: () => `${n(e.id)} bewegt sich`, hinterhalt: () => `${n(e.id)} stößt im Nebel auf einen Gegner`, verhindert: () => `${n(e.id)} kommt nicht zu ihrem Befehl`, mine: () => `${n(e.id)} gerät auf eine Mine: −${e.schaden} LP`, vermint: () => `${n(e.id)} legt eine Mine`, gesperrt: () => `${n(e.id)} baut eine Panzersperre`, geraeumt: () => `${n(e.id)} räumt eine ${e.sperre ? 'Panzersperre' : 'Mine'}`, verschwunden: () => `${n(e.id)} verschwindet im Nebel`, angriff: () => `${n(e.id)} ${e.gezielt ? 'trifft' : 'schießt aus der Lauer auf'} ${n(e.ziel)}: −${e.schaden} LP`,
     zerstoert: () => `${D.einheiten[e.typ].name} zerstört`, repariert: () => `${n(e.id)} repariert: +${e.plus} LP`, verseucht: () => `${n(e.id)} leidet im verseuchten Land: −${e.schaden} LP`,
     befoerdert: () => `${n(e.id)} steigt auf: ${RAENGE[e.rang]}`, eingenommen: () => 'Gebäude eingenommen', fund: () => `${n(e.id)} sichert einen Fund`, flut: () => 'Der Damm bricht!', entkommen: () => `${n(e.id)} entkommt`, gewachsen: () => `${n(e.id)} wächst mit der Sonne`, verstaerkung: () => `${SEITE[e.seite].name}: Verstärkung trifft ein`, getrieben: () => `Ein neuer Trieb: ${D.einheiten[e.typ].name}`, geborgen: () => `${n(e.id)} birgt ${e.wert} Material`, gebaut: () => `${D.einheiten[e.typ].name} gebaut`, eingestiegen: () => `${n(e.id)} steigt ein`, bau_blockiert: () => 'Die Fabrik ist besetzt, es wird nichts gebaut', ausgestiegen: () => `${n(e.id)} steigt aus`,
   })[e.art]?.();
   if (!ereignisse.length) { $('info').innerHTML = '<b>Zuschauen</b><br>In dieser Phase ist nichts passiert.'; await new Promise(r => setTimeout(r, 1200)); }
   try { await ansicht.spiele(vorher, ereignisse, e => { $('info').innerHTML = `<b>${e.art === 'angriff' ? 'Kampf' : 'Zuschauen'}</b><br>${satz(e) ?? ''}`; }); } catch (e) { console.error('Wiedergabe', e); } // Der Ausgang ist schon gespeichert, es geht weiter.
-  if (vorher.nebel) { ansicht.nebel(nebelbild(p.zustand, blick())); ansicht.zeige(offen()); }
+  if (vorher.nebel || vorher.minen) { ansicht.nebel(nebelbild(p.zustand, blick())); ansicht.zeige(offen()); }
   spielt = false;
 }
 function siegerblatt() {
@@ -349,7 +365,7 @@ const ANTRIEB = { fuss: 'zu Fuß', rad: 'Räder', kette: 'Ketten', beine: 'Beine
 function details(name, { u = null, zurueck = null } = {}) {
   const t = u ? R.T(u) : D.einheiten[name], s = u?.seite ?? (t.partei === 'menschen' ? 'A' : 'B'), alle = Object.keys(D.einheiten), [a, b] = t.reichweite;
   const balken = (was, wert, max, text = wert) => `<dt>${was}</dt><dd><i style="width:${Math.round(100 * wert / max)}%"></i><span>${text}</span></dd>`;
-  const kann = [t.artillerie && 'Schießt nicht in der Phase nach einer Fahrt und lauert nicht', t.einnehmen && 'Nimmt Gebäude und Hauptquartier ein', t.reparatur && `Repariert Nachbarn um ${t.reparatur} LP${t.repariertSich ? ', auch sich selbst' : ''}`, t.birgt && 'Birgt Material aus Wracks', t.heilt && `Heilt sich bei Tag um ${t.heilt} LP, außer auf Wüste und Gebirge. Schläft nachts und wächst bei Sonnenaufgang`, t.treibt && `Treibt bei Sonnenaufgang: ${D.einheiten[t.treibt].name}`, t.traegt && `Nimmt einen ${D.einheiten[t.traegt].name} mit`, t.antrieb === 'luft' && 'Fliegt über jedes Gelände, hat dort aber keine Deckung'].filter(Boolean);
+  const kann = [t.artillerie && 'Schießt nicht in der Phase nach einer Fahrt und lauert nicht', t.einnehmen && 'Nimmt Gebäude und Hauptquartier ein', t.pionier && `Legt Minen, baut Panzersperren und räumt beides, je ${R.STELLUNG} Material`, t.sturm && 'Bunker schützen vor ihm nur halb', t.artillerie && 'Bunker schützen vor ihr nur halb', t.reparatur && `Repariert Nachbarn um ${t.reparatur} LP${t.repariertSich ? ', auch sich selbst' : ''}`, t.birgt && 'Birgt Material aus Wracks', t.heilt && `Heilt sich bei Tag um ${t.heilt} LP, außer auf Wüste und Gebirge. Schläft nachts und wächst bei Sonnenaufgang`, t.treibt && `Treibt bei Sonnenaufgang: ${D.einheiten[t.treibt].name}`, t.traegt && `Nimmt einen ${D.einheiten[t.traegt].name} mit`, t.antrieb === 'luft' && 'Fliegt über jedes Gelände, hat dort aber keine Deckung'].filter(Boolean);
   const wege = Object.values(D.gelaende).map(g => `<li><b>${g.kosten[t.antrieb] ?? '–'}</b> ${g.name}</li>`).join('');
   const schliesse = () => { vitrine.weg(); ansicht?.halte(false); };
   const zeig = d => () => { schliesse(); details(alle[(alle.indexOf(name) + d + alle.length) % alle.length], { zurueck }); };
@@ -372,7 +388,7 @@ function lexikon(zurueck) {
 const istLeicht = () => { const q = new URLSearchParams(location.search); return q.has('leicht') || (!q.has('voll') && matchMedia('(pointer:coarse)').matches); };
 
 // ---- Start, Menü, Hilfe ----
-const HILFE = `<h2>So geht Battle</h2><ul>
+const hilfetext = () => `<h2>So geht Battle</h2><ul>
 <li><b>Kampagne.</b> Jede Mission hat einen eigenen Auftrag, du findest ihn jederzeit im Menü. Überlebende kommen mit in die nächste Mission.</li>
 <li><b>Zwei Phasen je Runde.</b> Erst bewegen die Menschen und die Maschinen greifen an, dann umgekehrt.</li>
 <li><b>Verdeckt.</b> Wer angreift, sieht nur die alte Stellung. Zuerst laufen alle Bewegungen, danach fallen die Schüsse. Wer weggefahren ist, wird nicht getroffen.</li>
@@ -380,10 +396,14 @@ const HILFE = `<h2>So geht Battle</h2><ul>
 <li><b>Nebel des Krieges.</b> Gegen den Computer wählbar. Gelände und Gebäude siehst du immer, Gegner nur in Sichtweite: Kundschafter, Spinnendrohne und Bergungsroboter 4 Felder, Flieger 5, Artillerie 2, die meisten anderen 3, nachts jeweils 1 weniger. Im Wald siehst du sie nur von direkt daneben. Wer schießt, verrät sich. Graue Figuren mit „?“ zeigen, wo ein Gegner zuletzt stand. Wer auf einen ungesehenen Gegner stößt, hält davor an. Der Computer sieht genauso wenig wie du.</li>
 <li><b>Lauern (◉).</b> Einheiten ohne Angriffsbefehl schießen mit halber Kraft auf Gegner, die dann in Reichweite stehen. Artillerie lauert nicht.</li>
 <li><b>Gegenüberstellung.</b> Im Menü (☰) einschaltbar: Schütze und Ziel stehen sich dann groß gegenüber. Je 20 Lebenspunkte steht eine Figur.</li>
-<li><b>Artillerie</b> trifft 3 bis 5 Felder weit, aber nicht, wenn sie zuletzt gefahren ist.</li>
+<li><b>Artillerie</b> trifft 3 bis 5 Felder weit, schwere Artillerie 4 bis 7, aber nicht, wenn sie zuletzt gefahren ist.</li>
+<li><b>Stellungen.</b> Im freien Spiel wählbar, dazu gehören die nächsten drei Punkte.</li>
+<li><b>Bunker (B).</b> Nur Einheiten, die Gebäude einnehmen, passen hinein. Sie haben dort 60 % Deckung, schießen stärker und ein Feld weiter. Artillerie und Sturmtrupps halbieren die Deckung.</li>
+<li><b>Minen und Sperren.</b> Pioniertrupp und Minenleger legen Minen und bauen Panzersperren auf Nachbarfeldern, je ${R.STELLUNG} Material statt einer Fahrt. Fremde Minen siehst du nicht, außer ein eigener Pionier steht direkt daneben. Eine Mine kostet ${R.MINE} LP. An Sperren kommen Räder und Ketten nicht vorbei, Beine nur langsam.</li>
+<li><b>Sturmtrupp und Sturmgreifer</b> sind für den Nahkampf gebaut und nehmen Gebäude ein.</li>
 <li><b>Gelände</b> gibt Deckung und kostet Bewegung. Neben bewaffneten Gegnern kommt man langsamer voran. Verseuchtes Land schadet den Menschen.</li>
 <li><b>Bauen.</b> Tippe deine Fabrik (F) an und wähle eine Einheit. Sie erscheint nach dem Kampf, wenn das Feld dann frei ist.</li>
-<li><b>Material (M).</b> HQ und Fabrik bringen je Runde 100, eine Mine 150. Bergungsroboter holen zusätzlich Material aus Wracks.</li>
+<li><b>Material (M).</b> HQ und Fabrik bringen je Runde 100, ein Bergwerk (M) 150. Bergungsroboter holen zusätzlich Material aus Wracks.</li>
 <li><b>Transport.</b> Ein Trupp steigt ein, indem er auf das Depotfahrzeug zieht (grünes Feld). Das Fahrzeug kann danach noch fahren. Ab der nächsten Runde: Fahrzeug antippen, „Aussteigen“. Wird es zerstört, ist auch der Trupp verloren.</li>
 <li><b>Reparatur.</b> Depotfahrzeug und Bergungsroboter reparieren Nachbarn, nachdem geschossen wurde.</li>
 <li><b>Erfahrung.</b> Schaden, Abschüsse, Reparieren, Einnehmen und Transportieren bringen Erfahrung. Die Winkel neben der Lebensanzeige zeigen den Rang: Erfahren, Veteran, Elite. Jeder Rang gibt ${JE_RANG} % Angriff und Verteidigung. Veteranen bekommen einen Namen.</li>
@@ -393,7 +413,7 @@ const HILFE = `<h2>So geht Battle</h2><ul>
 <li><b>Karte.</b> Ein Finger schiebt, zwei zoomen und drehen.</li></ul>`;
 const hilfe = zurueck => {
   const wer = Object.values(D.einheiten).filter(t => t.einnehmen).map(t => t.name);
-  blatt(HILFE.replace('einen Kundschaftertrupp, eine Spinnendrohne oder einen anderen Einnehmer', 'eine Einheit, die einnehmen kann (' + wer.join(', ') + '),'), [knopf('Verstanden', zurueck, { haupt: true })]);
+  blatt(hilfetext().replace('einen Kundschaftertrupp, eine Spinnendrohne oder einen anderen Einnehmer', 'eine Einheit, die einnehmen kann (' + wer.join(', ') + '),'), [knopf('Verstanden', zurueck, { haupt: true })]);
 };
 // Gegenüberstellung im Kampf: eigene Wahl je Gerät, zunächst aus
 const GROSS = 'battle.gegenueber';
@@ -514,14 +534,15 @@ function seitenwahl(stufe) {
   blatt('<h2>Welche Seite führst du?</h2><p>Der Computer sieht nur, was du an seiner Stelle auch sähest. Deine verdeckten Pläne kennt er nicht.</p><div class="karten" id="wahlen"></div>', [knopf('Zurück', gegnerwahl, { haupt: true })]);
   auswahl('wahlen', [['▲ Menschen', 'Fangen an. Nehmen mit dem Kundschaftertrupp ein.', () => kartenwahl({ seite: 'B', stufe })], ['◆ Maschinen', 'Greifen zuerst an. Nehmen mit dem Bergungsroboter ein.', () => kartenwahl({ seite: 'A', stufe })]]);
 }
-let mitNebel = true;
+let mitNebel = true, mitAusbau = true;
 function kartenwahl(bot) {
   blatt(`<h2>Welche Karte?</h2>${bot ? '' : '<p>Macht unter euch aus, wer die Menschen ▲ und wer die Maschinen ◆ führt. Die Menschen fangen an.</p>'}<div class="karten" id="wahlen"></div>`, [knopf('Zurück', () => (bot ? seitenwahl(bot.stufe) : gegnerwahl()), { haupt: true })]);
-  auswahl('wahlen', KARTEN.map(k => [k.name, k.text, () => beginne(k.datei, bot, Boolean(bot) && mitNebel)]));
+  auswahl('wahlen', KARTEN.map(k => [k.name, k.text, () => beginne(k.datei, bot, Boolean(bot) && mitNebel, mitAusbau)]));
+  const wahlen = $('wahlen'), a = knopf('', () => { mitAusbau = !mitAusbau; zeig(); }), zeig = () => { a.innerHTML = `<b>${mitAusbau ? '☑' : '☐'} Stellungen</b><span>${mitAusbau ? 'Mit Bunkern, Minen, Panzersperren, Pionieren, Sturmtrupps und schwerer Artillerie. Gilt nur auf Karten mit Fabrik.' : 'Nur die bisherigen Einheiten.'}</span>`; a.setAttribute('aria-pressed', mitAusbau); }; zeig(); wahlen.before(a); a.className = 'nebelwahl';
   if (bot) { const b = knopf('', () => { mitNebel = !mitNebel; sag(); }), sag = () => { b.innerHTML = `<b>${mitNebel ? '☑' : '☐'} Nebel des Krieges</b><span>${mitNebel ? 'Gegner siehst du nur in Sichtweite. Der Computer auch.' : 'Beide Seiten sehen die ganze Karte.'}</span>`; b.setAttribute('aria-pressed', mitNebel); }; sag(); $('wahlen').before(b); b.className = 'nebelwahl'; }
 }
 async function neu() { gegnerwahl(); }
-async function beginne(datei, bot = null, nebel = false) { p = { bot: bot && { ...bot, saat: Date.now() % 1000003 }, zustand: R.neuePartie(await hole(`daten/karten/${datei}.json`), datei, { nebel }), schritt: 'zug', zuege: [], angriffe: [], letzte: null }; wahl = ziel = fremd = null; sichere(); await sicher(buehne); if (ansicht) einstieg(); }
+async function beginne(datei, bot = null, nebel = false, ausbau = false) { const karte = await hole(`daten/karten/${datei}.json`); p = { bot: bot && { ...bot, saat: Date.now() % 1000003 }, zustand: R.neuePartie(karte, datei, { nebel, ausbau: ausbau && Boolean(karte.bunker) }), schritt: 'zug', zuege: [], angriffe: [], letzte: null }; wahl = ziel = fremd = null; sichere(); await sicher(buehne); if (ansicht) einstieg(); }
 function einstieg() {
   const ich = p.bot?.seite === 'A' ? 'B' : 'A', fabrik = p.zustand.gebaeude.some(g => g.art === 'fabrik'), wer = ich === 'A' ? 'Kundschaftertrupp' : 'Bergungsroboter';
   const schritt = ich === 'B' ? 'Der Computer hat seinen ersten Zug schon verdeckt geplant. Wähle Ziele, falls ein Gegner in Reichweite ist, und tippe auf „Fertig“. Danach bewegst du.'
