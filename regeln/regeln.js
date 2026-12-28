@@ -9,6 +9,7 @@ const ERTRAG = { hq: 100, fabrik: 100, mine: 150, labor: 0, damm: 0, bunker: 0, 
 const TAG = 6; // Runden je Tag, davon die letzten zwei Nacht
 const SICHT_BAU = 2; // So weit sehen eigene Gebäude
 const GEDAECHTNIS = 3; // Runden, nach denen eine alte Sichtung verfällt
+const GELEIT = 3; // So nah muss eine Kampfeinheit einem Wurzelherz sein, damit es wandert
 const MINE = 40; // Schaden einer Mine
 const STELLUNG = 50; // Material für Legen, Sperren und Räumen
 const SATELLIT = { pause: 3, radius: 3, dauer: 2, heilt: 50, material: 150 }; // pause in Runden, dauer in Phasen nach der Auflösung
@@ -127,6 +128,7 @@ export function macheRegeln(D) {
     }
     if (!z.nebel) { z.blick = seite; return z; }
     z.einheiten = z.einheiten.filter(v => sieht(zustand, seite, v));
+    for (const v of z.einheiten) if (v.seite !== seite) delete v.wechselt; // Niemand weiß es vorher
     z.spuren = { ...z.spuren, [gegner(seite)]: [] };
     z.blick = seite;
     delete z.wellen;
@@ -140,7 +142,7 @@ export function macheRegeln(D) {
       for (const v of vorher.einheiten) if (v.seite !== s && v.in === null && sieht(vorher, s, v)) alt.set(v.id, { id: v.id, typ: v.typ, x: v.x, y: v.y, runde: vorher.runde });
       neu[s] = [...alt.values()].filter(q => {
         const v = einheit(z, q.id);
-        return v && v.in === null && !sieht(z, s, v) && z.runde - q.runde < GEDAECHTNIS && !siehtFeld(z, s, q.x, q.y, D.einheiten[q.typ].antrieb !== 'luft');
+        return v && v.seite !== s && v.in === null && !sieht(z, s, v) && z.runde - q.runde < GEDAECHTNIS && !siehtFeld(z, s, q.x, q.y, D.einheiten[q.typ].antrieb !== 'luft');
       }).sort((a, b) => a.id - b.id);
     }
     z.spuren = neu;
@@ -159,6 +161,7 @@ export function macheRegeln(D) {
       runde: 1, phase: 1, naechsteId: karte.einheiten.length + 1, sieger: null, grund: null,
     };
     // Missionsziel, optional: { art: 'erreichen' | 'halten' | 'hq' | 'flut', seite, runde, x?, y?, anzahl?, retten? }
+    // wer: 'herz' zählt beim Erreichen die verbündeten Wurzelherzen statt der eigenen Einheiten.
     // flut: mindestens anzahl Gegner mit der Flut treffen. retten: So viele verbündete Wurzelherzen müssen leben.
     if (karte.ziel) z.ziel = { ...karte.ziel };
     if (karte.flut) z.flut = [...karte.flut]; // Zeilen wie im Gelände, '#' wird überflutet
@@ -253,8 +256,11 @@ export function macheRegeln(D) {
   /** Lebende Wurzelherzen der Verbündeten. */
   const gerettet = z => z.einheiten.filter(u => u.freund && T(u).treibt).length;
   /** Eigene Bodeneinheiten am Missionsziel, mit anzahl auch auf den Nachbarfeldern. Beim Ziel „flut“: Gegner in der Flutzone. */
-  const amZiel = z => (z.ziel?.art === 'flut' ? treiben(z, gegner(z.ziel.seite)).length : z.ziel?.art !== 'erreichen' ? 0 : z.einheiten.filter(u => u.seite === z.ziel.seite && !u.freund && u.in === null && !fliegt(u)
+  const amZiel = z => (z.ziel?.art === 'flut' ? treiben(z, gegner(z.ziel.seite)).length : z.ziel?.art !== 'erreichen' ? 0 : z.einheiten.filter(u => u.seite === z.ziel.seite && (z.ziel.wer === 'herz' ? u.freund && T(u).treibt : !u.freund) && u.in === null && !fliegt(u)
     && abstand(u.x, u.y, z.ziel.x, z.ziel.y) <= (z.ziel.anzahl ? 1 : 0)).length);
+
+  /** Geleit (ziel.wer = 'herz'): Ein Wurzelherz wandert nur, solange eine eigene Kampfeinheit in der Nähe ist. */
+  const geleitet = (z, u) => z.einheiten.some(v => v.seite === u.seite && !v.freund && v.in === null && bewaffnet(v) && abstand(v.x, v.y, u.x, u.y) <= GELEIT);
 
   /** In der Kampagne muss manches erst erforscht werden: z.gesperrt nennt Einheiten und Arbeiten. */
   const gesperrt = (z, seite, was) => Boolean(z?.gesperrt?.[seite]?.includes(was));
@@ -621,7 +627,7 @@ export function macheRegeln(D) {
       const d = bauten('A') - bauten('B') || wert('A') - wert('B');
       siegt(d > 0 ? 'A' : 'B', 'rundengrenze');
     } else {
-      if (z.phase === 2) { z.phase = 1; z.runde++; if ((z.runde - 1) % TAG === 0) wachse(z, E); if (z.wellen) verstaerke(z, E); } else z.phase = 2;
+      if (z.phase === 2) { z.phase = 1; z.runde++; if ((z.runde - 1) % TAG === 0) wachse(z, E); if (z.wellen) verstaerke(z, E); laufeUeber(z, E); } else z.phase = 2;
       zahleErtrag(z);
     }
     if (z.signale) {
@@ -658,6 +664,14 @@ export function macheRegeln(D) {
     z.wellen = z.wellen.filter(w => !faellig(w));
   }
 
+  /** Überläufer: Wer das Merkmal wechselt trägt, steht ab dieser Runde als Verbündeter auf der anderen Seite. */
+  function laufeUeber(z, E) {
+    for (const u of z.einheiten.filter(v => v.wechselt && z.runde >= v.wechselt)) {
+      delete u.wechselt; u.seite = gegner(u.seite); u.freund = true; u.gefahren = false;
+      E.push({ art: 'uebergelaufen', id: u.id, typ: u.typ, seite: u.seite, x: u.x, y: u.y, lp: u.lp, ep: u.ep });
+    }
+  }
+
   /** Sonnenaufgang: Jede Pflanze wird stärker, jedes Wurzelherz treibt einen Ableger. */
   function wachse(z, E) {
     for (const u of z.einheiten.filter(v => T(v).partei === 'pflanzen')) {
@@ -686,7 +700,7 @@ export function macheRegeln(D) {
     }
     if (!vorher.nebel) return { vorher: sicht(vorher, seite), ereignisse };
     const v = sicht(vorher, seite), da = new Set(v.einheiten.map(u => u.id)), typ = new Map();
-    for (const u of [...vorher.einheiten, ...nachher.einheiten]) typ.set(u.id, u);
+    for (const u of [...nachher.einheiten, ...vorher.einheiten]) typ.set(u.id, u); // Überläufer zählen in dieser Phase noch zur alten Seite
     const fremd = id => typ.get(id)?.seite !== seite, am = new Map(vorher.einheiten.map(u => [u.id, u]));
     const zeigt = new Set(nachher.einheiten.filter(u => sieht(nachher, seite, u)).map(u => u.id)), L = [];
     for (const e of ereignisse) if (e.art === 'angriff') { zeigt.add(e.id); zeigt.add(e.ziel); } else if (e.art === 'mine') zeigt.add(e.id);
@@ -720,7 +734,7 @@ export function macheRegeln(D) {
 
   return {
     T, neuePartie, amZiel, gerettet, linie, inFlut, kannZuenden, misstraut, schlaeft, karg, ziehende, angreifende, istNacht, einheit, aufFeld, gebaeudeAuf, gelaendeAuf,
-    erreichbar, aussteigen, baubar, plane, planung, ziele, schaden, feuerbereit, lauert, fliegt, bewaffnet, loeseAuf, gibAuf, sicht, sieht, siehtFeld, weitblick, wahrnehmung,
+    geleitet, erreichbar, aussteigen, baubar, plane, planung, ziele, schaden, feuerbereit, lauert, fliegt, bewaffnet, loeseAuf, gibAuf, sicht, sieht, siehtFeld, weitblick, wahrnehmung,
     schrittkosten, sperreAuf, imBunker, weite, kenntMine, pionierarbeit, STELLUNG, MINE,
     einsaetze, satellitAb, satellitPause, unterAuge, gestoert, SATELLIT,
   };

@@ -375,6 +375,7 @@ function bericht() {
     else if (e.art === 'gewachsen') L.push(`${n(e.id)} wächst: ${RAENGE[e.rang]}`);
     else if (e.art === 'getrieben') L.push(`${SEITE[e.seite ?? 'B'].zeichen} Neuer Trieb: ${D.einheiten[e.typ].name}`);
     else if (e.art === 'verstaerkung') L.push(`<b>${SEITE[e.seite].zeichen} Verstärkung trifft ein: ${e.einheiten.length} Einheiten</b>`);
+    else if (e.art === 'uebergelaufen') L.push(`<b>${n(e.id)} läuft zu ${e.seite === augen() ? 'uns' : 'den Menschen'} über</b>`);
     else if (e.art === 'fund') L.push(`<b>${n(e.id)} sichert einen Fund</b>`);
     else if (e.art === 'flut') L.push(`<b>Der Damm bricht: ${e.maschinen} Maschinen fortgespült</b>`);
     else if (e.art === 'geborgen') L.push(`${n(e.id)} birgt ${e.wert} Material`);
@@ -389,7 +390,7 @@ function bericht() {
 const NAME = (id, L) => { const u = L.find(v => v.id === id); return u ? voll(u) : 'Ein ungesehener Gegner'; };
 async function wiederhole(live = false) {
   const { vorher, ereignisse } = letzter(), bekannt = [...vorher.einheiten];
-  for (const e of ereignisse) if (e.art === 'gebaut' || e.art === 'getrieben') bekannt.push({ id: e.id, typ: e.typ }); else if (e.art === 'verstaerkung') bekannt.push(...e.einheiten);
+  for (const e of ereignisse) if (['gebaut', 'getrieben'].includes(e.art) || (e.art === 'uebergelaufen' && !bekannt.some(u => u.id === e.id))) bekannt.push({ id: e.id, typ: e.typ }); else if (e.art === 'verstaerkung') bekannt.push(...e.einheiten);
   spielt = true; ansicht.nebel(nebelbild(vorher, vorher.blick)); ansicht.nacht(R.istNacht(vorher)); kopf(vorher, 'Beide Pläne laufen ab', null); if (live) schritte(vorher, 'kampf'); else $('schritte').hidden = true;
   const weg = knopf('Überspringen', () => ansicht.ueberspringe(), { aus: true }); setTimeout(() => { weg.disabled = false; }, 1500);
   const k = [weg], n = id => NAME(id, bekannt);
@@ -397,7 +398,7 @@ async function wiederhole(live = false) {
   const satz = e => ({
     bewegt: () => `${n(e.id)} bewegt sich`, hinterhalt: () => `${n(e.id)} stößt im Nebel auf einen Gegner`, verhindert: () => `${n(e.id)} kommt nicht zu ihrem Befehl`, mine: () => `${n(e.id)} gerät auf eine Mine: −${e.schaden} LP`, vermint: () => `${n(e.id)} legt eine Mine`, gesperrt: () => `${n(e.id)} baut eine Panzersperre`, geraeumt: () => `${n(e.id)} räumt eine ${e.sperre ? 'Panzersperre' : 'Mine'}`, verschwunden: () => `${n(e.id)} verschwindet im Nebel`, angriff: () => `${n(e.id)} ${e.gezielt ? 'trifft' : 'schießt aus der Lauer auf'} ${n(e.ziel)}: −${e.schaden} LP`,
     satellit: () => satSatz(e, n), zerstoert: () => `${D.einheiten[e.typ].name} zerstört`, repariert: () => `${n(e.id)} repariert: +${e.plus} LP`, verseucht: () => `${n(e.id)} leidet im verseuchten Land: −${e.schaden} LP`,
-    befoerdert: () => `${n(e.id)} steigt auf: ${RAENGE[e.rang]}`, eingenommen: () => 'Gebäude eingenommen', fund: () => `${n(e.id)} sichert einen Fund`, flut: () => 'Der Damm bricht!', entkommen: () => `${n(e.id)} entkommt`, gewachsen: () => `${n(e.id)} wächst mit der Sonne`, verstaerkung: () => `${SEITE[e.seite].name}: Verstärkung trifft ein`, getrieben: () => `Ein neuer Trieb: ${D.einheiten[e.typ].name}`, geborgen: () => `${n(e.id)} birgt ${e.wert} Material`, gebaut: () => `${D.einheiten[e.typ].name} gebaut`, eingestiegen: () => `${n(e.id)} steigt ein`, bau_blockiert: () => 'Die Fabrik ist besetzt, es wird nichts gebaut', ausgestiegen: () => `${n(e.id)} steigt aus`,
+    befoerdert: () => `${n(e.id)} steigt auf: ${RAENGE[e.rang]}`, eingenommen: () => 'Gebäude eingenommen', fund: () => `${n(e.id)} sichert einen Fund`, flut: () => 'Der Damm bricht!', entkommen: () => `${n(e.id)} entkommt`, gewachsen: () => `${n(e.id)} wächst mit der Sonne`, verstaerkung: () => `${SEITE[e.seite].name}: Verstärkung trifft ein`, uebergelaufen: () => `${n(e.id)} läuft über`, getrieben: () => `Ein neuer Trieb: ${D.einheiten[e.typ].name}`, geborgen: () => `${n(e.id)} birgt ${e.wert} Material`, gebaut: () => `${D.einheiten[e.typ].name} gebaut`, eingestiegen: () => `${n(e.id)} steigt ein`, bau_blockiert: () => 'Die Fabrik ist besetzt, es wird nichts gebaut', ausgestiegen: () => `${n(e.id)} steigt aus`,
   })[e.art]?.();
   if (!ereignisse.length) { $('info').innerHTML = '<b>Zuschauen</b><br>In dieser Phase ist nichts passiert.'; await new Promise(r => setTimeout(r, 1200)); }
   try { await ansicht.spiele(vorher, ereignisse, e => { $('info').innerHTML = `<b>${e.art === 'angriff' ? 'Kampf' : 'Zuschauen'}</b><br>${satz(e) ?? ''}`; }); } catch (e) { console.error('Wiedergabe', e); } // Der Ausgang ist schon gespeichert, es geht weiter.

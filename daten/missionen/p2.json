@@ -1,0 +1,63 @@
+{
+  "name": "Die Nachtwache",
+  "breite": 12,
+  "hoehe": 13,
+  "gruen": true,
+  "nebel": true,
+  "ausbau": true,
+  "technik": {"B": ["zielrechner", "haertung"]},
+  "material": {"A": 250, "B": 300},
+  "wellen": [
+    {"seite": "B", "runde": 5, "einheiten": [{"typ": "jaeger", "x": 0, "y": 4}, {"typ": "spinne", "x": 0, "y": 5}, {"typ": "jaeger", "x": 11, "y": 4}, {"typ": "spinne", "x": 11, "y": 5}]},
+    {"seite": "B", "runde": 10, "einheiten": [{"typ": "roboter", "x": 4, "y": 0}, {"typ": "roboter", "x": 7, "y": 0}, {"typ": "greifer", "x": 5, "y": 0}]}
+  ],
+  "ziel": {"art": "halten", "seite": "A", "runde": 12, "retten": 2},
+  "gelaende": [
+    "GGGEEEEEEGGG",
+    "GWEEEEEEEEWG",
+    "WEEEEWWEEEEW",
+    "EEEEWWWWEEEE",
+    "EEWEEEEEEWEE",
+    "EEEEEEEEEEEE",
+    "EWWEEEEEEWWE",
+    "EEWEEWWEEWEE",
+    "EEEEEWWEEEEE",
+    "WEEEEEEEEEEW",
+    "EEWEEEEEEWEE",
+    "GEEEEEEEEEEG",
+    "GGWEEEEEEWGG"
+  ],
+  "gebaeude": [
+    {"art": "hq", "seite": "A", "x": 5, "y": 11},
+    {"art": "mine", "seite": "A", "x": 2, "y": 10},
+    {"art": "fabrik", "seite": "A", "x": 7, "y": 11},
+    {"art": "fabrik", "seite": "B", "x": 6, "y": 0}
+  ],
+  "einheiten": [
+    {"typ": "kundschafter", "seite": "A", "x": 4, "y": 10},
+    {"typ": "sturm", "seite": "A", "x": 6, "y": 10},
+    {"typ": "pionier", "seite": "A", "x": 5, "y": 10},
+    {"typ": "panzer", "seite": "A", "x": 3, "y": 9},
+    {"typ": "panzer", "seite": "A", "x": 8, "y": 9},
+    {"typ": "panzer", "seite": "A", "x": 6, "y": 9},
+    {"typ": "gelaende", "seite": "A", "x": 9, "y": 10},
+    {"typ": "raketen", "seite": "A", "x": 5, "y": 12},
+    {"typ": "depot", "seite": "A", "x": 6, "y": 11},
+    {"typ": "herz", "seite": "A", "x": 4, "y": 8, "freund": true},
+    {"typ": "herz", "seite": "A", "x": 7, "y": 8, "freund": true},
+    {"typ": "herz", "seite": "A", "x": 5, "y": 9, "freund": true},
+    {"typ": "pflanze", "seite": "A", "x": 3, "y": 7, "freund": true},
+    {"typ": "pflanze", "seite": "A", "x": 8, "y": 7, "freund": true},
+    {"typ": "ranke", "seite": "A", "x": 4, "y": 6, "freund": true},
+    {"typ": "ranke", "seite": "A", "x": 7, "y": 6, "freund": true},
+    {"typ": "sporen", "seite": "A", "x": 6, "y": 8, "freund": true},
+    {"typ": "spinne", "seite": "B", "x": 3, "y": 2},
+    {"typ": "spinne", "seite": "B", "x": 8, "y": 2},
+    {"typ": "jaeger", "seite": "B", "x": 2, "y": 3},
+    {"typ": "jaeger", "seite": "B", "x": 9, "y": 3},
+    {"typ": "roboter", "seite": "B", "x": 5, "y": 1},
+    {"typ": "roboter", "seite": "B", "x": 7, "y": 1},
+    {"typ": "geschuetz", "seite": "B", "x": 6, "y": 1},
+    {"typ": "drohne", "seite": "B", "x": 4, "y": 0}
+  ]
+}

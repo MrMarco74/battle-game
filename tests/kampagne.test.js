@@ -250,3 +250,28 @@ test('Vorab gelegte Minen: verborgen, bis ein Pioniertrupp daneben steht, und ni
     assert.equal(R.sicht(z, 'A').minen.length, 0, m.datei); assert.equal(R.sicht(z, 'B').minen.length, k.minen.length, m.datei);
   }
 });
+test('Akt 3 stellt sechs Pflichtmissionen und vier Nebenkämpfe, das Störsignal erst ab dem Stausee', () => {
+  const L = MISSIONEN.filter(m => m.akt === 2), karte = n => lies(`missionen/${n}`);
+  assert.deepEqual([L.filter(m => !m.neben).map(m => m.datei), L.filter(m => m.neben).length], [['m7', 'c1', 'c3', 'm8', 'c2', 'm9'], 4]);
+  assert.equal(L.find(m => karte(m.datei).zentrum?.some(g => g.seite === 'B')).datei, 'c2');
+  for (const m of L) {
+    const k = karte(m.datei), runden = m.auftrag.match(/(?:Du hast|Runde) (\d+)/)?.[1]; if (runden && k.ziel?.runde) assert.equal(Number(runden), k.ziel.runde, m.datei);
+    if (/^[cp]/.test(m.datei)) assert.ok(k.nebel && k.ausbau, m.datei);
+  }
+  for (const [n, r] of [['c3', 5]]) assert.ok(karte(n).einheiten.filter(u => u.wechselt).every(u => u.wechselt === r && u.seite === 'B'), n);
+});
+test('Geleit: Das Herz wandert nur mit Begleitung, und nur Herzen zählen am Ziel', () => {
+  const z = partie('c1'), herz = z.einheiten.find(u => u.typ === 'herz'), wache = z.einheiten.find(u => u.typ === 'panzer');
+  assert.ok(R.geleitet(z, herz));
+  const allein = structuredClone(z); allein.einheiten = allein.einheiten.filter(u => u.freund || u.seite === 'B'); assert.ok(!R.geleitet(allein, allein.einheiten.find(u => u.id === herz.id)));
+  Object.assign(wache, { x: z.ziel.x, y: z.ziel.y }); assert.equal(R.amZiel(z), 0);
+  z.einheiten = z.einheiten.filter(u => u.typ !== 'ranke' && u.typ !== 'roller'); Object.assign(wache, { x: 5, y: 3 }); Object.assign(herz, { x: z.ziel.x, y: z.ziel.y }); assert.equal(R.amZiel(z), 1);
+  let e = z; for (let i = 0; i < 2 && !e.sieger; i++) e = leer(e); assert.equal(e.sieger?.seite ?? e.sieger, 'A');
+});
+test('Überläufer: wechseln in ihrer Runde als Verbündete, vorher verrät sie nichts', () => {
+  let z = partie('c3'); const ids = z.einheiten.filter(u => u.wechselt).map(u => u.id); assert.equal(ids.length, 4);
+  assert.ok(!JSON.stringify(R.sicht(z, 'A')).includes('wechselt')); assert.ok(JSON.stringify(R.sicht(z, 'B')).includes('wechselt'));
+  const E = []; while (z.runde < 5) { const e = R.loeseAuf(z, [], []); for (const s of ['A', 'B']) R.wahrnehmung(z, e.zustand, e.ereignisse, s); E.push(...e.ereignisse); z = e.zustand; if (z.runde < 5) assert.ok(z.einheiten.filter(u => ids.includes(u.id)).every(u => u.seite === 'B')); }
+  const neu = z.einheiten.filter(u => ids.includes(u.id)); assert.equal(neu.length, E.filter(e => e.art === 'uebergelaufen').length); assert.ok(neu.length && neu.every(u => u.seite === 'A' && u.freund && !u.wechselt));
+  assert.ok(!R.sicht(z, 'A').spuren.A.some(q => ids.includes(q.id)));
+});

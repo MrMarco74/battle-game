@@ -470,6 +470,10 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
       else if (v.art === 'befoerdert') { u.rang = v.rang; melde?.(v); if (!e) continue; ton('repariert'); blicke(u.x, u.y); lpNeu(v.id, u.lp); await text(u.x, u.y, RAENGE[v.rang] + '!', '#ffc25a'); }
       else if (v.art === 'gewachsen') { u.rang = v.rang; melde?.(v); if (!e) continue; blicke(u.x, u.y); lpNeu(v.id, u.lp); await text(u.x, u.y, 'Gewachsen', '#b8e070'); }
       else if (v.art === 'getrieben') { const w = { id: v.id, typ: v.typ, seite: v.seite ?? 'B', freund: v.freund, x: v.x, y: v.y, lp: 100, in: null }; U.set(v.id, w); melde?.(v); const a = neu(w); setze(a, ...pos(v.x, v.y)); lpNeu(v.id, 100); blicke(v.x, v.y); schatten(); await text(v.x, v.y, 'Neuer Trieb', '#b8e070'); }
+      else if (v.art === 'uebergelaufen') {
+        if (e) weg(v.id); const w = { ...u, id: v.id, typ: v.typ, seite: v.seite, freund: true, x: v.x, y: v.y, lp: v.lp, ep: v.ep, in: null }; U.set(v.id, w); melde?.(v); ton('befehl'); blicke(v.x, v.y);
+        const a = neu(w); setze(a, ...pos(v.x, v.y)); lpNeu(v.id, v.lp); schatten(); await text(v.x, v.y, 'Läuft über!', '#a8e07a', 1.4);
+      }
       else if (v.art === 'verstaerkung') {
         for (const n of v.einheiten) { const w = { ...n, seite: v.seite, lp: 100, in: null }; U.set(n.id, w); const a = neu(w); setze(a, ...pos(n.x, n.y)); lpNeu(n.id, 100); }
         const m = v.einheiten[v.einheiten.length >> 1]; melde?.(v); ton('befehl'); blicke(m.x, m.y); schatten(); await text(m.x, m.y, 'Verstärkung!', v.seite === 'B' ? '#ff8a70' : '#a8e07a', 1.6); await dauer(900, () => {});

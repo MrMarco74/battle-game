@@ -1,0 +1,82 @@
+{
+  "name": "Der Stausee",
+  "breite": 12,
+  "hoehe": 14,
+  "nebel": true,
+  "ausbau": true,
+  "technik": {"B": ["zielrechner", "haertung"]},
+  "material": {"A": 400, "B": 350},
+  "minen": [
+    {"x": 5, "y": 6, "seite": "B"},
+    {"x": 0, "y": 6, "seite": "B"},
+    {"x": 11, "y": 6, "seite": "B"}
+  ],
+  "sperren": [
+    {"x": 6, "y": 5}
+  ],
+  "bunker": [
+    {"x": 5, "y": 3, "seite": "B"}
+  ],
+  "zentrum": [
+    {"x": 8, "y": 1, "seite": "B"}
+  ],
+  "ziel": {"art": "hq", "seite": "A", "runde": 32},
+  "gelaende": [
+    "GGEEEEEEEEGG",
+    "GEEEEEEEEEEG",
+    "EEEWEEEEWEEE",
+    "EEEEEEEEEEEE",
+    "EE~~~EE~~~EE",
+    "E~~~~EE~~~~E",
+    "E~~~~EE~~~~E",
+    "EE~~~EE~~~EE",
+    "EEE~EEEE~EEE",
+    "WEEEEEEEEEEW",
+    "EEEWEEEEWEEE",
+    "EEEEEEEEEEEE",
+    "GEEEEEEEEEEG",
+    "GGWEEEEEEWGG"
+  ],
+  "gebaeude": [
+    {"art": "hq", "seite": "A", "x": 5, "y": 13},
+    {"art": "fabrik", "seite": "A", "x": 7, "y": 12},
+    {"art": "mine", "seite": "A", "x": 2, "y": 12},
+    {"art": "mine", "seite": null, "x": 0, "y": 8},
+    {"art": "mine", "seite": null, "x": 11, "y": 8},
+    {"art": "hq", "seite": "B", "x": 6, "y": 0},
+    {"art": "fabrik", "seite": "B", "x": 4, "y": 1},
+    {"art": "mine", "seite": "B", "x": 9, "y": 1},
+    {"art": "labor", "seite": "B", "x": 2, "y": 2}
+  ],
+  "einheiten": [
+    {"typ": "kundschafter", "seite": "A", "x": 4, "y": 12},
+    {"typ": "kundschafter", "seite": "A", "x": 8, "y": 11},
+    {"typ": "sturm", "seite": "A", "x": 5, "y": 11},
+    {"typ": "pionier", "seite": "A", "x": 5, "y": 12},
+    {"typ": "panzer", "seite": "A", "x": 3, "y": 11},
+    {"typ": "panzer", "seite": "A", "x": 6, "y": 11},
+    {"typ": "panzer", "seite": "A", "x": 4, "y": 10},
+    {"typ": "gelaende", "seite": "A", "x": 1, "y": 11},
+    {"typ": "gelaende", "seite": "A", "x": 10, "y": 11},
+    {"typ": "raketen", "seite": "A", "x": 6, "y": 13},
+    {"typ": "flak", "seite": "A", "x": 6, "y": 12},
+    {"typ": "hubschrauber", "seite": "A", "x": 9, "y": 11},
+    {"typ": "depot", "seite": "A", "x": 4, "y": 13},
+    {"typ": "ranke", "seite": "A", "x": 2, "y": 11, "freund": true},
+    {"typ": "roller", "seite": "A", "x": 9, "y": 12, "freund": true},
+    {"typ": "pflanze", "seite": "A", "x": 2, "y": 10, "freund": true},
+    {"typ": "spinne", "seite": "B", "x": 1, "y": 4},
+    {"typ": "spinne", "seite": "B", "x": 10, "y": 4},
+    {"typ": "jaeger", "seite": "B", "x": 2, "y": 3},
+    {"typ": "jaeger", "seite": "B", "x": 9, "y": 3},
+    {"typ": "roboter", "seite": "B", "x": 5, "y": 4},
+    {"typ": "roboter", "seite": "B", "x": 6, "y": 3},
+    {"typ": "geschuetz", "seite": "B", "x": 5, "y": 1},
+    {"typ": "belagerer", "seite": "B", "x": 6, "y": 2},
+    {"typ": "abwehr", "seite": "B", "x": 7, "y": 1},
+    {"typ": "leger", "seite": "B", "x": 4, "y": 3},
+    {"typ": "berger", "seite": "B", "x": 5, "y": 2},
+    {"typ": "roboter", "seite": "B", "x": 3, "y": 3},
+    {"typ": "jaeger", "seite": "B", "x": 8, "y": 3}
+  ]
+}

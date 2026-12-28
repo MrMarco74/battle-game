@@ -1,0 +1,66 @@
+{
+  "name": "Die Funkstille",
+  "breite": 12,
+  "hoehe": 14,
+  "nebel": true,
+  "ausbau": true,
+  "technik": {"B": ["zielrechner", "haertung"]},
+  "material": {"A": 350, "B": 250},
+  "minen": [
+    {"x": 3, "y": 6, "seite": "B"},
+    {"x": 8, "y": 6, "seite": "B"}
+  ],
+  "zentrum": [
+    {"x": 5, "y": 1, "seite": "B"}
+  ],
+  "ziel": {"art": "erreichen", "seite": "A", "runde": 28, "x": 6, "y": 1, "anzahl": 3},
+  "gelaende": [
+    "GGGEEEEEEGGG",
+    "GGEEEEEEEEGG",
+    "EEEEWEEWEEEE",
+    "EWEEEEEEEEWE",
+    "EEEEEEEEEEEE",
+    "GEEWEEEEWEEG",
+    "GGEEEGGEEEGG",
+    "EEEEEGGEEEEE",
+    "EWEEEEEEEEWE",
+    "EEEWEEEEWEEE",
+    "WEEEEEEEEEEW",
+    "EEEEEEEEEEEE",
+    "GEEEEEEEEEEG",
+    "GGWEEEEEEWGG"
+  ],
+  "gebaeude": [
+    {"art": "hq", "seite": "A", "x": 5, "y": 13},
+    {"art": "fabrik", "seite": "A", "x": 7, "y": 12},
+    {"art": "mine", "seite": "A", "x": 2, "y": 12},
+    {"art": "fabrik", "seite": "B", "x": 3, "y": 1},
+    {"art": "mine", "seite": "B", "x": 9, "y": 1},
+    {"art": "labor", "seite": "B", "x": 8, "y": 3}
+  ],
+  "einheiten": [
+    {"typ": "kundschafter", "seite": "A", "x": 4, "y": 12},
+    {"typ": "sturm", "seite": "A", "x": 8, "y": 11},
+    {"typ": "pionier", "seite": "A", "x": 5, "y": 12},
+    {"typ": "panzer", "seite": "A", "x": 3, "y": 11},
+    {"typ": "panzer", "seite": "A", "x": 6, "y": 11},
+    {"typ": "panzer", "seite": "A", "x": 5, "y": 10},
+    {"typ": "gelaende", "seite": "A", "x": 2, "y": 11},
+    {"typ": "gelaende", "seite": "A", "x": 9, "y": 11},
+    {"typ": "raketen", "seite": "A", "x": 6, "y": 13},
+    {"typ": "panzer", "seite": "A", "x": 7, "y": 10},
+    {"typ": "flak", "seite": "A", "x": 6, "y": 12},
+    {"typ": "depot", "seite": "A", "x": 4, "y": 13},
+    {"typ": "spinne", "seite": "B", "x": 2, "y": 6},
+    {"typ": "spinne", "seite": "B", "x": 9, "y": 6},
+    {"typ": "jaeger", "seite": "B", "x": 3, "y": 4},
+    {"typ": "jaeger", "seite": "B", "x": 8, "y": 4},
+    {"typ": "roboter", "seite": "B", "x": 5, "y": 4},
+    {"typ": "roboter", "seite": "B", "x": 6, "y": 3},
+    {"typ": "geschuetz", "seite": "B", "x": 5, "y": 2},
+    {"typ": "geschuetz", "seite": "B", "x": 7, "y": 2},
+    {"typ": "abwehr", "seite": "B", "x": 4, "y": 2},
+    {"typ": "leger", "seite": "B", "x": 6, "y": 2},
+    {"typ": "roboter", "seite": "B", "x": 7, "y": 1}
+  ]
+}

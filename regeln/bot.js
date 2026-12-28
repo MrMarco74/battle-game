@@ -76,7 +76,14 @@ export function macheBot(D, R) {
     // Im Nebel zieht es ihn auch dorthin, wo zuletzt jemand stand. Beschießen kann er dort nichts.
     const vermutet = [...feinde, ...(z.spuren?.[s] ?? []).map(q => ({ ...q, seite: gegner(s), lp: 100, in: null, kann: [] }))];
     // Ohne Hauptquartier zählt das Missionsziel: für die eine Seite zum Hinkommen, für die andere zum Schützen.
-    const ort = z.ziel?.art === 'erreichen' ? z.ziel : null;
+    let ort = z.ziel?.art === 'erreichen' ? z.ziel : null;
+    const geleit = ort?.wer === 'herz' && ort.seite === s ? ort : null;
+    if (geleit) { // Wer Herzen begleitet, geht ein Stück vor dem vordersten her
+      const h = z.einheiten.filter(u => u.freund && T(u).treibt).sort((a, b) => wege(a, a.x, a.y, geleit) - wege(b, b.x, b.y, geleit) || a.id - b.id)[0];
+      ort = null; let vorn = geleit;
+      if (h) for (let y = 0, d = Infinity; y < z.hoehe; y++) for (let x = 0; x < z.breite; x++) if (abstand(x, y, h.x, h.y) === 2 && wege(h, x, y, geleit) < d) { d = wege(h, x, y, geleit); vorn = { x, y }; }
+      ort = { ...vorn, seite: s, geleit: true };
+    }
     const eigenes = z.gebaeude.find(g => g.art === 'hq' && g.seite === s) ?? (ort && ort.seite !== s ? ort : null);
     const fremdes = z.gebaeude.find(g => g.art === 'hq' && g.seite !== s) ?? (ort?.seite === s ? ort : eigenes);
     const offen = z.gebaeude.filter(g => g.seite !== s && !(S.freund && ['hq', 'damm'].includes(g.art)) && (g.art !== 'damm' || z.ziel?.seite === s)); // Den Maschinen ist der Damm egal
@@ -134,6 +141,12 @@ export function macheBot(D, R) {
     for (const u of folge) {
       if (S.auslassen && w(100) < S.auslassen) continue;
       if (S.freund && T(u).treibt) { // Wurzelherzen bleiben, wo sie sind, ausser die Flut droht
+        if (geleit) {
+          if (!R.geleitet(z, u)) continue;
+          const f = R.erreichbar(jetzt, u.id).filter(q => q.einsteigen === null).sort((a, b) => wege(u, a.x, a.y, geleit) - wege(u, b.x, b.y, geleit) || a.y - b.y || a.x - b.x)[0];
+          if (f && wege(u, f.x, f.y, geleit) < wege(u, u.x, u.y, geleit)) befiehl({ art: 'zug', id: u.id, x: f.x, y: f.y });
+          continue;
+        }
         const f = R.erreichbar(jetzt, u.id).filter(q => q.einsteigen === null).sort((a, b) => nass(a.x, a.y) - nass(b.x, b.y))[0];
         if (f && nass(f.x, f.y) < nass(u.x, u.y)) befiehl({ art: 'zug', id: u.id, x: f.x, y: f.y });
         continue;
@@ -183,7 +196,7 @@ export function macheBot(D, R) {
         const halt = t.artillerie ? t.reichweite[0] + 1 : t.pionier ? 2 : zielort.lp && !t.einnehmen ? Math.max(1, t.reichweite[1]) : 0;
         p -= Math.abs(Math.max(weg, halt) - halt) * (t.einnehmen ? 22 : 14);
         if (g && g.seite !== s && t.einnehmen) p += g.art === 'hq' ? 100000 : GEBAEUDEWERT[g.art];
-        if (ort?.seite === s && !S.freund && !R.fliegt(u)) {
+        if (ort?.seite === s && !ort.geleit && !S.freund && !R.fliegt(u)) {
           const d = abstand(f.x, f.y, ort.x, ort.y);
           if (d === 0) p += ort.anzahl ? 3000 : 100000; else if (d === 1 && ort.anzahl) p += 3000;
         }
