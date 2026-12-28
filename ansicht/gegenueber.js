@@ -7,7 +7,7 @@ const HP = Math.PI / 2;
 /** Ein Fünftel der Lebenspunkte je Figur, aufgerundet: Wer noch lebt, zeigt mindestens eine. */
 export const figuren = (lp, einzeln = false) => (einzeln ? Math.min(1, Math.ceil(lp / 100)) : Math.ceil(Math.max(0, lp) / 20));
 const PLATZ = [[1, .1], [-.15, 1.75], [-.3, -1.65], [-1.75, .55], [-2.1, -1.3]]; // vorn zuerst, Blick nach +x
-const BODEN = { E: 'gras', W: 'gras', H: 'erde', G: 'fels', S: 'sand', V: 'seuche', '~': 'erde' };
+const BODEN = { E: 'gras', W: 'gras', H: 'erde', G: 'fels', S: 'sand', V: 'seuche', R: 'fels', P: 'fels', T: 'fels', '~': 'erde' };
 const GEBAEUDE = { hq: ['bunker', .42], labor: ['ruine', .45], fabrik: ['fabrik', .5], mine: ['mine', .5], bunker: ['stellung', .5], zentrum: ['zentrum', .5] };
 
 export function macheGegenueber({ R, eltern, umgebung, texturen, lader, dauer, wolke, blitz, truemmer, ton, groesse, schwebt, gruen, leicht }) {
@@ -41,7 +41,8 @@ export function macheGegenueber({ R, eltern, umgebung, texturen, lader, dauer, w
     const stelle = (n, x, z, s) => lader(n, true).then(q => { const o = q.scene.clone(); o.position.set(x, -.05, z); o.rotation.y = rn() * 6.3; o.scale.setScalar(s); o.traverse(m => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; m.material = eigen(h, m.material); } }); k.add(o); return o; }).catch(() => {});
     const reihe = (namen, zahl, von, bis, s) => { for (let i = 0; i < zahl; i++) stelle(namen[rn() * namen.length | 0], (rn() - .5) * 26, von + (bis - von) * rn(), s * (.75 + rn() * .5)); };
     reihe(['fels', 'felsnadel'], feld === 'G' ? 9 : 4, feld === 'G' ? -6 : -15, -22, feld === 'G' ? .55 : .8);
-    if (feld !== 'S' && feld !== '~') reihe(['kiefer', 'kiefer2', ...(gruen ? [] : ['totbaum'])], feld === 'W' ? 20 : 6, feld === 'W' ? -4 : -8, -17, .5);
+    if (!'S~RPT'.includes(feld)) reihe(['kiefer', 'kiefer2', ...(gruen ? [] : ['totbaum'])], feld === 'W' ? 20 : 6, feld === 'W' ? -4 : -8, -17, .5);
+    if ('RPT'.includes(feld)) reihe(['ruine'], feld === 'R' ? 7 : 4, feld === 'R' ? -4.5 : -7, -15, .42);
     if (feld === 'V') reihe(['pilze'], 9, -3.5, -11, .4);
     if (GEBAEUDE[bau]) stelle(GEBAEUDE[bau][0], -h.dir * 2.5, -7, GEBAEUDE[bau][1]).then(o => { if (o) o.rotation.y = -HP; });
   }

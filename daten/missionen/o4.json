@@ -1,0 +1,69 @@
+{
+  "name": "Die Saat",
+  "breite": 12,
+  "hoehe": 14,
+  "gruen": true,
+  "nebel": true,
+  "ausbau": true,
+  "material": {"A": 300, "B": 0},
+  "bunker": [
+    {"x": 4, "y": 9, "seite": "A"},
+    {"x": 7, "y": 9, "seite": "A"}
+  ],
+  "wellen": [
+    {"seite": "B", "runde": 5, "einheiten": [{"typ": "ranke", "x": 4, "y": 0}, {"typ": "roller", "x": 6, "y": 0}, {"typ": "pflanze", "x": 5, "y": 0}, {"typ": "roller", "x": 7, "y": 0}, {"typ": "sporen", "x": 3, "y": 0}]}
+  ],
+  "ziel": {"art": "halten", "seite": "A", "runde": 14},
+  "gelaende": [
+    "WWWEEEEEEWWW",
+    "WWEEEEEEEEWW",
+    "WEEEEWWEEEEW",
+    "EEEEWWWWEEEE",
+    "EEWEEEEEEWEE",
+    "EWWEEEEEEWWE",
+    "EEEEEEEEEEEE",
+    "EEEEGEEGEEEE",
+    "WEEEGEEGEEEW",
+    "EEEEEEEEEEEE",
+    "EEWEEEEEEWEE",
+    "EEEEEEEEEEEE",
+    "GWEEEEEEEEWG",
+    "GGWEEEEEEWGG"
+  ],
+  "gebaeude": [
+    {"art": "hq", "seite": "A", "x": 5, "y": 12},
+    {"art": "fabrik", "seite": "A", "x": 7, "y": 12},
+    {"art": "mine", "seite": "A", "x": 2, "y": 11}
+  ],
+  "einheiten": [
+    {"typ": "kundschafter", "seite": "A", "x": 4, "y": 11},
+    {"typ": "kundschafter", "seite": "A", "x": 7, "y": 11},
+    {"typ": "sturm", "seite": "A", "x": 5, "y": 10},
+    {"typ": "pionier", "seite": "A", "x": 6, "y": 11},
+    {"typ": "panzer", "seite": "A", "x": 4, "y": 10},
+    {"typ": "panzer", "seite": "A", "x": 7, "y": 10},
+    {"typ": "gelaende", "seite": "A", "x": 3, "y": 10},
+    {"typ": "gelaende", "seite": "A", "x": 8, "y": 10},
+    {"typ": "raketen", "seite": "A", "x": 5, "y": 13},
+    {"typ": "depot", "seite": "A", "x": 6, "y": 12},
+    {"typ": "ranke", "seite": "B", "x": 4, "y": 4},
+    {"typ": "ranke", "seite": "B", "x": 7, "y": 4},
+    {"typ": "ranke", "seite": "B", "x": 5, "y": 2},
+    {"typ": "roller", "seite": "B", "x": 3, "y": 3},
+    {"typ": "roller", "seite": "B", "x": 8, "y": 3},
+    {"typ": "pflanze", "seite": "B", "x": 5, "y": 3},
+    {"typ": "pflanze", "seite": "B", "x": 6, "y": 3},
+    {"typ": "sporen", "seite": "B", "x": 6, "y": 1},
+    {"typ": "peitsche", "seite": "B", "x": 4, "y": 2},
+    {"typ": "peitsche", "seite": "B", "x": 7, "y": 2},
+    {"typ": "herz", "seite": "B", "x": 5, "y": 0},
+    {"typ": "samen", "seite": "B", "x": 6, "y": 0},
+    {"typ": "roller", "seite": "B", "x": 2, "y": 2},
+    {"typ": "ranke", "seite": "B", "x": 9, "y": 2},
+    {"typ": "pflanze", "seite": "B", "x": 4, "y": 3},
+    {"typ": "pflanze", "seite": "B", "x": 7, "y": 3},
+    {"typ": "sporen", "seite": "B", "x": 5, "y": 1},
+    {"typ": "samen", "seite": "B", "x": 7, "y": 1},
+    {"typ": "roller", "seite": "B", "x": 9, "y": 3}
+  ]
+}

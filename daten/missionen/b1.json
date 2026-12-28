@@ -1,0 +1,67 @@
+{
+  "name": "Die Fährte",
+  "breite": 12,
+  "hoehe": 16,
+  "nebel": true,
+  "ausbau": true,
+  "gesperrt": {"B": ["belagerer", "greifer"]},
+  "material": {"A": 300, "B": 150},
+  "minen": [
+    {"x": 5, "y": 7, "seite": "B"},
+    {"x": 6, "y": 7, "seite": "B"},
+    {"x": 5, "y": 9, "seite": "B"},
+    {"x": 6, "y": 9, "seite": "B"},
+    {"x": 7, "y": 8, "seite": "B"}
+  ],
+  "sperren": [
+    {"x": 4, "y": 5},
+    {"x": 5, "y": 5},
+    {"x": 6, "y": 5}
+  ],
+  "ziel": {"art": "erreichen", "seite": "A", "runde": 26, "x": 6, "y": 1, "anzahl": 3},
+  "gelaende": [
+    "GGGEEEEEEGGG",
+    "GGEEEEEEEEGG",
+    "GEEEWEEWEEEG",
+    "GEEEEEEEEEEG",
+    "GGGEEEEEEGGG",
+    "GGGGEEEEGGGG",
+    "GWEEEEEEEEWG",
+    "EEEEWWEEEEEE",
+    "EEGGEEEEGGEE",
+    "EGGGEEEEGGGE",
+    "EEGGWEEWGGEE",
+    "EEEEEEEEEEEE",
+    "EWWEEEEEEWWE",
+    "EEEEEEEEEEEE",
+    "GWEEEEEEEEWG",
+    "GGWEEEEEEWGG"
+  ],
+  "gebaeude": [
+    {"art": "hq", "seite": "A", "x": 5, "y": 15},
+    {"art": "fabrik", "seite": "A", "x": 7, "y": 14},
+    {"art": "mine", "seite": "A", "x": 2, "y": 13},
+    {"art": "hq", "seite": "B", "x": 6, "y": 0},
+    {"art": "fabrik", "seite": "B", "x": 4, "y": 1}
+  ],
+  "einheiten": [
+    {"typ": "kundschafter", "seite": "A", "x": 4, "y": 13},
+    {"typ": "kundschafter", "seite": "A", "x": 7, "y": 13},
+    {"typ": "pionier", "seite": "A", "x": 5, "y": 13},
+    {"typ": "pionier", "seite": "A", "x": 6, "y": 13},
+    {"typ": "panzer", "seite": "A", "x": 4, "y": 14},
+    {"typ": "panzer", "seite": "A", "x": 6, "y": 14},
+    {"typ": "gelaende", "seite": "A", "x": 3, "y": 13},
+    {"typ": "gelaende", "seite": "A", "x": 8, "y": 13},
+    {"typ": "raketen", "seite": "A", "x": 5, "y": 14},
+    {"typ": "depot", "seite": "A", "x": 8, "y": 14},
+    {"typ": "jaeger", "seite": "B", "x": 6, "y": 3, "name": 3, "ep": 700, "ass": true, "flieht": true},
+    {"typ": "roboter", "seite": "B", "x": 5, "y": 4},
+    {"typ": "geschuetz", "seite": "B", "x": 6, "y": 2},
+    {"typ": "spinne", "seite": "B", "x": 4, "y": 6},
+    {"typ": "spinne", "seite": "B", "x": 8, "y": 6},
+    {"typ": "jaeger", "seite": "B", "x": 3, "y": 3},
+    {"typ": "leger", "seite": "B", "x": 5, "y": 2},
+    {"typ": "roboter", "seite": "B", "x": 7, "y": 3}
+  ]
+}

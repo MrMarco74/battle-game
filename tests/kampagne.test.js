@@ -231,3 +231,22 @@ test('Akt 1 stellt sechs Pflichtmissionen und vier Nebenkämpfe, ohne Minen und 
   const L = MISSIONEN.filter(m => m.akt === 0); assert.deepEqual([L.filter(m => !m.neben).length, L.filter(m => m.neben).length], [6, 4]);
   for (const m of L) { const z = partie(m.datei); if (z.ausbau) { assert.ok(!R.baubar('B', z).some(t => D.einheiten[t].ausbau), m.datei); assert.deepEqual(stelleAuf(neueKampagne('A'), z, lies(`missionen/${m.datei}`), D.technik).zustand.gesperrt.B, z.gesperrt.B); } }
 });
+test('Akt 2 stellt sechs Pflichtmissionen und vier Nebenkämpfe und führt Minen, Satelliten und Belagerungsläufer nacheinander ein', () => {
+  const L = MISSIONEN.filter(m => m.akt === 1), karte = n => lies(`missionen/${n}`), nr = n => MISSIONEN.findIndex(m => m.datei === n);
+  assert.deepEqual([L.filter(m => !m.neben).map(m => m.datei), L.filter(m => m.neben).length], [['m4', 'b1', 'b2', 'b3', 'm5', 'm6'], 4]);
+  const zuerst = f => MISSIONEN.find(m => !m.neben && f(karte(m.datei))).datei;
+  assert.equal(zuerst(k => k.minen?.some(m => m.seite === 'B')), 'b1'); assert.equal(zuerst(k => k.zentrum), 'b2'); assert.equal(zuerst(k => k.einheiten.some(u => u.typ === 'belagerer')), 'b3');
+  for (const m of L.filter(m => nr(m.datei) > nr('m4'))) {
+    const k = karte(m.datei), runden = m.auftrag.match(/(?:Du hast|Runde) (\d+)/)?.[1];
+    if (runden && k.ziel?.runde) assert.equal(Number(runden), k.ziel.runde, m.datei);
+    assert.ok(k.nebel, m.datei);
+  }
+});
+test('Vorab gelegte Minen: verborgen, bis ein Pioniertrupp daneben steht, und nie auf Hindernissen', () => {
+  for (const m of MISSIONEN) {
+    const k = lies(`missionen/${m.datei}`), z = partie(m.datei); if (!k.minen) continue;
+    assert.deepEqual(z.minen, k.minen);
+    for (const { x, y } of [...k.minen, ...(k.sperren ?? [])]) { assert.notEqual(D.gelaende[k.gelaende[y][x]].kosten.fuss, null); assert.ok(!k.gebaeude.concat(k.bunker ?? [], k.zentrum ?? []).some(g => g.x === x && g.y === y) && !k.einheiten.some(u => u.x === x && u.y === y), `${m.datei} ${x},${y}`); }
+    assert.equal(R.sicht(z, 'A').minen.length, 0, m.datei); assert.equal(R.sicht(z, 'B').minen.length, k.minen.length, m.datei);
+  }
+});

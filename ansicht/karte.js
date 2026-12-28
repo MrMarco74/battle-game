@@ -16,7 +16,7 @@ const ns = (x, y) => {
 };
 const fb = (x, y, o = 4) => { let a = .5, s = 0; for (let i = 0; i < o; i++) { s += a * ns(x, y); x = x * 2.03 + 7; y = y * 2.03 + 3; a *= .5; } return s; };
 // Höhe je Geländeart
-const HOEHE = { E: .45, W: .5, G: .75, '~': -.25, S: .42, V: .35, H: .55 };
+const HOEHE = { E: .45, W: .5, G: .75, '~': -.25, S: .42, V: .35, H: .55, R: .5, P: .42, T: .5 };
 export const GROESSE = { panzer: .215, roboter: .235, hubschrauber: .2, haubitze: .2, belagerer: .2 };
 const SCHWEBT = { hubschrauber: 1.15, drohne: 1.15, samen: 1.05 };
 // Waffe je Einheit: bestimmt Geschosse, Farbe und Geräusch
@@ -52,7 +52,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
         w += e; h += e * HOEHE[t]; q[t] = (q[t] || 0) + e;
       }
     }
-    h /= w; const m = (q.G || 0) / w, n = fb(x * 2.2, z * 2.2); h += (n - .47) * .22;
+    h /= w; const m = (q.G || 0) / w, n = fb(x * 2.2, z * 2.2); h += (n - .47) * .22 * (1 - .85 * ((q.P || 0) + (q.R || 0)) / w);
     const rg = 1 - Math.abs(fb(x * .95 + 3, z * .95 + 8, 5) * 2 - 1); h += m * m * rg ** 2 * 1.7;
     let cr = 0;
     for (const [a, b, s] of krater) { const d = Math.hypot(x - a, z - b) / s; if (d < 1.7) { h += s * (d < 1 ? -.35 * (1 - d * d) + .1 * d * d : .1 * (1.7 - d) / .7); cr = Math.max(cr, 1 - d / 1.7); } }
@@ -95,7 +95,10 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     const rand = 1 - .72 * cl(Math.max(Math.abs(x) - RX, Math.abs(z) - RZ) / 1.2, 0, 1);
     const k = (.62 + fb(x * 2 + 5, z * 2, 4) * .85) * (1 - burn * .8) * (1 - wet * .5) * rand;
     const q = v => (a.q[v] || 0) / a.W, sh = v => cl((v - .5 + (a.n - .47) * .9) * 3 + .5, 0, 1);
-    SW.set([cl((q('E') + q('W') * 1.2) * (1 - dry * .85) * (1 - burn), 0, 1), sh(a.m), sh(q('S')), sh(q('V'))], i * 4); C.set([k, k * .98, k * .94], i * 3);
+    SW.set([cl((q('E') + q('W') * 1.2) * (1 - dry * .85) * (1 - burn), 0, 1), sh(a.m), sh(q('S')), sh(q('V'))], i * 4); 
+    // Stadt: Pflaster kühl und dunkel, Schutt heller
+    const pf = sh(q('P')), sb = sh(q('R') + q('T')), g = m => m * (1 - pf * .42), st = (1 - pf * .3) * (1 + sb * .12);
+    C.set([g(k) * st, g(k * .98) * st * (1 + pf * .1), g(k * .94) * st * (1 + pf * .3 + sb * .14)], i * 3);
   }
   G.setAttribute('color', new T.BufferAttribute(C, 3)); G.setAttribute('sw', new T.BufferAttribute(SW, 4)); G.computeVertexNormals();
   const ground = new T.Mesh(G, new T.MeshStandardMaterial({ vertexColors: true, map: dirt, bumpMap: dirt, bumpScale: 1.6, roughness: 1 }));
@@ -176,7 +179,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     const gr = [], st = [], baum = [[], []], tot = [], pilz = [], berg = [[], []];
     for (let i = 0; i < (leicht ? 6000 : 22000); i++) {
       const x = (rn() - .5) * (LX - 6), z = (rn() - .5) * (LZ - 7), a = at(x, z); if (a.h < .24 || a.cr > .35 || a.m > .5) continue;
-      if ((a.q.S || 0) / a.W > .4 && rn() > .06) continue; if (fb(x * 1.1 + 50, z * 1.1) < (gruen ? .2 : .4) && rn() > .2) continue;
+      if ((a.q.S || 0) / a.W > .4 && rn() > .06) continue; if (((a.q.P || 0) + (a.q.R || 0) + (a.q.T || 0)) / a.W > .45 && rn() > .05) continue; if (fb(x * 1.1 + 50, z * 1.1) < (gruen ? .2 : .4) && rn() > .2) continue;
       const col = new T.Color().setHSL(.1 + rn() * .07, .25 + rn() * .2, .16 + rn() * .17); if (gruen) col.setHSL(.23 + rn() * .1, .45 + rn() * .25, .14 + rn() * .16); if ((a.q.V || 0) / a.W > .5) col.setHSL(.84 + rn() * .08, .3, .2 + rn() * .12);
       gr.push([x, a.h - .02, z, rn() * 6.3, (.8 + rn() * .9) * (gruen ? 1.25 : 1), .08 + rn() * .12, 0, 0, col]);
     }
@@ -193,6 +196,24 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
       if (t === 'G') for (let i = 0; i < 2; i++) { const [X, Z] = amRand(x, z), k = .1 + rn() * .11; berg[rn() * 2 | 0].push([X, HY(X, Z), Z, rn() * 6, k, k]); }
       if (t === 'V') for (let i = 0; i < 3; i++) { const [X, Z] = amRand(x, z), k = .09 + rn() ** 2 * .12; pilz.push([X, HY(X, Z), Z, rn() * 6, k, k * (.8 + rn() * .5)]); }
     }
+    // Häuser ohne Dach: hinten und an den Seiten Mauerreste, vorn offen, damit man sieht, wer darin steht
+    const mauern = [], fenster = [], platten = [];
+    for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
+      const t = cell(c, r); if (t !== 'R' && t !== 'T') continue; const [x, z] = pos(c, r), y = HY(x, z) - .06, ton = .42 + rn() * .22, farbe = () => new T.Color().setHSL(.07 + rn() * .03, .1 + rn() * .1, ton + rn() * .07);
+      if (t === 'R') {
+        const hoch = .5 + rn() * .35, wand = (a, b, d, h) => { const L = h > .42 && rn() < .7 ? fenster : mauern; L.push([a, y, b, d, 1, h, 0, 0, farbe()]); };
+        for (let i = 0; i < 4; i++) wand(x - .51 + i * .34, z - .56, 0, hoch * (.55 + rn() * .6));
+        for (const s of [-1, 1]) for (let i = 0; i < 3; i++) if (i < 2 || rn() < .5) wand(x + s * .68, z - .39 + i * .34, HP, hoch * (.9 - i * .28) * (.7 + rn() * .5));
+        if (rn() < .6) mauern.push([x + (rn() - .5) * .9, y, z + .52, 0, 1, .12 + rn() * .1, 0, 0, farbe()]);
+      }
+      for (let i = 0; i < (t === 'T' ? 9 : 3); i++) { const [X, Z] = amRand(x, z), k = .1 + rn() * .16; platten.push([X, HY(X, Z), Z, rn() * 6, k, k * (.5 + rn()), (rn() - .5) * .9, (rn() - .5) * .9, farbe()]); }
+    }
+    const quader = (b, h, t, X = 0, Y = 0) => new T.BoxGeometry(b, h, t).translate(X, Y + h / 2, 0).toNonIndexed();
+    const eins = L => { const g = new T.BufferGeometry(); for (const n of ['position', 'normal', 'uv']) g.setAttribute(n, new T.Float32BufferAttribute(L.flatMap(q => [...q.attributes[n].array]), L[0].attributes[n].itemSize)); return g; };
+    const putz = std(0xffffff, { map: U5.t_fels.value });
+    if (mauern.length) inst(eins([quader(.36, 1, .08)]), putz, mauern);
+    if (fenster.length) inst(eins([quader(.36, .34, .08), quader(.1, .4, .08, -.13, .34), quader(.1, .4, .08, .13, .34), quader(.36, .26, .08, 0, .74)]), putz, fenster);
+    if (platten.length) inst(eins([quader(1.3, .16, .9)]), putz, platten, !leicht);
     inst(bl, std(0xffffff, { side: T.DoubleSide }), gr, false);
     inst(new T.IcosahedronGeometry(1, 1), std(0xffffff, { flatShading: true, map: U5.t_fels.value }), st, !leicht);
     const um = (n, L) => L.length && lader(n, true).then(q => { q.scene.updateMatrixWorld(true); q.scene.traverse(m => { if (!m.isMesh || m.name === 'schuessel') return; if (m.name === 'glut') glutM.push(m.material); const g = m.geometry.clone().applyMatrix4(m.matrixWorld), I = inst(g, m.material, L, m.name !== 'glut');

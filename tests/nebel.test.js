@@ -36,6 +36,23 @@ test('Im Wald sieht man Bodeneinheiten nur von daneben, Flieger wie sonst', () =
   assert.deepEqual([sieht('roboter', 1), sieht('roboter', 2), sieht('drohne', 2)], [true, false, true]);
 });
 
+test('Ruinen versperren den Blick, die Straße entlang ist er frei, Flieger stört das nicht', () => {
+  const g = ['EEEEEEEEEE', 'PPPPPPPPPP', 'PRPPPPPPPP', 'PPPPPPPPPP'];
+  const sieht = (typ, y, ziel, x, G = g) => { const z = stand([[typ, 'A', 0, y], [ziel, 'B', x, y]], { gelaende: G }); return R.sieht(z, 'A', z.einheiten[1]); };
+  assert.deepEqual([sieht('kundschafter', 1, 'roboter', 2), sieht('kundschafter', 2, 'roboter', 2)], [true, false]);
+  assert.deepEqual([sieht('hubschrauber', 2, 'roboter', 2), sieht('kundschafter', 2, 'drohne', 2)], [true, true]);
+  assert.equal(sieht('kundschafter', 2, 'roboter', 2, g.map(r => r.replace('R', 'T'))), true, 'Trümmer sind flach');
+});
+test('In einer Ruine sieht man Bodeneinheiten nur von daneben', () => {
+  const g = ['EEEEEEEEEE', 'PRPRPPPPPP', 'EEEEEEEEEE', 'EEEEEEEEEE'];
+  const sieht = (von, x) => { const z = stand([['kundschafter', 'A', von, 1], ['roboter', 'B', x, 1]], { gelaende: g }); return R.sieht(z, 'A', z.einheiten[1]); };
+  assert.deepEqual([sieht(0, 1), sieht(2, 3), sieht(5, 3)], [true, true, false]);
+});
+test('Sicht ist gegenseitig, auch zwischen Ruinen', () => {
+  const g = ['PRPPRPPRPP', 'PPPRPPRPPP', 'RPPPPRPPRP', 'PPRPPPPPPR'], frei = [];
+  g.forEach((r, y) => [...r].forEach((c, x) => c === 'P' && frei.push([x, y])));
+  for (const [a, b] of frei) for (const [x, y] of frei) if (a !== x || b !== y) { const z = stand([['kundschafter', 'A', a, b], ['kundschafter', 'B', x, y]], { gelaende: g }); assert.equal(R.sieht(z, 'A', z.einheiten[1]), R.sieht(z, 'B', z.einheiten[0]), `${a},${b} ${x},${y}`); }
+});
 test('Eigene Gebäude sehen zwei Felder weit', () => {
   const z = stand([['panzer', 'A', 9, 0], ['roboter', 'B', 2, 1], ['roboter', 'B', 3, 1]], { gebaeude: [{ art: 'mine', x: 0, y: 1, seite: 'A' }] });
   assert.deepEqual(z.einheiten.slice(1).map(v => R.sieht(z, 'A', v)), [true, false]);

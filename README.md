@@ -34,7 +34,7 @@ Die ganze Geschichte mit mehr Bildern steht im Blogpost
 ## Was drin ist
 
 Stand: Probefassung mit drei Karten, 21 Einheiten, Fabriken, Minen, Transport und der Kampagne
-Akt 1 bis 4 (13 Pflichtmissionen und 4 Nebenkämpfe, Erfahrung, Forschung, Pflanzenwesen erst als Gegner, dann als Verbündete).
+Akt 1 bis 4 (16 Pflichtmissionen und 8 Nebenkämpfe, Erfahrung, Forschung, Pflanzenwesen erst als Gegner, dann als Verbündete).
 Noch nicht drin: Marine, spielbare Pflanzenwesen, Live-Partien über einen Server.
 
 | | |

@@ -1,0 +1,63 @@
+{
+  "name": "Die Batterie",
+  "breite": 12,
+  "hoehe": 15,
+  "nebel": true,
+  "ausbau": true,
+  "gesperrt": {"B": ["greifer"]},
+  "material": {"A": 150, "B": 0},
+  "minen": [
+    {"x": 2, "y": 6, "seite": "B"},
+    {"x": 9, "y": 7, "seite": "B"},
+    {"x": 8, "y": 6, "seite": "B"}
+  ],
+  "sperren": [
+    {"x": 1, "y": 5},
+    {"x": 8, "y": 5},
+    {"x": 9, "y": 5},
+    {"x": 10, "y": 5}
+  ],
+  "ziel": {"art": "erreichen", "seite": "A", "runde": 26, "x": 5, "y": 1, "anzahl": 3},
+  "gelaende": [
+    "GGGEEEEGGGGG",
+    "GGEEEEEEGGGG",
+    "GEEEEEEEEGGG",
+    "GEWEEEEWEEGG",
+    "EEEEGGEEEEEG",
+    "EEGGGGGGEEEE",
+    "EEEGGGGEEWEE",
+    "WEEEEEEEEEEW",
+    "WWEEEEEEEEWW",
+    "EWEEEWWEEEWE",
+    "EEEEEEEEEEEE",
+    "EEGEEEEEEGEE",
+    "EWEEEEEEEEWE",
+    "GEEEEEEEEEEG",
+    "GGWEEEEEEWGG"
+  ],
+  "gebaeude": [
+    {"art": "hq", "seite": "A", "x": 5, "y": 14}
+  ],
+  "einheiten": [
+    {"typ": "kundschafter", "seite": "A", "x": 4, "y": 13},
+    {"typ": "kundschafter", "seite": "A", "x": 7, "y": 13},
+    {"typ": "kundschafter", "seite": "A", "x": 5, "y": 12},
+    {"typ": "sturm", "seite": "A", "x": 6, "y": 13},
+    {"typ": "pionier", "seite": "A", "x": 5, "y": 13},
+    {"typ": "panzer", "seite": "A", "x": 3, "y": 13},
+    {"typ": "panzer", "seite": "A", "x": 8, "y": 13},
+    {"typ": "gelaende", "seite": "A", "x": 2, "y": 12},
+    {"typ": "gelaende", "seite": "A", "x": 9, "y": 12},
+    {"typ": "raketen", "seite": "A", "x": 6, "y": 12},
+    {"typ": "raketen", "seite": "A", "x": 4, "y": 12},
+    {"typ": "depot", "seite": "A", "x": 6, "y": 14},
+    {"typ": "belagerer", "seite": "B", "x": 4, "y": 2},
+    {"typ": "belagerer", "seite": "B", "x": 6, "y": 3},
+    {"typ": "geschuetz", "seite": "B", "x": 5, "y": 1},
+    {"typ": "roboter", "seite": "B", "x": 5, "y": 3},
+    {"typ": "spinne", "seite": "B", "x": 2, "y": 4},
+    {"typ": "spinne", "seite": "B", "x": 8, "y": 4},
+    {"typ": "jaeger", "seite": "B", "x": 3, "y": 3},
+    {"typ": "abwehr", "seite": "B", "x": 6, "y": 2}
+  ]
+}

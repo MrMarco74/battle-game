@@ -1,6 +1,6 @@
 // Regelkern: reine Funktionen auf einfachen Daten. Kein Browser, keine Uhr, kein Zufall,
 // nur ganze Zahlen. Gleiche Eingabe ergibt immer das gleiche Ergebnis.
-import { nachbarn, abstand } from './hex.js';
+import { nachbarn, abstand, dazwischen } from './hex.js';
 import { rang, bonus, EP, VETERAN } from './erfahrung.js';
 
 export const RUNDEN_MAX = 30;
@@ -102,13 +102,17 @@ export function macheRegeln(D) {
   // ---- Sicht und Nebel. Ohne z.nebel sieht jede Seite alles. ----
 
   const weitblick = (z, u) => gestoert(z, u.seite, u.x, u.y) ? 1 : Math.max(1, (T(u).sicht ?? 3) - (istNacht(z) ? 1 : 0));
-  /** Sieht diese Seite das Feld? Im Wald bleibt verborgen, was nicht direkt daneben steht (wald = false für Flieger). */
+  /** Stehen Ruinen dazwischen? Man sieht die Straße entlang, aber nicht durch Häuser. Flieger sehen darüber hinweg und sind darüber zu sehen. */
+  const ruine = (z, x, y) => z.gelaende[y]?.[x] === 'R' && !gebaeudeAuf(z, x, y);
+  const verdeckt = (z, x1, y1, x2, y2) => abstand(x1, y1, x2, y2) > 1 && dazwischen(x1, y1, x2, y2).every(L => L.some(([x, y]) => ruine(z, x, y)));
+  /** Sieht diese Seite das Feld? In Wald und Ruinen bleibt verborgen, was nicht direkt daneben steht (wald = false für Flieger). */
   function siehtFeld(z, seite, x, y, wald = true) {
     if (!z.nebel) return true;
     if (unterAuge(z, seite, x, y)) return true;
-    const dicht = wald && z.gelaende[y][x] === 'W' && !gebaeudeAuf(z, x, y);
-    return z.einheiten.some(u => u.seite === seite && u.in === null && abstand(u.x, u.y, x, y) <= (dicht ? 1 : weitblick(z, u)))
-      || z.gebaeude.some(g => g.seite === seite && g.art !== 'bunker' && abstand(g.x, g.y, x, y) <= (dicht || gestoert(z, seite, g.x, g.y) ? 1 : SICHT_BAU));
+    const dicht = wald && 'WR'.includes(z.gelaende[y][x]) && !gebaeudeAuf(z, x, y), stadt = wald && z.gelaende.some(r => r.includes('R'));
+    const frei = q => !stadt || !verdeckt(z, q.x, q.y, x, y);
+    return z.einheiten.some(u => u.seite === seite && u.in === null && abstand(u.x, u.y, x, y) <= (dicht ? 1 : weitblick(z, u)) && (fliegt(u) || frei(u)))
+      || z.gebaeude.some(g => g.seite === seite && g.art !== 'bunker' && abstand(g.x, g.y, x, y) <= (dicht || gestoert(z, seite, g.x, g.y) ? 1 : SICHT_BAU) && frei(g));
   }
   /** Sieht diese Seite die Einheit? Wer zuletzt geschossen hat (blitz), hat sich verraten. */
   const sieht = (z, seite, v) => !z.nebel || v.seite === seite || Boolean(v.blitz) || siehtFeld(z, seite, v.x, v.y, !fliegt(v));
@@ -162,7 +166,7 @@ export function macheRegeln(D) {
     // Verstärkung: { seite, runde, linie?, einheiten: [{ typ, x, y }] }. Kommt in dieser Runde, mit linie schon früher,
     // sobald keine Einheit mit dem Merkmal linie mehr steht.
     if (karte.wellen) z.wellen = kopie(karte.wellen);
-    if (ausbau) { z.ausbau = true; z.minen = []; z.sperren = kopie(karte.sperren ?? []); for (const b of karte.bunker ?? []) z.gebaeude.push({ art: 'bunker', seite: null, ...b }); }
+    if (ausbau) { z.ausbau = true; z.minen = kopie(karte.minen ?? []); z.sperren = kopie(karte.sperren ?? []); for (const b of karte.bunker ?? []) z.gebaeude.push({ art: 'bunker', seite: null, ...b }); }
     if (ausbau && karte.zentrum) { z.satellit = { A: 0, B: 0 }; z.signale = []; for (const b of karte.zentrum) z.gebaeude.push({ art: 'zentrum', seite: null, ...b }); }
     if (ausbau && karte.gesperrt) z.gesperrt = kopie(karte.gesperrt); // Neuerungen, die erst später in der Kampagne vorkommen
     if (nebel) { z.nebel = true; z.spuren = { A: [], B: [] }; }

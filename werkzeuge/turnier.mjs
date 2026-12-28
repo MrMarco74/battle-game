@@ -14,7 +14,7 @@ function plane(z, st, s, g, i) {
 }
 const [n = 20, a = 'mittel', b = 'mittel', nur, scheu] = process.argv.slice(2);
 for (const k of nur ? [nur] : ['abhang', 'taeler', 'senke']) {
-  const karte = lies(`${/^[amn]\d/.test(k) ? 'missionen' : 'karten'}/${k}.json`), siege = { A: 0, B: 0 }, gruende = {}, runden = [];
+  const karte = lies(`${/^[a-z]\d+$/.test(k) ? 'missionen' : 'karten'}/${k}.json`), siege = { A: 0, B: 0 }, gruende = {}, runden = [];
   let laengste = 0;
   for (let i = 1; i <= +n; i++) {
     let z = R.neuePartie(karte, k, { nebel: Boolean(process.env.NEBEL ?? karte.nebel), ausbau: Boolean(process.env.AUSBAU ?? karte.ausbau) });
