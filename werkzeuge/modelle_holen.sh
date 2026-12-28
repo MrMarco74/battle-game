@@ -8,6 +8,10 @@ for n in kundschafter gelaende panzer raketen flak hubschrauber depot \
          ranke roller pflanze sporen peitsche samen herz; do
   cp "$A/entwurf/$n.glb" "$A/entwurf/${n}_leicht.glb" modelle/
 done
+# Diese bringen ihre Fernfassung schon mit
+for n in pionier sturm haubitze leger greifer belagerer; do
+  cp "$A/entwurf/$n.glb" "$A/entwurf/${n}_leicht.glb" "$A/entwurf/${n}_fern.glb" modelle/
+done
 # Umgebung wird immer in der leichten Fassung gezeichnet, nur der Bunker auch voll
 for n in kiefer kiefer2 totbaum fels felsnadel pilze ruine bunker fabrik mine; do cp "$A/entwurf/${n}_leicht.glb" modelle/; done
 cp "$A"/boden/*.jpg modelle/boden/

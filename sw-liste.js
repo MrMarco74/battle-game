@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-28",
- "stand": "612157e0a8",
+ "stand": "2e395b3e9f",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -9,7 +9,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/beleben.js",
-   "eb14b0058dcd99b74092ee6d9ccfe4f30a4639f77b8c78fab5da415ce4813a2c"
+   "8d0c1de75fe0049d5da38facf7ecb495a6aeb92dc74fe181062a80f372fee466"
   ],
   [
    "ansicht/gegenueber.js",
@@ -17,15 +17,11 @@ self.BATTLE = {
   ],
   [
    "ansicht/karte.js",
-   "25139660f08913b0daf43eefd0094e13d8453741bc060e5b9ca5625fac2a24ea"
-  ],
-  [
-   "ansicht/platzhalter.js",
-   "f58b751dc128cf53073d0cbeed81f93cba2dc1f30cd8a90ff34920c2db407a51"
+   "30048e6064bc741b82c4fcff26efd8b968d85b6dbc9e07cff2d2cd206376ff14"
   ],
   [
    "ansicht/vitrine.js",
-   "b5b5cd9472614678ebff56a322e15b1d1c0515936a9e0bd7e10527f21a16524d"
+   "1da3d261f953ca7afcec4195ccfc73a000d9a2731f699caa01d192151a99ab24"
   ],
   [
    "app/app.js",
@@ -180,6 +176,14 @@ self.BATTLE = {
    "2631a6380fa306705e0d7668a529703c01214bf75df9a8e889e62dbea73d1552"
   ],
   [
+   "modelle/belagerer_fern.glb",
+   "3b5a27ffcf7002bdef0c924a1d05e7b63508cf63d03aa0d803e1150792a6e0c2"
+  ],
+  [
+   "modelle/belagerer_leicht.glb",
+   "4c9cba0fc7fa65a6d05096d176141e3d9e6c866d78e19f83e3cd7ab88997359e"
+  ],
+  [
    "modelle/berger_fern.glb",
    "76b083bb12a32a0f0a479145422d300732794e1acab7fe7220fe8d4049446c94"
   ],
@@ -280,6 +284,22 @@ self.BATTLE = {
    "f153d40e9d8ac97e5f9373603d60d6aa06c61c7f745a89494096b06766db4b4c"
   ],
   [
+   "modelle/greifer_fern.glb",
+   "c89875ef87110cd5d7f7100f40d387e1c0d1ff17da224c72c1abd82c7c16cf64"
+  ],
+  [
+   "modelle/greifer_leicht.glb",
+   "f6c4eea1d2800b5f9528c20137ce4d98989d5f61dfedaa0efa901d49ae03248a"
+  ],
+  [
+   "modelle/haubitze_fern.glb",
+   "df6b7edd16db9d0c70323f89586da8b7f41c18c4f7530b0b7ddba6da9c247ef5"
+  ],
+  [
+   "modelle/haubitze_leicht.glb",
+   "981029422d016bf1b9d7a948ca48be95ad452c66dac9bcd788991e06582a17c6"
+  ],
+  [
    "modelle/herz_fern.glb",
    "4bb39c161768d6d8109fc2d3167c255393158d31fca65fe730b543c2e311f74c"
   ],
@@ -328,6 +348,14 @@ self.BATTLE = {
    "84cff76f7af657663926f2027c19ca29fe4fb17e53f2bc2bb8198d3ece8ce5ff"
   ],
   [
+   "modelle/leger_fern.glb",
+   "82dae84a957a1841f4c127133be31d4fdc4be4cda9d0d0ee5952a6bf27ad4bed"
+  ],
+  [
+   "modelle/leger_leicht.glb",
+   "c27c98a043a4b13a9af1f50af89d515a9f7abb6ed176e80151a5df4dddcacce4"
+  ],
+  [
    "modelle/mine_fern.glb",
    "20cd0080d480be4f29ad9706486bc16eb3c3679d8ac1e216e77cf6293aebe286"
   ],
@@ -366,6 +394,14 @@ self.BATTLE = {
   [
    "modelle/pilze_leicht.glb",
    "81e2b2a7f135353ea22725d5185caddf4ad3f6772d556d9b63f50dbf772cb0ff"
+  ],
+  [
+   "modelle/pionier_fern.glb",
+   "05f38ee1e6abaccbcbd1c16d32a1ceec2000e7bc41af3f48990bbb4d89de91fe"
+  ],
+  [
+   "modelle/pionier_leicht.glb",
+   "7d9be7c28221037dc528289b983d1bb3a788ab152a78f17b2fc1f958137c6819"
   ],
   [
    "modelle/raketen_fern.glb",
@@ -430,6 +466,14 @@ self.BATTLE = {
   [
    "modelle/sporen_leicht.glb",
    "23c36c83f0fbb861a9fdc8df4100d857256a913a15133f8a6479ba9edb0cf622"
+  ],
+  [
+   "modelle/sturm_fern.glb",
+   "3bf3c1c21de09836d61585630aab1420ba9b04388243cc2701444696ced06025"
+  ],
+  [
+   "modelle/sturm_leicht.glb",
+   "366ac7f50168ccc9e37bd7df9d659be50c0fd6b8006582db8af67846557c1d30"
   ],
   [
    "modelle/totbaum_fern.glb",

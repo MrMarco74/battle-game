@@ -1,5 +1,4 @@
 // Grossansicht einer einzelnen Einheit, mit dem Finger drehbar.
-import { bild } from './platzhalter.js';
 import * as T from 'three';
 import { GLTFLoader } from '../lib/loaders/GLTFLoader.js';
 import { belebe } from './beleben.js';
@@ -27,9 +26,9 @@ export function macheVitrine(canvas, typ, { modelle, leicht, rang = 0 }) {
     o.scale.multiplyScalar(f); o.position.set(-m.x * f, -b.min.y * f, -m.z * f); o.traverse(x => { if (x.isMesh) { x.castShadow = x.name !== 'glut'; x.receiveShadow = true; } });
     modell = o; dreh.add(o); anim = belebe(typ, k => o.getObjectByName(k)); blick.y = g.y * f * .46;
   };
-  const blick = new T.Vector3(0, .5, 0), lade = n => new GLTFLoader().loadAsync(`${modelle}${n}.glb`), form = bild(typ);
+  const blick = new T.Vector3(0, .5, 0), lade = n => new GLTFLoader().loadAsync(`${modelle}${n}.glb`);
   // Erst die leichte Fassung, damit sofort etwas zu sehen ist, dann die volle
-  (async () => { if (leicht) setze(await lade(form + '_leicht')); setze(await lade(form)); })().catch(e => { if (!weg) console.warn('Modell fehlt', typ, e); });
+  (async () => { if (leicht) setze(await lade(typ + '_leicht')); setze(await lade(typ)); })().catch(e => { if (!weg) console.warn('Modell fehlt', typ, e); });
   const F = new Map();
   canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); F.set(e.pointerId, [e.clientX, e.clientY]); });
   canvas.addEventListener('pointermove', e => {

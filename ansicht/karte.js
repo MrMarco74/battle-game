@@ -1,5 +1,4 @@
 // 3D-Ansicht der Partie. Bekommt Zustand und Ereignisse, kennt keine Regeln.
-import { bild } from './platzhalter.js';
 import * as T from 'three';
 import { GLTFLoader } from '../lib/loaders/GLTFLoader.js';
 import { belebe } from './beleben.js';
@@ -18,7 +17,7 @@ const ns = (x, y) => {
 const fb = (x, y, o = 4) => { let a = .5, s = 0; for (let i = 0; i < o; i++) { s += a * ns(x, y); x = x * 2.03 + 7; y = y * 2.03 + 3; a *= .5; } return s; };
 // Höhe je Geländeart
 const HOEHE = { E: .45, W: .5, G: .75, '~': -.25, S: .42, V: .35, H: .55 };
-export const GROESSE = { panzer: .215, roboter: .235, hubschrauber: .2 };
+export const GROESSE = { panzer: .215, roboter: .235, hubschrauber: .2, haubitze: .2, belagerer: .2 };
 const SCHWEBT = { hubschrauber: 1.15, drohne: 1.15, samen: 1.05 };
 // Waffe je Einheit: bestimmt Geschosse, Farbe und Geräusch
 const WAFFE = { kundschafter: 'mg', gelaende: 'mg', flak: 'mg', panzer: 'kanone', roboter: 'kanone', raketen: 'rakete', hubschrauber: 'rakete', geschuetz: 'rakete', sturm: 'mg', haubitze: 'kanone', belagerer: 'kanone', ranke: 'dorn', roller: 'dorn', pflanze: 'dorn', peitsche: 'dorn', samen: 'dorn', sporen: 'sporen' };
@@ -156,7 +155,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   // Fernfassung: Aus der Höhe gesehen reichen auf dem Handy Modelle mit einem Fünftel der Dreiecke
   let fern = false; const wechsel = []; // [Netz, nahe Form, ferne Form]
   const tausche = w => { w[0].geometry = fern ? w[2] : w[1]; };
-  const fernLader = m => { const n = bild(m); return leicht ? (ladeCache[n + '_fern'] ??= new GLTFLoader().loadAsync(`${modelle}${n}_fern.glb`).catch(() => null)) : Promise.resolve(null); };
+  const fernLader = n => { return leicht ? (ladeCache[n + '_fern'] ??= new GLTFLoader().loadAsync(`${modelle}${n}_fern.glb`).catch(() => null)) : Promise.resolve(null); };
   // Bewuchs liegt in Kacheln, damit nur gezeichnet wird, was im Bild ist
   const KACHEL = 13;
   const inst = (g, m, L, sh = true) => {
@@ -205,7 +204,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     for (const art of ['fabrik', 'mine']) um(art, zustand.gebaeude.filter(g => g.art === art).map(g => { const [x, z] = pos(g.x, g.y); return [x - .08, HY(x, z - .5) - .03, z - .5, -HP, .19, .19]; }));
   }
   function lader(n, immerLeicht = false) {
-    const f = bild(n) + (leicht || immerLeicht ? '_leicht' : '');
+    const f = n + (leicht || immerLeicht ? '_leicht' : '');
     return ladeCache[f] ??= new GLTFLoader().loadAsync(`${modelle}${f}.glb`);
   }
 
