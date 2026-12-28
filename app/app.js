@@ -383,6 +383,7 @@ const hilfe = zurueck => {
 const GROSS = 'battle.gegenueber';
 const grossAn = () => { try { return localStorage.getItem(GROSS) === 'an'; } catch { return false; } };
 const schalteGross = () => { try { localStorage.setItem(GROSS, grossAn() ? 'aus' : 'an'); } catch { /* ohne Speicher bleibt sie aus */ } if (ansicht) ansicht.gross = grossAn(); };
+const musikknopf = () => { const m = knopf(musikText(), schalteMusik); beiMusik(() => { m.textContent = musikText(); }); return m; };
 function menue() {
   if (spielt || $('blatt').className) return;
   const s = amZug();
@@ -392,6 +393,7 @@ function menue() {
     knopf('Letzten Kampf ansehen', async () => { zu(); wahl = ziel = fremd = null; await wiederhole(); weiter(); }, { aus: !p.letzte }),
     knopf(`Gegenüberstellung im Kampf: ${grossAn() ? 'an' : 'aus'}`, () => { schalteGross(); menueNeu(); }),
     knopf(`Ton: ${tonAn() ? 'an' : 'aus'}`, () => { schalteTon(!tonAn()); menueNeu(); }),
+    ...(p.kampagne ? [musikknopf()] : []),
     knopf('Ton testen', async () => { const text = await testeTon(); zu(); blatt(`<h2>Tontest</h2><p>${text}</p>`, [knopf('Zurück', menueNeu, { haupt: true })], { durch: true, seite: s }); }),
     knopf('Spielstände', () => staende(menueNeu, !p.kampagne && !p.fern)),
     knopf('Einheiten', () => lexikon(menueNeu)),
@@ -409,7 +411,7 @@ const wann = ms => (Number.isFinite(ms) ? new Date(ms).toLocaleString('de-DE', {
 // Namen kommen von Menschen oder aus Dateien, deshalb immer als Text einsetzen, nie als HTML.
 const setze = texte => { for (const [wo, text] of Object.entries(texte)) $('blatt').querySelector(wo).textContent = text; };
 const meldung = (titel, text, zurueck) => { blatt('<h2></h2><p></p>', [knopf('Zurück', zurueck, { haupt: true })]); setze({ h2: titel, p: text }); };
-const spieleStand = q => { p = q;  wahl = ziel = fremd = null; sichere(); sicher(async () => { await buehne(); musik(false); }); };
+const spieleStand = q => { p = q;  wahl = ziel = fremd = null; sichere(); sicher(buehne); };
 async function gibDatei(text, name) {
   const datei = new File([text], `Battle ${name.replace(/[^\p{L}\p{N} _-]+/gu, ' ').replace(/ +/g, ' ').trim() || 'Spielstand'}.json`, { type: 'application/json' });
   if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [datei] })) {
@@ -469,7 +471,10 @@ async function aktualisiere() {
   } catch (e) { meldung('Das ging nicht', e.message, start); }
 }
 
+/** Jeder Akt hat sein eigenes Stück, Einzel- und Fernpartien bleiben ohne Musik. */
+const stueck = () => (p?.kampagne ? `mission${MISSIONEN[p.kampagne.mission].akt + 1}` : false);
 async function buehne() {
+  musik(stueck());
   if (!ansicht || ansichtKarte !== p.zustand.karte) {
     ansicht?.weg(); const c = document.createElement('canvas'); $('feld').replaceChildren(c);
     const leicht = istLeicht();
@@ -577,7 +582,7 @@ function besprechung(k) {
   erzaehle(`<h2>${m.name}</h2>${absaetze(scheu ? [...m.vor, m.scheu.text] : m.vor)}<p><b>Auftrag:</b> ${m.auftrag}</p>${neues(m)}`, [knopf('Los geht’s', () => sicher(async () => {
     const karte = await hole(`daten/missionen/${m.datei}.json`), { zustand, reserve } = stelleAuf(k.stand, R.neuePartie(karte, m.datei), karte);
     p = { bot: { seite: 'B', stufe: k.stufe, saat: Date.now() % 1000003 }, kampagne: { mission: k.mission, stufe: k.stufe, stand: k.stand, reserve }, zustand, schritt: 'zug', zuege: [], angriffe: [], letzte: null };
-    wahl = ziel = fremd = null; sichere(); musik(false); await buehne();
+    wahl = ziel = fremd = null; sichere(); await buehne();
   }), { haupt: true }), knopf('Zurück', kampagne)]);
 }
 /** Nach jeder Mission. Rechnet immer vom Stand bei Missionsbeginn aus, darf also mehrmals laufen. */
@@ -588,7 +593,7 @@ function missionsende() {
   if (!sieg) return erzaehle(`<h2>Mission verloren</h2><p>${z.grund === 'aufgegeben' ? 'Du hast die Mission aufgegeben.' : GRUND[z.grund]}</p>${absaetze([m.niederlage])}`, [knopf('Mission von vorn', () => besprechung(alt), { haupt: true }), ...kampf, knopf('Zur Kampagne', kampagne)], { durch: true, seite: 'B' });
   const neu = { mission: k.mission + 1, stufe: k.stufe, stand: nachMission(k.stand, z, k.reserve, k.mission) };
   merke(neu);
-  if (einmal(m.filmSieg, missionsende)) return;
+  if (einmal(m.filmSieg, () => { musik(stueck()); missionsende(); })) return;
   erzaehle(`<h2>▲ ${m.name}: geschafft</h2><p>${GRUND[z.grund]} Runde ${z.runde}.</p>${absaetze(m.sieg)}${z.fund?.gesichert ? `<p><b>Gesichert:</b> ${FUNDTEXT[m.datei]}</p>` : ''}${mannschaft('Kommen mit', neu.stand.kader.filter(u => rang(u) > 0))}${gedenken({ gefallene: z.gefallene.filter(g => g.seite === 'A') })}`,
     [neu.mission < MISSIONEN.length ? knopf(MISSIONEN[neu.mission].akt > m.akt ? `Weiter mit ${AKTE[m.akt + 1]}` : 'Nächste Mission', () => besprechung(neu), { haupt: true }) : knopf('Ende der Kampagne', () => abspann(neu.stand), { haupt: true }), ...kampf, knopf('Startbildschirm', start)], { durch: true, seite: 'A' });
 }
@@ -649,9 +654,9 @@ const paar = (...k) => { const d = document.createElement('div'); d.className = 
 function start() {
   $('kopf').hidden = $('fuss').hidden = true; const alt = lies();
   const frisch = () => (alt && alt.schritt !== 'ende' ? blatt('<h2>Neue Partie?</h2><p>Die laufende Partie wird dabei überschrieben.</p>', [knopf('Neu beginnen', neu), knopf('Abbrechen', start, { haupt: true })]) : neu());
-  const m = knopf(musikText(), schalteMusik); beiMusik(() => { m.textContent = musikText(); }); musik(true);
+  const m = musikknopf(); musik(true);
   blatt(`<h1><img src="bilder/schriftzug.webp" alt="BATTLE" width="990" height="713"></h1>${speicherfehler ? '<p>Achtung: Dieser Browser speichert nichts, die Partie geht beim Schließen verloren.</p>' : ''}`, [
-    ...(alt ? [knopf(`Fortsetzen (Runde ${alt.zustand.runde})`, () => { p = alt; wahl = ziel = fremd = null; sicher(async () => { await buehne(); musik(false); }); }, { haupt: true })] : []),
+    ...(alt ? [knopf(`Fortsetzen (Runde ${alt.zustand.runde})`, () => { p = alt; wahl = ziel = fremd = null; sicher(buehne); }, { haupt: true })] : []),
     knopf(lieskampagne() ? 'Kampagne fortsetzen' : 'Kampagne', kampagne, { haupt: !alt }),
     knopf('Einzelpartie', frisch),
     knopf(`Fernpartie${fern.wieviele() ? ` (${fern.wieviele()}× du dran)` : ''}`, () => sicher(fern.oeffne)),

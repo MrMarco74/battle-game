@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
- "version": "2026-12-27d",
- "stand": "08c3595246",
+ "version": "2026-12-28",
+ "stand": "2ce58367df",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -25,7 +25,7 @@ self.BATTLE = {
   ],
   [
    "app/app.js",
-   "55af385987db1d4fe20b12fe75f21e56833c59cf2bf77852ec6c640adadf79e3"
+   "9038b62eac421c1618fb3c30cdcc8afa68cd2b1af3403d639e1b4d8cc723d5cb"
   ],
   [
    "app/denker.js",
@@ -57,11 +57,11 @@ self.BATTLE = {
   ],
   [
    "app/ton.js",
-   "a170c39288d553dede0a03e0f9fc5d721f35f8b571846a8ef0d5a6674500cd62"
+   "751fd47d964d85ede859d8571ec0d84d81bcc48b70877d95c7dabc3e43b6c65b"
   ],
   [
    "app/version.js",
-   "55b62afb0f687c7cf98d9df4a0db1f95eb6d67521f424f1a09791b1c735b3116"
+   "db940b9be89959c46df34bb7ef47e0de44673ce91eda68abd512b9f8d56c9804"
   ],
   [
    "app/vt323.woff2",
@@ -434,6 +434,22 @@ self.BATTLE = {
   [
    "modelle/totbaum_leicht.glb",
    "78cfb13be6ece1863f51e3c18ef5c3cff0399a4ee774f2058913d1f96bd5e3a1"
+  ],
+  [
+   "musik/mission1.mp3",
+   "ee0237414de791ad405260269f62434070b25b2b799fe66b1064e1ec8c7a1031"
+  ],
+  [
+   "musik/mission2.mp3",
+   "f20cc1aaa034ee2250ba0639036113c7af84b6c5f445b25e223cda2e8a8a7912"
+  ],
+  [
+   "musik/mission3.mp3",
+   "4cd9779248ee999636377586f365dec3f9fe863bfb777b11070788f1a703c831"
+  ],
+  [
+   "musik/mission4.mp3",
+   "aab6010827c8f9618935f0d0f69088572d93aa891c338b10755f4eef6ba54d5d"
   ],
   [
    "musik/titel.mp3",

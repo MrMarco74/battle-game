@@ -14,4 +14,4 @@ cp "$A"/boden/*.jpg modelle/boden/
 du -sh modelle
 mkdir -p bilder; cp "$A"/titel/titel_*.jpg bilder/
 node werkzeuge/toene.mjs "$A"/toene/fertig
-mkdir -p musik; cp "$A"/musik/titel.mp3 musik/
+mkdir -p musik; cp "$A"/musik/titel.mp3 "$A"/musik/mission[1-4].mp3 musik/

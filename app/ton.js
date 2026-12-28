@@ -84,26 +84,33 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { sti
 
 // ---- Musik ----
 // Als Ganzes geladen, weil iOS sonst Teilabrufe verlangt, die einfache Webserver nicht können.
-let lied = null, liedRegler = null, liedWunsch = false, musikAn = true, liedSeit = 0, liedStopp = 0, melde = () => {};
+// Ein einziges Audioelement für alle Stücke: iOS gibt nur das Element frei, das eine Berührung gestartet hat.
+let lied = null, liedRegler = null, liedWunsch = null, geladen = null, musikAn = true, liedSeit = 0, liedStopp = 0, melde = () => {};
+const LIEDLAUT = { titel: .7 }, lager = {}, liedLaut = () => LIEDLAUT[geladen] ?? .45;
 try { musikAn = localStorage.getItem('battle.musik') !== 'aus'; } catch { /* bleibt an */ }
 async function ladeLied() {
-  if (lied) return; lied = new Audio(); lied.loop = true; lied.setAttribute('playsinline', '');
-  lied.onplay = lied.onpause = () => melde();
-  try { const a = await fetch('musik/titel.mp3'); if (!a.ok) throw new Error(a.status); lied.src = URL.createObjectURL(await a.blob()); spieleLied(); } catch (e) { console.warn('Musik', e); lied = null; }
+  const n = liedWunsch; if (!n || n === geladen || !musikAn) return;
+  if (!lied) { lied = new Audio(); lied.loop = true; lied.setAttribute('playsinline', ''); lied.onplay = lied.onpause = () => melde(); }
+  try {
+    lager[n] ??= fetch(`musik/${n}.mp3`).then(async a => { if (!a.ok) throw new Error(a.status); return URL.createObjectURL(await a.blob()); });
+    const url = await lager[n]; if (liedWunsch !== n || geladen === n) return;
+    clearTimeout(liedStopp); lied.pause(); lied.src = url; geladen = n; spieleLied();
+  } catch (e) { console.warn('Musik', e); delete lager[n]; }
 }
 /** Startet das Lied, wenn es gewünscht und erlaubt ist. Vor der ersten Berührung passiert nichts. */
 function spieleLied() {
-  if (!liedWunsch || !musikAn || !an || !ctx || !lied?.src || document.hidden) return;
+  if (!liedWunsch || geladen !== liedWunsch || !musikAn || !an || !ctx || document.hidden) return;
   if (!liedRegler) { liedRegler = ctx.createGain(); ctx.createMediaElementSource(lied).connect(liedRegler).connect(ctx.destination); }
-  clearTimeout(liedStopp); const t = ctx.currentTime; liedRegler.gain.cancelScheduledValues(t); liedRegler.gain.setValueAtTime(.7, t);
+  clearTimeout(liedStopp); const t = ctx.currentTime; liedRegler.gain.cancelScheduledValues(t); liedRegler.gain.setValueAtTime(liedLaut(), t);
   if (lied.paused) { liedSeit = performance.now(); lied.play().catch(() => {}); }
 }
-/** Titelmusik an oder ausblenden. */
-export function musik(ein) {
-  liedWunsch = ein; if (ein) { ladeLied(); spieleLied(); return; }
-  if (!lied || lied.paused || !liedRegler) return;
-  const t = ctx.currentTime; liedRegler.gain.cancelScheduledValues(t); liedRegler.gain.setValueAtTime(.7, t); liedRegler.gain.linearRampToValueAtTime(0, t + 2);
-  clearTimeout(liedStopp); liedStopp = setTimeout(() => { lied?.pause(); if (lied?.src) lied.currentTime = 0; }, 2100);
+/** Wechselt weich zu einem Stück aus musik/ (true: Titelmusik) oder blendet aus (false). */
+export function musik(was) {
+  liedWunsch = was === true ? 'titel' : was || null;
+  if (liedWunsch && geladen === liedWunsch) return spieleLied();
+  if (!lied || lied.paused || !liedRegler) { ladeLied(); return; }
+  const t = ctx.currentTime; liedRegler.gain.cancelScheduledValues(t); liedRegler.gain.setValueAtTime(liedLaut(), t); liedRegler.gain.linearRampToValueAtTime(0, t + 2);
+  clearTimeout(liedStopp); liedStopp = setTimeout(() => { lied.pause(); lied.currentTime = 0; ladeLied(); }, 2100);
 }
 export const musikText = () => (!musikAn || !an ? '♪ Musik: aus' : lied && !lied.paused ? '♪ Musik: an' : '♪ Musik starten');
 export const beiMusik = f => { melde = f; };
