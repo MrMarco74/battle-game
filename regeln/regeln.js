@@ -5,10 +5,12 @@ import { rang, JE_RANG, EP, VETERAN } from './erfahrung.js';
 
 export const RUNDEN_MAX = 30;
 export const FORMAT = 1;
-const ERTRAG = { hq: 100, fabrik: 100, mine: 150, labor: 0, damm: 0 };
+const ERTRAG = { hq: 100, fabrik: 100, mine: 150, labor: 0, damm: 0, bunker: 0 };
 const TAG = 6; // Runden je Tag, davon die letzten zwei Nacht
 const SICHT_BAU = 2; // So weit sehen eigene Gebäude
 const GEDAECHTNIS = 3; // Runden, nach denen eine alte Sichtung verfällt
+const MINE = 40; // Schaden einer Mine
+const STELLUNG = 50; // Material für Legen, Sperren und Räumen
 const WUCHS = 100; // Erfahrung, die eine Pflanze bei jedem Sonnenaufgang gewinnt
 const kopie = o => JSON.parse(JSON.stringify(o));
 const gegner = s => (s === 'A' ? 'B' : 'A');
@@ -56,7 +58,26 @@ export function macheRegeln(D) {
   const aufFeld = (z, x, y) => z.einheiten.find(u => u.in === null && u.x === x && u.y === y);
   const gebaeudeAuf = (z, x, y) => z.gebaeude.find(g => g.x === x && g.y === y);
   const imFeld = (z, x, y) => x >= 0 && y >= 0 && x < z.breite && y < z.hoehe;
-  const gelaendeAuf = (z, x, y) => D.gelaende[gebaeudeAuf(z, x, y) ? 'H' : z.gelaende[y][x]];
+  const gelaendeAuf = (z, x, y) => { const g = gebaeudeAuf(z, x, y); return D.gelaende[g ? (g.art === 'bunker' ? 'B' : 'H') : z.gelaende[y][x]]; };
+
+  // ---- Stellungen: Bunker stehen auf der Karte, Minen und Sperren gibt es nur mit z.ausbau. ----
+
+  const sperreAuf = (z, x, y) => Boolean(z.sperren?.some(q => q.x === x && q.y === y));
+  const mineAuf = (z, x, y, seite) => z.minen?.find(m => m.x === x && m.y === y && m.seite === seite);
+  /** Kosten, um dieses Feld zu betreten, null heißt gesperrt. In einen Bunker passt nur, wer Gebäude einnehmen kann. */
+  function schrittkosten(z, typ, x, y) {
+    const t = D.einheiten[typ], k = gelaendeAuf(z, x, y).kosten[t.antrieb];
+    if (k === null || t.antrieb === 'luft') return k;
+    if (gebaeudeAuf(z, x, y)?.art === 'bunker' && !t.einnehmen) return null;
+    if (!sperreAuf(z, x, y) || t.antrieb === 'fuss') return k;
+    return ['rad', 'kette'].includes(t.antrieb) ? null : Math.max(k, Math.min(3, t.bewegung)); // Wer langsamer ist, braucht den ganzen Zug
+  }
+  const imBunker = (z, u) => u.in === null && Boolean(T(u).einnehmen) && gebaeudeAuf(z, u.x, u.y)?.art === 'bunker';
+  /** Reichweite am jetzigen Standort: Aus dem Bunker schießt man ein Feld weiter. */
+  const weite = (z, u) => { const [a, b] = T(u).reichweite; return b > 0 && imBunker(z, u) ? [a, b + 1] : [a, b]; };
+  /** Eigene Minen kennt man, fremde nur, wenn ein eigener Pionier direkt daneben steht. */
+  const kenntMine = (z, seite, m) => m.seite === seite || z.blick === seite
+    || z.einheiten.some(u => u.seite === seite && u.in === null && T(u).pionier && abstand(u.x, u.y, m.x, m.y) <= 1);
 
   // ---- Sicht und Nebel. Ohne z.nebel sieht jede Seite alles. ----
 
@@ -66,14 +87,16 @@ export function macheRegeln(D) {
     if (!z.nebel) return true;
     const dicht = wald && z.gelaende[y][x] === 'W' && !gebaeudeAuf(z, x, y);
     return z.einheiten.some(u => u.seite === seite && u.in === null && abstand(u.x, u.y, x, y) <= (dicht ? 1 : weitblick(z, u)))
-      || z.gebaeude.some(g => g.seite === seite && abstand(g.x, g.y, x, y) <= (dicht ? 1 : SICHT_BAU));
+      || z.gebaeude.some(g => g.seite === seite && g.art !== 'bunker' && abstand(g.x, g.y, x, y) <= (dicht ? 1 : SICHT_BAU));
   }
   /** Sieht diese Seite die Einheit? Wer zuletzt geschossen hat (blitz), hat sich verraten. */
   const sieht = (z, seite, v) => !z.nebel || v.seite === seite || Boolean(v.blitz) || siehtFeld(z, seite, v.x, v.y, !fliegt(v));
   /** Die Stellung, wie diese Seite sie kennt: ohne ungesehene Gegner. blick merkt, für wen sie gilt. */
   function sicht(zustand, seite) {
     const z = kopie(zustand);
-    if (!z.nebel || z.blick) return z;
+    if (z.blick || (!z.nebel && !z.minen)) return z;
+    if (z.minen) z.minen = z.minen.filter(m => kenntMine(zustand, seite, m));
+    if (!z.nebel) { z.blick = seite; return z; }
     z.einheiten = z.einheiten.filter(v => sieht(zustand, seite, v));
     z.spuren = { ...z.spuren, [gegner(seite)]: [] };
     z.blick = seite;
@@ -94,7 +117,7 @@ export function macheRegeln(D) {
     z.spuren = neu;
   }
 
-  function neuePartie(karte, name, { nebel = Boolean(karte.nebel) } = {}) {
+  function neuePartie(karte, name, { nebel = Boolean(karte.nebel), ausbau = Boolean(karte.ausbau) } = {}) {
     const technik = { A: karte.technik?.A ?? [], B: karte.technik?.B ?? [] };
     const z = {
       format: FORMAT, karte: name, breite: karte.breite, hoehe: karte.hoehe,
@@ -114,6 +137,7 @@ export function macheRegeln(D) {
     // Verstärkung: { seite, runde, linie?, einheiten: [{ typ, x, y }] }. Kommt in dieser Runde, mit linie schon früher,
     // sobald keine Einheit mit dem Merkmal linie mehr steht.
     if (karte.wellen) z.wellen = kopie(karte.wellen);
+    if (ausbau) { z.ausbau = true; z.minen = []; z.sperren = kopie(karte.sperren ?? []); }
     if (nebel) { z.nebel = true; z.spuren = { A: [], B: [] }; }
     zahleErtrag(z);
     return z;
@@ -131,7 +155,7 @@ export function macheRegeln(D) {
     return v && v.seite !== u.seite && !fliegt(v) && bewaffnet(v) && !schlaeft(z, v);
   });
 
-  const kannEinsteigen = (z, u, v) => v.seite === u.seite && T(v).traegt === u.typ
+  const kannEinsteigen = (z, u, v) => v.seite === u.seite && (T(v).traegt ?? '-') === (T(u).alsTrupp ?? u.typ)
     && !z.einheiten.some(w => w.in === v.id);
 
   /** Erreichbare Felder: [{ x, y, kosten, weg, einsteigen }]. */
@@ -141,14 +165,16 @@ export function macheRegeln(D) {
     const max = T(u).bewegung, start = u.y * z.breite + u.x;
     const beste = new Map([[start, { k: 0, von: null }]]), offen = [start], fertig = new Set();
     // Einmal eintragen statt für jedes Feld alle Einheiten durchzusehen
-    const besetzt = new Map(), antrieb = T(u).antrieb;
+    const besetzt = new Map();
+    // Bekannte fremde Minen umgeht jede Bodeneinheit von selbst.
+    const gemieden = new Set(fliegt(u) || !z.minen ? [] : z.minen.filter(m => m.seite !== u.seite && kenntMine(z, u.seite, m)).map(m => m.y * z.breite + m.x));
     const kennt = v => !z.nebel || z.blick || sieht(z, u.seite, v); // Ungesehene Gegner dürfen sich hier nicht verraten
     for (const v of z.einheiten) { const n = v.y * z.breite + v.x; if (v.in === null && !besetzt.has(n) && kennt(v)) besetzt.set(n, v); }
     const wer = (x, y) => (imFeld(z, x, y) ? besetzt.get(y * z.breite + x) : undefined);
     const schritt = (x, y) => {
       if (!imFeld(z, x, y)) return null;
       const v = wer(x, y);
-      return v && v.seite !== u.seite ? null : gelaendeAuf(z, x, y).kosten[antrieb];
+      return (v && v.seite !== u.seite) || gemieden.has(y * z.breite + x) ? null : schrittkosten(z, u.typ, x, y);
     };
     while (offen.length) {
       let i = 0;
@@ -189,7 +215,7 @@ export function macheRegeln(D) {
     if (!u || u.in === null || u.seit >= z.runde) return [];
     const f = einheit(z, u.in);
     return nachbarn(f.x, f.y).filter(([x, y]) => imFeld(z, x, y) && !aufFeld(z, x, y)
-      && gelaendeAuf(z, x, y).kosten[T(u).antrieb] !== null).map(([x, y]) => ({ x, y }));
+      && schrittkosten(z, u.typ, x, y) !== null && !z.minen?.some(m => m.x === x && m.y === y && m.seite !== u.seite && kenntMine(z, u.seite, m))).map(([x, y]) => ({ x, y }));
   }
 
   const treiben = (z, seite) => z.einheiten.filter(u => u.seite === seite && u.in === null && !fliegt(u) && inFlut(z, u.x, u.y));
@@ -199,8 +225,9 @@ export function macheRegeln(D) {
   const amZiel = z => (z.ziel?.art === 'flut' ? treiben(z, gegner(z.ziel.seite)).length : z.ziel?.art !== 'erreichen' ? 0 : z.einheiten.filter(u => u.seite === z.ziel.seite && !u.freund && u.in === null && !fliegt(u)
     && abstand(u.x, u.y, z.ziel.x, z.ziel.y) <= (z.ziel.anzahl ? 1 : 0)).length);
 
-  const baubar = seite => Object.keys(D.einheiten)
-    .filter(t => D.einheiten[t].partei === (seite === 'A' ? 'menschen' : 'maschinen'));
+  /** Pioniere gibt es nur, wenn die Partie sie erlaubt. */
+  const baubar = (seite, z = null) => Object.keys(D.einheiten)
+    .filter(t => (!D.einheiten[t].ausbau || z?.ausbau) && D.einheiten[t].partei === (seite === 'A' ? 'menschen' : 'maschinen'));
 
   /** Kann diese Einheit den Damm sprengen? Sie muss auf dem eingenommenen Damm stehen, und die Flut muss sich lohnen. */
   const kannZuenden = (z, id) => {
@@ -208,6 +235,18 @@ export function macheRegeln(D) {
     return Boolean(g && g.art === 'damm' && g.seite === u.seite && u.seite === ziehende(z) && !u.freund && T(u).einnehmen
       && z.ziel?.art === 'flut' && z.ziel.seite === u.seite && amZiel(z) >= z.ziel.anzahl);
   };
+
+  /** Was ein Pionier von hier aus tun kann: [{ art: 'legen' | 'sperren' | 'raeumen', x, y }], ohne Blick aufs Material. */
+  function pionierarbeit(z, id) {
+    const u = einheit(z, id), L = [];
+    if (!z.ausbau || !u || u.in !== null || !T(u).pionier) return L;
+    for (const [x, y] of nachbarn(u.x, u.y)) {
+      if (!imFeld(z, x, y)) continue;
+      if (sperreAuf(z, x, y) || z.minen.some(m => m.x === x && m.y === y)) L.push({ art: 'raeumen', x, y });
+      else if (!gebaeudeAuf(z, x, y) && !aufFeld(z, x, y) && D.gelaende[z.gelaende[y][x]].kosten.fuss !== null) L.push({ art: 'legen', x, y }, { art: 'sperren', x, y });
+    }
+    return L;
+  }
 
   /** So weit kommt u im Nebel auf seinem geplanten Weg: Vor einem ungesehenen Gegner ist Schluss, und das letzte Feld muss frei sein. */
   function folge(z, u, weg) {
@@ -231,7 +270,7 @@ export function macheRegeln(D) {
     if (b.art === 'bauen') {
       const g = gebaeudeAuf(z, b.x, b.y), preis = D.einheiten[b.typ]?.kosten;
       if (!g || g.art !== 'fabrik' || g.seite !== s) falsch('keine eigene Fabrik');
-      if (!baubar(s).includes(b.typ)) falsch('hier nicht baubar');
+      if (!baubar(s, z).includes(b.typ)) falsch('hier nicht baubar');
       if (lauf.bau.some(c => c.x === b.x && c.y === b.y)) falsch('Fabrik ist schon belegt');
       if (lauf.verplant + preis > z.material[s] - lauf.geborgen) falsch('zu wenig Material');
       lauf.verplant += preis;
@@ -255,6 +294,22 @@ export function macheRegeln(D) {
       lauf.verdient(f.id, EP.transport);
       ereignisse.push({ art: 'ausgestiegen', id: u.id, aus: f.id, weg: [[f.x, f.y], [b.x, b.y]] });
       Object.assign(u, { in: null, x: b.x, y: b.y });
+    } else if (['legen', 'sperren', 'raeumen'].includes(b.art)) {
+      if (lauf.verplant + STELLUNG > z.material[s] - lauf.geborgen) falsch('zu wenig Material');
+      if (!pionierarbeit(z, u.id).some(q => q.art === b.art && q.x === b.x && q.y === b.y)) {
+        if (!geplant) falsch('Pionierarbeit nicht möglich');
+        ereignisse.push({ art: 'verhindert', id: u.id }); // Im Nebel kam jemand nicht so weit wie geplant
+        lauf.bewegt.add(u.id);
+        return;
+      }
+      lauf.verplant += STELLUNG;
+      lauf.stellungen += STELLUNG;
+      const hier = q => q.x === b.x && q.y === b.y;
+      if (b.art === 'legen') z.minen.push({ x: b.x, y: b.y, seite: s });
+      else if (b.art === 'sperren') z.sperren.push({ x: b.x, y: b.y });
+      const sperre = b.art === 'sperren' || (b.art === 'raeumen' && z.sperren.some(hier));
+      if (b.art === 'raeumen') { z.minen = z.minen.filter(q => !hier(q)); z.sperren = z.sperren.filter(q => !hier(q)); }
+      ereignisse.push({ art: b.art === 'legen' ? 'vermint' : b.art === 'sperren' ? 'gesperrt' : 'geraeumt', id: u.id, x: b.x, y: b.y, seite: s, sperre });
     } else if (b.art === 'zug') {
       const ziel = geplant ? folge(z, u, geplant) : erreichbar(z, u.id).find(f => f.x === b.x && f.y === b.y);
       if (!ziel) falsch('Feld nicht erreichbar');
@@ -282,7 +337,7 @@ export function macheRegeln(D) {
 
   const neuerLauf = () => {
     const ep = new Map();
-    return { bewegt: new Set(), bau: [], verplant: 0, geborgen: 0, ep, verdient: (id, n) => ep.set(id, (ep.get(id) ?? 0) + n) };
+    return { bewegt: new Set(), bau: [], verplant: 0, geborgen: 0, stellungen: 0, ep, verdient: (id, n) => ep.set(id, (ep.get(id) ?? 0) + n) };
   };
 
   /** Zwischenstand beim Planen: alle Züge ausgeführt, noch kein Angriff. */
@@ -304,18 +359,20 @@ export function macheRegeln(D) {
   // ---- Kampf ----
 
   const angriffswert = (u, ziel) => T(u)[fliegt(ziel) ? 'luft' : 'boden'];
-  const inReichweite = (u, v) => {
-    const a = abstand(u.x, u.y, v.x, v.y), [min, max] = T(u).reichweite;
+  const inReichweite = (z, u, v) => {
+    const a = abstand(u.x, u.y, v.x, v.y), [min, max] = weite(z, u);
     return a >= min && a <= max;
   };
   const feuerbereit = (u, z) => u.in === null && u.lp > 0 && bewaffnet(u) && !(T(u).artillerie && u.gefahren) && !schlaeft(z, u);
   const lauert = (u, z) => feuerbereit(u, z) && !T(u).artillerie;
-  const kannTreffen = (z, u, v) => v.in === null && v.seite !== u.seite && angriffswert(u, v) > 0 && inReichweite(u, v) && sieht(z, u.seite, v);
+  const kannTreffen = (z, u, v) => v.in === null && v.seite !== u.seite && angriffswert(u, v) > 0 && inReichweite(z, u, v) && sieht(z, u.seite, v);
 
   function schaden(z, u, v, gezielt = true) {
-    const deckung = fliegt(v) ? 0 : gelaendeAuf(z, v.x, v.y).deckung;
-    const roh = angriffswert(u, v) * (50 + Math.floor(u.lp / 2)) * (gezielt ? 100 : 50) * (100 - deckung)
+    let deckung = fliegt(v) ? 0 : gelaendeAuf(z, v.x, v.y).deckung;
+    if ((T(u).artillerie || T(u).sturm) && imBunker(z, v)) deckung /= 2; // Artillerie schlägt durch die Decke, Sturmtrupps kommen herein
+    let roh = angriffswert(u, v) * (50 + Math.floor(u.lp / 2)) * (gezielt ? 100 : 50) * (100 - deckung)
       * (100 + JE_RANG * rang(u)) * (100 - JE_RANG * rang(v)) * (karg(z, u) ? 6 : 10);
+    if (imBunker(z, u)) roh = roh / 2 * 3;
     return Math.max(1, Math.floor(roh / 100000000000) - T(v).panzerung);
   }
 
@@ -347,23 +404,15 @@ export function macheRegeln(D) {
     }
 
     // 1. Bewegungen
-    if (z.nebel) {
+    if (z.nebel || z.minen) {
       // Erst prüfen, ob der Plan nach dem Wissen der ziehenden Seite erlaubt ist, dann mit den wirklichen Gegnern ausführen
       const plan = sicht(z, zs), probe = neuerLauf(), wege = zuege.map(b => { const e = []; fuehreAus(plan, b, probe, e); return e.find(q => q.art === 'bewegt')?.weg ?? []; });
       zuege.forEach((b, i) => fuehreAus(z, b, lauf, E, wege[i]));
     } else for (const b of zuege) fuehreAus(z, b, lauf, E);
     for (const u of z.einheiten) if (u.seite === zs) u.gefahren = lauf.bewegt.has(u.id);
 
-    // 2. Angriffe
-    const schiesse = (u, v, gezielt) => {
-      const d = schaden(z, u, v, gezielt);
-      feuer.add(u.id);
-      lauf.verdient(u.id, Math.min(d, v.lp));
-      v.lp = Math.max(0, v.lp - d);
-      E.push({ art: 'angriff', id: u.id, ziel: v.id, schaden: d, lp: v.lp, gezielt });
-      if (v.lp > 0) return;
-      lauf.verdient(u.id, EP.abschuss);
-      u.abschuesse = (u.abschuesse ?? 0) + 1;
+    /** Nimmt v aus der Partie, samt Mitfahrer, Wrack und Eintrag auf der Gedenktafel. */
+    const faellt = v => {
       if (v.flieht) { // Asse geben auf, bevor sie fallen, und kommen in einer späteren Mission wieder
         z.einheiten = z.einheiten.filter(w => w !== v);
         E.push({ art: 'entkommen', id: v.id, x: v.x, y: v.y });
@@ -381,7 +430,35 @@ export function macheRegeln(D) {
       }
       E.push({ art: 'zerstoert', id: v.id, x: v.x, y: v.y, typ: v.typ, mit, wrack });
     };
-    const geschossen = new Set(), feuer = new Set();
+    const feuer = new Set(); // Wer sich durch Schüsse oder eine Mine verraten hat
+
+    // Minen: Wer im Zug über ein fremdes Minenfeld kam, löst es aus. Jede Mine trifft einmal.
+    if (z.minen) for (const { id, weg } of E.filter(e => e.art === 'bewegt' || e.art === 'ausgestiegen')) {
+      for (const [x, y] of weg.slice(1)) {
+        const u = einheit(z, id), m = u && !fliegt(u) && mineAuf(z, x, y, as);
+        if (!m) continue;
+        z.minen = z.minen.filter(q => q !== m);
+        const vorher = u.lp;
+        u.lp = Math.max(0, u.lp - MINE);
+        feuer.add(id);
+        E.push({ art: 'mine', id, x, y, schaden: vorher - u.lp, lp: u.lp });
+        if (!u.lp) faellt(u);
+      }
+    }
+
+    // 2. Angriffe
+    const schiesse = (u, v, gezielt) => {
+      const d = schaden(z, u, v, gezielt);
+      feuer.add(u.id);
+      lauf.verdient(u.id, Math.min(d, v.lp));
+      v.lp = Math.max(0, v.lp - d);
+      E.push({ art: 'angriff', id: u.id, ziel: v.id, schaden: d, lp: v.lp, gezielt });
+      if (v.lp > 0) return;
+      lauf.verdient(u.id, EP.abschuss);
+      u.abschuesse = (u.abschuesse ?? 0) + 1;
+      faellt(v);
+    };
+    const geschossen = new Set();
     for (const [id, ziel] of befehl) {
       if (ziel === null) continue;
       const u = einheit(z, id), v = einheit(z, ziel);
@@ -464,6 +541,7 @@ export function macheRegeln(D) {
     }
 
     // 6. Neubauten
+    z.material[zs] -= lauf.stellungen;
     for (const b of lauf.bau) {
       if (aufFeld(z, b.x, b.y)) { E.push({ art: 'bau_blockiert', x: b.x, y: b.y }); continue; }
       const u = { id: z.naechsteId++, typ: b.typ, seite: zs, x: b.x, y: b.y, lp: 100, gefahren: false, in: null, seit: 0, ep: 0, abschuesse: 0, kann: [...(z.technik?.[zs] ?? [])] };
@@ -473,7 +551,7 @@ export function macheRegeln(D) {
     }
 
     // 7. Sieg
-    const erledigt = s => (z.blick ?? s) === s && !z.einheiten.some(u => u.seite === s && !u.freund) && !z.gebaeude.some(g => g.art === 'fabrik' && g.seite === s) && !z.wellen?.some(w => w.seite === s);
+    const erledigt = s => (!z.nebel || (z.blick ?? s) === s) && !z.einheiten.some(u => u.seite === s && !u.freund) && !z.gebaeude.some(g => g.art === 'fabrik' && g.seite === s) && !z.wellen?.some(w => w.seite === s);
     const siegt = (s, grund) => { z.sieger = s; z.grund = grund; E.push({ art: 'sieg', seite: s, grund }); };
     const Z = z.ziel, amEnde = z.phase === 2 && z.runde >= (Z?.runde ?? RUNDEN_MAX);
     const erreicht = Z?.art === 'erreichen' && amZiel(z) >= (Z.anzahl ?? 1);
@@ -485,7 +563,7 @@ export function macheRegeln(D) {
     else if (erledigt(as)) siegt(zs, 'vernichtet');
     else if (amEnde && Z) Z.art === 'halten' ? siegt(Z.seite, 'gehalten') : siegt(gegner(Z.seite), 'zeit');
     else if (amEnde) {
-      const bauten = s => z.gebaeude.filter(g => g.seite === s).length;
+      const bauten = s => z.gebaeude.filter(g => g.seite === s && g.art !== 'bunker').length;
       const wert = s => z.einheiten.filter(u => u.seite === s).reduce((n, u) => n + T(u).kosten * u.lp, 0);
       const d = bauten('A') - bauten('B') || wert('A') - wert('B');
       siegt(d > 0 ? 'A' : 'B', 'rundengrenze');
@@ -541,12 +619,15 @@ export function macheRegeln(D) {
    * Wer geschossen hat, ist von Anfang an zu sehen, gegnerische Wege nur auf eingesehenen Feldern.
    */
   function wahrnehmung(vorher, nachher, ereignisse, seite) {
-    if (!vorher.nebel) return { vorher, ereignisse };
+    if (vorher.minen) { // Fremde Minen verrät auch die Wiedergabe nicht
+      ereignisse = ereignisse.filter(e => e.art !== 'vermint' || kenntMine(nachher, seite, e));
+    }
+    if (!vorher.nebel) return { vorher: sicht(vorher, seite), ereignisse };
     const v = sicht(vorher, seite), da = new Set(v.einheiten.map(u => u.id)), typ = new Map();
     for (const u of [...vorher.einheiten, ...nachher.einheiten]) typ.set(u.id, u);
     const fremd = id => typ.get(id)?.seite !== seite, am = new Map(vorher.einheiten.map(u => [u.id, u]));
     const zeigt = new Set(nachher.einheiten.filter(u => sieht(nachher, seite, u)).map(u => u.id)), L = [];
-    for (const e of ereignisse) if (e.art === 'angriff') { zeigt.add(e.id); zeigt.add(e.ziel); }
+    for (const e of ereignisse) if (e.art === 'angriff') { zeigt.add(e.id); zeigt.add(e.ziel); } else if (e.art === 'mine') zeigt.add(e.id);
     const E = [];
     for (const e of ereignisse) {
       if ((e.art === 'bewegt' || e.art === 'ausgestiegen') && fremd(e.id)) {
@@ -560,12 +641,14 @@ export function macheRegeln(D) {
       } else if (['eingestiegen', 'geborgen', 'verseucht', 'repariert', 'befoerdert', 'gebaut', 'gewachsen', 'getrieben', 'bau_blockiert', 'verhindert'].includes(e.art)) {
         const s = e.art === 'bau_blockiert' ? vorher.gebaeude.find(g => g.x === e.x && g.y === e.y)?.seite : null;
         if (e.art === 'bau_blockiert' ? s === seite : !fremd(e.id) || zeigt.has(e.id)) E.push(e);
+      } else if (['vermint', 'gesperrt', 'geraeumt'].includes(e.art) && fremd(e.id) && !zeigt.has(e.id)) {
+        const { id, ...rest } = e; E.push(rest); // Die Sperre ist zu sehen, der Pionier nicht
       } else if (e.art === 'verstaerkung' && e.seite !== seite) {
         const einheiten = e.einheiten.filter(u => zeigt.has(u.id)); if (einheiten.length) E.push({ ...e, einheiten });
       } else E.push(e);
     }
     const dazu = new Set([...v.einheiten, ...L].map(u => u.id));
-    for (const id of zeigt) if (!dazu.has(id) && am.has(id) && !E.some(e => e.art === 'bewegt' && e.id === id) && ereignisse.some(e => e.art === 'angriff' && (e.id === id || e.ziel === id))) L.push(am.get(id));
+    for (const id of zeigt) if (!dazu.has(id) && am.has(id) && !E.some(e => e.art === 'bewegt' && e.id === id) && ereignisse.some(e => (e.art === 'angriff' && (e.id === id || e.ziel === id)) || (e.art === 'mine' && e.id === id))) L.push(am.get(id));
     return { vorher: { ...v, einheiten: [...v.einheiten, ...kopie(L)].sort((a, b) => a.id - b.id) }, ereignisse: E };
   }
 
@@ -576,5 +659,6 @@ export function macheRegeln(D) {
   return {
     T, neuePartie, amZiel, gerettet, linie, inFlut, kannZuenden, misstraut, schlaeft, karg, ziehende, angreifende, istNacht, einheit, aufFeld, gebaeudeAuf, gelaendeAuf,
     erreichbar, aussteigen, baubar, plane, planung, ziele, schaden, feuerbereit, lauert, fliegt, bewaffnet, loeseAuf, gibAuf, sicht, sieht, siehtFeld, weitblick, wahrnehmung,
+    schrittkosten, sperreAuf, imBunker, weite, kenntMine, pionierarbeit, STELLUNG, MINE,
   };
 }

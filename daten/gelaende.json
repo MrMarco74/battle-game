@@ -5,5 +5,6 @@
   "S": {"name": "Wüste", "kosten": {"fuss": 2, "rad": 2, "kette": 1, "beine": 1, "wurzel": 3, "luft": 1}, "deckung": 0},
   "~": {"name": "Wasser", "kosten": {"fuss": null, "rad": null, "kette": null, "beine": null, "wurzel": null, "luft": 1}, "deckung": 0},
   "V": {"name": "Verseucht", "kosten": {"fuss": 1, "rad": 1, "kette": 1, "beine": 1, "wurzel": 1, "luft": 1}, "deckung": 10},
-  "H": {"name": "Gebäude", "kosten": {"fuss": 1, "rad": 1, "kette": 1, "beine": 1, "wurzel": 1, "luft": 1}, "deckung": 30}
+  "H": {"name": "Gebäude", "kosten": {"fuss": 1, "rad": 1, "kette": 1, "beine": 1, "wurzel": 1, "luft": 1}, "deckung": 30},
+  "B": {"name": "Bunker", "kosten": {"fuss": 1, "rad": 1, "kette": 1, "beine": 1, "wurzel": 1, "luft": 1}, "deckung": 60}
 }

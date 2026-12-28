@@ -1,4 +1,5 @@
 // Bot gegen Bot: node werkzeuge/turnier.mjs [Partien] [StufeA] [StufeB] [Karte] [Misstrauen: 1]
+// Mit NEBEL=1 und AUSBAU=1 davor gelten die Regeln dafür.
 import { readFileSync } from 'node:fs';
 import { macheRegeln } from '../regeln/regeln.js';
 import { macheBot } from '../regeln/bot.js';
@@ -16,7 +17,7 @@ for (const k of nur ? [nur] : ['abhang', 'taeler', 'senke']) {
   const karte = lies(`${/^m\d/.test(k) ? 'missionen' : 'karten'}/${k}.json`), siege = { A: 0, B: 0 }, gruende = {}, runden = [];
   let laengste = 0;
   for (let i = 1; i <= +n; i++) {
-    let z = R.neuePartie(karte, k);
+    let z = R.neuePartie(karte, k, { nebel: Boolean(process.env.NEBEL ?? karte.nebel), ausbau: Boolean(process.env.AUSBAU ?? karte.ausbau) });
     if (scheu && karte.misstrauen) z.misstrauen = karte.misstrauen;
     const st = { A: a, B: b };
     while (!z.sieger) {
