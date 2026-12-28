@@ -1,11 +1,11 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-28",
- "stand": "6fbde94105",
+ "stand": "524fd13a18",
  "dateien": [
   [
    "ansicht/abzeichen.js",
-   "f610b047c00dd62c10c611cd32117a165fadd73e37877b65a8cb92133d6a4d37"
+   "fd68aaea5370e386b0d80f9cac4e404666814aa9a40f817d65943b281d60e7d0"
   ],
   [
    "ansicht/beleben.js",
@@ -25,7 +25,7 @@ self.BATTLE = {
   ],
   [
    "app/app.js",
-   "ea60b5d78aaad7bcdd09bc90b6c8b539105ecf61a0a043dca12b106c28768eb7"
+   "2a7bba8f6b7c0195d229d79673bbbd0606527f65568dca478ab8c57b82b186a5"
   ],
   [
    "app/denker.js",
@@ -53,7 +53,7 @@ self.BATTLE = {
   ],
   [
    "app/staende.js",
-   "6d3522668e7e3a23531933bcb2a02859839a9af8f22797ea08808870ac25411d"
+   "57cadb8efce70fb882e0be9f0e3a74d0866860828b596ffc397a4cbd15177ad5"
   ],
   [
    "app/stil.css",
@@ -153,7 +153,7 @@ self.BATTLE = {
   ],
   [
    "daten/technik.json",
-   "ce3d64ec8d32c33a842dc3bbbc9cc1cf66ebbb39d830cb3a2fb1609c3290a395"
+   "01148890e7735a74c37d7779c2e6043fda86a0f6304867a131ea73e9857c4ba9"
   ],
   [
    "index.html",
@@ -533,7 +533,7 @@ self.BATTLE = {
   ],
   [
    "regeln/erfahrung.js",
-   "bcaeb8e81167be0f81355b153c3e7e45b3b21269299ae725cca84c8a538bd4dd"
+   "3c77d79a71d5f3e0d26d6a4b8f47ca1e98a1b9c63e9af8a677017b4eaa4182b8"
   ],
   [
    "regeln/hex.js",
@@ -541,11 +541,11 @@ self.BATTLE = {
   ],
   [
    "regeln/kampagne.js",
-   "ef868e141b43839cb717e1a4784950559360a2eff9a859f10d6be4ea2e5957b4"
+   "7fce851b8242a48caba00adbad526f86734c55428118feca7ec608876558022c"
   ],
   [
    "regeln/regeln.js",
-   "b366ee0984a9ff84c440c7b297786a28b9e13e1aab82e6111b2420a40730dd4e"
+   "3524616ff950287b52eee7e4c8acc080f5f030e4779e7d6fdf5241f6e83e85cb"
   ],
   [
    "symbole/symbol-180.png",

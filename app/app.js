@@ -1,6 +1,6 @@
 // Bedienung und Ablauf einer Hotseat-Partie. Regeln stehen in regeln/, Darstellung in ansicht/.
 import { macheRegeln, RUNDEN_MAX } from '../regeln/regeln.js';
-import { rang, RAENGE, SCHWELLEN, JE_RANG, nameVon, VETERAN } from '../regeln/erfahrung.js';
+import { rang, bonus, RAENGE, SCHWELLEN, JE_RANG, nameVon, VETERAN } from '../regeln/erfahrung.js';
 import { macheBot } from '../regeln/bot.js';
 import { abstand } from '../regeln/hex.js';
 import { macheAnsicht } from '../ansicht/karte.js';
@@ -9,7 +9,7 @@ import { spiele as ton, tonAn, schalteTon, testeTon, musik, musikText, beiMusik,
 import { VERSION } from './version.js';
 import * as pwa from './pwa.js';
 import { PLAETZE, mangel, kampagneGut, packe, entpacke } from './staende.js';
-import { FUNDE, neueKampagne, stelleAuf, nachMission, forsche, spezialisiere } from '../regeln/kampagne.js';
+import { erforschbar, spezialitaeten, FUNDE, neueKampagne, stelleAuf, nachMission, forsche, spezialisiere } from '../regeln/kampagne.js';
 import { macheFernspiel } from './fernspiel.js';
 import { AKTE, MISSIONEN, FILME, FUNDTEXT } from './missionen.js';
 import { hebeAn, erledigt, naechste, lage, bilanzVon, nachSieg } from './fortschritt.js';
@@ -151,7 +151,8 @@ const satGebiete = z => [...(offen().signale ?? []).map(q => ({ felder: umkreis(
 /** Einsätze der Satelliten: auswählen, zurücknehmen oder nachsehen, wann sie wieder bereit sind. */
 function satellitenblatt() {
   const s = amZug(), z = plan().zustand, ab = R.satellitAb(z, s), da = satBefehl(), L = da ? null : R.einsaetze(z), schluss = knopf('Zurück zur Karte', () => { zu(); zeichne(); }, { haupt: true });
-  const text = da ? `Befohlen: <b>${satName(da)}</b>. Danach sind die Satelliten ${R.SATELLIT.pause} Runden lang nicht bereit.` : L ? `Ein Einsatz, danach sind die Satelliten ${R.SATELLIT.pause} Runden lang nicht bereit.` : `Wieder bereit in <b>Runde ${ab}</b>. Verlierst du das Kontrollzentrum, sind auch die Satelliten weg.`;
+  const pause = R.satellitPause(p.zustand, R.ziehende(p.zustand));
+  const text = da ? `Befohlen: <b>${satName(da)}</b>. Danach sind die Satelliten ${pause} Runden lang nicht bereit.` : L ? `Ein Einsatz, danach sind die Satelliten ${pause} Runden lang nicht bereit.` : `Wieder bereit in <b>Runde ${ab}</b>. Verlierst du das Kontrollzentrum, sind auch die Satelliten weg.`;
   blatt(`<h2>Satelliten</h2><p>${text}</p><div id="einsaetze" class="karten"></div>`, [...(da ? [knopf('Doch nicht', () => { p.zuege = p.zuege.filter(b => b !== da); ton('befehl'); sichere(); zu(); zeichne(); })] : []), schluss], { durch: true, seite: s });
   if (L) for (const n of ['aufklaerung', 'stoerung', 'kapsel', 'material']) {
     const geht = n === 'kapsel' ? L.kapsel.length : L[n]; if (n === 'stoerung' && !z.nebel) continue;
@@ -423,8 +424,8 @@ function details(name, { u = null, zurueck = null } = {}) {
   const schliesse = () => { vitrine.weg(); ansicht?.halte(false); };
   const zeig = d => () => { schliesse(); details(alle[(alle.indexOf(name) + d + alle.length) % alle.length], { zurueck }); };
   const r = u ? rang(u) : 0, ep = u?.ep ?? 0;
-  blatt(`<canvas id="vitrine" aria-label="${t.name}, mit dem Finger drehbar"></canvas><h2>${SEITE[s].zeichen} ${u ? voll(u) : t.name}</h2><p>${t.text}</p>${u ? `<p><b>${RAENGE[r]}</b>${r ? ` (+${r * JE_RANG} % Angriff und Verteidigung)` : ''} · ${abschuesse(u)}${u.missionen ? ` · ${u.missionen} Missionen überlebt` : ''}</p>` : ''}${technikVon(u).map(k => `<p>★ <b>${k.name}</b>: ${k.text}</p>`).join('')}<dl>
-${u ? balken('Erfahrung', r === 3 ? 1 : ep - SCHWELLEN[r], r === 3 ? 1 : SCHWELLEN[r + 1] - SCHWELLEN[r], r === 3 ? `${ep}, höchster Rang` : `${ep} von ${SCHWELLEN[r + 1]} bis ${RAENGE[r + 1]}`) : ''}${u ? balken('Zustand', u.lp, 100, `${u.lp} von 100 LP`) : ''}${balken('Gegen Boden', t.boden, 75, t.boden || 'keine')}${balken('Gegen Luft', t.luft, 65, t.luft || 'keine')}${balken('Panzerung', t.panzerung, 65)}${balken('Bewegung', t.bewegung, 8, `${t.bewegung}, ${ANTRIEB[t.antrieb]}`)}${balken('Reichweite', b, 7, b ? (a === b ? `${a} Feld` : `${a} bis ${b} Felder`) : 'keine')}</dl>
+  blatt(`<canvas id="vitrine" aria-label="${t.name}, mit dem Finger drehbar"></canvas><h2>${SEITE[s].zeichen} ${u ? voll(u) : t.name}</h2><p>${t.text}</p>${u ? `<p><b>${RAENGE[r]}</b>${r ? ` (+${bonus(u)} % Angriff und Verteidigung)` : ''} · ${abschuesse(u)}${u.missionen ? ` · ${u.missionen} Missionen überlebt` : ''}</p>` : ''}${technikVon(u).map(k => `<p>★ <b>${k.name}</b>: ${k.text}</p>`).join('')}<dl>
+${u ? balken('Erfahrung', r === 4 ? 1 : ep - SCHWELLEN[r], r === 4 ? 1 : SCHWELLEN[r + 1] - SCHWELLEN[r], r === 4 ? `${ep}, höchster Rang` : `${ep} von ${SCHWELLEN[r + 1]} bis ${RAENGE[r + 1]}`) : ''}${u ? balken('Zustand', u.lp, 100, `${u.lp} von 100 LP`) : ''}${balken('Gegen Boden', t.boden, 75, t.boden || 'keine')}${balken('Gegen Luft', t.luft, 65, t.luft || 'keine')}${balken('Panzerung', t.panzerung, 65)}${balken('Bewegung', t.bewegung, 8, `${t.bewegung}, ${ANTRIEB[t.antrieb]}`)}${balken('Reichweite', b, 7, b ? (a === b ? `${a} Feld` : `${a} bis ${b} Felder`) : 'keine')}</dl>
 ${kann.length ? `<ul>${kann.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}<h3>Bewegungskosten je Feld</h3><ul class="wege">${wege}</ul>`, [], { seite: s });
   const reihe = document.createElement('div'); reihe.className = 'reihe unten';
   if (zurueck) reihe.append(knopf('◀', zeig(-1)), knopf('Zurück', () => { schliesse(); zurueck(); }, { haupt: true }), knopf('▶', zeig(1)));
@@ -460,8 +461,8 @@ const hilfetext = () => `<h2>So geht Battle</h2><ul>
 <li><b>Material (M).</b> HQ und Fabrik bringen je Runde 100, ein Bergwerk (M) 150. Bergungsroboter holen zusätzlich Material aus Wracks.</li>
 <li><b>Transport.</b> Ein Trupp steigt ein, indem er auf das Depotfahrzeug zieht (grünes Feld). Das Fahrzeug kann danach noch fahren. Ab der nächsten Runde: Fahrzeug antippen, „Aussteigen“. Wird es zerstört, ist auch der Trupp verloren.</li>
 <li><b>Reparatur.</b> Depotfahrzeug und Bergungsroboter reparieren Nachbarn, nachdem geschossen wurde.</li>
-<li><b>Erfahrung.</b> Schaden, Abschüsse, Reparieren, Einnehmen und Transportieren bringen Erfahrung. Die Winkel neben der Lebensanzeige zeigen den Rang: Erfahren, Veteran, Elite. Jeder Rang gibt ${JE_RANG} % Angriff und Verteidigung. Veteranen bekommen einen Namen.</li>
-<li><b>Forschung.</b> In der Kampagne bringt jedes Labor (L), das du am Ende hältst, ein Projekt. Eliten bekommen ab Akt 2 eine Spezialität, die du auswählst.</li>
+<li><b>Erfahrung.</b> Schaden, Abschüsse, Reparieren, Einnehmen und Transportieren bringen Erfahrung. Die Winkel neben der Lebensanzeige zeigen den Rang: Erfahren, Veteran, Elite, Legende. Jeder Rang bis Elite gibt ${JE_RANG} % Angriff und Verteidigung. Veteranen bekommen einen Namen.</li>
+<li><b>Forschung.</b> In der Kampagne bringt jedes Labor (L), das du am Ende hältst, ein Projekt. Projekte verbessern Einheiten oder schalten neue frei: Pioniere, Sturmtrupp, Haubitze und Minen gibt es dort erst nach der Forschung. Eliten bekommen ab Akt 2 eine Spezialität, die du auswählst, Legenden eine zweite.</li>
 <li><b>Pflanzen</b> sind bei Tag stark und heilen sich, nachts schlafen sie. Auf Wüste und Gebirge sind sie schwach.</li>
 <li><b>Sieg.</b> Bring einen Kundschaftertrupp, eine Spinnendrohne oder einen anderen Einnehmer ins feindliche Hauptquartier (HQ), oder zerstöre alles. Nach Runde ${RUNDEN_MAX} wird gezählt.</li>
 <li><b>Karte.</b> Ein Finger schiebt, zwei zoomen und drehen.</li></ul>`;
@@ -637,7 +638,7 @@ const tafel = L => { const N = L.filter(g => rang(g) >= VETERAN); return N.lengt
 function kampagne(frisch = null) {
   const k = lieskampagne();
   if (!k) {
-    blatt(`<h2>Kampagne</h2><p>Drei Akte mit je drei Missionen, dann die letzte Schlacht. Wer überlebt, sammelt Erfahrung und kommt in die nächste mit. Wer fällt, ist verloren.</p><p>Wie stark soll der Gegner sein?</p><div class="karten" id="wahlen"></div>`, [...(alleFilme ? [knopf('Filme ansehen', filmliste)] : []), knopf('Zurück', start, { haupt: true })]);
+    blatt(`<h2>Kampagne</h2><p>Vier Akte, von der ersten Erkundung bis zur letzten Schlacht. Wer überlebt, sammelt Erfahrung und kommt in die nächste mit. Wer fällt, ist verloren.</p><p>Wie stark soll der Gegner sein?</p><div class="karten" id="wahlen"></div>`, [...(alleFilme ? [knopf('Filme ansehen', filmliste)] : []), knopf('Zurück', start, { haupt: true })]);
     return auswahl('wahlen', [['Leicht', 'Für die Geschichte.', 'leicht'], ['Mittel', 'Verzeiht wenige Fehler.', 'mittel'], ['Schwer', 'Denkt voraus.', 'schwer']].map(([t, x, stufe]) => [t, x, () => {
       const n = { erledigt: [], stufe, stand: neueKampagne('A'), bilanz: {} }; try { localStorage.removeItem(EINSATZ); } catch { /* dann gibt es auch keinen */ } merke(n); speichereGesehen([]); film('intro', () => kampagne());
     }]));
@@ -674,15 +675,18 @@ const gesehen = () => { try { return JSON.parse(localStorage.getItem(GESEHEN) ??
 const speichereGesehen = L => { try { localStorage.setItem(GESEHEN, JSON.stringify(L)); } catch { /* dann läuft der Film eben noch einmal */ } };
 const alleFilme = new URLSearchParams(location.search).has('filme'); // zum Prüfen: zeigt auch Filme, die noch nicht dran waren
 const filmliste = () => blatt('<h2>Filme</h2>', [...(alleFilme ? Object.keys(FILME) : ['intro', ...gesehen()]).map(n => knopf(FILME[n].name, () => film(n, filmliste))), knopf('Zurück', () => kampagne(), { haupt: true })]);
+const ZWEIGE = { pioniere: 'Pioniere', waffen: 'Waffen', buendnis: 'Bündnis' };
+const danach = n => { const L = Object.values(D.technik).filter(t => t.nach === n).map(t => t.name); return L.length ? `<br><i>Danach möglich: ${L.join(', ')}</i>` : ''; };
 /** Vor der Mission: offene Forschung und Spezialitäten vergeben. Liefert true, solange noch etwas zu wählen ist. */
 function vorbereitung(k, name) {
   const waehle = (html, L, tu) => { blatt(`${html}<div class="karten" id="wahlen"></div>`, [knopf('Zurück', () => kampagne())]); auswahl('wahlen', L.map(([n, t]) => [t.name, t.text, () => { const neu = { ...k, stand: tu(n) }; merke(neu); besprechung(neu, name); }])); return true; };
-  const T = Object.entries(D.technik), offen = T.filter(([n, t]) => t.art === 'menschen' && !k.stand.technik?.includes(n)), zahl = k.stand.forschung ?? 0;
-  if (zahl > 0 && offen.length) return waehle(`<h2>Forschung</h2><p>Aus den Laboren: ${zahl === 1 ? 'Ein Projekt' : `${zahl} Projekte`}. Was du wählst, gilt für den Rest der Kampagne, auch für neu gebaute Einheiten.</p>`, offen, n => forsche(k.stand, n));
-  const i = mission(name).akt >= 1 ? k.stand.kader.findIndex(u => rang(u) === 3 && !u.kann?.length) : -1;
+  const akt = mission(name).akt, offen = erforschbar(k.stand, D.technik, akt), zahl = k.stand.forschung ?? 0;
+  if (zahl > 0 && offen.length) return waehle(`<h2>Forschung</h2><p>Aus den Laboren: ${zahl === 1 ? 'Ein Projekt' : `${zahl} Projekte`}. Was du wählst, gilt für den Rest der Kampagne, auch für neu gebaute Einheiten.</p>`,
+    Object.keys(ZWEIGE).flatMap(z => offen.filter(([, t]) => t.zweig === z)).map(([n, t]) => [n, { name: `${ZWEIGE[t.zweig]}: ${t.name}`, text: t.text + danach(n) }]), n => forsche(k.stand, n));
+  const i = akt >= 1 ? k.stand.kader.findIndex(u => spezialitaeten(u, D.technik).length) : -1;
   if (i < 0) return false;
   const u = k.stand.kader[i];
-  return waehle(`<h2>Eine Elite wählt ihre Spezialität</h2><p><b>${voll({ ...u, seite: 'A' })}</b>, ${abschuesse(u)}. Die Wahl gilt für immer.</p>`, T.filter(([, t]) => t.art === 'spezialitaet' && t.fuer.includes(u.typ)), n => spezialisiere(k.stand, i, n));
+  return waehle(`<h2>${u.kann?.length ? 'Eine Legende wählt ihre zweite Spezialität' : 'Eine Elite wählt ihre Spezialität'}</h2><p><b>${voll({ ...u, seite: 'A' })}</b>, ${abschuesse(u)}. Die Wahl gilt für immer.</p>`, spezialitaeten(u, D.technik), n => spezialisiere(k.stand, i, n));
 }
 /** Spielt einen Film, der in dieser Kampagne noch nicht lief. Liefert true, wenn er läuft. */
 const einmal = (name, danach) => { if (!name || gesehen().includes(name)) return false; speichereGesehen([...gesehen(), name]); film(name, danach); return true; };
@@ -692,7 +696,7 @@ function besprechung(k, name) {
   const m = mission(name), scheu = m.scheu && (k.stand.funde?.length ?? 0) < FUNDE;
   if (einmal(scheu ? m.scheu.film : m.film, () => besprechung(k, name))) return;
   erzaehle(`<h2>${m.name}</h2>${absaetze(scheu ? [...m.vor, m.scheu.text] : m.vor)}<p><b>Auftrag:</b> ${m.auftrag}</p>${neues(m)}`, [knopf('Los geht’s', () => sicher(async () => {
-    const karte = await hole(`daten/missionen/${m.datei}.json`), { zustand, reserve } = stelleAuf(k.stand, R.neuePartie(karte, m.datei), karte);
+    const karte = await hole(`daten/missionen/${m.datei}.json`), { zustand, reserve } = stelleAuf(k.stand, R.neuePartie(karte, m.datei), karte, D.technik);
     p = { bot: { seite: 'B', stufe: k.stufe, saat: Date.now() % 1000003 }, kampagne: { ...k, mission: name, reserve }, zustand, schritt: 'zug', zuege: [], angriffe: [], letzte: null };
     wahl = ziel = fremd = null; sichere(); await buehne();
   }), { haupt: true }), knopf('Zurück', () => kampagne())]);

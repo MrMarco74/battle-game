@@ -14,7 +14,7 @@ const stand = (L, gebaeude = []) => R.neuePartie({
 const nr = (z, id) => R.einheit(z, id);
 
 test('Ränge beginnen genau an der Schwelle, fehlende Erfahrung ist Rekrut', () => {
-  assert.deepEqual([undefined, 0, 99, 100, 299, 300, 699, 700, 9999].map(ep => rang({ ep })), [0, 0, 0, 1, 1, 2, 2, 3, 3]);
+  assert.deepEqual([undefined, 0, 99, 100, 299, 300, 699, 700, 1499, 1500, 9999].map(ep => rang({ ep })), [0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4]);
 });
 
 test('Jeder Rang verstärkt Angriff und Verteidigung', () => {

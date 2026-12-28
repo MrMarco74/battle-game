@@ -1,7 +1,7 @@
 // Regelkern: reine Funktionen auf einfachen Daten. Kein Browser, keine Uhr, kein Zufall,
 // nur ganze Zahlen. Gleiche Eingabe ergibt immer das gleiche Ergebnis.
 import { nachbarn, abstand } from './hex.js';
-import { rang, JE_RANG, EP, VETERAN } from './erfahrung.js';
+import { rang, bonus, EP, VETERAN } from './erfahrung.js';
 
 export const RUNDEN_MAX = 30;
 export const FORMAT = 1;
@@ -34,6 +34,8 @@ export function macheRegeln(D) {
         if (!e?.fuer.includes(u.typ)) continue;
         for (const [f, plus] of Object.entries(e.plus)) {
           if (f === 'weite') w.reichweite = [w.reichweite[0], w.reichweite[1] + plus];
+          else if (f === 'sicht') w.sicht = (w.sicht ?? 3) + plus;
+          else if (f === 'flick') w.flick = (w.flick ?? 0) + plus;
           else if (f === 'panzerung' || w[f] > 0) w[f] += plus;
         }
       }
@@ -88,6 +90,7 @@ export function macheRegeln(D) {
   const gestoert = (z, seite, x, y) => signal(z, 'stoerung', gegner(seite), x, y);
   const haeltZentrum = (z, s) => z.gebaeude.some(g => g.art === 'zentrum' && g.seite === s);
   /** Runde, ab der die Satelliten dieser Seite wieder bereit sind, null ohne Kontrollzentrum. */
+  const satellitPause = (z, s) => SATELLIT.pause - (z.technik?.[s]?.includes('bahn') ? 1 : 0);
   const satellitAb = (z, s) => (z.satellit && haeltZentrum(z, s) ? z.satellit[s] : null);
   /** Was die ziehende Seite jetzt befehlen kann. kapsel nennt die Einheiten, die sie reparieren könnte. */
   function einsaetze(z) {
@@ -248,9 +251,11 @@ export function macheRegeln(D) {
   const amZiel = z => (z.ziel?.art === 'flut' ? treiben(z, gegner(z.ziel.seite)).length : z.ziel?.art !== 'erreichen' ? 0 : z.einheiten.filter(u => u.seite === z.ziel.seite && !u.freund && u.in === null && !fliegt(u)
     && abstand(u.x, u.y, z.ziel.x, z.ziel.y) <= (z.ziel.anzahl ? 1 : 0)).length);
 
+  /** In der Kampagne muss manches erst erforscht werden: z.gesperrt nennt Einheiten und Arbeiten. */
+  const gesperrt = (z, seite, was) => Boolean(z?.gesperrt?.[seite]?.includes(was));
   /** Pioniere gibt es nur, wenn die Partie sie erlaubt. */
   const baubar = (seite, z = null) => Object.keys(D.einheiten)
-    .filter(t => (!D.einheiten[t].ausbau || z?.ausbau) && D.einheiten[t].partei === (seite === 'A' ? 'menschen' : 'maschinen'));
+    .filter(t => (!D.einheiten[t].ausbau || z?.ausbau) && !gesperrt(z, seite, t) && D.einheiten[t].partei === (seite === 'A' ? 'menschen' : 'maschinen'));
 
   /** Kann diese Einheit den Damm sprengen? Sie muss auf dem eingenommenen Damm stehen, und die Flut muss sich lohnen. */
   const kannZuenden = (z, id) => {
@@ -266,7 +271,7 @@ export function macheRegeln(D) {
     for (const [x, y] of nachbarn(u.x, u.y)) {
       if (!imFeld(z, x, y)) continue;
       if (sperreAuf(z, x, y) || z.minen.some(m => m.x === x && m.y === y)) L.push({ art: 'raeumen', x, y });
-      else if (!gebaeudeAuf(z, x, y) && !aufFeld(z, x, y) && D.gelaende[z.gelaende[y][x]].kosten.fuss !== null) L.push({ art: 'legen', x, y }, { art: 'sperren', x, y });
+      else if (!gebaeudeAuf(z, x, y) && !aufFeld(z, x, y) && D.gelaende[z.gelaende[y][x]].kosten.fuss !== null) L.push(...(gesperrt(z, u.seite, 'legen') ? [] : [{ art: 'legen', x, y }]), { art: 'sperren', x, y });
     }
     return L;
   }
@@ -402,7 +407,7 @@ export function macheRegeln(D) {
     let deckung = fliegt(v) ? 0 : gelaendeAuf(z, v.x, v.y).deckung;
     if ((T(u).artillerie || T(u).sturm) && imBunker(z, v)) deckung /= 2; // Artillerie schlägt durch die Decke, Sturmtrupps kommen herein
     let roh = angriffswert(u, v) * (50 + Math.floor(u.lp / 2)) * (gezielt ? 100 : 50) * (100 - deckung)
-      * (100 + JE_RANG * rang(u)) * (100 - JE_RANG * rang(v)) * (karg(z, u) ? 6 : 10);
+      * (100 + bonus(u)) * (100 - bonus(v)) * (karg(z, u) ? 6 : 10);
     if (imBunker(z, u)) roh = roh / 2 * 3;
     return Math.max(1, Math.floor(roh / 100000000000) - T(v).panzerung);
   }
@@ -518,7 +523,7 @@ export function macheRegeln(D) {
     // 4. Reparatur, nur die höchste zählt
     for (const u of eigene()) {
       if (fliegt(u) || u.lp >= 100) continue;
-      let plus = T(u).repariertSich ? T(u).reparatur : T(u).heilt && !karg(z, u) && !istNacht(z) ? T(u).heilt : 0, helfer = null;
+      let plus = T(u).repariertSich ? T(u).reparatur : T(u).heilt && !karg(z, u) && !istNacht(z) ? T(u).heilt : T(u).flick ?? 0, helfer = null;
       for (const [a, b] of nachbarn(u.x, u.y)) {
         const v = aufFeld(z, a, b);
         if (v && v.seite === zs) {
@@ -536,7 +541,7 @@ export function macheRegeln(D) {
     // Satelliten: Die Kapsel landet nach dem Kampf, Aufklärung und Störung beginnen am Ende der Phase
     if (lauf.satellit) {
       const { einsatz, id, x, y } = lauf.satellit, e = { art: 'satellit', einsatz, seite: zs };
-      z.satellit[zs] = z.runde + SATELLIT.pause;
+      z.satellit[zs] = z.runde + satellitPause(z, zs);
       if (einsatz === 'kapsel') {
         const u = einheit(z, id), plus = u && u.in === null ? Math.min(SATELLIT.heilt, 100 - u.lp) : 0; // Ist sie gefallen, ist die Kapsel verloren
         if (u) { u.lp += plus; E.push({ ...e, id, x: u.x, y: u.y, plus, lp: u.lp }); } else E.push({ ...e, plus: 0 });
@@ -712,6 +717,6 @@ export function macheRegeln(D) {
     T, neuePartie, amZiel, gerettet, linie, inFlut, kannZuenden, misstraut, schlaeft, karg, ziehende, angreifende, istNacht, einheit, aufFeld, gebaeudeAuf, gelaendeAuf,
     erreichbar, aussteigen, baubar, plane, planung, ziele, schaden, feuerbereit, lauert, fliegt, bewaffnet, loeseAuf, gibAuf, sicht, sieht, siehtFeld, weitblick, wahrnehmung,
     schrittkosten, sperreAuf, imBunker, weite, kenntMine, pionierarbeit, STELLUNG, MINE,
-    einsaetze, satellitAb, unterAuge, gestoert, SATELLIT,
+    einsaetze, satellitAb, satellitPause, unterAuge, gestoert, SATELLIT,
   };
 }

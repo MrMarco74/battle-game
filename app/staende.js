@@ -33,6 +33,7 @@ export function mangel(p, D, karten) {
     && (p.kampagne == null || (kampagneGut(p.kampagne, D, karten) && karten.includes(p.kampagne.mission) && liste(p.kampagne.reserve) && p.kampagne.reserve.every(u => veteran(u, D)) && p.bot?.seite === 'B'))
     && (z.nebel == null || (z.nebel === true && [z.spuren?.A, z.spuren?.B].every(L => liste(L) && L.every(q => q && Object.hasOwn(D.einheiten, q.typ) && [q.id, q.x, q.y, q.runde].every(ganz)))))
     && (z.ausbau == null ? z.minen == null && z.sperren == null : z.ausbau === true && [z.minen, z.sperren].every(L => liste(L) && L.every(q => q && ganz(q.x) && ganz(q.y))) && z.minen.every(m => seite(m.seite)))
+    && (z.gesperrt == null || (typeof z.gesperrt === 'object' && Object.entries(z.gesperrt).every(([s, L]) => seite(s) && liste(L) && L.every(n => typeof n === 'string'))))
     && (z.satellit == null ? z.signale == null && !z.gebaeude.some(g => g.art === 'zentrum') : z.ausbau === true && ganz(z.satellit.A) && ganz(z.satellit.B) && liste(z.signale) && z.signale.every(q => q && ['aufklaerung', 'stoerung'].includes(q.art) && seite(q.seite) && [q.x, q.y, q.rest].every(ganz)))
     && (z.flut == null || (liste(z.flut) && z.flut.length === z.hoehe && z.flut.every(r => typeof r === 'string' && r.length === z.breite)))
     && (z.wellen == null || (liste(z.wellen) && z.wellen.every(w => w && seite(w.seite) && ganz(w.runde) && liste(w.einheiten) && w.einheiten.every(u => u && Object.hasOwn(D.einheiten, u.typ) && ganz(u.x) && ganz(u.y)))))

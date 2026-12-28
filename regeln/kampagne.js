@@ -1,6 +1,6 @@
 // Veteranen von Mission zu Mission. Nichts wird verändert, deshalb ist ein Neustart
 // der Mission einfach ein weiterer Aufruf von stelleAuf mit derselben Kampagne.
-import { rang, VETERAN } from './erfahrung.js';
+import { rang, ELITE, VETERAN } from './erfahrung.js';
 
 /** kader: [{ typ, ep, abschuesse, missionen, name, kann }], tafel: Gefallene mit Namen, benannt: vergebene Namen,
  *  technik: erforschte Einträge, forschung: offene Projekte, funde: Karten, deren Fund gesichert ist.
@@ -10,11 +10,18 @@ export const neueKampagne = seite => ({ seite, kader: [], tafel: [], benannt: 0,
 
 /** Schließt ein offenes Forschungsprojekt ab. */
 export const forsche = (k, name) => ({ ...k, technik: [...(k.technik ?? []), name], forschung: (k.forschung ?? 0) - 1 });
-/** Gibt einer Elite im Kader ihre Spezialität. */
-export const spezialisiere = (k, i, name) => ({ ...k, kader: k.kader.map((u, j) => (j === i ? { ...u, kann: [name] } : u)) });
+/** Was jetzt zur Wahl steht: [[name, eintrag]]. technik ist D.technik, akt der Akt der nächsten Mission (ab 0). */
+export const erforschbar = (k, technik, akt) => Object.entries(technik).filter(([n, t]) => t.art === 'menschen' && !k.technik?.includes(n) && (!t.nach || k.technik?.includes(t.nach)) && (t.akt ?? 0) <= akt);
+/** Einheiten und Arbeiten, die noch niemand erforscht hat. */
+export const nochGesperrt = (k, technik) => Object.entries(technik).flatMap(([n, t]) => (k.technik?.includes(n) ? [] : t.frei ?? []));
+/** Spezialitäten, die dieser Einheit noch offenstehen: eine als Elite, eine zweite als Legende. */
+export const spezialitaeten = (u, technik) => ((u.kann?.length ?? 0) > rang(u) - ELITE ? [] : Object.entries(technik).filter(([n, t]) => t.art === 'spezialitaet' && t.fuer.includes(u.typ) && !u.kann?.includes(n)));
+/** Gibt einer Elite oder Legende im Kader ihre Spezialität. */
+export const spezialisiere = (k, i, name) => ({ ...k, kader: k.kader.map((u, j) => (j === i ? { ...u, kann: [...(u.kann ?? []), name] } : u)) });
 
-/** Setzt die Erfahrensten auf vorhandene Einheiten gleicher Art. Wer keinen Platz findet, bleibt in Reserve. */
-export function stelleAuf(kampagne, zustand, karte = null) {
+/** technik (D.technik) sperrt, was noch nicht erforscht ist. karte.frei nennt, was eine Mission trotzdem erlaubt.
+ *  Setzt die Erfahrensten auf vorhandene Einheiten gleicher Art. Wer keinen Platz findet, bleibt in Reserve. */
+export function stelleAuf(kampagne, zustand, karte = null, technik = {}) {
   const z = JSON.parse(JSON.stringify(zustand)), reserve = [];
   const frei = z.einheiten.filter(u => u.seite === kampagne.seite && !u.freund);
   z.technik[kampagne.seite] = [...(kampagne.technik ?? [])];
@@ -27,6 +34,8 @@ export function stelleAuf(kampagne, zustand, karte = null) {
     Object.assign(u, { ep, abschuesse, missionen, kann: [...u.kann, ...kann] }, name === undefined ? {} : { name });
   }
   z.benannt[kampagne.seite] = kampagne.benannt;
+  const zu = z.ausbau ? nochGesperrt(kampagne, technik).filter(n => !karte?.frei?.includes(n)) : [];
+  if (zu.length) z.gesperrt = { [kampagne.seite]: zu };
   if (karte?.misstrauen && (kampagne.funde ?? []).length < FUNDE) z.misstrauen = karte.misstrauen;
   return { zustand: z, reserve };
 }
