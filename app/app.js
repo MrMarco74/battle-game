@@ -12,10 +12,13 @@ import { PLAETZE, mangel, kampagneGut, packe, entpacke } from './staende.js';
 import { FUNDE, neueKampagne, stelleAuf, nachMission, forsche, spezialisiere } from '../regeln/kampagne.js';
 import { macheFernspiel } from './fernspiel.js';
 import { AKTE, MISSIONEN, FILME, FUNDTEXT } from './missionen.js';
+import { hebeAn, erledigt, naechste, lage, bilanzVon, nachSieg } from './fortschritt.js';
+import { ORTE, weltkarte, besitz } from './welt.js';
+const mission = n => MISSIONEN.find(m => m.datei === n), NAMEN = MISSIONEN.map(m => m.datei);
 
 const $ = id => document.getElementById(id);
 const hole = async p => { const r = await fetch(p, { cache: 'no-cache' }); if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.json(); };
-const SEITE = { A: { name: 'Menschen', zeichen: '▲' }, B: { get name() { return MISSIONEN[p?.kampagne?.mission]?.gegner ?? 'Maschinen'; }, zeichen: '◆' } };
+const SEITE = { A: { name: 'Menschen', zeichen: '▲' }, B: { get name() { return mission(p?.kampagne?.mission)?.gegner ?? 'Maschinen'; }, zeichen: '◆' } };
 const ABLAGE = 'battle.partie', KAMPAGNE = 'battle.kampagne', EINSATZ = 'battle.kampagne.partie';
 const GRUND = { hauptquartier: 'Das Hauptquartier ist gefallen.', vernichtet: 'Der Gegner hat weder Einheiten noch Fabriken.', rundengrenze: `Nach Runde ${RUNDEN_MAX} zählen Gebäude, dann der Wert der Einheiten.`, aufgegeben: 'Die Gegenseite hat aufgegeben.', erreicht: 'Das Ziel ist erreicht.', gehalten: 'Die Stellung ist gehalten.', flut: 'Die Flut hat das Flussbett leer gespült.', herzen: 'Zu viele Wurzelherzen sind verloren.', zeit: 'Die Zeit ist abgelaufen.' };
 const HELL = '#ffe08a', ROT = '#ff6a4a', BLAU = '#4fb4ff', GRUEN = '#8fe06a', GOLD = '#ffc25a';
@@ -42,7 +45,8 @@ function leseStand(ort) {
   let roh; try { roh = localStorage.getItem(ort); } catch { return null; }
   if (!roh) return null;
   try {
-    const d = JSON.parse(roh), partie = ort === ABLAGE || ort === EINSATZ ? d : d.partie, m = mangel(partie, D, ort === EINSATZ ? MISSIONEN.map(k => k.datei) : KARTENNAMEN());
+    const d = JSON.parse(roh), partie = ort === ABLAGE || ort === EINSATZ ? d : d.partie; if (ort === EINSATZ && partie?.kampagne) partie.kampagne = hebeAn(partie.kampagne);
+    const m = mangel(partie, D, ort === EINSATZ ? NAMEN : KARTENNAMEN());
     return m ? { name: d.name, mangel: m, roh } : { name: d.name, zeit: d.zeit, partie };
   } catch { return { mangel: 'Der Spielstand ist beschädigt.', roh }; }
 }
@@ -558,7 +562,7 @@ async function aktualisiere() {
 }
 
 /** Jeder Akt hat sein eigenes Stück, Einzel- und Fernpartien bleiben ohne Musik. */
-const stueck = () => (p?.kampagne ? `mission${MISSIONEN[p.kampagne.mission].akt + 1}` : false);
+const stueck = () => (p?.kampagne ? `mission${mission(p.kampagne.mission).akt + 1}` : false);
 async function buehne() {
   musik(stueck());
   if (!ansicht || ansichtKarte !== p.zustand.karte) {
@@ -600,7 +604,9 @@ function einstieg() {
   blatt(`<h2>${p.bot ? `${SEITE[ich].zeichen} Du führst die ${SEITE[ich].name}` : '▲ Menschen fangen an'}</h2><p>Ziel: Bring deinen <b>${wer}</b> ins feindliche HQ ${ich === 'A' ? 'oben' : 'unten'} auf der Karte, oder zerstöre alles. Schütze dabei dein eigenes HQ ${ich === 'A' ? 'unten' : 'oben'}.</p>${fabrik ? `<p><b>Neu auf dieser Karte:</b> Tippe deine Fabrik (F) an, um Einheiten zu bauen. Freie Gebäude (grau) nimmt dein ${wer} ein. Eine Mine (M) bringt am meisten Material.</p>` : ''}<p><b>Dein erster Schritt:</b> ${schritt}</p>`, [knopf('Los geht’s', () => { musik(false); zu(); zeichne(); }, { haupt: true })], { durch: true, seite: ich });
 }
 // ---- Kampagne: Fortschritt und laufender Einsatz liegen getrennt von der Einzelpartie ----
-const lieskampagne = () => { try { const k = JSON.parse(localStorage.getItem(KAMPAGNE)); return kampagneGut(k, D, MISSIONEN.length) ? k : null; } catch { return null; } };
+const lieskampagne = () => { try { const roh = localStorage.getItem(KAMPAGNE), k = hebeAn(JSON.parse(roh)); if (!kampagneGut(k, D, NAMEN)) return null;
+  if (JSON.parse(roh).erledigt === undefined) { localStorage.setItem(KAMPAGNE + '.alt', roh); localStorage.setItem(KAMPAGNE, JSON.stringify(k)); } // Fassung mit Missionsnummer: umrechnen, Original aufheben
+  return k; } catch { return null; } };
 const merke = k => { try { localStorage.setItem(KAMPAGNE, JSON.stringify(k)); } catch { speicherfehler = true; } };
 const absaetze = L => `<div class="terminal">${L.map(t => `<p>${t}</p>`).join('')}</div>`;
 /** Blendet reinen Text Zeichen für Zeichen ein. Der Rest steht durchsichtig schon da, damit nichts springt. Liefert eine Funktion, die alles sofort zeigt. */
@@ -624,39 +630,56 @@ function blendeEin(absaetze) {
 /** Wie blatt(), aber die Geschichte darin tippt sich selbst. Antippen zeigt sofort alles. */
 function erzaehle(...a) { blatt(...a); const t = $('blatt').querySelector('.terminal'); if (t) t.onclick = blendeEin([...t.querySelectorAll('p')]); }
 const neues = m => (m.neu ? `<h3>Neu</h3><ul>${m.neu.map(t => `<li>${t}</li>`).join('')}</ul>` : '');
-const auftrag = i => `<h2>${MISSIONEN[i].name}</h2><p><b>Auftrag:</b> ${MISSIONEN[i].auftrag}</p>${neues(MISSIONEN[i])}`;
+const auftrag = n => { const m = mission(n); return `<h2>${m.name}</h2><p><b>Auftrag:</b> ${m.auftrag}</p>${neues(m)}`; };
 const mannschaft = (titel, L) => (L.length ? `<h3>${titel}</h3><ul>${L.map(u => `<li><b>${voll({ ...u, seite: 'A' })}</b>, ${RAENGE[rang(u)]}, ${abschuesse(u)}${technikVon(u).map(k => `, ${k.name}`).join('')}</li>`).join('')}</ul>` : '');
-const tafel = L => { const N = L.filter(g => rang(g) >= VETERAN); return N.length ? `<h3>Gedenktafel</h3><ul>${N.map(g => `<li>✝ <b>${voll(g)}</b>, ${MISSIONEN[g.mission]?.name ?? ''}, Runde ${g.runde}</li>`).join('')}</ul>` : ''; };
-function kampagne() {
+const tafel = L => { const N = L.filter(g => rang(g) >= VETERAN); return N.length ? `<h3>Gedenktafel</h3><ul>${N.map(g => `<li>✝ <b>${voll(g)}</b>, ${mission(g.mission)?.name ?? ''}, Runde ${g.runde}</li>`).join('')}</ul>` : ''; };
+/** Startseite der Kampagne: die Weltkarte. frisch ist das eben eroberte Gebiet. */
+function kampagne(frisch = null) {
   const k = lieskampagne();
   if (!k) {
     blatt(`<h2>Kampagne</h2><p>Drei Akte mit je drei Missionen, dann die letzte Schlacht. Wer überlebt, sammelt Erfahrung und kommt in die nächste mit. Wer fällt, ist verloren.</p><p>Wie stark soll der Gegner sein?</p><div class="karten" id="wahlen"></div>`, [...(alleFilme ? [knopf('Filme ansehen', filmliste)] : []), knopf('Zurück', start, { haupt: true })]);
     return auswahl('wahlen', [['Leicht', 'Für die Geschichte.', 'leicht'], ['Mittel', 'Verzeiht wenige Fehler.', 'mittel'], ['Schwer', 'Denkt voraus.', 'schwer']].map(([t, x, stufe]) => [t, x, () => {
-      const n = { mission: 0, stufe, stand: neueKampagne('A') }; try { localStorage.removeItem(EINSATZ); } catch { /* dann gibt es auch keinen */ } merke(n); speichereGesehen([]); film('intro', () => besprechung(n));
+      const n = { erledigt: [], stufe, stand: neueKampagne('A'), bilanz: {} }; try { localStorage.removeItem(EINSATZ); } catch { /* dann gibt es auch keinen */ } merke(n); speichereGesehen([]); film('intro', () => kampagne());
     }]));
   }
-  const e = leseStand(EINSATZ)?.partie, laeuft = e?.kampagne?.mission === k.mission && (e.schritt !== 'ende' || e.zustand.sieger === 'A') ? e : null, m = MISSIONEN[k.mission];
-  blatt(`<h2>Kampagne</h2><p>${AKTE[(m ?? MISSIONEN.at(-1)).akt]}. Gegner: ${STAERKE[k.stufe]}.</p><p>${m ? `Mission ${k.mission + 1} von ${MISSIONEN.length}: <b>${m.name}</b>` : 'Der Befehl ist zu Ende. Du hast die Kampagne geschafft.'}</p>${fundliste(k.stand)}${k.stand.technik?.length ? `<h3>Erforscht</h3><ul>${k.stand.technik.map(n => `<li><b>${D.technik[n].name}</b>: ${D.technik[n].text}</li>`).join('')}</ul>` : ''}${mannschaft('Deine Veteranen', k.stand.kader.filter(u => rang(u) > 0))}${tafel(k.stand.tafel)}`, [
-    ...(laeuft ? [knopf(laeuft.schritt === 'ende' ? 'Ergebnis ansehen' : `Fortsetzen (Runde ${laeuft.zustand.runde})`, () => spieleStand(laeuft), { haupt: true })] : []),
-    ...(m ? [knopf(laeuft ? 'Mission von vorn' : 'Mission beginnen', () => besprechung(k), { haupt: !laeuft })] : []),
-    ...(m ? [] : [knopf('Abspann ansehen', () => abspann(k.stand), { haupt: !laeuft })]),
-    alleFilme || gesehen().length ? knopf('Filme ansehen', filmliste) : knopf('Intro ansehen', () => film('intro', kampagne)),
-    knopf('Kampagne neu beginnen', () => blatt('<h2>Wirklich neu beginnen?</h2><p>Fortschritt, Veteranen und Gedenktafel gehen dabei verloren.</p>', [knopf('Neu beginnen', () => { localStorage.removeItem(KAMPAGNE); localStorage.removeItem(EINSATZ); kampagne(); }), knopf('Abbrechen', kampagne, { haupt: true })])),
+  const e = leseStand(EINSATZ)?.partie, laeuft = e?.kampagne && !erledigt(k, e.kampagne.mission) && (e.schritt !== 'ende' || e.zustand.sieger === 'A') ? e : null, n = naechste(k, MISSIONEN);
+  const zahl = neben => { const L = MISSIONEN.filter(m => Boolean(m.neben) === neben); return [L.filter(m => erledigt(k, m.datei)).length, L.length]; }, [g, G] = zahl(false), [o, O] = zahl(true), B = Object.values(besitz(k, MISSIONEN)), wieviele = q => B.filter(b => b === q).length;
+  const zurueck = knopf('Zurück zur Karte', () => kampagne(), { haupt: true }), seite = html => () => blatt(html, [zurueck]), leute = k.stand.kader.filter(u => rang(u) > 0);
+  blatt(`<h2>${n ? AKTE[n.akt] : 'Der Befehl ist zu Ende'}</h2><p class="stand"><span><i style="background:#2f7fe6"></i>Erobert <b>${wieviele('A') - 1} von ${B.length - 1}</b></span>${wieviele('B') ? `<span><i style="background:#c22d17"></i>Maschinen <b>${wieviele('B')}</b></span>` : ''}${wieviele('P') ? `<span><i style="background:#3fae3a"></i>Pflanzen <b>${wieviele('P')}</b></span>` : ''}</p><p class="stand"><span>Geschichte <b>${g}/${G}</b></span>${O ? `<span>Nebenkämpfe <b>${o}/${O}</b></span>` : ''}<span>Funde <b>${k.stand.funde?.length ?? 0}/${FUNDE}</b></span><span>Gegner <b>${STAERKE[k.stufe]}</b></span></p><div id="ort"></div>`, [
+    ...(n ? [] : [knopf('Abspann ansehen', () => abspann(k.stand), { haupt: true })]),
+    ...(leute.length || k.stand.technik?.length || k.stand.funde?.length ? [knopf('Truppe und Forschung', seite(`<h2>Truppe und Forschung</h2>${mannschaft('Deine Veteranen', leute)}${k.stand.technik?.length ? `<h3>Erforscht</h3><ul>${k.stand.technik.map(n => `<li><b>${D.technik[n].name}</b>: ${D.technik[n].text}</li>`).join('')}</ul>` : ''}${fundliste(k.stand)}`))] : []),
+    ...(tafel(k.stand.tafel) ? [knopf('Gedenktafel', seite(tafel(k.stand.tafel)))] : []),
+    alleFilme || gesehen().length ? knopf('Filme ansehen', filmliste) : knopf('Intro ansehen', () => film('intro', () => kampagne())),
+    knopf('Kampagne neu beginnen', () => blatt('<h2>Wirklich neu beginnen?</h2><p>Fortschritt, Veteranen und Gedenktafel gehen dabei verloren.</p>', [knopf('Neu beginnen', () => { localStorage.removeItem(KAMPAGNE); localStorage.removeItem(EINSATZ); kampagne(); }), knopf('Abbrechen', () => kampagne(), { haupt: true })])),
     knopf('Zurück', start),
   ]);
+  const zeige = name => {
+    const m = mission(name), wie = m ? lage(k, m, MISSIONEN) : null, q = k.bilanz[name], hier = laeuft?.kampagne.mission === name, tot = tafel(k.stand.tafel.filter(g => g.mission === name)).replace('Gedenktafel', 'Hier gefallen');
+    welt.waehle(name);
+    if (!m) { $('ort').innerHTML = `<h3>${ORTE[name].name}</h3><p>Hier sind wir aufgewacht. Von hier geht es nach Norden.</p>`; return; }
+    if (wie === 'gesperrt') { $('ort').innerHTML = '<h3>Unbekanntes Gebiet</h3><p>So weit sind wir noch nicht.</p>'; return; }
+    $('ort').innerHTML = `<h3>${m.name}</h3>${wie === 'erledigt' ? `<p>Erobert${q ? ` in ${q.runde} Runden. Verluste: ${q.verluste}, Abschüsse: ${q.abschuesse}.` : '.'}</p>${k.stand.funde?.includes(name) ? `<p><b>Gesichert:</b> ${FUNDTEXT[name]}</p>` : ''}${tot}` : `<p><b>Auftrag:</b> ${m.auftrag}</p>${m.neben ? `<p><b>Belohnung:</b> ${m.lohn}</p>` : ''}`}`;
+    if (name === frisch && n) $('ort').append(knopf(`Weiter: ${n.name}`, () => zeige(n.datei), { haupt: true }));
+    if (wie === 'erledigt') return $('ort').append(knopf('Was dort geschah', () => blatt(`<h2>${m.name}</h2>${absaetze(m.sieg)}`, [zurueck])));
+    if (hier) $('ort').append(knopf(laeuft.schritt === 'ende' ? 'Ergebnis ansehen' : `Fortsetzen (Runde ${laeuft.zustand.runde})`, () => spieleStand(laeuft), { haupt: true }));
+    const los = () => besprechung(k, name);
+    $('ort').append(knopf(hier ? 'Mission von vorn' : 'Mission beginnen', laeuft && !hier ? () => blatt(`<h2>Laufenden Kampf abbrechen?</h2><p>„${mission(laeuft.kampagne.mission).name}“ ist noch nicht entschieden. Beginnst du hier, musst du dort von vorn anfangen.</p>`, [knopf('Hier beginnen', los), zurueck]) : los, { haupt: !hier }));
+  };
+  const welt = weltkarte(k, MISSIONEN, { frisch, tippe: zeige }); $('blatt').firstChild.prepend(welt);
+  zeige(frisch ?? laeuft?.kampagne.mission ?? n?.datei ?? 'bunker');
 }
 /** Filme zu Missionen laufen je Kampagne einmal von selbst, danach nur auf Wunsch. */
 const GESEHEN = 'battle.filme';
 const gesehen = () => { try { return JSON.parse(localStorage.getItem(GESEHEN) ?? '[]').filter(n => FILME[n]); } catch { return []; } };
 const speichereGesehen = L => { try { localStorage.setItem(GESEHEN, JSON.stringify(L)); } catch { /* dann läuft der Film eben noch einmal */ } };
 const alleFilme = new URLSearchParams(location.search).has('filme'); // zum Prüfen: zeigt auch Filme, die noch nicht dran waren
-const filmliste = () => blatt('<h2>Filme</h2>', [...(alleFilme ? Object.keys(FILME) : ['intro', ...gesehen()]).map(n => knopf(FILME[n].name, () => film(n, filmliste))), knopf('Zurück', kampagne, { haupt: true })]);
+const filmliste = () => blatt('<h2>Filme</h2>', [...(alleFilme ? Object.keys(FILME) : ['intro', ...gesehen()]).map(n => knopf(FILME[n].name, () => film(n, filmliste))), knopf('Zurück', () => kampagne(), { haupt: true })]);
 /** Vor der Mission: offene Forschung und Spezialitäten vergeben. Liefert true, solange noch etwas zu wählen ist. */
-function vorbereitung(k) {
-  const waehle = (html, L, tu) => { blatt(`${html}<div class="karten" id="wahlen"></div>`, [knopf('Zurück', kampagne)]); auswahl('wahlen', L.map(([n, t]) => [t.name, t.text, () => { const neu = { ...k, stand: tu(n) }; merke(neu); besprechung(neu); }])); return true; };
+function vorbereitung(k, name) {
+  const waehle = (html, L, tu) => { blatt(`${html}<div class="karten" id="wahlen"></div>`, [knopf('Zurück', () => kampagne())]); auswahl('wahlen', L.map(([n, t]) => [t.name, t.text, () => { const neu = { ...k, stand: tu(n) }; merke(neu); besprechung(neu, name); }])); return true; };
   const T = Object.entries(D.technik), offen = T.filter(([n, t]) => t.art === 'menschen' && !k.stand.technik?.includes(n)), zahl = k.stand.forschung ?? 0;
   if (zahl > 0 && offen.length) return waehle(`<h2>Forschung</h2><p>Aus den Laboren: ${zahl === 1 ? 'Ein Projekt' : `${zahl} Projekte`}. Was du wählst, gilt für den Rest der Kampagne, auch für neu gebaute Einheiten.</p>`, offen, n => forsche(k.stand, n));
-  const i = MISSIONEN[k.mission].akt >= 1 ? k.stand.kader.findIndex(u => rang(u) === 3 && !u.kann?.length) : -1;
+  const i = mission(name).akt >= 1 ? k.stand.kader.findIndex(u => rang(u) === 3 && !u.kann?.length) : -1;
   if (i < 0) return false;
   const u = k.stand.kader[i];
   return waehle(`<h2>Eine Elite wählt ihre Spezialität</h2><p><b>${voll({ ...u, seite: 'A' })}</b>, ${abschuesse(u)}. Die Wahl gilt für immer.</p>`, T.filter(([, t]) => t.art === 'spezialitaet' && t.fuer.includes(u.typ)), n => spezialisiere(k.stand, i, n));
@@ -664,27 +687,27 @@ function vorbereitung(k) {
 /** Spielt einen Film, der in dieser Kampagne noch nicht lief. Liefert true, wenn er läuft. */
 const einmal = (name, danach) => { if (!name || gesehen().includes(name)) return false; speichereGesehen([...gesehen(), name]); film(name, danach); return true; };
 const fundliste = stand => (stand.funde?.length ? `<h3>Funde: ${stand.funde.length} von ${FUNDE}</h3><ul>${stand.funde.filter(n => FUNDTEXT[n]).map(n => `<li>${FUNDTEXT[n]}</li>`).join('')}</ul>` : '');
-function besprechung(k) {
-  if (vorbereitung(k)) return;
-  const m = MISSIONEN[k.mission], scheu = m.scheu && (k.stand.funde?.length ?? 0) < FUNDE;
-  if (einmal(scheu ? m.scheu.film : m.film, () => besprechung(k))) return;
+function besprechung(k, name) {
+  if (vorbereitung(k, name)) return;
+  const m = mission(name), scheu = m.scheu && (k.stand.funde?.length ?? 0) < FUNDE;
+  if (einmal(scheu ? m.scheu.film : m.film, () => besprechung(k, name))) return;
   erzaehle(`<h2>${m.name}</h2>${absaetze(scheu ? [...m.vor, m.scheu.text] : m.vor)}<p><b>Auftrag:</b> ${m.auftrag}</p>${neues(m)}`, [knopf('Los geht’s', () => sicher(async () => {
     const karte = await hole(`daten/missionen/${m.datei}.json`), { zustand, reserve } = stelleAuf(k.stand, R.neuePartie(karte, m.datei), karte);
-    p = { bot: { seite: 'B', stufe: k.stufe, saat: Date.now() % 1000003 }, kampagne: { mission: k.mission, stufe: k.stufe, stand: k.stand, reserve }, zustand, schritt: 'zug', zuege: [], angriffe: [], letzte: null };
+    p = { bot: { seite: 'B', stufe: k.stufe, saat: Date.now() % 1000003 }, kampagne: { ...k, mission: name, reserve }, zustand, schritt: 'zug', zuege: [], angriffe: [], letzte: null };
     wahl = ziel = fremd = null; sichere(); await buehne();
-  }), { haupt: true }), knopf('Zurück', kampagne)]);
+  }), { haupt: true }), knopf('Zurück', () => kampagne())]);
 }
 /** Nach jeder Mission. Rechnet immer vom Stand bei Missionsbeginn aus, darf also mehrmals laufen. */
 function missionsende() {
-  const z = p.zustand, k = p.kampagne, m = MISSIONEN[k.mission], sieg = z.sieger === 'A';
+  const z = p.zustand, k = p.kampagne, m = mission(k.mission), sieg = z.sieger === 'A';
   const kampf = p.letzte && z.grund !== 'aufgegeben' ? [knopf('Letzten Kampf ansehen', async () => { zu(); await wiederhole(); siegerblatt(); })] : [];
-  const alt = { mission: k.mission, stufe: k.stufe, stand: k.stand };
-  if (!sieg) return erzaehle(`<h2>Mission verloren</h2><p>${z.grund === 'aufgegeben' ? 'Du hast die Mission aufgegeben.' : GRUND[z.grund]}</p>${absaetze([m.niederlage])}`, [knopf('Mission von vorn', () => besprechung(alt), { haupt: true }), ...kampf, knopf('Zur Kampagne', kampagne)], { durch: true, seite: 'B' });
-  const neu = { mission: k.mission + 1, stufe: k.stufe, stand: nachMission(k.stand, z, k.reserve, k.mission) };
+  const { mission: _, reserve: __, ...alt } = k;
+  if (!sieg) return erzaehle(`<h2>Mission verloren</h2><p>${z.grund === 'aufgegeben' ? 'Du hast die Mission aufgegeben.' : GRUND[z.grund]}</p>${absaetze([m.niederlage])}`, [knopf('Mission von vorn', () => besprechung(alt, k.mission), { haupt: true }), ...kampf, knopf('Zur Weltkarte', () => kampagne())], { durch: true, seite: 'B' });
+  const neu = nachSieg(k, k.mission, nachMission(k.stand, z, k.reserve, k.mission), bilanzVon(z, 'A')), n = naechste(neu, MISSIONEN);
   merke(neu);
   if (einmal(m.filmSieg, () => { musik(stueck()); missionsende(); })) return;
   erzaehle(`<h2>▲ ${m.name}: geschafft</h2><p>${GRUND[z.grund]} Runde ${z.runde}.</p>${absaetze(m.sieg)}${z.fund?.gesichert ? `<p><b>Gesichert:</b> ${FUNDTEXT[m.datei]}</p>` : ''}${mannschaft('Kommen mit', neu.stand.kader.filter(u => rang(u) > 0))}${gedenken({ gefallene: z.gefallene.filter(g => g.seite === 'A') })}`,
-    [neu.mission < MISSIONEN.length ? knopf(MISSIONEN[neu.mission].akt > m.akt ? `Weiter mit ${AKTE[m.akt + 1]}` : 'Nächste Mission', () => besprechung(neu), { haupt: true }) : knopf('Ende der Kampagne', () => abspann(neu.stand), { haupt: true }), ...kampf, knopf('Startbildschirm', start)], { durch: true, seite: 'A' });
+    [n || m.neben ? knopf('Zur Weltkarte', () => kampagne(k.mission), { haupt: true }) : knopf('Ende der Kampagne', () => abspann(neu.stand), { haupt: true }), ...kampf, knopf('Startbildschirm', start)], { durch: true, seite: 'A' });
 }
 /** Spielt einen Film passend zur Bildschirmlage. Ohne Netz oder bei Fehlern geht es direkt weiter. */
 async function film(name, danach) {
@@ -712,7 +735,7 @@ async function film(name, danach) {
 }
 /** Abspann nach der letzten Mission. Läuft von selbst, der Finger hält ihn an und schiebt ihn. Danach folgt einmal „Rückfallebene“. */
 function abspann(stand) {
-  const name = u => voll({ ...u, seite: 'A' }), wo = g => `${MISSIONEN[g.mission]?.name ?? ''}, Runde ${g.runde}`;
+  const name = u => voll({ ...u, seite: 'A' }), wo = g => `${mission(g.mission)?.name ?? ''}, Runde ${g.runde}`;
   const teil = (titel, L) => (L.length ? `<h3>${titel}</h3>${L.map(([a, b]) => `<p>${a}${b ? `<small>${b}</small>` : ''}</p>`).join('')}` : '');
   const veteranen = stand.kader.filter(u => rang(u) >= VETERAN).sort((a, b) => b.ep - a.ep), andere = stand.kader.length - veteranen.length;
   const d = document.createElement('div'), rolle = document.createElement('div');
@@ -723,7 +746,7 @@ function abspann(stand) {
     + teil('Werkzeuge', [['three.js', '3D-Darstellung'], ['VT323', 'Schrift'], ['Claude Code', 'Programm, mit KI geschrieben'], ['Krea 2 und LTX-2.5', 'Bilder und Filme, mit KI erzeugt'], ['Lyria von Google', 'Musik, mit KI erzeugt'], ['ElevenLabs', 'Geräusche, mit KI erzeugt']])
     + '<p class="gruss">Danke fürs Spielen.</p>';
   let fertig = false, y = 0, vor = 0, haelt = false, unten = 0;
-  const schluss = () => { if (fertig) return; fertig = true; d.remove(); musik(false); if (!einmal('mond', kampagne)) kampagne(); };
+  const schluss = () => { if (fertig) return; fertig = true; d.remove(); musik(false); if (!einmal('mond', () => kampagne('m10'))) kampagne('m10'); };
   const weg = knopf('Überspringen', schluss); weg.className = 'weg';
   d.append(rolle, weg); document.body.append(d); musik(true);
   rolle.onpointerdown = () => { haelt = true; };
@@ -746,7 +769,7 @@ function start() {
   const m = musikknopf(); musik(true);
   blatt(`<h1><img src="bilder/schriftzug.webp" alt="BATTLE" width="990" height="713"></h1>${speicherfehler ? '<p>Achtung: Dieser Browser speichert nichts, die Partie geht beim Schließen verloren.</p>' : ''}`, [
     ...(alt ? [knopf(`Fortsetzen (Runde ${alt.zustand.runde})`, () => { p = alt; wahl = ziel = fremd = null; sicher(buehne); }, { haupt: true })] : []),
-    knopf(lieskampagne() ? 'Kampagne fortsetzen' : 'Kampagne', kampagne, { haupt: !alt }),
+    knopf(lieskampagne() ? 'Kampagne fortsetzen' : 'Kampagne', () => kampagne(), { haupt: !alt }),
     knopf('Einzelpartie', frisch),
     knopf(`Fernpartie${fern.wieviele() ? ` (${fern.wieviele()}× du dran)` : ''}`, () => sicher(fern.oeffne)),
     paar(knopf('Spielstände', () => staende(start)), knopf('Einheiten', () => lexikon(start))),

@@ -7,6 +7,8 @@ import { macheBot } from '../regeln/bot.js';
 import { FUNDE, neueKampagne, stelleAuf, nachMission, forsche, spezialisiere } from '../regeln/kampagne.js';
 import { FUNDTEXT, MISSIONEN } from '../app/missionen.js';
 import { mangel, kampagneGut, packe, entpacke } from '../app/staende.js';
+import { FRUEHER, hebeAn, naechste, lage, nachSieg, bilanzVon } from '../app/fortschritt.js';
+import { ORTE, gebiete, besitz, land } from '../app/welt.js';
 const lies = p => JSON.parse(readFileSync(new URL(`../daten/${p}.json`, import.meta.url)));
 const D = { einheiten: lies('einheiten'), gelaende: lies('gelaende'), technik: lies('technik') }, R = macheRegeln(D), bot = macheBot(D, R);
 const neu = i => R.neuePartie(lies(`missionen/${MISSIONEN[i].datei}`), MISSIONEN[i].datei);
@@ -34,19 +36,20 @@ test('Zeitgrenze: Halten gewinnt, Erreichen und Einnehmen verlieren', () => {
   });
 });
 test('Kampagne läuft durch, Stände sind gültig, Einzelplätze nehmen keine Missionen an', () => {
-  let stand = neueKampagne('A');
+  let stand = neueKampagne('A'), k = { erledigt: [], stufe: 'mittel', stand, bilanz: {} };
   MISSIONEN.forEach((m, i) => {
     const { zustand, reserve } = stelleAuf(stand, neu(i));
-    const p = { bot: { seite: 'B', stufe: 'mittel', saat: 1 }, kampagne: { mission: i, stufe: 'mittel', stand, reserve }, zustand, schritt: 'zug', zuege: [], angriffe: [], letzte: null };
+    const p = { bot: { seite: 'B', stufe: 'mittel', saat: 1 }, kampagne: { ...k, mission: m.datei, reserve }, zustand, schritt: 'zug', zuege: [], angriffe: [], letzte: null };
     assert.equal(mangel(JSON.parse(JSON.stringify(p)), D, NAMEN), null);
     assert.throws(() => entpacke(packe(p, 'x'), D, ['abhang']));
-    let z = zustand; for (let k = 0; k < 4 && !z.sieger; k++) z = R.loeseAuf(z, bot.planeZug(z, 'mittel', 1), bot.planeAngriff(z, 'mittel', 1)).zustand;
-    stand = nachMission(stand, { ...z, sieger: 'A' }, reserve, i);
-    assert.ok(kampagneGut(JSON.parse(JSON.stringify({ mission: i + 1, stufe: 'mittel', stand })), D, MISSIONEN.length));
+    assert.equal(naechste(k, MISSIONEN), m); let z = zustand; for (let j = 0; j < 4 && !z.sieger; j++) z = R.loeseAuf(z, bot.planeZug(z, 'mittel', 1), bot.planeAngriff(z, 'mittel', 1)).zustand;
+    stand = nachMission(stand, { ...z, sieger: 'A' }, reserve, m.datei); k = nachSieg(p.kampagne, m.datei, stand, bilanzVon(z, 'A'));
+    assert.ok(kampagneGut(JSON.parse(JSON.stringify(k)), D, NAMEN));
   });
   assert.ok(stand.kader.length > 0);
-  assert.ok(!kampagneGut({ mission: 99, stufe: 'mittel', stand }, D, MISSIONEN.length));
-  assert.ok(!kampagneGut({ mission: 1, stufe: 'mittel', stand: { ...stand, kader: [{ typ: '<b>', ep: 1 }] } }, D, MISSIONEN.length));
+  assert.equal(naechste(k, MISSIONEN), null); assert.deepEqual(Object.keys(k).sort(), ['bilanz', 'erledigt', 'stand', 'stufe']);
+  assert.ok(!kampagneGut({ ...k, erledigt: ['m99'] }, D, NAMEN)); assert.ok(!kampagneGut({ ...k, erledigt: ['m1', 'm1'] }, D, NAMEN)); assert.ok(!kampagneGut({ ...k, bilanz: { m1: { runde: '<b>', verluste: 0, abschuesse: 0 } } }, D, NAMEN));
+  assert.ok(!kampagneGut({ ...k, stand: { ...stand, kader: [{ typ: '<b>', ep: 1 }] } }, D, NAMEN));
 });
 
 const U = (id, typ, seite, x, y, mehr = {}) => ({ id, typ, seite, x, y, lp: 100, gefahren: false, in: null, seit: 0, ep: 0, abschuesse: 0, ...mehr });
@@ -81,7 +84,7 @@ test('Labore bringen Forschung, Technik und Spezialität bleiben über Missionen
 });
 test('Ein Stand aus Akt 1 ohne Technikfelder läuft weiter', () => {
   const { technik, forschung, ...alt } = neueKampagne('A');
-  assert.ok(kampagneGut({ mission: 3, stufe: 'mittel', stand: alt }, D, MISSIONEN.length));
+  assert.ok(kampagneGut(hebeAn({ mission: 3, stufe: 'mittel', stand: alt }), D, NAMEN));
   const z = stelleAuf(alt, neu(3)).zustand; z.sieger = 'A'; assert.ok(nachMission(alt, z, [], 3).forschung >= 0);
 });
 test('Verbündete: der Bot plant nur sie, sie kommen nicht in den Kader und halten die Partei nicht am Leben', () => {
@@ -181,4 +184,29 @@ test('Gegenschlag: kommt in seiner Runde oder sobald die Außenlinie fällt, gen
   assert.equal(z.sieger, null); assert.equal(z.einheiten.filter(u => u.seite === 'B').length, menge);
   assert.equal(new Set(z.einheiten.map(u => `${u.x},${u.y}`)).size, z.einheiten.length);
   for (const u of z.einheiten.filter(v => v.seite === 'B')) { assert.notEqual(D.gelaende[z.gelaende[u.y][u.x]].kosten[D.einheiten[u.typ].antrieb] ?? null, null); assert.deepEqual(u.kann, z.technik.B); }
+});
+
+test('Alte Stände mit Missionsnummer werden umgerechnet, samt Gedenktafel und laufendem Einsatz', () => {
+  const g = { typ: 'panzer', seite: 'A', ep: 200, name: 0, abschuesse: 1, runde: 4, mission: 2 }, stand = { ...neueKampagne('A'), tafel: [g] };
+  const k = hebeAn({ mission: 3, stufe: 'schwer', stand }); assert.deepEqual(k.erledigt, ['m1', 'm2', 'm3']); assert.equal(k.stand.tafel[0].mission, 'm3'); assert.ok(!('mission' in k)); assert.ok(kampagneGut(k, D, NAMEN));
+  assert.equal(stand.tafel[0].mission, 2); assert.equal(hebeAn(k), k); assert.equal(naechste(k, MISSIONEN).datei, 'm4');
+  const e = hebeAn({ mission: 3, stufe: 'schwer', stand, reserve: [] }); assert.equal(e.mission, 'm4'); assert.deepEqual(e.reserve, []);
+  assert.equal(hebeAn({ mission: 10, stufe: 'mittel', stand }).erledigt.length, 10); assert.ok(FRUEHER.every(n => NAMEN.includes(n)));
+  for (const q of [null, 3, { mission: 99, stand }, { mission: 'x' }]) assert.ok(!kampagneGut(hebeAn(q), D, NAMEN));
+});
+test('Weltkarte: Nebenkämpfe öffnen sich, neue Missionen werfen eine laufende Kampagne nicht zurück', () => {
+  const M = ['p1', 'p2', 'neu', 'p3', 'p4'].map(datei => ({ datei })); M.splice(2, 0, { datei: 'n1', neben: true, ab: 'p2' });
+  const wie = erledigt => M.map(m => lage({ erledigt }, m, M)[0]).join('');
+  assert.equal(wie([]), 'oggggg'); assert.equal(wie(['p1']), 'eogggg'); assert.equal(wie(['p1', 'p2']), 'eeoogg'); assert.equal(wie(['p1', 'p2', 'n1']), 'eeeogg');
+  assert.equal(naechste({ erledigt: ['p1', 'p2', 'p3'] }, M).datei, 'p4'); assert.equal(wie(['p1', 'p2', 'p3']), 'eeooeo'); assert.equal(naechste({ erledigt: ['p4'] }, M), null);
+});
+test('Weltkarte: Jede Mission hat ein eigenes, zusammenhängendes Gebiet an Land', () => {
+  const namen = ['bunker', ...NAMEN], { felder } = gebiete(namen);
+  for (const n of namen) {
+    assert.ok(ORTE[n], n); assert.ok(land(ORTE[n].x, ORTE[n].y) > 0, n + ' liegt im Meer'); assert.ok(felder[n].length > 60, `${n}: nur ${felder[n].length} Felder`);
+    const da = new Set(felder[n].map(String)), offen = [felder[n][0]], weg = new Set([String(offen[0])]);
+    while (offen.length) { const [q, r] = offen.pop(), u = r & 1; for (const a of [[q + 1, r], [q - 1, r], [q + u, r + 1], [q + u - 1, r + 1], [q + u, r - 1], [q + u - 1, r - 1]]) if (da.has(String(a)) && !weg.has(String(a))) { weg.add(String(a)); offen.push(a); } }
+    assert.ok(weg.size === da.size, `${n}: zerrissen, ${weg.size} von ${da.size}`);
+  }
+  const b = besitz({ erledigt: ['m1', 'm6'] }, MISSIONEN); assert.deepEqual([b.bunker, b.m1, b.m2, b.m6, b.m7], ['A', 'A', 'B', 'A', 'P']);
 });

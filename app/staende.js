@@ -9,10 +9,11 @@ const technik = (L, D) => L == null || (liste(L) && L.every(k => Object.hasOwn(D
 const erfahrung = (u, D) => [u.ep, u.abschuesse, u.name, u.missionen].every(n => n == null || (ganz(n) && n >= 0)) && technik(u.kann, D);
 
 const veteran = (u, D) => u && Object.hasOwn(D.einheiten, u.typ) && ganz(u.ep) && erfahrung(u, D);
-const standGut = (s, D) => s?.seite === 'A' && ganz(s.benannt) && technik(s.technik, D) && (s.forschung == null || (ganz(s.forschung) && s.forschung >= 0)) && (s.funde == null || (liste(s.funde) && s.funde.every(n => typeof n === 'string' && /^m\d$/.test(n)))) && liste(s.kader) && s.kader.every(u => veteran(u, D))
-  && liste(s.tafel) && s.tafel.every(g => veteran(g, D) && seite(g.seite) && ganz(g.runde) && ganz(g.mission));
-/** Fortschritt der Kampagne: { mission, stufe, stand }. mission ist die nächste zu spielende, ab 0. */
-export const kampagneGut = (k, D, anzahl) => Boolean(k && ganz(k.mission) && k.mission >= 0 && k.mission <= anzahl && STUFEN.includes(k.stufe) && standGut(k.stand, D));
+const standGut = (s, D) => s?.seite === 'A' && ganz(s.benannt) && technik(s.technik, D) && (s.forschung == null || (ganz(s.forschung) && s.forschung >= 0)) && (s.funde == null || (liste(s.funde) && s.funde.every(n => typeof n === 'string' && /^[a-z]\d+$/.test(n)))) && liste(s.kader) && s.kader.every(u => veteran(u, D))
+  && liste(s.tafel) && s.tafel.every(g => veteran(g, D) && seite(g.seite) && ganz(g.runde) && typeof g.mission === 'string');
+/** Fortschritt der Kampagne, siehe fortschritt.js. namen sind alle bekannten Missionen. */
+const bilanzGut = (b, namen) => b && typeof b === 'object' && !liste(b) && Object.entries(b).every(([n, q]) => namen.includes(n) && q && [q.runde, q.verluste, q.abschuesse].every(w => ganz(w) && w >= 0));
+export const kampagneGut = (k, D, namen) => Boolean(k && liste(k.erledigt) && k.erledigt.every(n => namen.includes(n)) && new Set(k.erledigt).size === k.erledigt.length && bilanzGut(k.bilanz, namen) && STUFEN.includes(k.stufe) && standGut(k.stand, D));
 
 /** Prüft eine Partie. Ergebnis: null oder ein verständlicher Grund, warum sie nicht geht. */
 export function mangel(p, D, karten) {
@@ -29,7 +30,7 @@ export function mangel(p, D, karten) {
     && (p.freunde == null || (liste(p.freunde.zuege) && liste(p.freunde.angriffe)))
     && (z.benannt == null || [z.benannt.A, z.benannt.B].every(ganz))
     && (z.ziel == null || (['erreichen', 'halten', 'hq', 'flut'].includes(z.ziel.art) && seite(z.ziel.seite) && ganz(z.ziel.runde) && (z.ziel.retten == null || ganz(z.ziel.retten)) && (z.ziel.art !== 'flut' || (ganz(z.ziel.anzahl) && z.flut != null && z.gebaeude.some(g => g.art === 'damm'))) && (z.ziel.art !== 'erreichen' || (ganz(z.ziel.x) && ganz(z.ziel.y) && (z.ziel.anzahl == null || ganz(z.ziel.anzahl))))))
-    && (p.kampagne == null || (kampagneGut(p.kampagne, D, karten.length - 1) && liste(p.kampagne.reserve) && p.kampagne.reserve.every(u => veteran(u, D)) && p.bot?.seite === 'B'))
+    && (p.kampagne == null || (kampagneGut(p.kampagne, D, karten) && karten.includes(p.kampagne.mission) && liste(p.kampagne.reserve) && p.kampagne.reserve.every(u => veteran(u, D)) && p.bot?.seite === 'B'))
     && (z.nebel == null || (z.nebel === true && [z.spuren?.A, z.spuren?.B].every(L => liste(L) && L.every(q => q && Object.hasOwn(D.einheiten, q.typ) && [q.id, q.x, q.y, q.runde].every(ganz)))))
     && (z.ausbau == null ? z.minen == null && z.sperren == null : z.ausbau === true && [z.minen, z.sperren].every(L => liste(L) && L.every(q => q && ganz(q.x) && ganz(q.y))) && z.minen.every(m => seite(m.seite)))
     && (z.satellit == null ? z.signale == null && !z.gebaeude.some(g => g.art === 'zentrum') : z.ausbau === true && ganz(z.satellit.A) && ganz(z.satellit.B) && liste(z.signale) && z.signale.every(q => q && ['aufklaerung', 'stoerung'].includes(q.art) && seite(q.seite) && [q.x, q.y, q.rest].every(ganz)))

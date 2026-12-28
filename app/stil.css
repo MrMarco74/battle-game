@@ -78,3 +78,20 @@ div.terminal{display:grid;gap:12px;padding:14px;border:1px solid #2f5a35;border-
 @keyframes treffer{0%{background:#ff6a4a70}100%{background:#ff6a4a00}}
 @media(prefers-reduced-motion:reduce){.gegner.treffer{animation:none}}
 #blatt .code{display:block;margin:8px 0;font:600 21px ui-monospace,monospace;letter-spacing:.04em;color:var(--hell);user-select:all}
+/* Weltkarte der Kampagne */
+.welt{position:relative;aspect-ratio:100/122;border:1px solid #6a5a43;border-radius:12px;overflow:hidden;background:#11222c}
+.welt canvas,.welt svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.gebiet{fill-opacity:.4;transition:fill 1.4s,fill-opacity 1.4s;cursor:pointer}.gebiet.A{fill:#2f7fe6}.gebiet.B{fill:#c22d17}.gebiet.P{fill:#3fae3a}
+.gebiet.gesperrt{fill-opacity:.58;filter:brightness(.55)}.gebiet.gewaehlt{fill-opacity:.66}.gebiet.frisch{animation:erobert 1.8s ease-out}
+@keyframes erobert{30%{fill-opacity:.95}}
+.grenzen{pointer-events:none;fill:none;stroke-linecap:round}.grenzen .duenn{stroke:#14110d;stroke-opacity:.55;stroke-width:.35}.grenzen .front{stroke:#fff4e0;stroke-width:.8}
+.fluss,.bett,.see,.lichter{pointer-events:none}.fluss,.bett{fill:none;stroke:#4fa3c4;stroke-width:1;stroke-linecap:round}.bett{stroke:#d9c79c;stroke-opacity:.65;stroke-width:.8;stroke-dasharray:1.4 1}.see{fill:#3d93b8;stroke:#bfe3ee;stroke-width:.35}
+.lichter{fill:#ffb347;transition:opacity 1.6s}.lichter.aus{opacity:0}
+.ort{cursor:pointer;outline:none}.ort .griff{fill:transparent}.ort .knopf{fill:#14110d;stroke:#fff4e0;stroke-width:.5}.ort.erledigt .knopf{fill:#1d5fb8}.ort.offen .knopf{fill:#ffc25a}.ort.gesperrt .knopf{stroke-opacity:.45}
+.ort:focus-visible .knopf{stroke-width:1.1}.ort text{text-anchor:middle;fill:#fff4e0}.ort .zeichen{font-size:3.7px;font-weight:700}.ort.offen .zeichen{fill:#14110d}.ort.gesperrt .zeichen{fill-opacity:.6}
+.ort .name{font-size:3.3px;font-weight:600;paint-order:stroke;stroke:#14110d;stroke-width:.9;stroke-linejoin:round}
+.puls{fill:none;stroke:#ffc25a;stroke-width:.6;animation:puls 1.8s ease-out infinite}@keyframes puls{from{r:3px;opacity:1}to{r:7.5px;opacity:0}}
+.stand{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:15px;color:var(--matt)}.stand b{color:var(--hell)}.stand i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+#ort{display:grid;gap:10px;border-left:3px solid var(--akzent);padding-left:12px}#ort h3{font-size:19px}
+@media(prefers-reduced-motion:reduce){.puls,.gebiet.frisch{animation:none}.gebiet,.lichter{transition:none}}
+@media(min-width:760px){#blatt>div:has(.welt){max-width:900px;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-content:start}#blatt>div:has(.welt)>.welt{grid-column:1;grid-row:1/span 12;max-height:calc(100vh - 60px)}#blatt>div:has(.welt)>:not(.welt){grid-column:2}}

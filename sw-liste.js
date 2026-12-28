@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-28",
- "stand": "d87f629743",
+ "stand": "6fbde94105",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -25,7 +25,7 @@ self.BATTLE = {
   ],
   [
    "app/app.js",
-   "3396abef39178d83186f7f106f9511ae4a76211272d6ef99bb95f200353e2591"
+   "ea60b5d78aaad7bcdd09bc90b6c8b539105ecf61a0a043dca12b106c28768eb7"
   ],
   [
    "app/denker.js",
@@ -40,6 +40,10 @@ self.BATTLE = {
    "5fdc4990932a36553808916771b09582dd9c0629325cf009644b7327e47d9b0f"
   ],
   [
+   "app/fortschritt.js",
+   "d1b88a777b32fa7cddebf312c823d2864bab3040b06f13c0f639ad6b7f00210a"
+  ],
+  [
    "app/missionen.js",
    "5f0140b62e7ef9d8c332e1755a66502fb43a000b0f6875647312dd4f50e0ca00"
   ],
@@ -49,11 +53,11 @@ self.BATTLE = {
   ],
   [
    "app/staende.js",
-   "da6a14896d1f102f4f32837d08aa0c2af5dfa58254a8504a4d9b863a013cb0c1"
+   "6d3522668e7e3a23531933bcb2a02859839a9af8f22797ea08808870ac25411d"
   ],
   [
    "app/stil.css",
-   "9c96572938a8b24906758f954690abc068abe9f5e93e5bb57592c2654932cde1"
+   "36870839ebcae6eb9eee51826535789ca36cc8fc53828167fd5de7fdfb65c7ef"
   ],
   [
    "app/ton.js",
@@ -66,6 +70,10 @@ self.BATTLE = {
   [
    "app/vt323.woff2",
    "95eda898aec83fbac3d6aa2145d9ef1257437ae6955bdfa318493a0c94a5e43b"
+  ],
+  [
+   "app/welt.js",
+   "0a503fcb92fb3059c4c5e76ca0252d9099ba75bb71c0de0e23b1de4600281b7a"
   ],
   [
    "bilder/schriftzug.webp",
