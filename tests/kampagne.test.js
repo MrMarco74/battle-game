@@ -4,20 +4,20 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { macheRegeln } from '../regeln/regeln.js';
 import { macheBot } from '../regeln/bot.js';
-import { FUNDE, neueKampagne, stelleAuf, nachMission, forsche, spezialisiere } from '../regeln/kampagne.js';
+import { belohne, FUNDE, neueKampagne, stelleAuf, nachMission, forsche, spezialisiere } from '../regeln/kampagne.js';
 import { FUNDTEXT, MISSIONEN } from '../app/missionen.js';
 import { mangel, kampagneGut, packe, entpacke } from '../app/staende.js';
 import { FRUEHER, hebeAn, naechste, lage, nachSieg, bilanzVon } from '../app/fortschritt.js';
 import { ORTE, gebiete, besitz, land } from '../app/welt.js';
 const lies = p => JSON.parse(readFileSync(new URL(`../daten/${p}.json`, import.meta.url)));
 const D = { einheiten: lies('einheiten'), gelaende: lies('gelaende'), technik: lies('technik') }, R = macheRegeln(D), bot = macheBot(D, R);
-const neu = i => R.neuePartie(lies(`missionen/${MISSIONEN[i].datei}`), MISSIONEN[i].datei);
+const partie = n => R.neuePartie(lies(`missionen/${n}`), n), neu = i => partie(FRUEHER[i]);
 const leer = z => R.loeseAuf(z, [], []).zustand;
 const NAMEN = MISSIONEN.map(m => m.datei);
 
 test('Missionskarten: Einheiten stehen auf befahrbaren, freien Feldern', () => {
-  MISSIONEN.forEach((m, i) => {
-    const z = neu(i), felder = new Set(z.einheiten.map(u => `${u.x},${u.y}`));
+  MISSIONEN.forEach(m => {
+    const z = partie(m.datei), felder = new Set(z.einheiten.map(u => `${u.x},${u.y}`));
     assert.equal(felder.size, z.einheiten.length, m.datei);
     for (const u of z.einheiten) assert.notEqual(D.gelaende[z.gelaende[u.y][u.x]].kosten[D.einheiten[u.typ].antrieb] ?? null, null, `${m.datei} ${u.typ}`);
   });
@@ -32,18 +32,18 @@ test('Zeitgrenze: Halten gewinnt, Erreichen und Einnehmen verlieren', () => {
   [['B', 'zeit'], ['A', 'gehalten'], ['B', 'zeit'], ['B', 'zeit'], ['A', 'gehalten'], ['B', 'zeit'], ['A', 'gehalten'], ['B', 'zeit'], ['B', 'zeit'], ['B', 'zeit']].forEach(([sieger, grund], i) => {
     const z = neu(i); z.runde = z.ziel.runde; z.phase = 1;
     const mitte = leer(z); assert.equal(mitte.sieger, null); const n = leer(mitte);
-    assert.deepEqual([n.sieger, n.grund], [sieger, grund], MISSIONEN[i].datei);
+    assert.deepEqual([n.sieger, n.grund], [sieger, grund], FRUEHER[i]);
   });
 });
 test('Kampagne läuft durch, Stände sind gültig, Einzelplätze nehmen keine Missionen an', () => {
   let stand = neueKampagne('A'), k = { erledigt: [], stufe: 'mittel', stand, bilanz: {} };
-  MISSIONEN.forEach((m, i) => {
-    const { zustand, reserve } = stelleAuf(stand, neu(i));
+  MISSIONEN.forEach(m => {
+    const { zustand, reserve } = stelleAuf(stand, partie(m.datei), lies(`missionen/${m.datei}`), D.technik);
     const p = { bot: { seite: 'B', stufe: 'mittel', saat: 1 }, kampagne: { ...k, mission: m.datei, reserve }, zustand, schritt: 'zug', zuege: [], angriffe: [], letzte: null };
     assert.equal(mangel(JSON.parse(JSON.stringify(p)), D, NAMEN), null);
     assert.throws(() => entpacke(packe(p, 'x'), D, ['abhang']));
-    assert.equal(naechste(k, MISSIONEN), m); let z = zustand; for (let j = 0; j < 4 && !z.sieger; j++) z = R.loeseAuf(z, bot.planeZug(z, 'mittel', 1), bot.planeAngriff(z, 'mittel', 1)).zustand;
-    stand = nachMission(stand, { ...z, sieger: 'A' }, reserve, m.datei); k = nachSieg(p.kampagne, m.datei, stand, bilanzVon(z, 'A'));
+    if (!m.neben) assert.equal(naechste(k, MISSIONEN), m); assert.equal(lage(k, m, MISSIONEN), 'offen'); let z = zustand; for (let j = 0; j < 4 && !z.sieger; j++) z = R.loeseAuf(z, bot.planeZug(z, 'mittel', 1), bot.planeAngriff(z, 'mittel', 1)).zustand;
+    stand = belohne(nachMission(stand, { ...z, sieger: 'A' }, reserve, m.datei), m.preis); k = nachSieg(p.kampagne, m.datei, stand, bilanzVon(z, 'A'));
     assert.ok(kampagneGut(JSON.parse(JSON.stringify(k)), D, NAMEN));
   });
   assert.ok(stand.kader.length > 0);
@@ -56,7 +56,7 @@ const U = (id, typ, seite, x, y, mehr = {}) => ({ id, typ, seite, x, y, lp: 100,
 /** Leeres Feld aus Ebene mit den angegebenen Einheiten. */
 const feld = (einheiten, mehr = {}) => {
   const z = neu(5); z.gelaende = z.gelaende.map(r => (typeof r === 'string' ? 'E'.repeat(r.length) : r.map(() => 'E')));
-  return { ...z, gebaeude: [], einheiten, naechsteId: 100, ziel: { art: 'erreichen', seite: 'A', x: 0, y: 0, runde: 99 }, ...mehr };
+  return { ...z, nebel: false, gebaeude: [], einheiten, naechsteId: 100, ziel: { art: 'erreichen', seite: 'A', x: 0, y: 0, runde: 99 }, ...mehr };
 };
 const lpVon = (z, id) => R.einheit(z, id)?.lp;
 
@@ -160,6 +160,11 @@ test('Damm: Fällt der Zünder im Angriff, bleibt die Flut aus', () => {
   const r = R.loeseAuf(z, ZUENDEN, [{ id: 20, ziel: 1 }]);
   assert.equal(R.einheit(r.zustand, 1), undefined); assert.ok(!r.zustand.geflutet); assert.equal(R.einheit(r.zustand, 10)?.id, 10);
 });
+test('Damm im Nebel: Nur gesehene Maschinen zählen für die Sprengung', () => {
+  const weit = { ...dammlage(B2), nebel: true }, nah = { ...dammlage([...B2, U(20, 'kundschafter', 'A', 9, 5)]), nebel: true };
+  assert.throws(() => R.loeseAuf(weit, ZUENDEN, []), /Sprengung nicht möglich/);
+  assert.equal(R.loeseAuf(nah, ZUENDEN, []).zustand.sieger, 'A');
+});
 test('Retten: Zu wenige lebende Wurzelherzen verlieren, auch durch die eigene Flut', () => {
   const herz = (id, x, y) => U(id, 'herz', 'A', x, y, { freund: true });
   assert.equal(R.loeseAuf(dammlage([...B2, herz(30, 6, 9)], { retten: 1 }), ZUENDEN, []).zustand.grund, 'flut');
@@ -174,7 +179,7 @@ test('Funde liegen auf freien Feldern, die ein Trupp zu Fuß erreicht, und haben
   }
 });
 test('Gegenschlag: kommt in seiner Runde oder sobald die Außenlinie fällt, genau einmal und auf freie Felder', () => {
-  const i = NAMEN.indexOf('m10'), menge = neu(i).wellen[0].einheiten.length, runde = z => leer(leer(z));
+  const i = FRUEHER.indexOf('m10'), menge = neu(i).wellen[0].einheiten.length, runde = z => leer(leer(z));
   const ruhig = () => { const z = neu(i); z.einheiten = z.einheiten.filter(u => u.linie || u.typ === 'kundschafter'); return z; };
   let z = runde(ruhig()); assert.equal(z.wellen.length, 1); assert.equal(R.linie(z), 6);
   z.runde = z.wellen[0].runde - 1; const vorher = z.einheiten.length; z = runde(z);
@@ -203,10 +208,26 @@ test('Weltkarte: Nebenkämpfe öffnen sich, neue Missionen werfen eine laufende 
 test('Weltkarte: Jede Mission hat ein eigenes, zusammenhängendes Gebiet an Land', () => {
   const namen = ['bunker', ...NAMEN], { felder } = gebiete(namen);
   for (const n of namen) {
-    assert.ok(ORTE[n], n); assert.ok(land(ORTE[n].x, ORTE[n].y) > 0, n + ' liegt im Meer'); assert.ok(felder[n].length > 60, `${n}: nur ${felder[n].length} Felder`);
+    assert.ok(ORTE[n], n); assert.ok(land(ORTE[n].x, ORTE[n].y) > 0, n + ' liegt im Meer'); assert.ok(felder[n].length > 45, `${n}: nur ${felder[n].length} Felder`);
     const da = new Set(felder[n].map(String)), offen = [felder[n][0]], weg = new Set([String(offen[0])]);
     while (offen.length) { const [q, r] = offen.pop(), u = r & 1; for (const a of [[q + 1, r], [q - 1, r], [q + u, r + 1], [q + u - 1, r + 1], [q + u, r - 1], [q + u - 1, r - 1]]) if (da.has(String(a)) && !weg.has(String(a))) { weg.add(String(a)); offen.push(a); } }
     assert.ok(weg.size === da.size, `${n}: zerrissen, ${weg.size} von ${da.size}`);
   }
   const b = besitz({ erledigt: ['m1', 'm6'] }, MISSIONEN); assert.deepEqual([b.bunker, b.m1, b.m2, b.m6, b.m7], ['A', 'A', 'B', 'A', 'P']);
+});
+test('Nebenkämpfe: Belohnung ist genannt, wird vergeben und zählt nur einmal je Technik', () => {
+  for (const m of MISSIONEN.filter(m => m.neben)) {
+    assert.ok(m.lohn && m.preis && MISSIONEN.some(p => !p.neben && p.akt === m.akt && p.datei === m.ab), m.datei);
+    if (m.preis.technik) assert.equal(D.technik[m.preis.technik].art, 'menschen', m.datei);
+    assert.notDeepEqual(belohne(neueKampagne('A'), m.preis), neueKampagne('A'), m.datei);
+  }
+  const k = neueKampagne('A'), a = belohne(k, { technik: 'pioniere' }), b = belohne(a, { technik: 'pioniere' });
+  assert.deepEqual([a.technik, a.forschung, b.technik, b.forschung], [['pioniere'], 0, ['pioniere'], 1]);
+  const v = belohne(belohne(k, { vorrat: 100 }), { vorrat: 50 }); assert.equal(v.vorrat, 150); assert.deepEqual(belohne(k), k);
+  assert.equal(stelleAuf(v, neu(2)).zustand.material.A, neu(2).material.A + 150); assert.equal(stelleAuf(v, neu(2)).zustand.material.B, neu(2).material.B);
+  assert.ok(!kampagneGut({ erledigt: [], stufe: 'mittel', stand: { ...k, vorrat: -1 }, bilanz: {} }, D, NAMEN));
+});
+test('Akt 1 stellt sechs Pflichtmissionen und vier Nebenkämpfe, ohne Minen und schwere Maschinen', () => {
+  const L = MISSIONEN.filter(m => m.akt === 0); assert.deepEqual([L.filter(m => !m.neben).length, L.filter(m => m.neben).length], [6, 4]);
+  for (const m of L) { const z = partie(m.datei); if (z.ausbau) { assert.ok(!R.baubar('B', z).some(t => D.einheiten[t].ausbau), m.datei); assert.deepEqual(stelleAuf(neueKampagne('A'), z, lies(`missionen/${m.datei}`), D.technik).zustand.gesperrt.B, z.gesperrt.B); } }
 });

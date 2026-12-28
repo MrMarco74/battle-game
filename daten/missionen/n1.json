@@ -1,0 +1,44 @@
+{
+  "name": "Das Bergwerk",
+  "breite": 10,
+  "hoehe": 13,
+  "nebel": true,
+  "material": 0,
+  "ziel": {"art": "hq", "seite": "A", "runde": 28},
+  "gelaende": [
+    "GGGGEEEGGG",
+    "GGEEEEEEGG",
+    "GEEEWWEEEG",
+    "EEGEEEEGEE",
+    "EGGEEEEGGE",
+    "EEEEEEEEEE",
+    "WEEEWWEEEW",
+    "SSEEEEEESS",
+    "SSSEEEEESS",
+    "EEEEEEEEEE",
+    "EWEEGGEEWE",
+    "GEEEEEEEEG",
+    "GGWEEEEWGG"
+  ],
+  "gebaeude": [
+    {"art": "hq", "seite": "A", "x": 5, "y": 12},
+    {"art": "mine", "seite": "A", "x": 2, "y": 11},
+    {"art": "hq", "seite": "B", "x": 5, "y": 0},
+    {"art": "mine", "seite": "B", "x": 3, "y": 1},
+    {"art": "mine", "seite": null, "x": 8, "y": 5}
+  ],
+  "einheiten": [
+    {"typ": "kundschafter", "seite": "A", "x": 4, "y": 11},
+    {"typ": "kundschafter", "seite": "A", "x": 6, "y": 11},
+    {"typ": "panzer", "seite": "A", "x": 5, "y": 11},
+    {"typ": "panzer", "seite": "A", "x": 3, "y": 10},
+    {"typ": "gelaende", "seite": "A", "x": 7, "y": 10},
+    {"typ": "gelaende", "seite": "A", "x": 2, "y": 9},
+    {"typ": "depot", "seite": "A", "x": 4, "y": 12},
+    {"typ": "roboter", "seite": "B", "x": 5, "y": 1},
+    {"typ": "spinne", "seite": "B", "x": 3, "y": 3},
+    {"typ": "jaeger", "seite": "B", "x": 6, "y": 3},
+    {"typ": "jaeger", "seite": "B", "x": 2, "y": 3},
+    {"typ": "spinne", "seite": "B", "x": 6, "y": 1}
+  ]
+}

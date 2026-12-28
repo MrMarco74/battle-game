@@ -2,6 +2,7 @@
  "name": "Das Feldlager",
  "breite": 12,
  "hoehe": 14,
+ "nebel": true,
  "material": {
   "A": 200,
   "B": 700
@@ -173,6 +174,12 @@
    "seite": "B",
    "x": 3,
    "y": 4
+  },
+  {
+   "typ": "geschuetz",
+   "seite": "B",
+   "x": 5,
+   "y": 2
   }
  ]
 }

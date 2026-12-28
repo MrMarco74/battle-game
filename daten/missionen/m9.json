@@ -3,6 +3,7 @@
  "gruen": true,
  "breite": 12,
  "hoehe": 16,
+ "nebel": true,
  "material": {
   "A": 400,
   "B": 450
@@ -10,7 +11,7 @@
  "ziel": {
   "art": "flut",
   "seite": "A",
-  "runde": 16,
+  "runde": 20,
   "anzahl": 6,
   "retten": 2
  },
@@ -266,12 +267,6 @@
    "typ": "spinne",
    "seite": "B",
    "x": 7,
-   "y": 13
-  },
-  {
-   "typ": "jaeger",
-   "seite": "B",
-   "x": 5,
    "y": 13
   },
   {

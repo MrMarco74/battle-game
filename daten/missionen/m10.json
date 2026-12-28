@@ -2,6 +2,7 @@
   "name": "Die Steuermaschine",
   "breite": 18,
   "hoehe": 24,
+ "nebel": true,
   "material": {"A": 300, "B": 200},
   "ziel": {"art": "hq", "seite": "A", "runde": 36},
   "technik": {"B": ["zielrechner", "haertung"]},

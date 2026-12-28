@@ -307,6 +307,8 @@ export function macheBot(D, R) {
       const L = bleibt.get(v.id), n = L.filter(f => trifft(z, u, v, f.x, f.y)).length;
       return 0.4 + 0.6 * (L.length ? n / L.length : 1);
     };
+    // Im Nebel sitzt fast immer jemand im Hauptquartier. Solange er dort steht, kann es niemand einnehmen: Er muss zuerst weg.
+    const riegel = v => z.nebel && S.klugBauen && z.gebaeude.some(g => g.art === 'hq' && g.seite === v.seite && g.x === v.x && g.y === v.y);
     for (const u of schuetzen) {
       if (S.auslassen && w(100) < S.auslassen) continue;
       let beste = null, lauer = 0;
@@ -314,7 +316,7 @@ export function macheBot(D, R) {
         const v = R.einheit(z, id), rest = v.lp - (schon.get(id) ?? 0);
         if (S.klugBauen && rest <= 0) continue;
         const c = S.klugBauen ? chance(u, v) : 1;
-        const p = nutzen(schaden, { ...v, lp: Math.max(1, rest) }) * c + w(S.rauschen + 1);
+        const p = nutzen(schaden, { ...v, lp: Math.max(1, rest) }) * c * (riegel(v) ? 2.5 : 1) + w(S.rauschen + 1);
         lauer = Math.max(lauer, schaden * wert(v) / 200 * 0.8);
         if (!beste || p > beste.p) beste = { id, p, schaden };
       }

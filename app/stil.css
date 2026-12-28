@@ -89,7 +89,8 @@ div.terminal{display:grid;gap:12px;padding:14px;border:1px solid #2f5a35;border-
 .lichter{fill:#ffb347;transition:opacity 1.6s}.lichter.aus{opacity:0}
 .ort{cursor:pointer;outline:none}.ort .griff{fill:transparent}.ort .knopf{fill:#14110d;stroke:#fff4e0;stroke-width:.5}.ort.erledigt .knopf{fill:#1d5fb8}.ort.offen .knopf{fill:#ffc25a}.ort.gesperrt .knopf{stroke-opacity:.45}
 .ort:focus-visible .knopf{stroke-width:1.1}.ort text{text-anchor:middle;fill:#fff4e0}.ort .zeichen{font-size:3.7px;font-weight:700}.ort.offen .zeichen{fill:#14110d}.ort.gesperrt .zeichen{fill-opacity:.6}
-.ort .name{font-size:3.3px;font-weight:600;paint-order:stroke;stroke:#14110d;stroke-width:.9;stroke-linejoin:round}
+.ort:not(.gewaehlt):not(:hover):not(:focus-visible) .name{display:none}
+.ort .name{pointer-events:none;font-size:3.9px;font-weight:600;paint-order:stroke;stroke:#14110d;stroke-width:.9;stroke-linejoin:round}
 .puls{fill:none;stroke:#ffc25a;stroke-width:.6;animation:puls 1.8s ease-out infinite}@keyframes puls{from{r:3px;opacity:1}to{r:7.5px;opacity:0}}
 .stand{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:15px;color:var(--matt)}.stand b{color:var(--hell)}.stand i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 #ort{display:grid;gap:10px;border-left:3px solid var(--akzent);padding-left:12px}#ort h3{font-size:19px}

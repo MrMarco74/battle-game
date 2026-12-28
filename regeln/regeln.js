@@ -164,6 +164,7 @@ export function macheRegeln(D) {
     if (karte.wellen) z.wellen = kopie(karte.wellen);
     if (ausbau) { z.ausbau = true; z.minen = []; z.sperren = kopie(karte.sperren ?? []); for (const b of karte.bunker ?? []) z.gebaeude.push({ art: 'bunker', seite: null, ...b }); }
     if (ausbau && karte.zentrum) { z.satellit = { A: 0, B: 0 }; z.signale = []; for (const b of karte.zentrum) z.gebaeude.push({ art: 'zentrum', seite: null, ...b }); }
+    if (ausbau && karte.gesperrt) z.gesperrt = kopie(karte.gesperrt); // Neuerungen, die erst später in der Kampagne vorkommen
     if (nebel) { z.nebel = true; z.spuren = { A: [], B: [] }; }
     zahleErtrag(z);
     return z;

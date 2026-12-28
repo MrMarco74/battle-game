@@ -1,0 +1,62 @@
+{
+  "name": "Der Pass",
+  "breite": 12,
+  "hoehe": 15,
+  "nebel": true,
+  "ausbau": true,
+  "gesperrt": {"B": ["leger", "belagerer", "greifer", "legen"]},
+  "material": {"A": 300, "B": 150},
+  "sperren": [
+    {"x": 5, "y": 7},
+    {"x": 6, "y": 7},
+    {"x": 7, "y": 7},
+    {"x": 5, "y": 6},
+    {"x": 7, "y": 6}
+  ],
+  "bunker": [
+    {"x": 6, "y": 4, "seite": "B"}
+  ],
+  "ziel": {"art": "erreichen", "seite": "A", "runde": 26, "x": 5, "y": 2, "anzahl": 2},
+  "gelaende": [
+    "GGEEEEEEEEGG",
+    "GEEEEEEEEEEG",
+    "EEEWEEEEWEEE",
+    "GEEEEEEEEEEG",
+    "GGGEEEEEEGGG",
+    "GGGGEEEEGGGG",
+    "GGGGGEEEGGGG",
+    "GGGGEEEEGGGG",
+    "GGWEEEEEEWGG",
+    "GEEEEEEEEEEG",
+    "EEEWWEEEEEEE",
+    "EEEEEEEEWWEE",
+    "EWEEEEEEEEWE",
+    "GEEEEEEEEEEG",
+    "GGWEEEEEEWGG"
+  ],
+  "gebaeude": [
+    {"art": "hq", "seite": "A", "x": 6, "y": 14},
+    {"art": "fabrik", "seite": "A", "x": 4, "y": 13},
+    {"art": "mine", "seite": "A", "x": 9, "y": 12},
+    {"art": "mine", "seite": null, "x": 1, "y": 10},
+    {"art": "hq", "seite": "B", "x": 5, "y": 0},
+    {"art": "fabrik", "seite": "B", "x": 7, "y": 1}
+  ],
+  "einheiten": [
+    {"typ": "kundschafter", "seite": "A", "x": 5, "y": 12},
+    {"typ": "kundschafter", "seite": "A", "x": 7, "y": 12},
+    {"typ": "pionier", "seite": "A", "x": 5, "y": 11},
+    {"typ": "pionier", "seite": "A", "x": 6, "y": 11},
+    {"typ": "panzer", "seite": "A", "x": 4, "y": 12},
+    {"typ": "panzer", "seite": "A", "x": 6, "y": 12},
+    {"typ": "gelaende", "seite": "A", "x": 8, "y": 12},
+    {"typ": "raketen", "seite": "A", "x": 6, "y": 13},
+    {"typ": "depot", "seite": "A", "x": 7, "y": 13},
+    {"typ": "roboter", "seite": "B", "x": 5, "y": 5},
+    {"typ": "geschuetz", "seite": "B", "x": 6, "y": 3},
+    {"typ": "jaeger", "seite": "B", "x": 3, "y": 3},
+    {"typ": "jaeger", "seite": "B", "x": 8, "y": 3},
+    {"typ": "spinne", "seite": "B", "x": 6, "y": 4},
+    {"typ": "spinne", "seite": "B", "x": 4, "y": 2}
+  ]
+}

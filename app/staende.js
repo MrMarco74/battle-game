@@ -9,7 +9,7 @@ const technik = (L, D) => L == null || (liste(L) && L.every(k => Object.hasOwn(D
 const erfahrung = (u, D) => [u.ep, u.abschuesse, u.name, u.missionen].every(n => n == null || (ganz(n) && n >= 0)) && technik(u.kann, D);
 
 const veteran = (u, D) => u && Object.hasOwn(D.einheiten, u.typ) && ganz(u.ep) && erfahrung(u, D);
-const standGut = (s, D) => s?.seite === 'A' && ganz(s.benannt) && technik(s.technik, D) && (s.forschung == null || (ganz(s.forschung) && s.forschung >= 0)) && (s.funde == null || (liste(s.funde) && s.funde.every(n => typeof n === 'string' && /^[a-z]\d+$/.test(n)))) && liste(s.kader) && s.kader.every(u => veteran(u, D))
+const standGut = (s, D) => s?.seite === 'A' && ganz(s.benannt) && technik(s.technik, D) && [s.forschung, s.vorrat].every(n => n == null || (ganz(n) && n >= 0)) && (s.funde == null || (liste(s.funde) && s.funde.every(n => typeof n === 'string' && /^[a-z]\d+$/.test(n)))) && liste(s.kader) && s.kader.every(u => veteran(u, D))
   && liste(s.tafel) && s.tafel.every(g => veteran(g, D) && seite(g.seite) && ganz(g.runde) && typeof g.mission === 'string');
 /** Fortschritt der Kampagne, siehe fortschritt.js. namen sind alle bekannten Missionen. */
 const bilanzGut = (b, namen) => b && typeof b === 'object' && !liste(b) && Object.entries(b).every(([n, q]) => namen.includes(n) && q && [q.runde, q.verluste, q.abschuesse].every(w => ganz(w) && w >= 0));

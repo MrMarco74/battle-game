@@ -3,6 +3,7 @@
  "gruen": true,
  "breite": 12,
  "hoehe": 16,
+ "nebel": true,
  "material": {
   "A": 0,
   "B": 0

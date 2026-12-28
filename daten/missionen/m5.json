@@ -2,6 +2,7 @@
  "name": "Das Archiv",
  "breite": 12,
  "hoehe": 14,
+ "nebel": true,
  "material": {
   "A": 450,
   "B": 350

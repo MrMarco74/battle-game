@@ -9,7 +9,7 @@ import { spiele as ton, tonAn, schalteTon, testeTon, musik, musikText, beiMusik,
 import { VERSION } from './version.js';
 import * as pwa from './pwa.js';
 import { PLAETZE, mangel, kampagneGut, packe, entpacke } from './staende.js';
-import { erforschbar, spezialitaeten, FUNDE, neueKampagne, stelleAuf, nachMission, forsche, spezialisiere } from '../regeln/kampagne.js';
+import { belohne, erforschbar, spezialitaeten, FUNDE, neueKampagne, stelleAuf, nachMission, forsche, spezialisiere } from '../regeln/kampagne.js';
 import { macheFernspiel } from './fernspiel.js';
 import { AKTE, MISSIONEN, FILME, FUNDTEXT } from './missionen.js';
 import { hebeAn, erledigt, naechste, lage, bilanzVon, nachSieg } from './fortschritt.js';
@@ -707,10 +707,10 @@ function missionsende() {
   const kampf = p.letzte && z.grund !== 'aufgegeben' ? [knopf('Letzten Kampf ansehen', async () => { zu(); await wiederhole(); siegerblatt(); })] : [];
   const { mission: _, reserve: __, ...alt } = k;
   if (!sieg) return erzaehle(`<h2>Mission verloren</h2><p>${z.grund === 'aufgegeben' ? 'Du hast die Mission aufgegeben.' : GRUND[z.grund]}</p>${absaetze([m.niederlage])}`, [knopf('Mission von vorn', () => besprechung(alt, k.mission), { haupt: true }), ...kampf, knopf('Zur Weltkarte', () => kampagne())], { durch: true, seite: 'B' });
-  const neu = nachSieg(k, k.mission, nachMission(k.stand, z, k.reserve, k.mission), bilanzVon(z, 'A')), n = naechste(neu, MISSIONEN);
+  const neu = nachSieg(k, k.mission, belohne(nachMission(k.stand, z, k.reserve, k.mission), m.preis), bilanzVon(z, 'A')), n = naechste(neu, MISSIONEN);
   merke(neu);
   if (einmal(m.filmSieg, () => { musik(stueck()); missionsende(); })) return;
-  erzaehle(`<h2>▲ ${m.name}: geschafft</h2><p>${GRUND[z.grund]} Runde ${z.runde}.</p>${absaetze(m.sieg)}${z.fund?.gesichert ? `<p><b>Gesichert:</b> ${FUNDTEXT[m.datei]}</p>` : ''}${mannschaft('Kommen mit', neu.stand.kader.filter(u => rang(u) > 0))}${gedenken({ gefallene: z.gefallene.filter(g => g.seite === 'A') })}`,
+  erzaehle(`<h2>▲ ${m.name}: geschafft</h2><p>${GRUND[z.grund]} Runde ${z.runde}.</p>${absaetze(m.sieg)}${m.neben ? `<p><b>Belohnung:</b> ${m.lohn}</p>` : ''}${z.fund?.gesichert ? `<p><b>Gesichert:</b> ${FUNDTEXT[m.datei]}</p>` : ''}${mannschaft('Kommen mit', neu.stand.kader.filter(u => rang(u) > 0))}${gedenken({ gefallene: z.gefallene.filter(g => g.seite === 'A') })}`,
     [n || m.neben ? knopf('Zur Weltkarte', () => kampagne(k.mission), { haupt: true }) : knopf('Ende der Kampagne', () => abspann(neu.stand), { haupt: true }), ...kampf, knopf('Startbildschirm', start)], { durch: true, seite: 'A' });
 }
 /** Spielt einen Film passend zur Bildschirmlage. Ohne Netz oder bei Fehlern geht es direkt weiter. */

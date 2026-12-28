@@ -2,11 +2,12 @@
  "name": "Das Funkeln",
  "breite": 10,
  "hoehe": 14,
+ "nebel": true,
  "material": 0,
  "ziel": {
   "art": "erreichen",
   "seite": "A",
-  "runde": 15,
+  "runde": 17,
   "x": 4,
   "y": 1
  },

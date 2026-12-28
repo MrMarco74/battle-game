@@ -2,6 +2,7 @@
  "name": "Das Sprengdepot",
  "breite": 12,
  "hoehe": 16,
+ "nebel": true,
  "material": {
   "A": 400,
   "B": 250

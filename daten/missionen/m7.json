@@ -3,6 +3,7 @@
  "gruen": true,
  "breite": 12,
  "hoehe": 15,
+ "nebel": true,
  "misstrauen": 2,
  "material": {
   "A": 350,

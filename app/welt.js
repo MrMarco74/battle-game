@@ -6,7 +6,8 @@ export const BREITE = 100, HOEHE = 122;
 /** x nach Osten, y nach Süden. vorher: wem das Gebiet vor dem Sieg gehört (B Maschinen, P Pflanzen). */
 export const ORTE = {
   bunker: { x: 50, y: 111, name: 'Der Bunker' },
-  m1: { x: 27, y: 100 }, m2: { x: 68, y: 97 }, m3: { x: 80, y: 78 }, m4: { x: 46, y: 81 }, m5: { x: 18, y: 73 },
+  a1: { x: 41, y: 101 }, n1: { x: 14, y: 88 }, a2: { x: 42, y: 90 }, n2: { x: 58, y: 87 }, n3: { x: 87, y: 98 }, a3: { x: 74, y: 86 }, n4: { x: 65, y: 73 },
+  m1: { x: 24, y: 100 }, m2: { x: 66, y: 99 }, m3: { x: 87, y: 77 }, m4: { x: 46, y: 81 }, m5: { x: 18, y: 73 },
   m6: { x: 66, y: 61, vorher: 'P' }, m7: { x: 83, y: 43, vorher: 'P' }, m8: { x: 46, y: 46 }, m9: { x: 21, y: 38 }, m10: { x: 53, y: 15 },
 };
 const DAMM = 'm9', KERN = 'm10';
@@ -110,9 +111,14 @@ export function weltkarte(k, M, { frisch = null, gewaehlt = null, tippe }) {
     neu('circle', { r: 6, class: 'griff' }, t); neu(m?.neben ? 'rect' : 'circle', m?.neben ? { x: -2.4, y: -2.4, width: 4.8, height: 4.8, transform: 'rotate(45)', class: 'knopf' } : { r: n === 'bunker' ? 3.2 : 2.9, class: 'knopf' }, t);
     neu('text', { y: 1.35, class: 'zeichen' }, t).textContent = n === 'bunker' ? '▲' : z === 'erledigt' ? '✓' : z === 'offen' ? '★' : '?';
     if (z !== 'gesperrt') neu('text', { y: 6.9, class: 'name' }, t).textContent = o.name ?? m.name;
+    t.dataset.ort = n;
     t.onclick = () => tippe(n); t.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tippe(n); } };
   }
   if (frisch && P[frisch]) setTimeout(() => { P[frisch].classList.remove(vor[frisch]); P[frisch].classList.add('A', 'frisch'); licht[frisch]?.classList.add('aus'); ziehe(jetzt); }, 700);
-  d.waehle = n => { for (const [o, e] of Object.entries(P)) e.classList.toggle('gewaehlt', o === n); };
+  // Nur der gewählte Ort trägt seinen Namen, sonst überdecken sich die Schriften.
+  d.waehle = n => {
+    for (const [o, e] of Object.entries(P)) e.classList.toggle('gewaehlt', o === n);
+    for (const e of s.querySelectorAll('.ort')) e.classList.toggle('gewaehlt', e.dataset.ort === n);
+  };
   return d;
 }

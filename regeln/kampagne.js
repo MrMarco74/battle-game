@@ -10,6 +10,12 @@ export const neueKampagne = seite => ({ seite, kader: [], tafel: [], benannt: 0,
 
 /** Schließt ein offenes Forschungsprojekt ab. */
 export const forsche = (k, name) => ({ ...k, technik: [...(k.technik ?? []), name], forschung: (k.forschung ?? 0) - 1 });
+/** Belohnung eines Nebenkampfs: { technik }, { forschung } oder { vorrat } (Material zu Beginn jeder Mission).
+ *  Ist die Technik schon erforscht, gibt es dafür ein offenes Projekt. */
+export function belohne(k, lohn = {}) {
+  const { technik: t, vorrat = 0 } = lohn, da = t && k.technik?.includes(t), forschung = (lohn.forschung ?? 0) + (da ? 1 : 0);
+  return { ...k, technik: [...(k.technik ?? []), ...(t && !da ? [t] : [])], forschung: (k.forschung ?? 0) + forschung, ...(vorrat ? { vorrat: (k.vorrat ?? 0) + vorrat } : {}) };
+}
 /** Was jetzt zur Wahl steht: [[name, eintrag]]. technik ist D.technik, akt der Akt der nächsten Mission (ab 0). */
 export const erforschbar = (k, technik, akt) => Object.entries(technik).filter(([n, t]) => t.art === 'menschen' && !k.technik?.includes(n) && (!t.nach || k.technik?.includes(t.nach)) && (t.akt ?? 0) <= akt);
 /** Einheiten und Arbeiten, die noch niemand erforscht hat. */
@@ -35,7 +41,8 @@ export function stelleAuf(kampagne, zustand, karte = null, technik = {}) {
   }
   z.benannt[kampagne.seite] = kampagne.benannt;
   const zu = z.ausbau ? nochGesperrt(kampagne, technik).filter(n => !karte?.frei?.includes(n)) : [];
-  if (zu.length) z.gesperrt = { [kampagne.seite]: zu };
+  if (zu.length) z.gesperrt = { ...z.gesperrt, [kampagne.seite]: zu };
+  z.material[kampagne.seite] += kampagne.vorrat ?? 0;
   if (karte?.misstrauen && (kampagne.funde ?? []).length < FUNDE) z.misstrauen = karte.misstrauen;
   return { zustand: z, reserve };
 }
