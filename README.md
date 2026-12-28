@@ -75,6 +75,7 @@ Kein Bauschritt, keine Pakete: Der Ordner wird so ausgeliefert, wie er ist.
 
     node --test tests/        Regeltests
     node werkzeuge/turnier.mjs 40 mittel mittel    Bot gegen Bot, für die Balance
+    node werkzeuge/karte.mjs [--bild ORDNER] [Karte]  Karten prüfen, Weglängen und Vorschaubild
     node werkzeuge/liste.mjs  Dateiliste der App erneuern, nach jeder Änderung nötig
     blender -b --factory-startup -P werkzeuge/fernmodelle.py -- modelle    Fernmodelle neu erzeugen, wenn sich ein _leicht-Modell ändert
     werkzeuge/vorschau.sh     Stand auf den Vorschau-Server legen
