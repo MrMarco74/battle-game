@@ -7,6 +7,8 @@ gegen den Computer (drei Stärken) oder zu zweit, an einem Gerät oder per Fernp
 
 ![Kampfszene](doku/kampf.jpg)
 
+Bilder, Trailer und Anleitung: [familie-frischkorn.de/battle](https://familie-frischkorn.de/battle/)
+
 ## Warum es das gibt
 
 <img src="doku/slop-game.png" alt="Slop Game: Ein Schwein mit Headset und Controller in einer Kiste voll Schlamm" width="300" align="right">
@@ -33,12 +35,13 @@ Die ganze Geschichte mit mehr Bildern steht im Blogpost
 
 ## Was drin ist
 
-Stand: Probefassung mit drei Karten, 21 Einheiten, Fabriken, Minen, Transport und der Kampagne
+Stand: Probefassung mit drei Karten, 27 Einheiten, Nebel des Krieges, Stellungen, Satelliten, Fabriken, Bergwerken, Transport und der Kampagne auf einer Weltkarte:
 Akt 1 bis 4 (20 Pflichtmissionen und 12 Nebenkämpfe, Erfahrung, Forschung, Pflanzenwesen erst als Gegner, dann als Verbündete).
 Noch nicht drin: Marine, spielbare Pflanzenwesen, Live-Partien über einen Server.
 
 | | |
 |---|---|
+| ![Weltkarte der Kampagne](doku/weltkarte.jpg) | ![Nebel bei Nacht](doku/nebel.jpg) |
 | ![Mission 9: Der Damm](doku/damm.jpg) | ![Mission 10: Die Steuermaschine](doku/mission10.jpg) |
 
 ## Fernpartie: zu zweit wie früher per Post
@@ -51,7 +54,7 @@ und vergleicht eine Prüfsumme der Stellung.
 - Geht nur in Chrome oder Edge am Rechner, über HTTPS oder `localhost`. Firefox, Safari und Handys können keine Ordner freigeben.
 - Lässt sich der andere Zeit, kann man ihn anstupsen. Auf Wunsch meldet sich dabei sein Handy über die App ntfy:
   Dann läuft der Spruch, und nur der, unverschlüsselt über den öffentlichen Dienst ntfy.sh.
-- Im letzten Release steckt die Fernpartie noch nicht. Aus diesem Repo: `python3 -m http.server`, dann `http://localhost:8000`.
+- Beide brauchen dieselbe Fassung von Battle.
 
 ## Spielen unter Windows
 
