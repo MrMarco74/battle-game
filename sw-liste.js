@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-28",
- "stand": "95a407ed68",
+ "stand": "6066c29798",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -13,11 +13,11 @@ self.BATTLE = {
   ],
   [
    "ansicht/gegenueber.js",
-   "710c9564c7a3692be0ccfa08de9aa69bf03dc2593e6a1f313dbf3a6b38277613"
+   "f97d4ad87a0ebb030bc544a392bca9ea3a0fa950e101ef3a0c8a8da83b5cb89a"
   ],
   [
    "ansicht/karte.js",
-   "08f5fa365b409e2523febc78cfe75e2753e63a278016bb2d4a1d7ea45dd2f053"
+   "083d63b9a76cfb2c01f3afdb6ca9e965431709907860c9d586580101db8d08e1"
   ],
   [
    "ansicht/vitrine.js",
@@ -61,7 +61,7 @@ self.BATTLE = {
   ],
   [
    "app/ton.js",
-   "9d76c4ffe62d14a85fe604dc26812f85e8bdb8406126d6e09b2320e7e7a7623e"
+   "cc3ed0b06ca89cfff9146a42264b749611b9ab600c77dc83e92c87cf83341140"
   ],
   [
    "app/version.js",
@@ -649,7 +649,7 @@ self.BATTLE = {
   ],
   [
    "toene/toene.bin",
-   "73a8c1db6badecdab3d264c9553833655b37c2a8485ecdb14ac7aebc42fc767c"
+   "6aa513240dbb39d1a4e933140877cdf9c3ce5793c0353755bb71bfdca86174d9"
   ]
  ]
 };

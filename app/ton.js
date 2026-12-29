@@ -40,8 +40,8 @@ export function macheKlang(ctx, aus) {
 
 const ABLAGE = 'battle.ton';
 let ctx = null, klang = null, an = true, ausgang = null;
-const VARIANTEN = 2, DATEIEN = ['mg', 'kanone', 'rakete', 'strahl', 'treffer', 'explosion', 'kette', 'rad', 'fuss', 'beine', 'hubschrauber', 'drohne', 'repariert', 'dran', 'befehl', 'sieg'];
-const LAUT = { kette: .5, rad: .5, fuss: .6, beine: .55, hubschrauber: .55, drohne: .5, befehl: .4, dran: .5, mg: .8, treffer: .8 };
+const VARIANTEN = 2, DATEIEN = ['mg', 'kanone', 'rakete', 'strahl', 'treffer', 'explosion', 'kette', 'rad', 'fuss', 'beine', 'hubschrauber', 'drohne', 'repariert', 'dran', 'befehl', 'sieg', 'haubitze', 'dorn', 'sporen', 'wurzel', 'mine', 'bauen', 'satellit', 'orbital'];
+const LAUT = { kette: .5, rad: .5, fuss: .6, beine: .55, hubschrauber: .55, drohne: .5, befehl: .4, dran: .5, mg: .8, treffer: .8, wurzel: .55, satellit: .4, bauen: .8 };
 const puffer = {};
 /** Alle Aufnahmen stecken in einer Datei, gepackt von werkzeuge/toene.mjs. */
 async function ladeToene() {
@@ -61,7 +61,9 @@ function aufnahme(name, dauer) {
   if (dauer) { const ende = t + Math.max(.5, dauer); s.loop = true; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(laut, t + .12); g.gain.setValueAtTime(laut, ende - .2); g.gain.linearRampToValueAtTime(0, ende + .15); s.stop(ende + .2); }
   return true;
 }
-const FAHRT = { kundschafter: 'fuss', pionier: 'fuss', sturm: 'fuss', haubitze: 'kette', gelaende: 'rad', depot: 'rad', panzer: 'kette', raketen: 'kette', flak: 'kette', berger: 'kette', hubschrauber: 'hubschrauber', drohne: 'drohne' };
+const FAHRT = { kundschafter: 'fuss', pionier: 'fuss', sturm: 'fuss', haubitze: 'kette', gelaende: 'rad', depot: 'rad', panzer: 'kette', raketen: 'kette', flak: 'kette', berger: 'kette', hubschrauber: 'hubschrauber', drohne: 'drohne', ranke: 'wurzel', roller: 'wurzel', pflanze: 'wurzel', sporen: 'wurzel', peitsche: 'wurzel', samen: 'wurzel', herz: 'wurzel' };
+/** Ohne Aufnahme springt das nächstliegende erzeugte Geräusch ein. */
+const ERSATZ = { mine: 'explosion', orbital: 'explosion', bauen: 'repariert', satellit: 'befehl' };
 try { an = localStorage.getItem(ABLAGE) !== 'aus'; } catch { /* ohne Speicher bleibt der Ton an */ }
 /**
  * iOS schaltet Webton mit dem Stummschalter stumm, solange die Seite nicht als Medienwiedergabe gilt.
@@ -151,6 +153,6 @@ export function spiele(name, ...a) {
   // Ein Tonfehler darf nie die Partie anhalten.
   try {
     if (name === 'fahren' ? aufnahme(FAHRT[a[3]] ?? 'beine', a[0]) : aufnahme(name === 'schuss' ? a[0] : name)) return;
-    klang[name](...a);
+    klang[ERSATZ[name] ?? name](...a);
   } catch (e) { console.error('Ton', name, e); }
 }

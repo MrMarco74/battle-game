@@ -100,7 +100,7 @@ export function macheGegenueber({ R, eltern, umgebung, texturen, lader, dauer, w
         dauer(200, t => { f.g.position.x = f.x - s.dir * .14 * Math.sin(t * Math.PI); }); await schlaf(75);
       }
     };
-    ton('schuss', waffe); const salve = Promise.all([...s.L].map(feuer)); await schlaf(bogen ? 420 : 240);
+    ton('schuss', a.typ === 'haubitze' || a.typ === 'belagerer' ? 'haubitze' : waffe); const salve = Promise.all([...s.L].map(feuer)); await schlaf(bogen ? 420 : 240);
     const ziele = [...z.L], schuesse = Math.max(3, s.L.length * (waffe === 'mg' ? 2 : 1));
     if (ziele.length) await Promise.all(Array.from({ length: schuesse }, async (_, i) => {
       await schlaf(1 + i * 90); const f = ziele[i % ziele.length], q = new T.Vector3(f.x + z.dir * .3, .55 + f.y, f.z + (Math.random() - .5) * .5);

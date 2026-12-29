@@ -20,6 +20,8 @@ const HOEHE = { E: .45, W: .5, G: .75, '~': -.25, S: .42, V: .35, H: .55, R: .5,
 export const GROESSE = { panzer: .215, roboter: .235, hubschrauber: .2, haubitze: .2, belagerer: .2 };
 const SCHWEBT = { hubschrauber: 1.15, drohne: 1.15, samen: 1.05 };
 // Waffe je Einheit: bestimmt Geschosse, Farbe und Geräusch
+/** Geschütze mit eigenem Knall. */
+const SCHWERE = new Set(['haubitze', 'belagerer']);
 const WAFFE = { kundschafter: 'mg', gelaende: 'mg', flak: 'mg', panzer: 'kanone', roboter: 'kanone', raketen: 'rakete', hubschrauber: 'rakete', geschuetz: 'rakete', sturm: 'mg', haubitze: 'kanone', belagerer: 'kanone', ranke: 'dorn', roller: 'dorn', pflanze: 'dorn', peitsche: 'dorn', samen: 'dorn', sporen: 'sporen' };
 const SCHWER = new Set(['panzer', 'raketen', 'flak', 'depot', 'roboter', 'geschuetz', 'abwehr', 'berger', 'haubitze', 'belagerer', 'pflanze', 'sporen', 'herz']);
 export const FARBE = { A: '#5aa0f2', B: '#f0553c', F: '#5fd0a8' }; // F: Verbündete der Seite A
@@ -405,12 +407,12 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     await dauer(900, t => { L.forEach(([a, w, h], i) => { D.position.set(p.x + Math.cos(a) * w * t, p.y + h * t - 3.6 * t * t, p.z + Math.sin(a) * w * t); D.rotation.set(t * 9 + i, t * 7, 0); D.scale.setScalar(1); D.updateMatrix(); g.setMatrixAt(i, D.matrix); }); g.instanceMatrix.needsUpdate = true; }); S.remove(g); g.geometry.dispose(); g.material.dispose();
   };
   /** Ein Schusswechsel in Nahansicht: heranfahren, zielen, schiessen, Einschlag. */
-  async function kampf(e, b, waffe, getroffen) {
+  async function kampf(e, b, waffe, getroffen, laut = waffe) {
     const p = e.g.position.clone(), q = b.g.position.clone(), L = p.distanceTo(q); p.y += .7 + e.flug; q.y += .5 + b.flug;
     fahrt = p.clone().lerp(q, .55); fahrt.y = .4; zoomZiel = cl((L * .062 + .16) * MASS, NAH, .8); richte(e, q.x - p.x, q.z - p.z); schatten();
     const kreis = [e, b].map((x, i) => { const m = new T.Mesh(new T.RingGeometry(.84, .98, 40), flach(i ? '#ff6a4a' : '#ffe08a', 1)); m.rotation.x = -HP; m.position.copy(x.g.position); m.position.y += .16; m.renderOrder = 4; sc.add(m); return m; });
     await dauer(750, t => kreis.forEach(m => m.scale.setScalar(1.7 - .7 * Math.min(1, t * 1.6))));
-    ton('schuss', waffe);
+    ton('schuss', laut);
     const bogenschuss = waffe === 'rakete' || waffe === 'sporen', n = waffe === 'mg' ? 5 : waffe === 'dorn' || bogenschuss ? 3 : 1, farbe = waffe === 'strahl' ? 0xff5038 : waffe === 'dorn' ? 0xc8f060 : waffe === 'sporen' ? 0xe080e8 : 0xffd070, richtung = q.clone().sub(p).normalize(), start = p.clone().addScaledVector(richtung, .55), bogen = bogenschuss ? L * .22 + .3 : 0, flug = bogenschuss ? 420 + L * 55 : 130 + L * 32;
     dauer(260, t => { e.h.position.x = -richtung.x * .16 * Math.sin(t * Math.PI); e.h.position.z = -richtung.z * .16 * Math.sin(t * Math.PI); });
     const schuss = async i => {
@@ -460,7 +462,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
           const f = ereignisse[i + 1], bleibt = f?.art === 'angriff' && [f.id, f.ziel].sort().join() === [v.id, v.ziel].sort().join(); blicke(z.x, z.y); richte(e, b.g.position.x - e.g.position.x, b.g.position.z - e.g.position.z);
           await duell.zeige(kaempfer(u), kaempfer(z), waffe, v.lp, { nacht: n, bleibt, getroffen: () => lpNeu(v.ziel, v.lp) }); continue;
         }
-        await kampf(e, b, waffe, () => { lpNeu(v.ziel, v.lp); text(z.x, z.y, '−' + v.schaden, '#ffb070', 1.5); });
+        await kampf(e, b, waffe, () => { lpNeu(v.ziel, v.lp); text(z.x, z.y, '−' + v.schaden, '#ffb070', 1.5); }, SCHWERE.has(u.typ) ? 'haubitze' : waffe);
       } else if (v.art === 'zerstoert') {
         melde?.(v); const [x, z] = pos(v.x, v.y), p = new T.Vector3(x, .9, z); blicke(v.x, v.y); zoomZiel = NAH; ton('explosion'); blitz(p, 4.2, 260); truemmer(p); weg(v.id); if (v.wrack) wrack(v);
         for (let i = 0; i < 7; i++) { const q = p.clone().add(new T.Vector3(Math.random() - .5, Math.random() * .7, Math.random() - .5)); wolke(q, i < 4 ? 0xff8a30 : 0x3a342e, 1.6 + Math.random() * 1.4, 500 + i * 190, i < 4); await dauer(70, () => {}); }
@@ -481,7 +483,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
       else if (v.art === 'entkommen') { melde?.(v); blicke(v.x, v.y); zoomZiel = NAH; const [x, z] = pos(v.x, v.y); for (let i = 0; i < 5; i++) { wolke(new T.Vector3(x + Math.random() - .5, .6, z + Math.random() - .5), 0x8a8074, 2.2, 1100); await dauer(90, () => {}); } weg(v.id); await text(v.x, v.y, 'Entkommen', '#ffc25a', 1.4); }
       else if (v.art === 'satellit') {
         const k = bauten.find(g => g.art === 'zentrum' && g.seite === v.seite), [fx, fy] = v.x !== undefined ? [v.x, v.y] : k ? [k.x, k.y] : [W >> 1, H >> 1], farbe = v.einsatz === 'orbital' ? '#ff7050' : v.einsatz === 'stoerung' ? '#d890e0' : v.einsatz === 'aufklaerung' ? '#8fe0ff' : '#a8e07a';
-        melde?.(v); ton('befehl'); blicke(fx, fy); const [x, z] = pos(fx, fy);
+        melde?.(v); ton('satellit'); blicke(fx, fy); const [x, z] = pos(fx, fy);
         if (v.x !== undefined && v.id === undefined) for (const r of v.einsatz === 'orbital' ? [2, 1, 0] : [1, 2, 3]) { const F = []; for (let b = 0; b < H; b++) for (let a = 0; a < W; a++) if (abstand(fx, fy, a, b) === r) F.push({ x: a, y: b }); markiere([{ felder: F, farbe, staerke: .4, rand: .6 }]); await dauer(260, () => {}); }
         else if (v.plus !== 0) wolke(new T.Vector3(x, .5, z), 0xb8b0a4, 2, 900);
         if (v.id !== undefined && u) lpNeu(v.id, v.lp);
@@ -493,18 +495,18 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
       else if (v.art === 'eingenommen') { melde?.(v); blicke(v.x, v.y); bauten.find(g => g.x === v.x && g.y === v.y).seite = v.seite; zeigeBauten({ ...vorher, gebaeude: bauten }); await text(v.x, v.y, 'Erobert', '#ffe08a'); }
       else if (v.art === 'vermint' || v.art === 'gesperrt' || v.art === 'geraeumt') {
         if (v.art === 'vermint') minen = [...minen, { x: v.x, y: v.y, seite: v.seite }]; else if (v.art === 'gesperrt') sperren = [...sperren, { x: v.x, y: v.y }]; else { minen = minen.filter(hierNicht(v)); sperren = sperren.filter(hierNicht(v)); }
-        melde?.(v); blicke(v.x, v.y); if (e) { const [x, z] = pos(v.x, v.y); richte(e, x - e.g.position.x, z - e.g.position.z); } ton('repariert'); zeigeStellungen({ minen, sperren });
+        melde?.(v); blicke(v.x, v.y); if (e) { const [x, z] = pos(v.x, v.y); richte(e, x - e.g.position.x, z - e.g.position.z); } ton('bauen'); zeigeStellungen({ minen, sperren });
         await text(v.x, v.y, { vermint: 'Mine gelegt', gesperrt: 'Sperre', geraeumt: 'Geräumt' }[v.art], '#ffe08a');
       } else if (v.art === 'mine') {
-        melde?.(v); const [x, z] = pos(v.x, v.y), p = new T.Vector3(x, .5, z); blicke(v.x, v.y); zoomZiel = .5 * MASS; await dauer(350, () => {}); ton('explosion'); blitz(p, 3, 240); truemmer(p); wolke(p, 0x3a342e, 2, 1200);
+        melde?.(v); const [x, z] = pos(v.x, v.y), p = new T.Vector3(x, .5, z); blicke(v.x, v.y); zoomZiel = .5 * MASS; await dauer(350, () => {}); ton('mine'); blitz(p, 3, 240); truemmer(p); wolke(p, 0x3a342e, 2, 1200);
         minen = minen.filter(hierNicht(v)); zeigeStellungen({ minen, sperren }); if (u) lpNeu(v.id, v.lp); await text(v.x, v.y, '−' + v.schaden, '#ff8a70', 1.5);
       }
       else if (v.art === 'fund') { melde?.(v); blicke(v.x, v.y); ton('repariert'); zeigeBauten({ ...vorher, gebaeude: bauten, fund: null }); await text(v.x, v.y, 'Fund!', '#8fe0ff', 1.5); }
       else if (v.art === 'einschlag') {
         melde?.(v); blicke(v.x, v.y); zoomZiel = NAH; const [x, z] = pos(v.x, v.y); await dauer(700, () => {});
         const strahl = new T.Group(), lagen = [[.18, 0xffffff, .9], [.42, 0xffc070, .35], [.8, 0xff7038, .18]].map(([radius, color, opacity]) => { const m = new T.Mesh(new T.CylinderGeometry(radius, radius, 40, 24, 1, true), new T.MeshBasicMaterial({ color, transparent: true, opacity, blending: T.AdditiveBlending, depthWrite: false })); m.userData.voll = opacity; strahl.add(m); return m; }); strahl.position.set(x, 20, z); sc.add(strahl);
-        ton('explosion'); await dauer(500, t => { strahl.scale.set(.2 + t * 1.6, 1, .2 + t * 1.6); });
-        for (const r of [0, 1, 2]) { ton('explosion'); for (let b = 0; b < H; b++) for (let a = 0; a < W; a++) if (abstand(v.x, v.y, a, b) === r) { const [p, q] = pos(a, b), o = new T.Vector3(p, .5, q); if (r < 2) { blitz(o, 4, 300); truemmer(o); } wolke(o, 0x3a342e, 2.8, 1600); } await dauer(180, () => {}); }
+        ton('orbital'); await dauer(500, t => { strahl.scale.set(.2 + t * 1.6, 1, .2 + t * 1.6); });
+        for (const r of [0, 1, 2]) { if (!r) ton('explosion'); for (let b = 0; b < H; b++) for (let a = 0; a < W; a++) if (abstand(v.x, v.y, a, b) === r) { const [p, q] = pos(a, b), o = new T.Vector3(p, .5, q); if (r < 2) { blitz(o, 4, 300); truemmer(o); } wolke(o, 0x3a342e, 2.8, 1600); } await dauer(180, () => {}); }
         await dauer(350, t => { for (const m of lagen) m.material.opacity = m.userData.voll * (1 - t); }); sc.remove(strahl); for (const m of lagen) { m.geometry.dispose(); m.material.dispose(); }
         const heil = q => abstand(v.x, v.y, q.x, q.y) > 2; minen = minen.filter(heil); sperren = sperren.filter(heil); zeigeStellungen({ minen, sperren });
         for (const q of v.treffer) if (U.has(q.id)) lpNeu(q.id, q.lp); await text(v.x, v.y, v.treffer.length ? v.treffer.length + ' getroffen' : 'Niemand getroffen', '#ff8a70', 1.5);
