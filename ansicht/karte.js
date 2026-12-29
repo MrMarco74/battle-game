@@ -7,6 +7,7 @@ import { winkel } from './abzeichen.js';
 import { abstand, nachbarn } from '../regeln/hex.js';
 import { macheGegenueber } from './gegenueber.js';
 import { DUNKEL, lagetisch, SAUM } from './rand.js';
+import { macheStil } from './stil.js';
 
 const S3 = Math.sqrt(3), HP = Math.PI / 2;
 const cl = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -70,6 +71,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
 
   const R = new T.WebGLRenderer({ canvas, antialias: true });
   R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.toneMapping = T.ACESFilmicToneMapping;
+  const stil = macheStil({ R, W, H, S3, zelle: cell, gruen: Boolean(zustand.gruen), leicht }); // null: gewohntes Aussehen
   const sc = new T.Scene(); sc.background = new T.Color(); sc.fog = new T.Fog(0, 34, 70);
   const cam = new T.PerspectiveCamera(30, .56, .3, 140);
   {
@@ -80,6 +82,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     })));
     sc.environment = new T.PMREMGenerator(R).fromScene(es).texture;
   }
+  const umgebung = sc.environment; // der Stil schaltet sie ab, freigegeben wird sie trotzdem
   const hemi = new T.HemisphereLight(), sun = new T.DirectionalLight();
   sun.castShadow = true; sun.shadow.mapSize.setScalar(leicht ? 1024 : 2048); sun.shadow.bias = -.0005; sun.shadow.normalBias = .04;
   Object.assign(sun.shadow.camera, { left: -LICHT, right: LICHT, top: LICHT, bottom: -LICHT, far: 70 }); sc.add(hemi, sun);
@@ -132,12 +135,14 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     s.vertexShader = 'attribute vec4 sw;attribute vec2 ab;varying vec4 vS;varying vec2 vA;varying vec3 vP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvS=sw;vA=ab;vP=position;');
     s.fragmentShader = 'uniform sampler2D t_erde,t_gras,t_fels,t_sand,t_seuche;varying vec4 vS;varying vec2 vA;varying vec3 vP;\n' + s.fragmentShader.replace('#include <map_fragment>', `vec2 q=vP.xz*.23,q2=mat2(.8,.6,-.6,.8)*q*.63+.37;vec3 nn=abs(normalize(cross(dFdx(vP),dFdy(vP))));nn=pow(nn,vec3(3.));nn/=nn.x+nn.y+nn.z;vec3 e=mix(texture2D(t_erde,q).rgb,texture2D(t_erde,q2).rgb,vA.x);vec3 g=texture2D(t_gras,q*1.25).rgb;e=mix(e,g*1.35,smoothstep(.25,.75,vS.x+dot(g,vec3(.6))-.18));e=mix(e,${leicht ? 'texture2D(t_sand,q2*1.2).rgb' : 'mix(texture2D(t_sand,q2*1.2).rgb,texture2D(t_sand,q*.55).rgb,vA.x)'}*.8,vS.z);e=mix(e,texture2D(t_seuche,q*1.1).rgb*1.9,vS.w);${gruen ? 'e=mix(e,vec3(.32,.52,.18)*(.1+dot(e,vec3(.75))),.8*(1.-vS.z));' : ''}e=mix(e,vec3(dot(e,vec3(.37)))*vec3(1.12,1.,.86),vA.y*.75);vec2 pl=abs(fract(q2*4.6)-.5);e*=1.-.3*vA.y*vA.x*smoothstep(.465,.495,max(pl.x,pl.y));vec3 f=texture2D(t_fels,vP.zy*.3).rgb*nn.x+texture2D(t_fels,vP.xz*.3).rgb*nn.y+texture2D(t_fels,vP.xy*.3).rgb*nn.z;e=mix(e,f*1.25,vS.y);diffuseColor.rgb*=e*1.55;`);
   };
+  if (stil) ground.material = stil.boden();
   ground.receiveShadow = ground.castShadow = true; sc.add(ground);
   const wb = tex(256, (x, y) => fb(x / 20, y / 11, 4) * 255, 7);
   wb.repeat.set(7 * BX / LX, 7 * BZ / LZ);
   const water = new T.Mesh(new T.PlaneGeometry(BX, BZ), new T.MeshStandardMaterial({ color: 0x24382f, roughness: .2, metalness: .35, transparent: true, opacity: .86, bumpMap: wb, bumpScale: 1.6 }));
-  water.rotation.x = -HP; water.position.y = .13; sc.add(water);
-  const tischLicht = lagetisch({ sc, W, H, S3, fb, leicht, boden: G, hx: BX / 2, hz: BZ / 2, rau: dirt });
+  water.rotation.x = -HP; water.position.y = .13; sc.add(water); if (stil) { water.material = stil.wasser(); water.receiveShadow = true; }
+  const vorTisch = sc.children.length;
+  const tischLicht = lagetisch({ sc, W, H, S3, fb, leicht, boden: G, hx: BX / 2, hz: BZ / 2, rau: dirt }); stil?.tisch(sc.children.slice(vorTisch));
 
   // ---- Raster und Markierungen folgen dem Gelände ----
   const ringG = (c, r, s, wd, voll = false) => {
@@ -154,7 +159,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setIndex(ix); return g;
   };
   const flach = (c, o) => new T.MeshBasicMaterial({ color: c, transparent: true, opacity: o, side: T.DoubleSide, depthWrite: false, toneMapped: false, fog: false });
-  { const L = []; for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) L.push(ringG(c, r, 1, .035)); sc.add(new T.Mesh(buendel(L), flach(0x120d08, .38))); }
+  { const L = []; for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) L.push(ringG(c, r, 1, .035)); sc.add(new T.Mesh(buendel(L), flach(...(stil?.raster ?? [0x120d08, .38])))); }
   const marken = new T.Group(); sc.add(marken);
   const leere = g => { for (const m of [...g.children]) { m.geometry?.dispose(); if (m.isSprite) m.material.map?.dispose(); m.material.dispose(); g.remove(m); } };
   /** gruppen: [{ felder:[{x,y}], farbe, voll }], linien: [{ von:[x,y], nach:[x,y], farbe }] */
@@ -169,9 +174,9 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     for (const { punkte, farbe, hoch = .35 } of linien) {
       const p = []; for (let i = 0; i < punkte.length - 1; i++) { const [a, b] = pos(...punkte[i]), [c, d] = pos(...punkte[i + 1]); for (let t = 0; t < 1; t += .125) { const x = a + (c - a) * t, z = b + (d - b) * t; p.push(new T.Vector3(x, Math.max(HY(x, z), .14) + hoch, z)); } }
       const [x, z] = pos(...punkte.at(-1)); p.push(new T.Vector3(x, Math.max(HY(x, z), .14) + hoch, z));
-      const m = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(p), p.length * 2, .08, 5), new T.MeshBasicMaterial({ color: farbe, transparent: true, opacity: .95, depthTest: false, toneMapped: false, fog: false }));
+      const m = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(p), p.length * 2, .08, 5), new T.MeshBasicMaterial({ color: farbe, transparent: true, opacity: .95, depthTest: false, toneMapped: false, fog: false })); stil?.betont(m.material);
       const k = new T.Mesh(new T.ConeGeometry(.17, .4, 8), m.material.clone()), n = p.length; k.position.copy(p[n - 1]); k.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), p[n - 1].clone().sub(p[n - 3] ?? p[0]).normalize());
-      m.renderOrder = k.renderOrder = 5; marken.add(m, k);
+      stil?.betont(k.material); m.renderOrder = k.renderOrder = 5; marken.add(m, k);
     }
   }
 
@@ -180,7 +185,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   // Fernfassung: Aus der Höhe gesehen reichen auf dem Handy Modelle mit einem Fünftel der Dreiecke
   let fern = false; const wechsel = []; // [Netz, nahe Form, ferne Form]
   const tausche = w => { w[0].geometry = fern ? w[2] : w[1]; };
-  const fernLader = n => { return leicht ? (ladeCache[n + '_fern'] ??= new GLTFLoader().loadAsync(`${modelle}${n}_fern.glb`).catch(() => null)) : Promise.resolve(null); };
+  const fernLader = n => { return leicht && !stil?.eigene(n) ? (ladeCache[n + '_fern'] ??= new GLTFLoader().loadAsync(`${modelle}${n}_fern.glb`).catch(() => null)) : Promise.resolve(null); };
   // Bewuchs liegt in Kacheln, damit nur gezeichnet wird, was im Bild ist. Eintrag: x, y, z, Drehung, Breite, Höhe, Kippung x, Kippung z, Farbe, Tiefe
   const KACHEL = 13;
   const inst = (g, m, L, sh = true) => {
@@ -288,17 +293,18 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     const quader = (b, h, t, X = 0, Y = 0) => new T.BoxGeometry(b, h, t).translate(X, Y + h / 2, 0).toNonIndexed();
     const eins = L => { const g = new T.BufferGeometry(); for (const n of ['position', 'normal', 'uv']) g.setAttribute(n, new T.Float32BufferAttribute(L.flatMap(q => [...q.attributes[n].array]), L[0].attributes[n].itemSize)); return g; };
     // Rötliche Mauern bekommen Ziegelfugen, alle werden zum Boden hin dunkler
-    const putz = std(0xffffff, { map: U5.t_fels.value }); putz.customProgramCacheKey = () => 'mauer';
+    let putz = std(0xffffff, { map: U5.t_fels.value }); putz.customProgramCacheKey = () => 'mauer';
     putz.onBeforeCompile = s => {
       s.vertexShader = 'varying vec2 vM,vN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvM=vec2(position.x*length(instanceMatrix[0].xyz)+position.z*length(instanceMatrix[2].xyz),position.y*length(instanceMatrix[1].xyz));vN=vM*1.3+instanceMatrix[3].xz*.7+vec2(0.,position.z*length(instanceMatrix[2].xyz));');
       s.fragmentShader = 'varying vec2 vM,vN;\n' + s.fragmentShader.replace('#include <map_fragment>', 'float mt=dot(texture2D(map,vN).rgb,vec3(.33));diffuseColor.rgb*=(.45+mt*2.6)*mix(.55,1.,smoothstep(0.,.35,vM.y))*mix(1.,.45,smoothstep(.12,.3,mt)*smoothstep(.2,.7,vM.y));if(vColor.r>vColor.g*1.58){vec2 zi=vM/vec2(.13,.062);zi.x+=.5*mod(floor(zi.y),2.);vec2 fu=abs(fract(zi)-.5);diffuseColor.rgb*=mix(1.15,.45,max(smoothstep(.36,.46,fu.y),smoothstep(.42,.48,fu.x)));}');
     };
+    if (stil) putz = stil.mauer();
     if (mauern.length) inst(eins([quader(.36, 1, .08)]), putz, mauern);
     if (bruch.length) { const g = quader(.36, 1, .08), v = g.attributes.position; for (let i = 0; i < v.count; i++) if (v.getX(i) > 0 && v.getY(i) > .5) v.setY(i, .5); g.computeVertexNormals(); inst(eins([g]), putz, bruch); }
     if (fenster.length) inst(eins([quader(.36, .34, .08), quader(.1, .4, .08, -.13, .34), quader(.1, .4, .08, .13, .34), quader(.36, .26, .08, 0, .74)]), putz, fenster);
     if (platten.length) inst(eins([quader(1.3, .16, .9)]), putz, platten, !leicht);
-    inst(bl, std(0xffffff, { side: T.DoubleSide }), gr, false);
-    inst(new T.IcosahedronGeometry(1, 1), std(0xffffff, { flatShading: true, map: U5.t_fels.value }), st, !leicht);
+    inst(bl, stil?.grasStoff() ?? std(0xffffff, { side: T.DoubleSide }), stil?.gras(gr) ?? gr, false);
+    inst(new T.IcosahedronGeometry(1, 1), stil?.steinStoff() ?? std(0xffffff, { flatShading: true, map: U5.t_fels.value }), stil?.steine(st) ?? st, !leicht);
     const um = (n, L) => L.length && lader(n, true).then(q => { q.scene.updateMatrixWorld(true); q.scene.traverse(m => { if (!m.isMesh || m.name === 'schuessel') return; if (m.name === 'glut') glutM.push(m.material); const g = m.geometry.clone().applyMatrix4(m.matrixWorld), I = inst(g, m.material, L, m.name !== 'glut');
       fernLader(n).then(f => { const o = f?.scene.getObjectByName(m.name); if (!o?.isMesh) return; f.scene.updateMatrixWorld(true); const fg = o.geometry.clone().applyMatrix4(o.matrixWorld); for (const k of I) { const w = [k, g, fg]; wechsel.push(w); tausche(w); } }); }); licht(); });
     for (const [n, L] of Object.entries(wuchs)) um(n, L);
@@ -315,7 +321,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   }
   function lader(n, immerLeicht = false) {
     const f = n + (leicht || immerLeicht ? '_leicht' : '');
-    return ladeCache[f] ??= new GLTFLoader().loadAsync(`${modelle}${f}.glb`);
+    const laden = () => new GLTFLoader().loadAsync(`${modelle}${f}.glb`); return ladeCache[f] ??= stil ? stil.lade(n, laden) : laden();
   }
 
   // ---- Schilder ----
@@ -324,6 +330,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   function schildBild(seite, lp, zeichen, matt, rg = 0) {
     const key = [seite, lp, zeichen, matt, rg].join(); if (schildTex.has(key)) return schildTex.get(key);
     const c = document.createElement('canvas'); c.width = 268; c.height = 80; const g = c.getContext('2d');
+    if (stil) { stil.schild(g, seite, FARBE[seite], lp, zeichen, matt, rg, winkel); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; schildTex.set(key, t); return t; }
     if (rg) { g.globalAlpha = matt ? .55 : 1; g.fillStyle = '#14110d'; g.beginPath(); g.roundRect(194, 5, 70, 70, 14); g.fill(); g.lineWidth = 4; g.strokeStyle = '#ffc94d'; g.stroke(); winkel(g, 229, 40, rg); }
     g.globalAlpha = matt ? .55 : 1; g.fillStyle = '#14110dd8'; g.beginPath(); g.roundRect(4, 8, 184, 64, 14); g.fill(); g.lineWidth = 5; g.strokeStyle = FARBE[seite]; g.stroke();
     g.fillStyle = FARBE[seite]; g.beginPath(); if (seite !== 'B') { g.moveTo(34, 20); g.lineTo(54, 58); g.lineTo(14, 58); } else { g.moveTo(34, 16); g.lineTo(54, 40); g.lineTo(34, 64); g.lineTo(14, 40); } g.fill();
@@ -343,7 +350,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     e.schild = new T.Sprite(new T.SpriteMaterial({ depthTest: false, transparent: true, toneMapped: false, fog: false })); e.schild.scale.set(1.605, .48, 1); e.schild.center.set(96 / 268, .5); e.schild.position.y = 1.55 + e.flug * .8; e.schild.renderOrder = 10; g.add(e.schild);
     lader(u.typ).then(q => {
       const o = q.scene.clone(); o.scale.setScalar(GROESSE[u.typ] ?? .21);
-      o.traverse(m => { if (!m.isMesh) return; m.castShadow = m.name !== 'glut'; m.receiveShadow = true; m.material = m.material.clone(); if (m.name === 'glut') glutM.push(m.material); });
+      o.traverse(m => { if (!m.isMesh) return; m.castShadow = m.name !== 'glut'; m.receiveShadow = true; m.material = m.material.clone(); stil?.faerbe(m.material, FARBE[lager(u)]); if (m.name === 'glut') glutM.push(m.material); });
       h.add(o); e.anim = belebe(u.typ, k => o.getObjectByName(k), u.id); licht(); schatten();
       fernLader(u.typ).then(f => { if (!f) return; e.wechsel = []; o.traverse(m => { const q = m.isMesh && f.scene.getObjectByName(m.name); if (q?.isMesh) { const w = [m, m.geometry, q.geometry]; e.wechsel.push(w); tausche(w); } }); });
     });
@@ -367,13 +374,13 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     const g = new T.Group(), h = new T.Group(), [x, z] = pos(q.x, q.y), flug = SCHWEBT[q.typ] ?? 0; g.position.set(x, bodenY(x, z), z); h.position.y = flug; h.scale.setScalar(1.12); h.rotation.y = q.seite === 'A' ? HP : -HP; g.add(h);
     const ring = new T.Mesh(new T.RingGeometry(.6, .68, 40), flach('#c9c4ba', .55)); ring.rotation.x = -HP; ring.position.y = .14; ring.renderOrder = 3; g.add(ring);
     const s = new T.Sprite(new T.SpriteMaterial({ map: frage, depthTest: false, transparent: true, opacity: .9, toneMapped: false, fog: false })); s.scale.set(.52, .52, 1); s.position.y = 1.55 + flug * .8; s.renderOrder = 9; g.add(s);
-    lader(q.typ).then(f => { const o = f.scene.clone(); o.scale.setScalar(GROESSE[q.typ] ?? .21); const m = new T.MeshStandardMaterial({ color: 0xa8a49c, roughness: 1, transparent: true, opacity: .42, depthWrite: false }); o.traverse(k => { if (k.isMesh) { k.material = m; k.castShadow = false; k.renderOrder = 3; } }); h.add(o); });
+    lader(q.typ).then(f => { const o = f.scene.clone(); o.scale.setScalar(GROESSE[q.typ] ?? .21); const m = stil?.geist() ?? new T.MeshStandardMaterial({ color: 0xa8a49c, roughness: 1, transparent: true, opacity: .42, depthWrite: false }); o.traverse(k => { if (k.isMesh) { k.material = m; k.castShadow = false; k.renderOrder = 3; } }); h.add(o); });
     sc.add(g); return g;
   }
   /** bild: { felder: [{x,y}], spuren: [{id,typ,seite,x,y,her}] } oder null für freie Sicht */
   function nebel(bild) {
     const key = bild ? bild.felder.map(f => f.x + ',' + f.y).join(' ') : '';
-    if (key !== dunstStand) { dunstStand = key; leere(dunst); if (key) { const m = new T.Mesh(buendel(bild.felder.map(f => ringG(f.x, f.y, 1, 0, true))), flach(0x10141c, .5)); m.renderOrder = 1; dunst.add(m); } }
+    if (key !== dunstStand) { dunstStand = key; leere(dunst); if (key) { const m = new T.Mesh(buendel(bild.felder.map(f => ringG(f.x, f.y, 1, 0, true))), stil?.schleier() ?? flach(0x10141c, .5)); m.renderOrder = 1; dunst.add(m); } }
     const da = new Map((bild?.spuren ?? []).map(q => [`${q.id},${q.typ},${q.x},${q.y}`, q]));
     for (const [k, e] of [...spuren]) if (!da.has(k)) { sc.remove(e); spuren.delete(k); }
     for (const [k, q] of da) if (!spuren.has(k)) spuren.set(k, geist(q));
@@ -436,7 +443,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   function licht() {
     sc.background.copy(mxc(...DUNKEL)); sc.fog.color.copy(sc.background); sun.color.copy(mxc(0xffd9a4, 0x9db8f0)); sun.intensity = li(4.6, 2.6); sun.position.set(li(-15, 11), li(17, 19), li(3, -9));
     hemi.color.copy(mxc(0xc4c0b8, 0x6a86b8)); hemi.groundColor.copy(mxc(0x6a5238, 0x1c1814)); hemi.intensity = li(1.7, 1.8); sc.environmentIntensity = li(.55, .16); R.toneMappingExposure = li(1.05, 1.3);
-    tischLicht(n); for (const m of glutM) m.emissiveIntensity = .9 + n * 2.2; schatten();
+    tischLicht(n); for (const m of glutM) m.emissiveIntensity = .9 + n * 2.2; stil?.licht(n, { sc, hemi, sun }); schatten();
   }
   const nacht = (an, sofort) => { nt = an ? 1 : 0; if (sofort) { n = nt; licht(); } };
 
@@ -482,8 +489,8 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     await dauer(900, t => { o.position.set(a, 1.9 + t * .8, b); o.material.opacity = 1 - t ** 3; }); sc.remove(o); o.material.map.dispose(); o.material.dispose();
   };
   const wolke = async (p, farbe, gr, ms, hell = false, S = sc) => {
-    const o = new T.Sprite(new T.SpriteMaterial({ map: sT, color: farbe, transparent: true, depthWrite: false, depthTest: !hell, toneMapped: !hell, blending: hell ? T.AdditiveBlending : T.NormalBlending })); o.position.copy(p); o.renderOrder = 6; S.add(o);
-    await dauer(ms, t => { o.scale.setScalar(gr * (.35 + t * .8)); o.position.y = p.y + t * .35; o.material.opacity = 1 - t * t; }); S.remove(o); o.material.dispose();
+    const o = new T.Sprite(new T.SpriteMaterial({ map: stil ? (hell ? stil.blitz : stil.rauch) : sT, color: farbe, transparent: true, depthWrite: false, depthTest: !hell, toneMapped: !hell, blending: hell && !stil ? T.AdditiveBlending : T.NormalBlending })); o.position.copy(p); o.renderOrder = stil ? 8 - gr * .1 : 6; S.add(o);
+    await dauer(ms, t => { o.scale.setScalar(gr * (.35 + t * .8)); o.position.y = p.y + t * .35; o.material.opacity = 1 - t * t; stil?.wirkung(o, t, gr, hell); }); S.remove(o); o.material.dispose();
   };
   const blitz = (p, gr, ms, S = sc) => { wolke(p, 0xfff0c0, gr, ms, true, S); wolke(p, 0xff9030, gr * 1.5, ms * 1.6, true, S); };
   const truemmer = async (p, S = sc) => {
@@ -506,7 +513,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
       sc.remove(m); m.geometry.dispose(); m.material.dispose(); blitz(q, waffe === 'mg' ? .9 : 2, 200);
     };
     await Promise.all(Array.from({ length: n }, (_, i) => schuss(i)));
-    ton('treffer'); getroffen(); wolke(q, 0x4a4038, 1.8, 1100);
+    ton('treffer'); getroffen(); wolke(q, 0x4a4038, 1.8, 1100); stil?.laut(sc, q.clone().add(new T.Vector3(.9, 1.7, 0)), laut, dauer, .95 * (L * .06 + .75));
     await dauer(420, t => { b.h.position.x = Math.sin(t * 40) * .1 * (1 - t); b.h.position.z = Math.cos(t * 33) * .07 * (1 - t); });
     e.h.position.x = e.h.position.z = b.h.position.x = b.h.position.z = 0;
     await dauer(850, () => {}); kreis.forEach(m => { sc.remove(m); m.geometry.dispose(); m.material.dispose(); });
@@ -515,7 +522,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
 
   // ---- Gegenüberstellung, auf Wunsch statt der Nahansicht auf der Karte ----
   let gross = false;
-  const duell = macheGegenueber({ R, eltern: canvas.parentElement, umgebung: sc.environment, texturen: U5, lader, dauer, wolke, blitz, truemmer, ton, groesse: GROESSE, schwebt: SCHWEBT, gruen, leicht });
+  const duell = macheGegenueber({ R, eltern: canvas.parentElement, umgebung, texturen: U5, lader, dauer, wolke, blitz, truemmer, ton, groesse: GROESSE, schwebt: SCHWEBT, gruen, leicht, stil });
   const kaempfer = u => {
     const feld = cell(u.x, u.y), bau = bauten.get(u.x + ',' + u.y)?.art, g = gelaende[bau === 'bunker' ? 'B' : feld], r = u.rang ?? rang(u);
     return { id: u.id, typ: u.typ, seite: u.seite, lp: u.lp, feld, bau, name: titel(u), farbe: FARBE[lager(u)], zusatz: [r ? RAENGE[r] : '', g ? g.name + (g.deckung ? `, Deckung ${g.deckung}` : '') : ''].filter(Boolean).join(' · ') };
@@ -630,7 +637,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     // Breite eines Feldes in Bildpunkten entscheidet, mit etwas Spiel gegen Hin- und Herspringen
     const feld = S3 * canvas.clientHeight / (2 * Math.tan(cam.fov * Math.PI / 360) * D1);
     if (leicht && fern !== feld < (fern ? 58 : 52)) { fern = !fern; wechsel.forEach(tausche); for (const e of einheiten.values()) e.wechsel?.forEach(tausche); }
-    R.render(sc, cam);
+    if (stil) stil.male(sc, cam, 0, 0, canvas.clientWidth, canvas.clientHeight); else R.render(sc, cam);
   });
   licht();
 
@@ -650,7 +657,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     weg() {
       duell.weg(); beo.disconnect(); R.setAnimationLoop(null);
       sc.traverse(o => { o.geometry?.dispose(); for (const m of [o.material ?? []].flat()) { for (const t of Object.values(m)) if (t?.isTexture) t.dispose(); m.dispose(); } if (o.isInstancedMesh) o.dispose(); });
-      for (const u of Object.values(U5)) u.value.dispose(); sc.environment.dispose(); R.dispose();
+      for (const u of Object.values(U5)) u.value.dispose(); (sc.environment ?? umgebung).dispose(); stil?.weg(); R.dispose();
     },
   };
 }
