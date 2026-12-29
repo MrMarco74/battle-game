@@ -16,6 +16,7 @@ function faelsche(z, seite, art) {
   const f = kopie(z), g = gegner(seite), verborgen = new Set(z.einheiten.filter(u => !R.sieht(z, seite, u)).map(u => u.id));
   if (art === 'weg') f.einheiten = f.einheiten.filter(u => !verborgen.has(u.id) && !verborgen.has(u.in));
   if (art === 'wund') for (const u of f.einheiten) if (verborgen.has(u.id)) { u.lp = 1; u.ep = 700; u.gefahren = !u.gefahren; }
+  if (art === 'wund' && z.meer) for (const u of f.einheiten) if (u.seite === g && R.fliegt(u)) u.sprit = u.sprit === 0 ? 2 : 0; // Der Treibstoff des Gegners ist auch dann geheim, wenn man den Flieger sieht
   if (art === 'material') { f.material[g] += 5000; f.spuren[g] = []; f.wellen = [{ seite: g, runde: z.runde + 1, einheiten: [{ typ: 'roboter', x: 0, y: 0 }] }]; }
   if (art === 'arm') { f.material[g] = 0; f.naechsteId += 7; f.gesperrt = { ...f.gesperrt, [g]: ['roboter', 'panzer', 'jaeger', 'haubitze'] }; if (seite === 'B') f.misstrauen = 9; for (const u of f.einheiten) if (u.id % 5 === 0) u.wechselt = z.runde + 1; }
   if (art === 'stellung' && f.satellit) { // fremde Minen, fremde Aufklärung und wann der Gegner seine Satelliten wieder hat
@@ -25,7 +26,7 @@ function faelsche(z, seite, art) {
   return { stand: f, verborgen: verborgen.size };
 }
 
-for (const [karte, stufe, phasen, ausbau = false] of [['senke', 'leicht', 24], ['taeler', 'mittel', 24], ['senke', 'mittel', 24], ['senke', 'schwer', 8], ['taeler', 'mittel', 24, true], ['senke', 'mittel', 24, true], ['taeler', 'schwer', 8, true]]) {
+for (const [karte, stufe, phasen, ausbau = false] of [['senke', 'leicht', 24], ['taeler', 'mittel', 24], ['senke', 'mittel', 24], ['senke', 'schwer', 8], ['taeler', 'mittel', 24, true], ['senke', 'mittel', 24, true], ['taeler', 'schwer', 8, true], ['inselmeer', 'mittel', 24], ['inselmeer', 'schwer', 6]]) {
   test(`Bot ${stufe} auf ${karte}${ausbau ? ' mit Stellungen' : ''}: Verborgenes ändert seinen Plan nicht`, () => {
     let z = R.neuePartie(lies(`karten/${karte}.json`), karte, { nebel: true, ausbau }), geprueft = 0; const einsaetze = new Set();
     if (ausbau) z.gebaeude.find(g => g.art === 'zentrum').seite = 'A';

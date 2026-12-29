@@ -2,7 +2,7 @@
 // Fassung wartet, bis jemand „App aktualisieren“ tippt oder die App ganz geschlossen wurde.
 // Spielstände liegen in localStorage und werden hier nie berührt.
 importScripts('sw-liste.js');
-const VORSILBE = 'battle-', LAGER = `${VORSILBE}${BATTLE.version}-${BATTLE.stand}`;
+const VORSILBE = BATTLE.version.includes('see-probe') ? 'battle-see-' : 'battle-', LAGER = `${VORSILBE}${BATTLE.version}-${BATTLE.stand}`;
 const WURZEL = new URL('./', self.location), PRUEFSUMME = new Map(BATTLE.dateien);
 const schluessel = pfad => new URL(`${pfad}?h=${PRUEFSUMME.get(pfad)}`, WURZEL).href;
 

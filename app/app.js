@@ -7,6 +7,7 @@ import { macheAnsicht } from '../ansicht/karte.js';
 import { macheVitrine } from '../ansicht/vitrine.js';
 import { spiele as ton, tonAn, schalteTon, testeTon, musik, musikText, beiMusik, schalteMusik } from './ton.js';
 import { VERSION } from './version.js';
+import { VORSATZ } from './vorsatz.js';
 import * as pwa from './pwa.js';
 import { PLAETZE, mangel, kampagneGut, packe, entpacke } from './staende.js';
 import { belohne, erforschbar, spezialitaeten, FUNDE, neueKampagne, stelleAuf, nachMission, forsche, spezialisiere } from '../regeln/kampagne.js';
@@ -19,17 +20,18 @@ const mission = n => MISSIONEN.find(m => m.datei === n), NAMEN = MISSIONEN.map(m
 const $ = id => document.getElementById(id);
 const hole = async p => { const r = await fetch(p, { cache: 'no-cache' }); if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.json(); };
 const SEITE = { A: { name: 'Menschen', zeichen: '▲' }, B: { get name() { return mission(p?.kampagne?.mission)?.gegner ?? 'Maschinen'; }, zeichen: '◆' } };
-const ABLAGE = 'battle.partie', KAMPAGNE = 'battle.kampagne', EINSATZ = 'battle.kampagne.partie';
+const ABLAGE = `${VORSATZ}.partie`, KAMPAGNE = `${VORSATZ}.kampagne`, EINSATZ = `${VORSATZ}.kampagne.partie`;
 const GRUND = { hauptquartier: 'Das Hauptquartier ist gefallen.', vernichtet: 'Der Gegner hat weder Einheiten noch Fabriken.', rundengrenze: `Nach Runde ${RUNDEN_MAX} zählen Gebäude, dann der Wert der Einheiten.`, aufgegeben: 'Die Gegenseite hat aufgegeben.', erreicht: 'Das Ziel ist erreicht.', gehalten: 'Die Stellung ist gehalten.', flut: 'Die Flut hat das Flussbett leer gespült.', herzen: 'Zu viele Wurzelherzen sind verloren.', zeit: 'Die Zeit ist abgelaufen.' };
 const HELL = '#ffe08a', ROT = '#ff6a4a', BLAU = '#4fb4ff', GRUEN = '#8fe06a', GOLD = '#ffc25a';
 const KARTEN = [
   { datei: 'abhang', name: 'Der Abhang', text: 'Kurz. Keine Fabriken, gut zum Lernen.' },
   { datei: 'taeler', name: 'Zwei Täler', text: 'Mittel. Je eine Fabrik, zwei freie Bergwerke, Gebirge in der Mitte.' },
   { datei: 'senke', name: 'Verseuchte Senke', text: 'Lang. Je eine Fabrik, dazu zwei freie Fabriken und zwei Bergwerke im verseuchten Land.' },
+  { datei: 'inselmeer', name: 'Probekarte: Inselmeer', text: 'Zum Ausprobieren. Zwei Ufer, vier Inseln, dazu Träger, Zerstörer und Landungsboot. Über tiefem Meer zählt der Treibstoff.' },
 ];
 if (new URLSearchParams(location.search).has('bildrate')) KARTEN.push({ datei: '../messung/bildrate', name: 'Bildratentest', text: '18×24 Felder, 96 Einheiten. Nur zum Messen, B/s steht oben im Bild.' });
 const STAERKE = { leicht: 'Leicht', mittel: 'Mittel', schwer: 'Schwer' };
-const BAU = { hq: 'Hauptquartier', fabrik: 'Fabrik', mine: 'Bergwerk', labor: 'Labor', damm: 'Damm', bunker: 'Bunker', zentrum: 'Kontrollzentrum' };
+const BAU = { hq: 'Hauptquartier', fabrik: 'Fabrik', mine: 'Bergwerk', labor: 'Labor', damm: 'Damm', bunker: 'Bunker', zentrum: 'Kontrollzentrum', hafen: 'Hafen' };
 
 let fern = null;
 let D, R, ansicht = null, ansichtKarte = null;
@@ -104,10 +106,10 @@ const gedenken = z => { const L = z.gefallene ?? []; return L.length ? `<h3>Gefa
 const abschuesse = u => `${u.abschuesse ?? 0} ${u.abschuesse === 1 ? 'Abschuss' : 'Abschüsse'}`;
 const einheitText = u => {
   const t = typ(u), [a, b] = R.weite(p.zustand, u), w = a === b ? a : `${a}–${b}`;
-  const kampf = t.boden || t.luft ? `Boden ${t.boden} · Luft ${t.luft} · Weite ${w}` : 'unbewaffnet';
+  const kampf = t.boden || t.luft ? `Boden ${t.boden} · Luft ${t.luft}${t.see ? ` · See ${t.see}` : ''} · Weite ${w}` : 'unbewaffnet';
   if (u.in !== null) return `<b>${voll(u)}</b> · LP ${u.lp} · an Bord`;
-  const m = p.zustand.einheiten.length && anBord(p.schritt === 'zug' && !spielt ? plan().zustand : offen(), u.id);
-  return `<b>${voll(u)}</b>${u.freund ? ' · verbündet' : ''}${u.ass ? ' · Ass' : ''}${rang(u) ? ` · ${RAENGE[rang(u)]}` : ''}${R.misstraut(p.zustand, u) ? ' · wartet ab' : R.schlaeft(p.zustand, u) ? ' · schläft' : ''}${m ? ` (mit ${typ(m).name})` : ''} · LP ${u.lp} · ${kampf} · Panzerung ${t.panzerung}`;
+  const z = p.schritt === 'zug' && !spielt ? plan().zustand : offen(), M = R.anBord(z, u), m = M.length ? ` (mit ${M.map(v => typ(v).name).join(', ')})` : t.plaetze > 1 && meine(u) ? ' (Deck leer)' : '', rest = meine(u) ? R.treibstoff(z, u) : null;
+  return `<b>${voll(u)}</b>${u.freund ? ' · verbündet' : ''}${u.ass ? ' · Ass' : ''}${rang(u) ? ` · ${RAENGE[rang(u)]}` : ''}${R.misstraut(p.zustand, u) ? ' · wartet ab' : R.schlaeft(p.zustand, u) ? ' · schläft' : ''}${m} · LP ${u.lp} · ${kampf} · Panzerung ${t.panzerung}${rest === null ? '' : ` · <b>Treibstoff ${rest} von ${R.TREIBSTOFF}</b>`}`;
 };
 
 // ---- Zustand für die Anzeige ----
@@ -126,8 +128,17 @@ function nebelbild(z, s) {
 }
 const amZug = () => (p.schritt === 'zug' ? R.ziehende(p.zustand) : R.angreifende(p.zustand));
 const plan = () => (p.schritt === 'zug' ? R.plane(p.zustand, alleZuege()) : null);
-const eigeneFabrik = (z, x, y) => { const g = R.gebaeudeAuf(z, x, y); return g?.art === 'fabrik' && g.seite === amZug() ? g : null; };
-const anBord = (z, id) => z.einheiten.find(u => u.in === id) ?? null;
+const eigeneFabrik = (z, x, y) => { const g = R.gebaeudeAuf(z, x, y); return ['fabrik', 'hafen'].includes(g?.art) && g.seite === amZug() ? g : null; };
+const flieger = (z, L = z.einheiten) => L.filter(u => meine(u) && u.in === null && R.treibstoff(z, u) !== null);
+/** Kommt ein Flieger von (x, y) aus im nächsten Zug noch über Land oder auf einen eigenen Träger, wenn der dort bleibt? */
+const rettung = (z, u, x, y) => { const weit = typ(u).bewegung; for (let b = 0; b < z.hoehe; b++) for (let a = 0; a < z.breite; a++) if (abstand(x, y, a, b) <= weit && !R.ueberMeer(z, a, b)) return true; return z.einheiten.some(v => v.seite === u.seite && typ(v).traegt === 'flieger' && R.anBord(z, v).length < typ(v).plaetze && abstand(x, y, v.x, v.y) <= weit); };
+/** Warnung vor dem Zug: Was macht der Treibstoff, wenn der Flieger diese Runde auf (x, y) beendet? */
+function treibstoffText(z, u, x, y) {
+  const n = R.treibstoffNach(z, u, x, y); if (n === null || !R.ueberMeer(z, x, y)) return '';
+  if (n < 0) return '<br><b class="warnung">⚠ Tank leer: Endet die Runde hier, stürzt er ab. Er muss über Land, flaches Wasser oder auf einen Träger.</b>';
+  const weg = rettung(z, u, x, y) ? '' : ' Von hier erreicht er in einem Zug weder Land noch Träger.';
+  return n === 0 ? `<br><b class="warnung">⚠ Treibstoff danach 0: Nächste Runde muss er landen.${weg}</b>` : `<br>Treibstoff danach: ${n} von ${R.TREIBSTOFF}.${weg}`;
+}
 // Pionierarbeit statt einer Fahrt: { id, art } für die gewählte Einheit
 let werk = null;
 const arbeit = id => werk?.id === id;
@@ -196,7 +207,7 @@ function zeichne() {
   const s = amZug(), zugPhase = p.schritt === 'zug', q = plan(), z = zugPhase ? q.zustand : offen(), zeichen = {}, matt = new Set(), gruppenBau = [];
   for (const u of z.einheiten) {
     if (!meine(u)) continue;
-    if (zugPhase) { if (q.bewegt.includes(u.id)) { zeichen[u.id] = '✓'; matt.add(u.id); } }
+    if (zugPhase) { if (q.bewegt.includes(u.id)) { zeichen[u.id] = '✓'; matt.add(u.id); } if (R.treibstoffNach(z, u) < 0 && u.in === null) zeichen[u.id] = '!'; }
     else { const b = befehlVon(u.id); if (b) zeichen[u.id] = b.ziel === null ? '✕' : '➤'; else if (R.lauert(u, z)) zeichen[u.id] = '◉'; else matt.add(u.id); }
   }
   ansicht.nebel(nebelbild(p.zustand, blick())); ansicht.zeige(z, { zeichen, matt }); ansicht.nacht(R.istNacht(z));
@@ -204,15 +215,15 @@ function zeichne() {
 
   // Zusatzknöpfe einer Einheit beim Bewegen: Trupp aussteigen lassen, Fabrik unter ihr öffnen
   const extra = u => {
-    const k = [], m = u.in === null && anBord(z, u.id);
-    if (m && !q.bewegt.includes(m.id) && R.aussteigen(z, m.id).length) k.push(knopf('Aussteigen', () => { wahl = m.id; ziel = null; zeichne(); }));
+    const k = [];
+    for (const m of u.in === null ? R.anBord(z, u) : []) if (!q.bewegt.includes(m.id) && R.aussteigen(z, m.id).length) k.push(knopf(typ(u).traegt === 'flieger' ? `Start: ${typ(m).name} (${m.lp} LP)` : R.schwimmt(u) ? 'An Land setzen' : 'Aussteigen', () => { wahl = m.id; ziel = null; zeichne(); }));
     const g = u.in === null && R.gebaeudeAuf(z, u.x, u.y);
     if (g && g.art === 'damm' && g.seite === s && typ(u).einnehmen && !q.bewegt.includes(u.id)) k.push(knopf(`Damm sprengen (${R.amZiel(z)}/${z.ziel.anzahl})`, () => sprengblatt(z, u), { aus: !R.kannZuenden(z, u.id) }));
     if (typ(u).pionier && z.ausbau && !q.bewegt.includes(u.id)) {
       const L = R.pionierarbeit(z, u.id);
       for (const art of ['legen', 'sperren', 'raeumen']) if (L.some(f => f.art === art)) k.push(knopf(arbeit(u.id) && werk.art === art ? 'Doch fahren' : `${WERK[art][0]} (${R.STELLUNG} M)`, () => { werk = arbeit(u.id) && werk.art === art ? null : { id: u.id, art }; ziel = null; zeichne(); }, { aus: q.frei < R.STELLUNG }));
     }
-    if (eigeneFabrik(z, u.x, u.y)) k.push(knopf('Fabrik', () => fabrikblatt(u.x, u.y)));
+    if (eigeneFabrik(z, u.x, u.y)) k.push(knopf(BAU[R.gebaeudeAuf(z, u.x, u.y).art], () => fabrikblatt(u.x, u.y)));
     return k;
   };
   if (zugPhase) for (const b of q.bau) gruppenBau.push(b);
@@ -241,13 +252,15 @@ function zeichne() {
     gruppen.push({ felder: [u], farbe: HELL });
     if (q.bewegt.includes(u.id)) fuss(`${einheitText(u)}<br>Hat ihren Befehl schon.`, [zurueck, ende], u, extra(u));
     else {
-      const L = zielfelder(z, u); gruppen.push({ felder: L.filter(e => e.einsteigen === null), farbe: arbeit(u.id) ? GOLD : BLAU, staerke: arbeit(u.id) ? .4 : .24 }, { felder: L.filter(e => e.einsteigen !== null), farbe: GRUEN, staerke: .5 });
+      const L = zielfelder(z, u); const tod = e => !arbeit(u.id) && e.einsteigen === null && R.treibstoffNach(z, u, e.x, e.y) < 0 && R.ueberMeer(z, e.x, e.y); gruppen.push({ felder: L.filter(e => e.einsteigen === null && !tod(e)), farbe: arbeit(u.id) ? GOLD : BLAU, staerke: arbeit(u.id) ? .4 : .24 }, { felder: L.filter(tod), farbe: ROT, staerke: .3 }, { felder: L.filter(e => e.einsteigen !== null), farbe: GRUEN, staerke: .5 });
       const e = ziel && L.find(a => a.x === ziel.x && a.y === ziel.y);
       if (e) { gruppen.push({ felder: [e], farbe: HELL, staerke: .5 }); linien.push({ punkte: e.weg, farbe: HELL }); }
       const land = e && R.gelaendeAuf(z, e.x, e.y);
       const bau = e && R.gebaeudeAuf(z, e.x, e.y), nimmt = bau && bau.seite !== s && typ(u).einnehmen && e.einsteigen === null;
-      const hinweis = arbeit(u.id) ? (e ? `${WERK[werk.art][1]} Kostet ${R.STELLUNG} Material, die Einheit bleibt dafür stehen.` : `<b>${WERK[werk.art][0]}:</b> goldenes Nachbarfeld antippen.`) : e?.einsteigen ? `Steigt ins ${typ(R.einheit(z, e.einsteigen)).name} ein, aussteigen geht ab nächster Runde.` : nimmt ? `Nimmt ${BAU[bau.art]} ein, wenn die Einheit den Angriff übersteht.` : bau?.art === 'bunker' ? `Bunker: Deckung ${land.deckung} %, stärkeres Feuer, ein Feld mehr Reichweite.` : u.in !== null ? (e ? `Steigt hier aus: ${land.name}, Deckung ${land.deckung} %` : 'Blaues Feld zum Aussteigen antippen.') : e ? `Ziel: ${land.name}, Deckung ${land.deckung} %, Weg ${e.kosten} von ${typ(u).bewegung}` : typ(u).artillerie ? 'Feld antippen. Wer fährt, schießt im nächsten Angriff nicht.' : L.some(a => a.einsteigen !== null) ? 'Blaues Feld antippen, oder das grüne zum Einsteigen.' : 'Leuchtendes Feld antippen.';
-      fuss(`${einheitText(u)}<br>${hinweis}`, [zurueck, knopf('Bestätigen', bestaetige, { haupt: true, aus: !e })], u, extra(u));
+      const hinweis = arbeit(u.id) ? (e ? `${WERK[werk.art][1]} Kostet ${R.STELLUNG} Material, die Einheit bleibt dafür stehen.` : `<b>${WERK[werk.art][0]}:</b> goldenes Nachbarfeld antippen.`) : e?.einsteigen ? einsteigText(z, R.einheit(z, e.einsteigen)) : nimmt ? `Nimmt ${BAU[bau.art]} ein, wenn die Einheit den Angriff übersteht.` : bau?.art === 'bunker' ? `Bunker: Deckung ${land.deckung} %, stärkeres Feuer, ein Feld mehr Reichweite.` : u.in !== null ? (R.fliegt(u) ? (e ? `Startet hierhin: ${land.name}` : 'Startet vom Deck: Leuchtendes Feld antippen.') : e ? `Steigt hier aus: ${land.name}, Deckung ${land.deckung} %` : 'Blaues Feld zum Aussteigen antippen.') : e ? `Ziel: ${land.name}, Deckung ${land.deckung} %, Weg ${e.kosten} von ${typ(u).bewegung}` : typ(u).artillerie ? 'Feld antippen. Wer fährt, schießt im nächsten Angriff nicht.' : L.some(a => a.einsteigen !== null) ? 'Blaues Feld antippen, oder das grüne zum Einsteigen.' : 'Leuchtendes Feld antippen.';
+      const tank = e ? (e.einsteigen ? '' : treibstoffText(z, u, e.x, e.y)) : u.in === null ? treibstoffText(z, u, u.x, u.y).replace('Treibstoff danach', 'Bleibt er hier, Treibstoff danach') : '';
+      const fracht = !e && typ(u).traegt === 'boden' && R.anBord(z, u).length && !R.amUfer(z, u.x, u.y) ? '<br>An Land setzen geht nur an Strand oder Hafen.' : '';
+      fuss(`${einheitText(u)}<br>${hinweis}${tank}${fracht}`, [zurueck, knopf('Bestätigen', bestaetige, { haupt: true, aus: !e })], u, extra(u));
     }
   } else if (u) {
     gruppen.push({ felder: [u], farbe: HELL });
@@ -267,12 +280,12 @@ function zeichne() {
     const L = ohneBefehl(z, q); gruppen.push({ felder: L, farbe: HELL, staerke: .35 });
     const k = [zurueck, ...(L.length ? [knopf('Nächste Einheit', () => { wahl = L[0].id; ansicht.blicke(L[0].x, L[0].y); zeichne(); }, { haupt: true })] : []), knopf(p.fern ? 'Fertig, Plan abschicken' : zugPhase && !p.bot ? 'Fertig, weitergeben' : 'Fertig, Kampf zeigen', beende, { haupt: !L.length })];
     // Fabriken, die noch bauen können: hineinspringen statt suchen
-    const frei = zugPhase ? z.gebaeude.filter(g => eigeneFabrik(z, g.x, g.y) && !q.bau.some(b => b.x === g.x && b.y === g.y)) : [];
-    const bauen = frei.length && q.frei >= Math.min(...R.baubar(s, z).map(t => D.einheiten[t].kosten));
+    const frei = zugPhase ? z.gebaeude.filter(g => eigeneFabrik(z, g.x, g.y) && !q.bau.some(b => b.x === g.x && b.y === g.y) && q.frei >= Math.min(...R.baubar(s, z, g.art).map(t => D.einheiten[t].kosten))) : [];
+    const bauen = frei.length, durst = zugPhase ? flieger(z).filter(v => R.treibstoffNach(z, v) < 0) : [];
     const text = zugPhase
       ? L.length ? `<b>Bewege deine Einheiten</b><br>${L.length === 1 ? 'Eine leuchtet noch' : `${L.length} leuchten noch`}. Antippen, dann ein blaues Feld wählen.` : `<b>Alle Einheiten sind verplant</b><br>Tippe auf „Fertig“${p.bot ? ', dann läuft der Kampf ab' : ' und gib das Gerät weiter'}.`
       : L.length ? `<b>Wähle Ziele für deine Einheiten</b><br>${L.length === 1 ? 'Eine leuchtet und hat' : `${L.length} leuchten und haben`} Gegner in Reichweite. Die ${SEITE[R.ziehende(z)].name} könnten aber wegfahren.` : p.angriffe.length ? '<b>Alle Ziele sind gewählt</b><br>Tippe auf „Fertig“, dann läuft der Kampf ab.' : '<b>Noch kein Gegner in Reichweite</b><br>Du musst nichts tun: Deine Einheiten (◉) schießen von selbst, wenn einer nahe kommt.';
-    fuss(text + (zugPhase && q.bau.length ? `<br>Im Bau: ${q.bau.map(b => D.einheiten[b.typ].name).join(', ')}` : '') + (satBefehl() ? `<br>Satelliten: ${satName(satBefehl())}` : ''), k, null, [...(bauen ? [knopf('Bauen', () => { ansicht.blicke(frei[0].x, frei[0].y); fabrikblatt(frei[0].x, frei[0].y); })] : []), ...(zugPhase && R.satellitAb(z, s) !== null ? [knopf(R.einsaetze(z) || satBefehl() ? 'Satelliten' : `Satelliten ab Runde ${R.satellitAb(z, s)}`, satellitenblatt)] : [])]);
+    fuss(text + (durst.length ? `<br><b class="warnung">⚠ ${durst.map(v => typ(v).name).join(', ')}: Tank leer, muss diese Runde weg vom tiefen Meer.</b>` : '') + (zugPhase && q.bau.length ? `<br>Im Bau: ${q.bau.map(b => D.einheiten[b.typ].name).join(', ')}` : '') + (satBefehl() ? `<br>Satelliten: ${satName(satBefehl())}` : ''), k, null, [...(bauen ? [knopf('Bauen', () => { ansicht.blicke(frei[0].x, frei[0].y); fabrikblatt(frei[0].x, frei[0].y); })] : []), ...(zugPhase && R.satellitAb(z, s) !== null ? [knopf(R.einsaetze(z) || satBefehl() ? 'Satelliten' : `Satelliten ab Runde ${R.satellitAb(z, s)}`, satellitenblatt)] : [])]);
   }
   ansicht.markiere(gruppen, linien);
 }
@@ -317,14 +330,15 @@ function sprengblatt(z, u) {
   blatt(`<h2>Damm sprengen?</h2><p>Die Flut trifft <b>${R.amZiel(z)} Maschinen</b>. Der Trupp muss dafür den nächsten Angriff überstehen.</p>${nass.length ? `<p><b>Achtung, eigene Seite im Flussbett:</b> ${nass.map(w => typ(w).name).join(', ')}. Wer dort steht, ist verloren.</p>` : ''}${bleiben < (z.ziel.retten ?? 0) ? '<p><b>Damit gehen zu viele Wurzelherzen verloren, und die Mission ist gescheitert.</b></p>' : ''}`,
     [knopf('Sprengen', () => { p.zuege.push({ art: 'zuenden', id: u.id }); wahl = ziel = fremd = null; ton('befehl'); sichere(); zu(); zeichne(); }), knopf('Noch warten', () => { zu(); zeichne(); }, { haupt: true })], { durch: true, seite: u.seite });
 }
+const einsteigText = (z, v) => (typ(v).traegt === 'flieger' ? `Landet auf dem ${typ(v).name} (Platz ${R.anBord(z, v).length + 1} von ${typ(v).plaetze}): wird betankt und repariert, startet ab nächster Runde.` : R.schwimmt(v) ? `Geht an Bord: ${typ(v).name}. An Land geht es ab nächster Runde, an Strand oder Hafen.` : `Steigt ins ${typ(v).name} ein, aussteigen geht ab nächster Runde.`);
 /** Bauliste einer eigenen Fabrik. Bezahlt wird erst, wenn die Einheit erscheint. */
 function fabrikblatt(x, y) {
   const s = amZug(), q = plan(), da = q.bau.find(b => b.x === x && b.y === y), frei = q.frei + (da ? D.einheiten[da.typ].kosten : 0);
   const setze = t => { p.zuege = p.zuege.filter(b => !(b.art === 'bauen' && b.x === x && b.y === y)); if (t) p.zuege.push({ art: 'bauen', x, y, typ: t }); wahl = ziel = fremd = null; ton('befehl'); sichere(); zu(); zeichne(); };
-  const steht = R.aufFeld(q.zustand, x, y), zurueck = () => { zu(); fabrikblatt(x, y); };
-  blatt(`<h2>Fabrik</h2><p>Du hast <b>${frei} Material</b>. Die Einheit steht nach dem nächsten Kampf auf dem Fabrikfeld.</p>${steht ? `<p><b>Achtung:</b> Hier steht noch ${typ(steht).name}. Bleibt das Feld besetzt, wird nichts gebaut und nichts bezahlt.</p>` : ''}<div class="bauliste" id="bauliste"></div>`,
+  const art = R.gebaeudeAuf(q.zustand, x, y).art, steht = R.aufFeld(q.zustand, x, y), zurueck = () => { zu(); fabrikblatt(x, y); };
+  blatt(`<h2>${BAU[art]}</h2><p>Du hast <b>${frei} Material</b>. Die Einheit steht nach dem nächsten Kampf ${art === 'hafen' ? 'im Hafen' : 'auf dem Fabrikfeld'}.</p>${steht ? `<p><b>Achtung:</b> Hier steht noch ${typ(steht).name}. Bleibt das Feld besetzt, wird nichts gebaut und nichts bezahlt.</p>` : ''}<div class="bauliste" id="bauliste"></div>`,
     [...(da ? [knopf(`${D.einheiten[da.typ].name} doch nicht bauen`, () => setze(null))] : []), knopf('Zurück zur Karte', () => { zu(); zeichne(); }, { haupt: true })], { durch: true, seite: s });
-  for (const n of R.baubar(s, q.zustand)) {
+  for (const n of R.baubar(s, q.zustand, art)) {
     const t = D.einheiten[n], b = knopf('', () => setze(n), { aus: t.kosten > frei }); b.innerHTML = `<span>${n === da?.typ ? '✓ ' : ''}${t.name}</span><i>${t.kosten} M</i>`;
     const i = knopf('?', () => details(n, { zurueck })); i.className = 'frage'; i.ariaLabel = `${t.name}: Details`; $('bauliste').append(b, i);
   }
@@ -337,9 +351,10 @@ function nimmZurueck() {
 function beende() {
   const z = p.schritt === 'zug' ? plan() : null, n = ohneBefehl(z ? z.zustand : offen(), z).length;
   const los = () => { zu(); wahl = ziel = fremd = null; if (p.fern) sicher(() => fern.schicke(p)); else if (p.schritt === 'zug') { p.schritt = 'uebergabe'; sichere(); if (p.bot) sicher(botZieht); else uebergabe(); } else loese(); };
-  if (!n) return los();
+  const durst = z ? flieger(z.zustand).filter(u => R.treibstoffNach(z.zustand, u) < 0) : [];
+  if (!n && !durst.length) return los();
   const text = p.schritt === 'zug' ? `${n === 1 ? 'Eine Einheit bleibt' : n + ' Einheiten bleiben'} stehen.` : `${n === 1 ? 'Eine Einheit hätte' : n + ' Einheiten hätten'} ein Ziel, ${n === 1 ? 'hat' : 'haben'} aber keinen Befehl.`;
-  blatt(`<h2>Wirklich beenden?</h2><p>${text}</p>`, [knopf('Beenden', los, { haupt: true }), knopf('Weiter planen', zu)], { durch: true, seite: amZug() });
+  blatt(`<h2>Wirklich beenden?</h2>${n ? `<p>${text}</p>` : ''}${durst.length ? `<p><b class="warnung">⚠ Ohne Treibstoff über tiefem Meer: ${durst.map(voll).join(', ')}. ${durst.length === 1 ? 'Er stürzt' : 'Sie stürzen'} am Ende dieser Runde ab.</b></p>` : ''}`, [knopf('Beenden', los, { haupt: !durst.length }), knopf('Weiter planen', zu, { haupt: durst.length > 0 })], { durch: true, seite: amZug() });
 }
 
 // ---- Übergabe und Auflösung ----
@@ -359,11 +374,14 @@ async function loese() {
   await wiederhole(true); if (p.schritt === 'ende') { ton('sieg'); siegerblatt(); } else bericht();
 }
 const satSatz = (e, n) => (e.einsatz === 'orbital' ? 'Orbitalschlag angekündigt. Er kommt in einer Runde, das Gebiet ist auf der Karte rot' : e.einsatz === 'aufklaerung' ? 'Satelliten klären ein Gebiet auf' : e.einsatz === 'stoerung' ? 'Störsignal: Im Gebiet sieht man nur noch ein Feld weit' : e.einsatz === 'material' ? `Materialkapsel: +${e.wert} Material` : e.id !== undefined ? `Reparaturkapsel für ${n(e.id)}: +${e.plus} LP` : 'Die Reparaturkapsel ist verloren, die Einheit gibt es nicht mehr');
+/** Wer mit dem Fahrzeug oder Schiff untergegangen ist. */
+const ladung = (e, vorher) => { if (!e.mit?.length) return ''; const L = e.mit.map(id => R.einheit(vorher, id)), schiff = R.schwimmt(R.einheit(vorher, e.id) ?? { typ: e.typ }); return schiff ? `, mit ihm ${L.every(Boolean) ? L.map(voll).join(', ') : 'alles an Bord'}` : ', samt Trupp an Bord'; };
 function bericht() {
   const { vorher, ereignisse } = letzter(), s = R.ziehende(p.zustand), geld = p.zustand.gebaeude.some(g => g.art === 'fabrik') ? ` Du hast ${p.zustand.material[s]} Material.` : '', n = id => { const u = R.einheit(vorher, id); return u ? `${SEITE[u.seite].zeichen} ${voll(u)}` : 'Ein ungesehener Gegner'; }, L = [];
   for (const e of ereignisse) {
     if (e.art === 'angriff') L.push(`${n(e.id)} → ${n(e.ziel)}: −${e.schaden} LP${e.gezielt ? '' : ' (gelauert)'}`);
-    else if (e.art === 'zerstoert') L.push(`<b>${n(e.id)} zerstört${e.mit?.length ? ', samt Trupp an Bord' : ''}</b>`);
+    else if (e.art === 'zerstoert') L.push(`<b>${n(e.id)} zerstört${ladung(e, vorher)}</b>`);
+    else if (e.art === 'abgestuerzt') L.push(`<b>${n(e.id)} stürzt ab: kein Treibstoff mehr</b>`);
     else if (e.art === 'eingenommen') L.push(`<b>${n(e.id)} nimmt ${BAU[R.gebaeudeAuf(vorher, e.x, e.y).art]} ein</b>`);
     else if (e.art === 'befoerdert') L.push(`<b>${n(e.id)} steigt auf: ${RAENGE[e.rang]}</b>`);
     else if (e.art === 'hinterhalt') L.push(`<b>${n(e.id)} stößt im Nebel auf einen Gegner und hält an</b>`);
@@ -383,8 +401,8 @@ function bericht() {
     else if (e.art === 'flut') L.push(`<b>Der Damm bricht: ${e.maschinen} Maschinen fortgespült</b>`);
     else if (e.art === 'geborgen') L.push(`${n(e.id)} birgt ${e.wert} Material`);
     else if (e.art === 'gebaut') L.push(`${SEITE[R.ziehende(vorher)].zeichen} ${D.einheiten[e.typ].name} gebaut`);
-    else if (e.art === 'bau_blockiert') L.push('Fabrikfeld besetzt: nichts gebaut, nichts bezahlt');
-    else if (e.art === 'repariert') L.push(`${n(e.id)} repariert: +${e.plus} LP`);
+    else if (e.art === 'bau_blockiert') L.push((R.gebaeudeAuf(vorher, e.x, e.y)?.art === 'hafen' ? 'Hafen' : 'Fabrikfeld') + ' besetzt: nichts gebaut, nichts bezahlt');
+    else if (e.art === 'repariert') L.push(`${n(e.id)} ${e.auf === undefined ? 'repariert' : 'an Deck repariert'}: +${e.plus} LP`);
     else if (e.art === 'verseucht') L.push(`${n(e.id)} im verseuchten Land: −${e.schaden} LP`);
   }
   const los = () => { zu(); ansicht.uebersicht(); sicher(botDran() ? botZieht : planer); };
@@ -400,8 +418,8 @@ async function wiederhole(live = false) {
   fuss('<b>Zuschauen</b><br>Karte antippen beschleunigt.', k);
   const satz = e => ({
     bewegt: () => `${n(e.id)} bewegt sich`, hinterhalt: () => `${n(e.id)} stößt im Nebel auf einen Gegner`, verhindert: () => `${n(e.id)} kommt nicht zu ihrem Befehl`, mine: () => `${n(e.id)} gerät auf eine Mine: −${e.schaden} LP`, vermint: () => `${n(e.id)} legt eine Mine`, gesperrt: () => `${n(e.id)} baut eine Panzersperre`, geraeumt: () => `${n(e.id)} räumt eine ${e.sperre ? 'Panzersperre' : 'Mine'}`, verschwunden: () => `${n(e.id)} verschwindet im Nebel`, angriff: () => `${n(e.id)} ${e.gezielt ? 'trifft' : 'schießt aus der Lauer auf'} ${n(e.ziel)}: −${e.schaden} LP`,
-    satellit: () => satSatz(e, n), zerstoert: () => `${D.einheiten[e.typ].name} zerstört`, repariert: () => `${n(e.id)} repariert: +${e.plus} LP`, verseucht: () => `${n(e.id)} leidet im verseuchten Land: −${e.schaden} LP`,
-    befoerdert: () => `${n(e.id)} steigt auf: ${RAENGE[e.rang]}`, eingenommen: () => 'Gebäude eingenommen', fund: () => `${n(e.id)} sichert einen Fund`, flut: () => 'Der Damm bricht!', einschlag: () => 'Orbitalschlag!', entkommen: () => `${n(e.id)} entkommt`, gewachsen: () => `${n(e.id)} wächst mit der Sonne`, verstaerkung: () => `${SEITE[e.seite].name}: Verstärkung trifft ein`, uebergelaufen: () => `${n(e.id)} läuft über`, getrieben: () => `Ein neuer Trieb: ${D.einheiten[e.typ].name}`, geborgen: () => `${n(e.id)} birgt ${e.wert} Material`, gebaut: () => `${D.einheiten[e.typ].name} gebaut`, eingestiegen: () => `${n(e.id)} steigt ein`, bau_blockiert: () => 'Die Fabrik ist besetzt, es wird nichts gebaut', ausgestiegen: () => `${n(e.id)} steigt aus`,
+    satellit: () => satSatz(e, n), zerstoert: () => `${D.einheiten[e.typ].name} zerstört${ladung(e, vorher)}`, abgestuerzt: () => `${n(e.id)} stürzt ab: kein Treibstoff mehr`, repariert: () => `${n(e.id)} ${e.auf === undefined ? 'repariert' : 'an Deck repariert'}: +${e.plus} LP`, verseucht: () => `${n(e.id)} leidet im verseuchten Land: −${e.schaden} LP`,
+    befoerdert: () => `${n(e.id)} steigt auf: ${RAENGE[e.rang]}`, eingenommen: () => 'Gebäude eingenommen', fund: () => `${n(e.id)} sichert einen Fund`, flut: () => 'Der Damm bricht!', einschlag: () => 'Orbitalschlag!', entkommen: () => `${n(e.id)} entkommt`, gewachsen: () => `${n(e.id)} wächst mit der Sonne`, verstaerkung: () => `${SEITE[e.seite].name}: Verstärkung trifft ein`, uebergelaufen: () => `${n(e.id)} läuft über`, getrieben: () => `Ein neuer Trieb: ${D.einheiten[e.typ].name}`, geborgen: () => `${n(e.id)} birgt ${e.wert} Material`, gebaut: () => `${D.einheiten[e.typ].name} gebaut`, eingestiegen: () => `${n(e.id)} steigt ein`, bau_blockiert: () => `${R.gebaeudeAuf(vorher, e.x, e.y)?.art === 'hafen' ? 'Der Hafen' : 'Die Fabrik'} ist besetzt, es wird nichts gebaut`, ausgestiegen: () => `${n(e.id)} steigt aus`,
   })[e.art]?.();
   if (!ereignisse.length) { $('info').innerHTML = '<b>Zuschauen</b><br>In dieser Phase ist nichts passiert.'; await new Promise(r => setTimeout(r, 1200)); }
   try { await ansicht.spiele(vorher, ereignisse, e => { $('info').innerHTML = `<b>${e.art === 'angriff' ? 'Kampf' : 'Zuschauen'}</b><br>${satz(e) ?? ''}`; }); } catch (e) { console.error('Wiedergabe', e); } // Der Ausgang ist schon gespeichert, es geht weiter.
@@ -419,17 +437,17 @@ function siegerblatt() {
 const weiter = async () => { if (p.schritt === 'ende') siegerblatt(); else if (botDran()) { zu(); ansicht.uebersicht(); await botZieht(); } else if (p.schritt === 'uebergabe') uebergabe(); else if (p.schritt === 'warten') sicher(() => fern.warte(p)); else { zu(); ansicht.uebersicht(); await planer(); } };
 
 // ---- Einheitenblatt: grosses, drehbares Modell und alle Werte ----
-const ANTRIEB = { fuss: 'zu Fuß', rad: 'Räder', kette: 'Ketten', beine: 'Beine', wurzel: 'Wurzeln', luft: 'fliegt' };
+const ANTRIEB = { fuss: 'zu Fuß', rad: 'Räder', kette: 'Ketten', beine: 'Beine', wurzel: 'Wurzeln', luft: 'fliegt', schiff: 'Schiff', boot: 'Boot, auch an Strand' };
 function details(name, { u = null, zurueck = null } = {}) {
   const t = u ? R.T(u) : D.einheiten[name], s = u?.seite ?? (t.partei === 'menschen' ? 'A' : 'B'), alle = Object.keys(D.einheiten), [a, b] = t.reichweite;
   const balken = (was, wert, max, text = wert) => `<dt>${was}</dt><dd><i style="width:${Math.round(100 * wert / max)}%"></i><span>${text}</span></dd>`;
-  const kann = [t.artillerie && 'Schießt nicht in der Phase nach einer Fahrt und lauert nicht', t.einnehmen && 'Nimmt Gebäude und Hauptquartier ein', t.pionier && `Legt Minen, baut Panzersperren und räumt beides, je ${R.STELLUNG} Material`, t.sturm && 'Bunker schützen vor ihm nur halb', t.artillerie && 'Bunker schützen vor ihr nur halb', t.reparatur && `Repariert Nachbarn um ${t.reparatur} LP${t.repariertSich ? ', auch sich selbst' : ''}`, t.birgt && 'Birgt Material aus Wracks', t.heilt && `Heilt sich bei Tag um ${t.heilt} LP, außer auf Wüste und Gebirge. Schläft nachts und wächst bei Sonnenaufgang`, t.treibt && `Treibt bei Sonnenaufgang: ${D.einheiten[t.treibt].name}`, t.traegt && `Nimmt einen ${D.einheiten[t.traegt].name} mit`, t.antrieb === 'luft' && 'Fliegt über jedes Gelände, hat dort aber keine Deckung'].filter(Boolean);
+  const kann = [t.artillerie && 'Schießt nicht in der Phase nach einer Fahrt und lauert nicht', t.einnehmen && 'Nimmt Gebäude und Hauptquartier ein', t.pionier && `Legt Minen, baut Panzersperren und räumt beides, je ${R.STELLUNG} Material`, t.sturm && 'Bunker schützen vor ihm nur halb', t.artillerie && 'Bunker schützen vor ihr nur halb', t.reparatur && `Repariert Nachbarn um ${t.reparatur} LP${t.repariertSich ? ', auch sich selbst' : ''}`, t.birgt && 'Birgt Material aus Wracks', t.heilt && `Heilt sich bei Tag um ${t.heilt} LP, außer auf Wüste und Gebirge. Schläft nachts und wächst bei Sonnenaufgang`, t.treibt && `Treibt bei Sonnenaufgang: ${D.einheiten[t.treibt].name}`, t.traegt === 'flieger' ? `Trägt bis zu ${t.plaetze} Flieger, betankt sie und repariert je Runde ${t.deck} LP` : t.traegt === 'boden' ? 'Trägt eine Bodeneinheit, auch Fahrzeuge. Lädt und landet nur an Strand und Hafen' : t.traegt && `Nimmt einen ${D.einheiten[t.traegt].name} mit`, t.antrieb === 'luft' && 'Fliegt über jedes Gelände, hat dort aber keine Deckung', t.antrieb === 'luft' && `Hält über tiefem Meer ${R.TREIBSTOFF} Runden durch, danach muss er über Land oder auf einen Träger`].filter(Boolean);
   const wege = Object.values(D.gelaende).map(g => `<li><b>${g.kosten[t.antrieb] ?? '–'}</b> ${g.name}</li>`).join('');
   const schliesse = () => { vitrine.weg(); ansicht?.halte(false); };
   const zeig = d => () => { schliesse(); details(alle[(alle.indexOf(name) + d + alle.length) % alle.length], { zurueck }); };
   const r = u ? rang(u) : 0, ep = u?.ep ?? 0;
-  blatt(`<canvas id="vitrine" aria-label="${t.name}, mit dem Finger drehbar"></canvas><h2>${SEITE[s].zeichen} ${u ? voll(u) : t.name}</h2><p>${t.text}</p>${u ? `<p><b>${RAENGE[r]}</b>${r ? ` (+${bonus(u)} % Angriff und Verteidigung)` : ''} · ${abschuesse(u)}${u.missionen ? ` · ${u.missionen} Missionen überlebt` : ''}</p>` : ''}${technikVon(u).map(k => `<p>★ <b>${k.name}</b>: ${k.text}</p>`).join('')}<dl>
-${u ? balken('Erfahrung', r === 4 ? 1 : ep - SCHWELLEN[r], r === 4 ? 1 : SCHWELLEN[r + 1] - SCHWELLEN[r], r === 4 ? `${ep}, höchster Rang` : `${ep} von ${SCHWELLEN[r + 1]} bis ${RAENGE[r + 1]}`) : ''}${u ? balken('Zustand', u.lp, 100, `${u.lp} von 100 LP`) : ''}${balken('Gegen Boden', t.boden, 75, t.boden || 'keine')}${balken('Gegen Luft', t.luft, 65, t.luft || 'keine')}${balken('Panzerung', t.panzerung, 65)}${balken('Bewegung', t.bewegung, 8, `${t.bewegung}, ${ANTRIEB[t.antrieb]}`)}${balken('Reichweite', b, 7, b ? (a === b ? `${a} Feld` : `${a} bis ${b} Felder`) : 'keine')}</dl>
+  blatt(`<canvas id="vitrine" aria-label="${t.name}, mit dem Finger drehbar"></canvas><h2>${SEITE[s].zeichen} ${u ? voll(u) : t.name}</h2>${t.probe ? '<p><b>Probe:</b> Gibt es nur auf der Probekarte „Inselmeer“. Die Werte sind noch nicht endgültig.</p>' : ''}<p>${t.text}</p>${u ? `<p><b>${RAENGE[r]}</b>${r ? ` (+${bonus(u)} % Angriff und Verteidigung)` : ''} · ${abschuesse(u)}${u.missionen ? ` · ${u.missionen} Missionen überlebt` : ''}</p>` : ''}${technikVon(u).map(k => `<p>★ <b>${k.name}</b>: ${k.text}</p>`).join('')}<dl>
+${u ? balken('Erfahrung', r === 4 ? 1 : ep - SCHWELLEN[r], r === 4 ? 1 : SCHWELLEN[r + 1] - SCHWELLEN[r], r === 4 ? `${ep}, höchster Rang` : `${ep} von ${SCHWELLEN[r + 1]} bis ${RAENGE[r + 1]}`) : ''}${u ? balken('Zustand', u.lp, 100, `${u.lp} von 100 LP`) : ''}${balken('Gegen Boden', t.boden, 75, t.boden || 'keine')}${balken('Gegen Luft', t.luft, 65, t.luft || 'keine')}${t.see ? balken('Gegen Schiffe', t.see, 75) : ''}${u && meine(u) && R.treibstoff(p.zustand, u) !== null ? balken('Treibstoff', R.treibstoff(p.zustand, u), R.TREIBSTOFF, `${R.treibstoff(p.zustand, u)} von ${R.TREIBSTOFF} Runden`) : ''}${balken('Panzerung', t.panzerung, 65)}${balken('Bewegung', t.bewegung, 8, `${t.bewegung}, ${ANTRIEB[t.antrieb]}`)}${balken('Reichweite', b, 7, b ? (a === b ? `${a} Feld` : `${a} bis ${b} Felder`) : 'keine')}</dl>
 ${kann.length ? `<ul>${kann.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}<h3>Bewegungskosten je Feld</h3><ul class="wege">${wege}</ul>`, [], { seite: s });
   const reihe = document.createElement('div'); reihe.className = 'reihe unten';
   if (zurueck) reihe.append(knopf('◀', zeig(-1)), knopf('Zurück', () => { schliesse(); zurueck(); }, { haupt: true }), knopf('▶', zeig(1)));
@@ -441,7 +459,7 @@ const technikVon = u => (u?.kann ?? []).map(k => D.technik[k]).filter(k => k?.fu
 function lexikon(zurueck) {
   const teil = (n, titel) => `<h3>${titel}</h3><div class="liste" id="liste_${n}"></div>`;
   blatt(`<h2>Einheiten</h2>${teil('menschen', '▲ Menschen')}${teil('maschinen', '◆ Maschinen')}${teil('pflanzen', '◆ Pflanzen')}`, [knopf('Zurück', zurueck, { haupt: true })]);
-  for (const [n, t] of Object.entries(D.einheiten)) $('liste_' + t.partei).append(knopf(t.name, () => details(n, { zurueck: () => lexikon(zurueck) })));
+  for (const [n, t] of Object.entries(D.einheiten)) $('liste_' + t.partei).append(knopf(t.name + (t.probe ? ' (Probe)' : ''), () => details(n, { zurueck: () => lexikon(zurueck) })));
 }
 const istLeicht = () => { const q = new URLSearchParams(location.search); return q.has('leicht') || (!q.has('voll') && matchMedia('(pointer:coarse)').matches); };
 
@@ -470,13 +488,17 @@ const hilfetext = () => `<h2>So geht Battle</h2><ul>
 <li><b>Forschung.</b> In der Kampagne bringt jedes Labor (L), das du am Ende hältst, ein Projekt. Projekte verbessern Einheiten oder schalten neue frei: Pioniere, Sturmtrupp, Haubitze und Minen gibt es dort erst nach der Forschung. Eliten bekommen ab Akt 2 eine Spezialität, die du auswählst, Legenden eine zweite.</li>
 <li><b>Pflanzen</b> sind bei Tag stark und heilen sich, nachts schlafen sie. Auf Wüste und Gebirge sind sie schwach.</li>
 <li><b>Sieg.</b> Bring einen Kundschaftertrupp, eine Spinnendrohne oder einen anderen Einnehmer ins feindliche Hauptquartier (HQ), oder zerstöre alles. Nach Runde ${RUNDEN_MAX} wird gezählt.</li>
+<li><b>Probe: Inselmeer.</b> Nur auf dieser Karte gibt es Schiffe und tiefes Meer. Die nächsten drei Punkte gelten nur dort.</li>
+<li><b>Schiffe.</b> Du baust sie im Hafen. Das Landungsboot nimmt eine Bodeneinheit mit, auch einen Panzer: Fahr das Boot an den Strand, zieh die Einheit darauf, fahr weiter und setz sie ab der nächsten Runde an einem anderen Strand ab. Der Zerstörer trifft Schiffe, Flieger und Ziele nah am Ufer.</li>
+<li><b>Träger.</b> Bis zu drei Flieger landen darauf (grünes Feld), werden betankt und jede Runde um ${D.einheiten.traeger.deck} LP repariert. Ab der nächsten Runde: Träger antippen, „Start“. Geht ein Schiff unter, ist alles an Bord verloren.</li>
+<li><b>Treibstoff.</b> Flieger halten über tiefem Meer (dunkelblau) ${R.TREIBSTOFF} Runden durch. Endet eine Runde dort mit leerem Tank, stürzt der Flieger ab. Über Land, Strand, flachem Wasser und auf dem Träger ist er sofort wieder voll. Rote Felder und „⚠“ warnen dich vor dem Zug.</li>
 <li><b>Karte.</b> Ein Finger schiebt, zwei zoomen und drehen.</li></ul>`;
 const hilfe = zurueck => {
   const wer = Object.values(D.einheiten).filter(t => t.einnehmen).map(t => t.name);
   blatt(hilfetext().replace('einen Kundschaftertrupp, eine Spinnendrohne oder einen anderen Einnehmer', 'eine Einheit, die einnehmen kann (' + wer.join(', ') + '),'), [knopf('Verstanden', zurueck, { haupt: true })]);
 };
 // Gegenüberstellung im Kampf: eigene Wahl je Gerät, zunächst aus
-const GROSS = 'battle.gegenueber';
+const GROSS = `${VORSATZ}.gegenueber`;
 const grossAn = () => { try { return localStorage.getItem(GROSS) === 'an'; } catch { return false; } };
 const schalteGross = () => { try { localStorage.setItem(GROSS, grossAn() ? 'aus' : 'an'); } catch { /* ohne Speicher bleibt sie aus */ } if (ansicht) ansicht.gross = grossAn(); };
 const musikknopf = () => { const m = knopf(musikText(), schalteMusik); beiMusik(() => { m.textContent = musikText(); }); return m; };
@@ -501,7 +523,7 @@ function menue() {
 const menueNeu = () => { zu(); menue(); };
 
 // ---- Spielstände ----
-const platzOrt = i => `battle.platz.${i}`;
+const platzOrt = i => `${VORSATZ}.platz.${i}`;
 const beschreibe = q => `${KARTEN.find(k => k.datei === q.zustand.karte).name}, ${q.schritt === 'ende' ? 'beendet' : `Runde ${q.zustand.runde}`}, ${q.bot ? `gegen Computer (${STAERKE[q.bot.stufe]})` : 'zu zweit'}`;
 const wann = ms => (Number.isFinite(ms) ? new Date(ms).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : '');
 // Namen kommen von Menschen oder aus Dateien, deshalb immer als Text einsetzen, nie als HTML.
@@ -618,7 +640,7 @@ function einstieg() {
   const ich = p.bot?.seite === 'A' ? 'B' : 'A', fabrik = p.zustand.gebaeude.some(g => g.art === 'fabrik'), wer = ich === 'A' ? 'Kundschaftertrupp' : 'Bergungsroboter';
   const schritt = ich === 'B' ? 'Der Computer hat seinen ersten Zug schon verdeckt geplant. Wähle Ziele, falls ein Gegner in Reichweite ist, und tippe auf „Fertig“. Danach bewegst du.'
     : `Tippe eine leuchtende Einheit an, dann ein blaues Feld, dann „Bestätigen“. ${p.bot ? 'Mit „Fertig“ läuft der Kampf ab.' : 'Danach gibst du das Gerät an die Maschinen weiter.'}`;
-  blatt(`<h2>${p.bot ? `${SEITE[ich].zeichen} Du führst die ${SEITE[ich].name}` : '▲ Menschen fangen an'}</h2><p>Ziel: Bring deinen <b>${wer}</b> ins feindliche HQ ${ich === 'A' ? 'oben' : 'unten'} auf der Karte, oder zerstöre alles. Schütze dabei dein eigenes HQ ${ich === 'A' ? 'unten' : 'oben'}.</p>${fabrik ? `<p><b>Neu auf dieser Karte:</b> Tippe deine Fabrik (F) an, um Einheiten zu bauen. Freie Gebäude (grau) nimmt dein ${wer} ein. Eine Mine (M) bringt am meisten Material.</p>` : ''}<p><b>Dein erster Schritt:</b> ${schritt}</p>`, [knopf('Los geht’s', () => { musik(false); zu(); zeichne(); }, { haupt: true })], { durch: true, seite: ich });
+  blatt(`<h2>${p.bot ? `${SEITE[ich].zeichen} Du führst die ${SEITE[ich].name}` : '▲ Menschen fangen an'}</h2><p>Ziel: Bring deinen <b>${wer}</b> ins feindliche HQ ${ich === 'A' ? 'oben' : 'unten'} auf der Karte, oder zerstöre alles. Schütze dabei dein eigenes HQ ${ich === 'A' ? 'unten' : 'oben'}.</p>${fabrik ? `<p><b>Neu auf dieser Karte:</b> Tippe deine Fabrik (F) an, um Einheiten zu bauen. Freie Gebäude (grau) nimmt dein ${wer} ein. Eine Mine (M) bringt am meisten Material.</p>` : ''}${p.zustand.meer ? '<p><b>Probe:</b> Zum feindlichen Ufer kommen Bodeneinheiten nur mit dem Landungsboot. Schiffe baust du im Hafen. Flieger halten über tiefem Meer (dunkelblau) drei Runden durch, dann müssen sie über Land oder auf den Träger.</p>' : ''}<p><b>Dein erster Schritt:</b> ${schritt}</p>`, [knopf('Los geht’s', () => { musik(false); zu(); zeichne(); }, { haupt: true })], { durch: true, seite: ich });
 }
 // ---- Kampagne: Fortschritt und laufender Einsatz liegen getrennt von der Einzelpartie ----
 const lieskampagne = () => { try { const roh = localStorage.getItem(KAMPAGNE), k = hebeAn(JSON.parse(roh)); if (!kampagneGut(k, D, NAMEN)) return null;
@@ -690,7 +712,7 @@ function kampagne(frisch = null) {
   zeige(frisch ?? laeuft?.kampagne.mission ?? n?.datei ?? 'bunker');
 }
 /** Filme zu Missionen laufen je Kampagne einmal von selbst, danach nur auf Wunsch. */
-const GESEHEN = 'battle.filme';
+const GESEHEN = `${VORSATZ}.filme`;
 const gesehen = () => { try { return JSON.parse(localStorage.getItem(GESEHEN) ?? '[]').filter(n => FILME[n]); } catch { return []; } };
 const speichereGesehen = L => { try { localStorage.setItem(GESEHEN, JSON.stringify(L)); } catch { /* dann läuft der Film eben noch einmal */ } };
 const alleFilme = new URLSearchParams(location.search).has('filme'); // zum Prüfen: zeigt auch Filme, die noch nicht dran waren

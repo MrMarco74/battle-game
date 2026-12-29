@@ -1,4 +1,5 @@
 // Geräusche. Zuerst die Aufnahmen aus toene/toene.bin (Herkunft: battle-assets/toene), sonst im Browser erzeugt.
+import { VORSATZ } from './vorsatz.js';
 
 /** Baut alle Geräusche für einen (auch Offline-)Audiokontext. */
 export function macheKlang(ctx, aus) {
@@ -38,7 +39,7 @@ export function macheKlang(ctx, aus) {
   };
 }
 
-const ABLAGE = 'battle.ton';
+const ABLAGE = `${VORSATZ}.ton`;
 let ctx = null, klang = null, an = true, ausgang = null;
 const VARIANTEN = 2, DATEIEN = ['mg', 'kanone', 'rakete', 'strahl', 'treffer', 'explosion', 'kette', 'rad', 'fuss', 'beine', 'hubschrauber', 'drohne', 'repariert', 'dran', 'befehl', 'sieg', 'haubitze', 'dorn', 'sporen', 'wurzel', 'mine', 'bauen', 'satellit', 'orbital'];
 const LAUT = { kette: .5, rad: .5, fuss: .6, beine: .55, hubschrauber: .55, drohne: .5, befehl: .4, dran: .5, mg: .8, treffer: .8, wurzel: .55, satellit: .4, bauen: .8 };
@@ -89,7 +90,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { sti
 // Ein einziges Audioelement für alle Stücke: iOS gibt nur das Element frei, das eine Berührung gestartet hat.
 let lied = null, liedRegler = null, liedWunsch = null, geladen = null, musikAn = true, liedSeit = 0, liedStopp = 0, melde = () => {};
 const LIEDLAUT = { titel: .7 }, lager = {}, liedLaut = () => LIEDLAUT[geladen] ?? .45;
-try { musikAn = localStorage.getItem('battle.musik') !== 'aus'; } catch { /* bleibt an */ }
+try { musikAn = localStorage.getItem(`${VORSATZ}.musik`) !== 'aus'; } catch { /* bleibt an */ }
 async function ladeLied() {
   const n = liedWunsch; if (!n || n === geladen || !musikAn) return;
   if (!lied) { lied = new Audio(); lied.loop = true; lied.setAttribute('playsinline', ''); lied.onplay = lied.onpause = () => melde(); }
@@ -120,7 +121,7 @@ export function schalteMusik() {
   // Dieselbe Berührung hat das Lied gerade erst gestartet: nicht gleich wieder ausschalten.
   if (lied && !lied.paused && performance.now() - liedSeit < 800) return;
   musikAn = !an || !musikAn || !lied || lied.paused; if (musikAn && !an) schalteTon(true);
-  try { localStorage.setItem('battle.musik', musikAn ? 'an' : 'aus'); } catch { /* gilt nur jetzt */ }
+  try { localStorage.setItem(`${VORSATZ}.musik`, musikAn ? 'an' : 'aus'); } catch { /* gilt nur jetzt */ }
   if (musikAn) { ladeLied(); wecke(); } else lied?.pause();
   melde();
 }

@@ -96,3 +96,4 @@ div.terminal{display:grid;gap:12px;padding:14px;border:1px solid #2f5a35;border-
 #ort{display:grid;gap:10px;border-left:3px solid var(--akzent);padding-left:12px}#ort h3{font-size:19px}
 @media(prefers-reduced-motion:reduce){.puls,.gebiet.frisch{animation:none}.gebiet,.lichter{transition:none}}
 @media(min-width:760px){#blatt>div:has(.welt){max-width:900px;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-content:start}#blatt>div:has(.welt)>.welt{grid-column:1;grid-row:1/span 12;max-height:calc(100vh - 60px)}#blatt>div:has(.welt)>:not(.welt){grid-column:2}}
+.warnung{color:#ff9a7a}

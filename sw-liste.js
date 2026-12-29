@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
- "version": "2026-12-29e",
- "stand": "3256f391ed",
+ "version": "2026-12-29-see-probe",
+ "stand": "ccad1d3541",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -9,15 +9,15 @@ self.BATTLE = {
   ],
   [
    "ansicht/beleben.js",
-   "8d0c1de75fe0049d5da38facf7ecb495a6aeb92dc74fe181062a80f372fee466"
+   "0fa65ec2058e498054ae3efcd0b27a4da607ebf932359697ff0b8597aa9e7a9e"
   ],
   [
    "ansicht/gegenueber.js",
-   "7b09622b32b6aa576185e6ccebdbcd1a4afc019c6870982a6acb4e33acf7d5e7"
+   "5ac85cb1021ee62aca5e78fbd4f9cac1ba4c9c9be4279b332e5ae295f650b899"
   ],
   [
    "ansicht/karte.js",
-   "d1872bafe337ac92068982be3eb91185ca08b124e483630366692720391bacbc"
+   "393caa3a10b176883c71dec80cbcf3f56f753c10754c85ae650248380d68f6c6"
   ],
   [
    "ansicht/rand.js",
@@ -29,7 +29,7 @@ self.BATTLE = {
   ],
   [
    "app/app.js",
-   "bf680aa81a5cd5b455116cdce73ad1de2fca4ae1a4e6168c41157624a77cdf99"
+   "28abef2f4afa236dac80f7ab4dfd719e2a1e3be72574197691266976bdece352"
   ],
   [
    "app/denker.js",
@@ -41,7 +41,7 @@ self.BATTLE = {
   ],
   [
    "app/fernspiel.js",
-   "5fdc4990932a36553808916771b09582dd9c0629325cf009644b7327e47d9b0f"
+   "fec7c932f5b7a64baaf90b8132081f430d9665aac135c6cc0f49ee0f5e5d750a"
   ],
   [
    "app/fortschritt.js",
@@ -57,19 +57,23 @@ self.BATTLE = {
   ],
   [
    "app/staende.js",
-   "9bb1815edd3d06e117cacb3d65b2ec4e211d3721da79639fd409079d2313eff4"
+   "0a3208041555a9e4ae9d237fd694c920c699cd2684356404c2c73eb6b6c8624d"
   ],
   [
    "app/stil.css",
-   "1defe5fd3ab0adf4316381db425fe6bcec14635c50a16292658690325a2c61df"
+   "14477730eb9db7d96296d4a72c54318c3e43f0316701f3d0c6ccee14a50bd4e8"
   ],
   [
    "app/ton.js",
-   "cc3ed0b06ca89cfff9146a42264b749611b9ab600c77dc83e92c87cf83341140"
+   "e60e62b8846db0a5db251efbb58c053a7e4665248355f38d1352401729993cfd"
   ],
   [
    "app/version.js",
-   "64870a2fa14990519e847af65f8e864688f8b5b5543f9fea82c494e680767294"
+   "136ba267fa77ccbd0656beab1a2adc9c4c2f35ae0ce2f140a4a52b93ca4aaee4"
+  ],
+  [
+   "app/vorsatz.js",
+   "a1d2538d27ae6ffa8e754e9969eaa7f494abb4eafa592f8c2e3ac96712b037c8"
   ],
   [
    "app/vt323.woff2",
@@ -93,15 +97,19 @@ self.BATTLE = {
   ],
   [
    "daten/einheiten.json",
-   "4f483546f6c07a01af62293ee19473bafa64e6d45e2962ecbca3c1feca7f1e4d"
+   "f30d0a60d77b956fdfd525b2da549b533f1dd287ed54aa6fad0d1cb69e739525"
   ],
   [
    "daten/gelaende.json",
-   "69d167d4cc1735a9e32159b41058b29dfb3878587c6b45f954d8b90c2473a872"
+   "12a3756d1c862e2b7015ef28189d4aa617d2faf586cd13141bb1bc1feab69210"
   ],
   [
    "daten/karten/abhang.json",
    "66a800bbbbaa703f9c219c1ebca792e357739e27158e562c868c748b3a9b0989"
+  ],
+  [
+   "daten/karten/inselmeer.json",
+   "09a79212ad82e7e26d4ce6ddd1f48becd05a1372d88fd59f13c477354b75eebd"
   ],
   [
    "daten/karten/senke.json",
@@ -456,12 +464,28 @@ self.BATTLE = {
    "2278990f14df5692a4f194f16881cb12358ef08d8966f25117130271ac6f3a50"
   ],
   [
+   "modelle/kreuzer_fern.glb",
+   "0d6fe979ff2faecc8e185132d5cf63692446280771ba71ca472758f965af3466"
+  ],
+  [
+   "modelle/kreuzer_leicht.glb",
+   "e54f0d54eed065598810db9f6e8f05830d93edc5364702e97b9c17b91b245053"
+  ],
+  [
    "modelle/kundschafter_fern.glb",
    "df55a417905c220914eab256d292e2eee753f3710f2ef87a0f9ce253f701fd61"
   ],
   [
    "modelle/kundschafter_leicht.glb",
    "84cff76f7af657663926f2027c19ca29fe4fb17e53f2bc2bb8198d3ece8ce5ff"
+  ],
+  [
+   "modelle/landungsboot_fern.glb",
+   "9082162cd6b8315f6a4b7f68f85950d2cf4a4d16196b480d377a5033a1eb91d8"
+  ],
+  [
+   "modelle/landungsboot_leicht.glb",
+   "6523545228597fd237faa3c6a2ffa0070d280f1deec61823a120f0e02b82efb7"
   ],
   [
    "modelle/laubbaum2_fern.glb",
@@ -536,6 +560,14 @@ self.BATTLE = {
    "7d9be7c28221037dc528289b983d1bb3a788ab152a78f17b2fc1f958137c6819"
   ],
   [
+   "modelle/ponton_fern.glb",
+   "641e6590516aca845fdf37868706ada851fcedf7f220a4a263424c56b2c05133"
+  ],
+  [
+   "modelle/ponton_leicht.glb",
+   "d35f35e97f0e98d170991180a97d124b24a811c06fe6adb391222122c31dd767"
+  ],
+  [
    "modelle/raketen_fern.glb",
    "57a8fd5d06ac177aaa7912abc4356530c847244ce0bc293d89fecd61d8651b82"
   ],
@@ -582,6 +614,14 @@ self.BATTLE = {
   [
    "modelle/samen_leicht.glb",
    "8f313bca84949d3df750c0f681025b37bdbc27a9557344bedcc8310ef09582f9"
+  ],
+  [
+   "modelle/schwarmtraeger_fern.glb",
+   "08b24289b477d061c2ba69df0ab8393d1b5919d9b637fe14b52c3637f65a6116"
+  ],
+  [
+   "modelle/schwarmtraeger_leicht.glb",
+   "e8dba9578c46480d48d1dea9f78c83d04ef73b8d50e4745f0d23726d825647f8"
   ],
   [
    "modelle/spinne_fern.glb",
@@ -632,6 +672,14 @@ self.BATTLE = {
    "78cfb13be6ece1863f51e3c18ef5c3cff0399a4ee774f2058913d1f96bd5e3a1"
   ],
   [
+   "modelle/traeger_fern.glb",
+   "744f31066c6bbea8d47a0d7129074ef47224a3dbb6fc708f080512af63c46f11"
+  ],
+  [
+   "modelle/traeger_leicht.glb",
+   "6240774d747c96e91163b814948f8b7330e9d6489d7e0f7f822ffcd547a39d3c"
+  ],
+  [
    "modelle/trockenbusch_fern.glb",
    "264e1a92fa76b7f987b327b750995854ba3e93d2720d8d44ef4210f6f9d8d637"
   ],
@@ -646,6 +694,14 @@ self.BATTLE = {
   [
    "modelle/zentrum_leicht.glb",
    "f074c360c417dde2d930c31cac6482e93080a553cc43fd92e0d878f853594c69"
+  ],
+  [
+   "modelle/zerstoerer_fern.glb",
+   "7c28d40e16171202bfa25d62767e52d9278fcec696cef00832f2e6bc2f0f3f38"
+  ],
+  [
+   "modelle/zerstoerer_leicht.glb",
+   "72903f2f4ec3c4d3df1a5d148926ce18a1cba01a0674bb3ebdcdeb853d865842"
   ],
   [
    "musik/mission1.mp3",
@@ -669,7 +725,7 @@ self.BATTLE = {
   ],
   [
    "regeln/bot.js",
-   "1aa524c9ef4a0aaa4e1960750864d738c7aceb5f1ca5a19360f900277e5d301c"
+   "7080e91cc03d2f074f325dd9ebb357c84438e8f043c56325b2e5e6dfefbb9147"
   ],
   [
    "regeln/erfahrung.js",
@@ -685,7 +741,7 @@ self.BATTLE = {
   ],
   [
    "regeln/regeln.js",
-   "c1f0b69f02fa151cd743fa5114c23dc87b9a1402a64b162792a94b06a837b661"
+   "d3e9dc23e5c008e9dbd15bbd63ae6096b1c0b10276383a60476d3346bcc56962"
   ],
   [
    "symbole/symbol-180.png",

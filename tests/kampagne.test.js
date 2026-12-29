@@ -68,7 +68,7 @@ test('Technik wirkt nur auf passende Arten und nie doppelt', () => {
   assert.equal(D.einheiten.raketen.reichweite[1], lies('einheiten').raketen.reichweite[1]);
 });
 test('Jede Menschenart hat genau zwei Spezialitäten', () => {
-  for (const [typ, t] of Object.entries(D.einheiten)) if (t.partei === 'menschen') assert.equal(Object.values(D.technik).filter(k => k.art === 'spezialitaet' && k.fuer.includes(typ)).length, 2, typ);
+  for (const [typ, t] of Object.entries(D.einheiten)) if (t.partei === 'menschen' && !t.probe) assert.equal(Object.values(D.technik).filter(k => k.art === 'spezialitaet' && k.fuer.includes(typ)).length, 2, typ);
 });
 test('Labore bringen Forschung, Technik und Spezialität bleiben über Missionen', () => {
   const { zustand } = stelleAuf(neueKampagne('A'), neu(4)); zustand.sieger = 'A';

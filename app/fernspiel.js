@@ -2,8 +2,9 @@
 // Jeder legt je Phase einen verschlüsselten Plan ab. Liegen beide vor, rechnet jedes Gerät die Phase selbst aus.
 import * as F from './fern.js';
 import { mangel } from './staende.js';
+import { VORSATZ } from './vorsatz.js';
 
-const VORNE = 'battle.fern.', HANDY = 'battle.handy', BEITRITT = 'battle.beitritt', TAKT = 15000;
+const VORNE = `${VORSATZ}.fern.`, HANDY = `${VORSATZ}.handy`, BEITRITT = `${VORSATZ}.beitritt`, TAKT = 15000;
 const GRUENDE = {
   ablage: 'In den Ordner lässt sich nicht schreiben.', unbekannt: 'Diese Partie liegt nicht im Ordner. Stimmt der Code, und hat Syncthing schon abgeglichen?',
   voll: 'In dieser Partie spielen schon zwei.', code: 'Der Code passt nicht zu dieser Partie.',
@@ -14,7 +15,7 @@ export const geht = () => 'showDirectoryPicker' in window && Boolean(globalThis.
 
 // ---- Der gewählte Ordner bleibt im Browser gemerkt, die Freigabe fragt er je nach Einstellung neu ----
 const bank = (art, tu) => new Promise((gut, schlecht) => {
-  const r = indexedDB.open('battle', 1); r.onupgradeneeded = () => r.result.createObjectStore('ablage'); r.onerror = () => schlecht(r.error);
+  const r = indexedDB.open(VORSATZ, 1); r.onupgradeneeded = () => r.result.createObjectStore('ablage'); r.onerror = () => schlecht(r.error);
   r.onsuccess = () => { const q = tu(r.result.transaction('ablage', art).objectStore('ablage')); q.onsuccess = () => { r.result.close(); gut(q.result); }; q.onerror = () => { r.result.close(); schlecht(q.error); }; };
 });
 const FREI = { mode: 'readwrite' };

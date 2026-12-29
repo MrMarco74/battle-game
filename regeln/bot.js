@@ -8,7 +8,8 @@ export const STUFEN = {
   schwer: { rauschen: 4, gefahr: 0.7, deckung: 0.5, auslassen: 0, hqSchutz: true, klugBauen: true, rueckzug: true, vorausschau: true },
 };
 const gegner = s => (s === 'A' ? 'B' : 'A');
-const GEBAEUDEWERT = { hq: 2000, fabrik: 450, mine: 500, labor: 400, damm: 700, bunker: 60, zentrum: 420 };
+const GEBAEUDEWERT = { hq: 2000, fabrik: 450, mine: 500, labor: 400, damm: 700, bunker: 60, zentrum: 420, hafen: 420 };
+const FERN = 60; // Zuschlag im Wegmaß für alles, was mit diesem Antrieb nicht erreichbar ist
 
 export function macheBot(D, R) {
   const T = R.T;
@@ -45,7 +46,7 @@ export function macheBot(D, R) {
       const n = `${T(u).antrieb},${bunker && Boolean(T(u).einnehmen)},${sperren ? Math.min(3, T(u).bewegung) : 0},${ziel.x},${ziel.y}`;
       if (!m.has(n)) m.set(n, wegfeld(z, u.typ, ziel.x, ziel.y));
       const d = m.get(n)[y * z.breite + x];
-      return d === Infinity ? 60 + abstand(x, y, ziel.x, ziel.y) : d;
+      return d === Infinity ? FERN + abstand(x, y, ziel.x, ziel.y) : d;
     };
   }
 
@@ -54,6 +55,9 @@ export function macheBot(D, R) {
     return a >= min && a <= max && (R.fliegt(v) ? T(u).luft : T(u).boden) > 0;
   };
   const nutzen = (d, v) => Math.min(d, v.lp) * wert(v) / 100 + (d >= v.lp ? wert(v) * 0.4 + (T(v).einnehmen ? 80 : 0) : 0);
+
+  /** Versenkt man ein beladenes Schiff, zählt die Ladung mit. Was genau an Bord ist, sieht niemand. */
+  const ladung = (z, d, v) => (z.meer && d >= v.lp ? 250 * R.anBord(z, v).length : 0);
 
   /** Erwarteter Verlust, wenn u in dieser Phase auf (x, y) steht. */
   function gefahr(z, u, x, y, feinde) {
@@ -93,7 +97,7 @@ export function macheBot(D, R) {
 
     const meine = z.einheiten.filter(u => u.seite === s && (!S.freund || u.freund));
     for (const u of meine) {
-      if (u.in === null) continue;
+      if (u.in === null || (z.meer && R.schwimmt(R.einheit(z, u.in)))) continue; // Schiffe plant seefahrt
       const f = R.aussteigen(jetzt, u.id);
       if (f.length) befiehl({ art: 'aussteigen', id: u.id, x: f[0].x, y: f[0].y });
     }
@@ -117,7 +121,7 @@ export function macheBot(D, R) {
     // Im Nebel sieht er zu spät, wer kommt. Deshalb steht immer jemand Bewaffnetes im Hauptquartier, sobald er drei hat.
     let hueter = null;
     if (z.nebel && S.hqSchutz && eigenes && !fertig.size) {
-      const L = frei.filter(u => R.bewaffnet(u) && !R.fliegt(u) && !T(u).artillerie && (!T(u).einnehmen || T(u).sturm));
+      const L = frei.filter(u => R.bewaffnet(u) && !R.fliegt(u) && !R.schwimmt(u) && !T(u).artillerie && (!T(u).einnehmen || T(u).sturm));
       if (L.length >= 3) hueter = L.sort((a, b) => wege(a, a.x, a.y, eigenes) - wege(b, b.x, b.y, eigenes) || wert(a) - wert(b) || a.id - b.id)[0];
       if (hueter && hueter.x === eigenes.x && hueter.y === eigenes.y) fertig.add(hueter.id);
     }
@@ -135,7 +139,9 @@ export function macheBot(D, R) {
     };
 
     const rang = u => (T(u).einnehmen ? 0 : T(u).artillerie ? 2 : R.bewaffnet(u) ? 1 : 3);
-    const folge = frei.filter(u => !fertig.has(u.id))
+    const see = z.meer && !S.freund ? seefahrt({ z, S, s, jetzt, befiehl, wege, frei, fertig, hueter, feinde, vermutet, offen, vergeben, eigenes, fremdes }) : null;
+    const deck = see ? meine.filter(u => u.in !== null && R.fliegt(u)) : [];
+    const folge = [...frei, ...deck].filter(u => !fertig.has(u.id))
       .sort((a, b) => rang(a) - rang(b) || wege(a, a.x, a.y, fremdes) - wege(b, b.x, b.y, fremdes) || a.id - b.id);
 
     for (const u of folge) {
@@ -161,12 +167,13 @@ export function macheBot(D, R) {
       // Wohin auf lange Sicht?
       let zielort = fremdes;
       if (t.einnehmen && offen.length) {
-        const g = offen.filter(o => !vergeben.has(o)).map(o => {
+        const g = see?.ziel.get(u.id) ? [see.ziel.get(u.id)] : offen.filter(o => !vergeben.has(o)).map(o => {
           const besetzt = jetzt.einheiten.some(v => v.seite !== s && v.in === null && v.x === o.x && v.y === o.y);
           return [o, wege(u, u.x, u.y, o) - (o.art === 'hq' ? 0 : o.art === 'bunker' ? -6 : 6) + (besetzt ? 5 : 0)];
         }).sort((a, b) => a[1] - b[1])[0];
-        if (g) { zielort = g[0]; if (zielort.art !== 'hq') vergeben.add(zielort); }
-      } else if (kaputt) {
+        if (g) { zielort = g[0]; if (zielort.art && zielort.art !== 'hq') vergeben.add(zielort); }
+      } else if (see?.ziel.get(u.id)) zielort = see.ziel.get(u.id);
+      else if (kaputt) {
         zielort = [...helfer].sort((a, b) => abstand(u.x, u.y, a.x, a.y) - abstand(u.x, u.y, b.x, b.y))[0];
       } else if (t.reparatur && !t.einnehmen) {
         const wund = frei.filter(v => v !== u && !R.fliegt(v)).sort((a, b) => a.lp - b.lp
@@ -187,7 +194,7 @@ export function macheBot(D, R) {
         if (f && f[1] < wege(u, u.x, u.y, fremdes)) zielort = f[0];
       }
 
-      const felder = [{ x: u.x, y: u.y, bleibt: true }, ...R.erreichbar(jetzt, u.id).filter(f => f.einsteigen === null)];
+      const felder = [{ x: u.x, y: u.y, bleibt: true }, ...(u.in !== null ? R.aussteigen(jetzt, u.id) : R.erreichbar(jetzt, u.id)).filter(f => f.einsteigen == null || (see && R.fliegt(u)))];
       let beste = null;
       for (const f of felder) {
         let p = w(S.rauschen + 1);
@@ -200,11 +207,17 @@ export function macheBot(D, R) {
           const d = abstand(f.x, f.y, ort.x, ort.y);
           if (d === 0) p += ort.anzahl ? 3000 : 100000; else if (d === 1 && ort.anzahl) p += 3000;
         }
-        if (g && g.seite === s && g.art === 'fabrik') p -= 90;
+        if (g && g.seite === s && ['fabrik', 'hafen'].includes(g.art)) p -= 90;
+        if (see) {
+          const bord = f.einsteigen != null || (f.bleibt && u.in !== null);
+          if (R.fliegt(u)) p += see.flieger(u, f, bord);
+          else if (!g && !R.schwimmt(u) && R.amUfer(jetzt, f.x, f.y)) p -= 60; // Den Strand für Boote frei halten
+          if (bord) { if (!beste || p > beste.p) beste = { ...f, p }; continue; }
+        }
         if (R.bewaffnet(u) && !kaputt && (!t.artillerie || f.bleibt)) {
           const da = { ...u, x: f.x, y: f.y };
           let schuss = 0;
-          for (const e of feinde) if (trifft(jetzt, da, e, e.x, e.y)) schuss = Math.max(schuss, nutzen(R.schaden(jetzt, da, e), e));
+          for (const e of feinde) if (trifft(jetzt, da, e, e.x, e.y)) { const d = R.schaden(jetzt, da, e); schuss = Math.max(schuss, nutzen(d, e) + ladung(jetzt, d, e)); }
           p += schuss * 0.6;
         }
         p -= gefahr(jetzt, u, f.x, f.y, feinde) * S.gefahr * (kaputt || t.reparatur ? 1.6 : 1);
@@ -217,7 +230,7 @@ export function macheBot(D, R) {
         if (t.birgt && jetzt.wracks.some(q => q.x === f.x && q.y === f.y)) p += 60;
         if (!beste || p > beste.p) beste = { ...f, p };
       }
-      if (!beste.bleibt) befiehl({ art: 'zug', id: u.id, x: beste.x, y: beste.y });
+      if (!beste.bleibt) befiehl({ art: u.in !== null ? 'aussteigen' : 'zug', id: u.id, x: beste.x, y: beste.y });
     }
 
     if (!S.freund) {
@@ -226,6 +239,124 @@ export function macheBot(D, R) {
       baue(z, S, s, w, zuege, vermutet, offen);
     }
     return zuege;
+  }
+
+  // ---- Seekarten: Landungsboote, Träger und Geleitschutz ----
+
+  /**
+   * Führt Boote und Träger und bestimmt, wer übersetzt. Ergebnis: ziel nennt Einheiten mit vorgegebenem Ort
+   * (Treffpunkt am Strand, Geleitschutz, Heimwache), flieger bewertet ein Feld nach Treibstoff und Landedeck.
+   */
+  function seefahrt({ z, S, s, jetzt, befiehl, wege, frei, fertig, hueter, feinde, vermutet, offen, vergeben, eigenes, fremdes }) {
+    const ziel = new Map(), felder = [];
+    for (let y = 0; y < z.hoehe; y++) for (let x = 0; x < z.breite; x++) felder.push({ x, y });
+    const ufer = felder.filter(q => R.amUfer(z, q.x, q.y)), sicher = felder.filter(q => !R.ueberMeer(z, q.x, q.y));
+    const land = u => !R.fliegt(u) && !R.schwimmt(u);
+    const imNu = u => jetzt.einheiten.find(v => v.id === u.id);
+    const frei_ = (q, ...ausser) => { const v = R.aufFeld(jetzt, q.x, q.y); return !v || ausser.includes(v.id); };
+
+    /** Wohin will diese Einheit? [{ x, y, wert, art? }] */
+    const wuensche = u => (T(u).einnehmen
+      ? offen.filter(o => !vergeben.has(o)).map(o => ({ o, x: o.x, y: o.y, wert: (GEBAEUDEWERT[o.art] > 1000 ? 200 : 100 + GEBAEUDEWERT[o.art] / 8) - (vermutet.some(e => land(e) && abstand(e.x, e.y, o.x, o.y) <= 1) ? 110 : 0) }))
+      : [{ x: fremdes.x, y: fremdes.y, wert: 100 }, ...vermutet.filter(e => land(e) && T(u).boden > T(e).panzerung).map(e => ({ x: e.x, y: e.y, wert: 40 + wert(e) / 8 }))]);
+
+    /** Bester Landeplatz für p, der auf Boot f fährt. */
+    const landeplatz = (f, p) => {
+      let beste = null; const W = wuensche(p);
+      for (const q of ufer) {
+        if (!frei_(q, f.id)) continue;
+        const hin = wege(f, f.x, f.y, q); if (hin >= FERN) continue;
+        const risiko = gefahr(jetzt, f, q.x, q.y, feinde) * S.gefahr / 2;
+        for (const w of W) {
+          const rest = wege(p, q.x, q.y, w); if (rest >= FERN) continue;
+          const n = w.wert - (hin / T(f).bewegung + rest / T(p).bewegung) * 40 - risiko;
+          if (!beste || n > beste.n) beste = { n, x: q.x, y: q.y, w };
+        }
+      }
+      return beste;
+    };
+    const fahre = (f, ort, last = 1) => {
+      let beste = null;
+      for (const q of [{ x: f.x, y: f.y, bleibt: true }, ...R.erreichbar(jetzt, f.id)]) {
+        const p = -wege(f, q.x, q.y, ort) * 30 - gefahr(jetzt, f, q.x, q.y, feinde) * S.gefahr * last - (R.gebaeudeAuf(z, q.x, q.y)?.art === 'hafen' ? 15 : 0);
+        if (!beste || p > beste.p) beste = { ...q, p };
+      }
+      if (!beste.bleibt) befiehl({ art: 'zug', id: f.id, x: beste.x, y: beste.y });
+      return beste;
+    };
+    const setzeUeber = (f, p) => {
+      const ort = landeplatz(f, p); if (!ort) return;
+      if (ort.w.o && ort.w.o.art !== 'hq') vergeben.add(ort.w.o);
+      const da = fahre(f, ort, 1.5);
+      if (R.einheit(z, p.id).in === null || da.x !== ort.x || da.y !== ort.y) return; // Eben erst eingestiegen oder noch unterwegs
+      const raus = R.aussteigen(jetzt, p.id).map(q => ({ ...q, n: wege(p, q.x, q.y, ort.w) * 20 + gefahr(jetzt, p, q.x, q.y, feinde) * S.gefahr - (T(p).einnehmen && offen.some(o => o.x === q.x && o.y === q.y) ? 500 : 0) }))
+        .sort((a, b) => a.n - b.n || a.y - b.y || a.x - b.x)[0];
+      if (raus) befiehl({ art: 'aussteigen', id: p.id, x: raus.x, y: raus.y });
+    };
+
+    // Beladene Boote zuerst
+    const boote = frei.filter(u => T(u).traegt === 'boden');
+    for (const f of boote) { fertig.add(f.id); const p = R.anBord(jetzt, f)[0]; if (p) setzeUeber(f, p); }
+
+    // Jemand mit Waffe bleibt zu Hause
+    const landfeinde = vermutet.filter(land), wache = eigenes && !hueter
+      ? frei.filter(u => land(u) && R.bewaffnet(u) && !T(u).einnehmen && !T(u).artillerie).sort((a, b) => wege(a, a.x, a.y, eigenes) - wege(b, b.x, b.y, eigenes) || a.id - b.id)[0] : hueter;
+    if (wache && !landfeinde.some(e => wege(wache, wache.x, wache.y, e) < FERN)) ziel.set(wache.id, { x: eigenes.x, y: eigenes.y });
+
+    // Leere Boote holen ab, wer an Land nichts mehr zu tun hat
+    const warten = frei.filter(u => land(u) && u !== wache && !fertig.has(u.id) && (T(u).einnehmen || T(u).boden > 0) && !R.anBord(z, u).length
+      && !(T(u).einnehmen ? offen : [fremdes, ...landfeinde]).some(o => wege(u, u.x, u.y, o) < FERN));
+    for (const f of boote.filter(b => !R.anBord(z, b).length)) {
+      let beste = null;
+      for (const u of warten) for (const q of ufer) {
+        if (ziel.has(u.id) || fertig.has(u.id) || !frei_(q, f.id, u.id)) continue;
+        const a = wege(f, f.x, f.y, q), b = wege(u, u.x, u.y, q); if (a >= FERN || b >= FERN) continue;
+        const n = (T(u).einnehmen ? 60 : wert(u) / 20) - Math.max(Math.ceil(a / T(f).bewegung), Math.ceil(b / T(u).bewegung)) * 25 - a - b;
+        if (!beste || n > beste.n) beste = { n, u, x: q.x, y: q.y };
+      }
+      if (!beste) { if (gefahr(jetzt, f, f.x, f.y, feinde) > 0) fahre(f, f); continue; }
+      const u = beste.u, rein = () => { const g = imNu(f); return R.erreichbar(jetzt, u.id).some(q => q.x === g.x && q.y === g.y && q.einsteigen === f.id); };
+      const steigEin = () => { const g = imNu(f); befiehl({ art: 'zug', id: u.id, x: g.x, y: g.y }); fertig.add(u.id); };
+      if (f.x === beste.x && f.y === beste.y && rein()) { steigEin(); setzeUeber(f, u); continue; } // Gleich ablegen
+      fahre(f, beste);
+      if (rein()) steigEin(); else ziel.set(u.id, { x: beste.x, y: beste.y });
+    }
+
+    // Der Träger bleibt hinter der Front, aber nah genug für seine Flieger
+    const traeger = frei.filter(u => T(u).traegt === 'flieger'), waffen = vermutet.filter(e => R.bewaffnet(e) && !(land(e) && T(e).reichweite[1] < 2));
+    for (const t of traeger) {
+      fertig.add(t.id);
+      const vorn = [...feinde, ...(feinde.length ? [] : [fremdes])].sort((a, b) => abstand(t.x, t.y, a.x, a.y) - abstand(t.x, t.y, b.x, b.y) || (a.id ?? 0) - (b.id ?? 0))[0];
+      let beste = null;
+      for (const q of [{ x: t.x, y: t.y, bleibt: true }, ...R.erreichbar(jetzt, t.id)]) {
+        const nah = Math.min(9, ...waffen.map(e => abstand(e.x, e.y, q.x, q.y)));
+        const p = -gefahr(jetzt, t, q.x, q.y, feinde) * S.gefahr * 1.5 - Math.max(0, 6 - nah) * 45 - Math.max(0, abstand(q.x, q.y, vorn.x, vorn.y) - 7) * 8 - (q.bleibt ? 0 : 3) - (R.gebaeudeAuf(z, q.x, q.y) ? 40 : 0);
+        if (!beste || p > beste.p) beste = { ...q, p };
+      }
+      if (!beste.bleibt) befiehl({ art: 'zug', id: t.id, x: beste.x, y: beste.y });
+      // Das nächste Kriegsschiff deckt ihn
+      const g = frei.filter(u => R.schwimmt(u) && T(u).see && !ziel.has(u.id) && !fertig.has(u.id)).sort((a, b) => abstand(a.x, a.y, t.x, t.y) - abstand(b.x, b.y, t.x, t.y) || a.id - b.id)[0];
+      const droht = vermutet.filter(e => !land(e) && R.bewaffnet(e) && abstand(e.x, e.y, beste.x, beste.y) <= 9).sort((a, b) => abstand(a.x, a.y, beste.x, beste.y) - abstand(b.x, b.y, beste.x, beste.y) || a.id - b.id)[0];
+      if (g) ziel.set(g.id, droht ? { x: droht.x, y: droht.y, lp: droht.lp } : { x: beste.x, y: beste.y, lp: 100 });
+    }
+
+    // Angeschlagene Flieger wollen an Deck
+    for (const u of frei.filter(v => R.fliegt(v) && v.lp < 55 && !fertig.has(v.id))) {
+      const t = traeger.map(imNu).filter(v => v && R.anBord(jetzt, v).length < T(v).plaetze).sort((a, b) => abstand(a.x, a.y, u.x, u.y) - abstand(b.x, b.y, u.x, u.y) || a.id - b.id)[0];
+      if (t) ziel.set(u.id, { x: t.x, y: t.y });
+    }
+
+    /** Zuschlag für ein Feld: nie so weit hinaus, dass der Rückweg nicht mehr reicht. */
+    const flieger = (u, f, bord) => {
+      if (bord) return (u.lp < 60 ? (100 - u.lp) / 100 * wert(u) * .7 : u.in !== null && u.lp < 85 ? 150 : -50) - (R.treibstoff(z, u) === 0 ? 0 : 10);
+      const n = R.treibstoffNach(z, u, f.x, f.y);
+      if (n < 0) return -20000;
+      if (n === R.TREIBSTOFF) return 0;
+      const decks = traeger.map(imNu).filter(t => t && R.anBord(jetzt, t).length < T(t).plaetze);
+      const zurueck = Math.min(...sicher.map(q => abstand(f.x, f.y, q.x, q.y)), ...decks.map(t => abstand(f.x, f.y, t.x, t.y)));
+      return zurueck > T(u).bewegung * (n + 1) ? -8000 : (n - R.TREIBSTOFF) * 8;
+    };
+    return { ziel, flieger };
   }
 
   /** Was dieser Pionier jetzt am besten tut, null heißt: weiterfahren. */
@@ -279,22 +410,33 @@ export function macheBot(D, R) {
   }
 
   function baue(z, S, s, w, zuege, feinde, offen) {
-    const typen = R.baubar(s, z), preis = n => D.einheiten[n].kosten;
+    const preis = n => D.einheiten[n].kosten;
     const alle = () => [...z.einheiten.filter(u => u.seite === s).map(u => u.typ), ...zuege.filter(b => b.art === 'bauen').map(b => b.typ)];
     const zahl = f => alle().filter(n => f(D.einheiten[n])).length;
-    for (const g of z.gebaeude.filter(b => b.art === 'fabrik' && b.seite === s)) {
+    const werke = z.gebaeude.filter(b => ['fabrik', ...(z.meer ? ['hafen'] : [])].includes(b.art) && b.seite === s);
+    if (z.meer && (zahl(t => t.antrieb === 'boot') < 2 || z.runde % 3 === 0)) werke.sort((a, b) => (b.art === 'hafen') - (a.art === 'hafen')); // Ohne Boote kommt niemand hinüber
+    for (const g of werke) {
+      const typen = R.baubar(s, z, g.art);
       const p = R.plane(z, zuege), steht = R.aufFeld(p.zustand, g.x, g.y);
       if (steht) continue;
       const geht = typen.filter(n => preis(n) <= p.frei);
       if (!geht.length) continue;
       if (!S.klugBauen) { zuege.push({ art: 'bauen', x: g.x, y: g.y, typ: geht[w(geht.length)] }); continue; }
       const flieger = feinde.filter(e => R.fliegt(e)).length, kaempfer = zahl(t => t.boden >= 30);
+      const amLand = z.meer ? zahl(t => !['luft', 'schiff', 'boot'].includes(t.antrieb) && !t.einnehmen) : 0; // Mehr als die Boote tragen, steht nur herum
+      const reich = z.meer && p.frei >= 700; // Volle Kasse: lieber noch ein Schiff als Geld liegen lassen
       const note = n => {
         const t = D.einheiten[n];
+        if (z.meer && t.antrieb === 'luft') return zahl(q => q.antrieb === 'luft') > 3 ? -30 : feinde.some(e => T(e).luft >= 50) && zahl(q => q.antrieb === 'luft') > 2 ? 50 : 108;
+        if (z.meer && t.artillerie) return -30;
+        if (z.meer && !t.einnehmen && !t.see && !['schiff', 'boot'].includes(t.antrieb) && amLand >= 7) return -30;
+        if (t.antrieb === 'boot') return zahl(q => q.antrieb === 'boot') < 2 ? 150 : zahl(q => q.antrieb === 'boot') < (reich ? 5 : 4) && amLand >= 3 ? 105 : -40;
+        if (t.traegt === 'flieger') return zahl(q => q.antrieb === 'luft') >= 2 && !zahl(q => q.traegt === 'flieger') ? 70 : -60;
+        if (t.see) return zahl(q => q.see) <= feinde.filter(e => T(e).see).length ? 100 : zahl(q => q.see) < (reich ? 6 : 3) ? 60 : -20;
         if (t.pionier) return kaempfer >= 3 && !zahl(q => q.pionier) ? 130 : -50;
         if (t.sturm && zahl(q => q.einnehmen)) return kaempfer >= 1 && zahl(q => q.sturm) < 2 ? 105 : 20;
         if (t.einnehmen) return zahl(q => q.einnehmen) < Math.min(3, 1 + offen.filter(o => o.art !== 'bunker').length) ? 200 - preis(n) / 10 : -50;
-        if (t.luft >= 50) return flieger > zahl(q => q.luft >= 50) ? 180 : -20;
+        if (t.luft >= 50 && !t.see) return flieger > zahl(q => q.luft >= 50) ? 180 : -20;
         if (t.reparatur) return kaempfer >= 3 && !zahl(q => q.reparatur) ? 120 : -40;
         if (t.artillerie && t.reichweite[0] > 3) return kaempfer >= 4 && !zahl(q => q.artillerie && q.reichweite[0] > 3) ? 112 : 10;
         if (t.artillerie) return kaempfer >= 2 && zahl(q => q.artillerie) * 3 < kaempfer ? 110 : 20;
@@ -303,6 +445,7 @@ export function macheBot(D, R) {
       };
       const wunsch = typen.map(n => [n, note(n) + w(S.rauschen + 1)]).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
       const n = wunsch[0][0];
+      if (z.meer && wunsch[0][1] <= 0) continue; // Nichts Nützliches: das Material für ein Schiff aufheben
       if (geht.includes(n)) zuege.push({ art: 'bauen', x: g.x, y: g.y, typ: n });
       // Sonst sparen, ausser der Gegner drängt schon.
       else if (feinde.length > alle().length + 1) {
@@ -326,7 +469,7 @@ export function macheBot(D, R) {
       return 0.4 + 0.6 * (L.length ? n / L.length : 1);
     };
     // Im Nebel sitzt fast immer jemand im Hauptquartier. Solange er dort steht, kann es niemand einnehmen: Er muss zuerst weg.
-    const riegel = v => z.nebel && S.klugBauen && z.gebaeude.some(g => g.art === 'hq' && g.seite === v.seite && g.x === v.x && g.y === v.y);
+    const riegel = v => (z.nebel || z.meer) && S.klugBauen && z.gebaeude.some(g => g.art === 'hq' && g.seite === v.seite && g.x === v.x && g.y === v.y);
     for (const u of schuetzen) {
       if (S.auslassen && w(100) < S.auslassen) continue;
       let beste = null, lauer = 0;
@@ -334,7 +477,7 @@ export function macheBot(D, R) {
         const v = R.einheit(z, id), rest = v.lp - (schon.get(id) ?? 0);
         if (S.klugBauen && rest <= 0) continue;
         const c = S.klugBauen ? chance(u, v) : 1;
-        const p = nutzen(schaden, { ...v, lp: Math.max(1, rest) }) * c * (riegel(v) ? 2.5 : 1) + w(S.rauschen + 1);
+        const p = (nutzen(schaden, { ...v, lp: Math.max(1, rest) }) + ladung(z, schaden, { ...v, lp: Math.max(1, rest) })) * c * (riegel(v) ? 2.5 : 1) + w(S.rauschen + 1);
         lauer = Math.max(lauer, schaden * wert(v) / 200 * 0.8);
         if (!beste || p > beste.p) beste = { id, p, schaden };
       }

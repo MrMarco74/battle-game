@@ -206,7 +206,7 @@ test('Die Eingabe bleibt unverändert', () => {
 });
 
 for (const [datei, k] of karten) {
-  test(datei + ': Maße, Punktsymmetrie, Hauptquartier zu Fuß erreichbar', () => {
+  test(datei + ': Maße, Punktsymmetrie, Hauptquartier zu Fuß oder im Boot erreichbar', () => {
     const { breite: b, hoehe: h } = k, um = (x, y) => [b - 1 - x, h - 1 - y].join();
     assert.equal(h % 2, 0);
     assert.equal(k.gelaende.length, h);
@@ -222,7 +222,7 @@ for (const [datei, k] of karten) {
     const z = R.neuePartie(k, datei), hq = k.gebaeude.find(g => g.art === 'hq' && g.seite === 'B');
     const start = k.einheiten.find(u => u.typ === 'kundschafter'), gesehen = new Set([start.x + ',' + start.y]), offen = [[start.x, start.y]];
     while (offen.length) for (const [x, y] of nachbarn(...offen.pop())) {
-      if (x < 0 || y < 0 || x >= b || y >= h || gesehen.has(x + ',' + y) || R.gelaendeAuf(z, x, y).kosten.fuss === null) continue;
+      if (x < 0 || y < 0 || x >= b || y >= h || gesehen.has(x + ',' + y) || R.gelaendeAuf(z, x, y).kosten[z.meer && R.gelaendeAuf(z, x, y).kosten.fuss === null ? 'boot' : 'fuss'] === null) continue;
       gesehen.add(x + ',' + y); offen.push([x, y]);
     }
     assert.ok(gesehen.has(hq.x + ',' + hq.y));

@@ -5,7 +5,9 @@ import { rang, bonus, EP, VETERAN } from './erfahrung.js';
 
 export const RUNDEN_MAX = 30;
 export const FORMAT = 1;
-const ERTRAG = { hq: 100, fabrik: 100, mine: 150, labor: 0, damm: 0, bunker: 0, zentrum: 0 };
+const ERTRAG = { hq: 100, fabrik: 100, mine: 150, labor: 0, damm: 0, bunker: 0, zentrum: 0, hafen: 50 };
+const TREIBSTOFF = 3; // Runden, die ein Flieger über tiefem Meer durchhält
+const START = 3; // So weit kommt ein Flieger beim Start vom Träger
 const TAG = 6; // Runden je Tag, davon die letzten zwei Nacht
 const SICHT_BAU = 2; // So weit sehen eigene Gebäude
 const GEDAECHTNIS = 3; // Runden, nach denen eine alte Sichtung verfällt
@@ -48,6 +50,7 @@ export function macheRegeln(D) {
     return w;
   }
   const fliegt = u => T(u).antrieb === 'luft';
+  const schwimmt = u => ['schiff', 'boot'].includes(T(u).antrieb);
   const bewaffnet = u => T(u).boden > 0 || T(u).luft > 0;
 
   const ziehende = z => (z.phase === 1 ? 'A' : 'B');
@@ -63,7 +66,17 @@ export function macheRegeln(D) {
   const aufFeld = (z, x, y) => z.einheiten.find(u => u.in === null && u.x === x && u.y === y);
   const gebaeudeAuf = (z, x, y) => z.gebaeude.find(g => g.x === x && g.y === y);
   const imFeld = (z, x, y) => x >= 0 && y >= 0 && x < z.breite && y < z.hoehe;
-  const gelaendeAuf = (z, x, y) => { const g = gebaeudeAuf(z, x, y); return D.gelaende[g ? (g.art === 'bunker' ? 'B' : 'H') : z.gelaende[y][x]]; };
+  const gelaendeAuf = (z, x, y) => { const g = gebaeudeAuf(z, x, y); return D.gelaende[g ? (g.art === 'bunker' ? 'B' : g.art === 'hafen' ? 'N' : 'H') : z.gelaende[y][x]]; };
+
+  // ---- Meer. Nur Karten mit tiefem Meer (z.meer) haben Schiffe zu bauen und kennen Treibstoff. ----
+
+  const ueberMeer = (z, x, y) => z.gelaende[y][x] === 'M' && !gebaeudeAuf(z, x, y);
+  /** Hier kann ein Landungsboot laden und landen. */
+  const amUfer = (z, x, y) => gebaeudeAuf(z, x, y)?.art === 'hafen' || (z.gelaende[y][x] === 'A' && !gebaeudeAuf(z, x, y));
+  /** Runden, die ein Flieger noch über tiefem Meer beenden kann. null: spielt hier keine Rolle. */
+  const treibstoff = (z, u) => (z.meer && fliegt(u) ? u.sprit ?? TREIBSTOFF : null);
+  /** Stand nach dieser Runde, wenn der Flieger auf (x, y) bleibt. -1 heißt: Er geht verloren. */
+  const treibstoffNach = (z, u, x = u.x, y = u.y) => (treibstoff(z, u) === null ? null : u.in === null && ueberMeer(z, x, y) ? treibstoff(z, u) - 1 : TREIBSTOFF);
 
   // ---- Stellungen: Bunker stehen auf der Karte, Minen und Sperren gibt es nur mit z.ausbau. ----
 
@@ -124,6 +137,7 @@ export function macheRegeln(D) {
   function sicht(zustand, seite) {
     const z = kopie(zustand);
     for (const v of z.einheiten) delete v.wechselt; // Niemand weiß es vorher, auch nicht die eigene Seite
+    if (z.nebel && !z.blick) for (const v of z.einheiten) if (v.seite !== seite) delete v.sprit; // Wie viel Treibstoff der Gegner noch hat, sieht man ihm nicht an
     if (z.blick || (!z.nebel && !z.minen)) return z;
     if (z.minen) z.minen = z.minen.filter(m => kenntMine(zustand, seite, m));
     if (z.satellit) { // Störungen spürt man, die Aufklärung des Gegners nicht
@@ -173,6 +187,7 @@ export function macheRegeln(D) {
     // flut: mindestens anzahl Gegner mit der Flut treffen. retten: So viele verbündete Wurzelherzen müssen leben.
     if (karte.ziel) z.ziel = { ...karte.ziel };
     if (karte.flut) z.flut = [...karte.flut]; // Zeilen wie im Gelände, '#' wird überflutet
+    if (z.gelaende.some(r => r.includes('M'))) z.meer = true;
     if (karte.fund) z.fund = { ...karte.fund, gesichert: false };
     // Verstärkung: { seite, runde, linie?, einheiten: [{ typ, x, y }] }. Kommt in dieser Runde, mit linie schon früher,
     // sobald keine Einheit mit dem Merkmal linie mehr steht.
@@ -194,11 +209,20 @@ export function macheRegeln(D) {
 
   const gebunden = (z, u, x, y, wer) => !fliegt(u) && nachbarn(x, y).some(([a, b]) => {
     const v = wer(a, b);
-    return v && v.seite !== u.seite && !fliegt(v) && bewaffnet(v) && !schlaeft(z, v);
+    return v && v.seite !== u.seite && !fliegt(v) && bewaffnet(v) && !schlaeft(z, v) && schwimmt(v) === schwimmt(u); // Schiffe und Land binden einander nicht
   });
 
-  const kannEinsteigen = (z, u, v) => v.seite === u.seite && (T(v).traegt ?? '-') === (T(u).alsTrupp ?? u.typ)
-    && !z.einheiten.some(w => w.in === v.id);
+  /** Wer an Bord von f ist, in der Reihenfolge der Nummern. */
+  const anBord = (z, f) => z.einheiten.filter(w => w.in === f.id);
+  /** Nimmt diese Art u mit? Schiffe tragen alles einer Gattung, aber nichts, was selbst schon beladen ist.
+   *  Ein Boot lädt nur am Ufer: Nur dort kommt eine Landeinheit auf sein Feld. */
+  const passt = (z, u, v) => {
+    const was = T(v).traegt;
+    if (was === 'flieger') return fliegt(u);
+    if (was === 'boden') return !fliegt(u) && !schwimmt(u) && !anBord(z, u).length;
+    return (was ?? '-') === (T(u).alsTrupp ?? u.typ);
+  };
+  const kannEinsteigen = (z, u, v) => v.seite === u.seite && passt(z, u, v) && anBord(z, v).length < (T(v).plaetze ?? 1);
 
   /** Erreichbare Felder: [{ x, y, kosten, weg, einsteigen }]. */
   function erreichbar(z, id) {
@@ -257,7 +281,12 @@ export function macheRegeln(D) {
     if (!u || u.in === null || u.seit >= z.runde) return [];
     const f = einheit(z, u.in);
     if (!f) return []; // Im Nebel nicht zu sehen: Das Fahrzeug gehört inzwischen dem Gegner
-    return nachbarn(f.x, f.y).filter(([x, y]) => imFeld(z, x, y) && !aufFeld(z, x, y)
+    if (T(f).traegt === 'boden' && !amUfer(z, f.x, f.y)) return []; // Anlanden geht nur am Strand oder im Hafen
+    const felder = [];
+    if (T(f).traegt === 'flieger') { // Vom Deck starten Flieger mit etwas Schwung
+      for (let y = f.y - START; y <= f.y + START; y++) for (let x = f.x - START; x <= f.x + START; x++) if (abstand(x, y, f.x, f.y) > 0 && abstand(x, y, f.x, f.y) <= START) felder.push([x, y]);
+    } else felder.push(...nachbarn(f.x, f.y));
+    return felder.filter(([x, y]) => imFeld(z, x, y) && !aufFeld(z, x, y)
       && schrittkosten(z, u.typ, x, y) !== null && !z.minen?.some(m => m.x === x && m.y === y && m.seite !== u.seite && kenntMine(z, u.seite, m))).map(([x, y]) => ({ x, y }));
   }
 
@@ -273,9 +302,9 @@ export function macheRegeln(D) {
 
   /** In der Kampagne muss manches erst erforscht werden: z.gesperrt nennt Einheiten und Arbeiten. */
   const gesperrt = (z, seite, was) => Boolean(z?.gesperrt?.[seite]?.includes(was));
-  /** Pioniere gibt es nur, wenn die Partie sie erlaubt. */
-  const baubar = (seite, z = null) => Object.keys(D.einheiten)
-    .filter(t => (!D.einheiten[t].ausbau || z?.ausbau) && !gesperrt(z, seite, t) && D.einheiten[t].partei === (seite === 'A' ? 'menschen' : 'maschinen'));
+  /** Pioniere gibt es nur, wenn die Partie sie erlaubt, Schiffe nur im Hafen (art). */
+  const baubar = (seite, z = null, art = 'fabrik') => Object.keys(D.einheiten)
+    .filter(t => schwimmt({ typ: t }) === (art === 'hafen') && (!D.einheiten[t].ausbau || z?.ausbau) && !gesperrt(z, seite, t) && D.einheiten[t].partei === (seite === 'A' ? 'menschen' : 'maschinen'));
 
   /** Kann diese Einheit den Damm sprengen? Sie muss auf dem eingenommenen Damm stehen, und die Flut muss sich lohnen. */
   const kannZuenden = (z, id) => {
@@ -317,8 +346,8 @@ export function macheRegeln(D) {
     const s = ziehende(z), falsch = t => { throw new Error('Unerlaubter Befehl: ' + t); };
     if (b.art === 'bauen') {
       const g = gebaeudeAuf(z, b.x, b.y), preis = D.einheiten[b.typ]?.kosten;
-      if (!g || g.art !== 'fabrik' || g.seite !== s) falsch('keine eigene Fabrik');
-      if (!baubar(s, z).includes(b.typ)) falsch('hier nicht baubar');
+      if (!g || !['fabrik', 'hafen'].includes(g.art) || g.seite !== s) falsch('keine eigene Fabrik');
+      if (!baubar(s, z, g.art).includes(b.typ)) falsch('hier nicht baubar');
       if (lauf.bau.some(c => c.x === b.x && c.y === b.y)) falsch('Fabrik ist schon belegt');
       if (lauf.verplant + preis > z.material[s] - lauf.geborgen) falsch('zu wenig Material');
       lauf.verplant += preis;
@@ -378,6 +407,7 @@ export function macheRegeln(D) {
         u.in = ziel.einsteigen; u.seit = z.runde;
         ereignisse.push({ art: 'eingestiegen', id: u.id, in: u.in });
       } else {
+        if (geplant?.landet) lauf.verfehlt.add(u.id); // Der Träger wurde im Nebel aufgehalten: Diese Runde zählt nicht gegen den Flieger
         for (const m of z.einheiten) if (m.in === u.id) { m.x = u.x; m.y = u.y; }
         const w = T(u).birgt ? z.wracks.findIndex(q => q.x === u.x && q.y === u.y) : -1;
         if (w >= 0) {
@@ -394,7 +424,7 @@ export function macheRegeln(D) {
 
   const neuerLauf = () => {
     const ep = new Map();
-    return { bewegt: new Set(), bau: [], verplant: 0, geborgen: 0, stellungen: 0, ep, verdient: (id, n) => ep.set(id, (ep.get(id) ?? 0) + n) };
+    return { bewegt: new Set(), verfehlt: new Set(), bau: [], verplant: 0, geborgen: 0, stellungen: 0, ep, verdient: (id, n) => ep.set(id, (ep.get(id) ?? 0) + n) };
   };
 
   /** Zwischenstand beim Planen: alle Züge ausgeführt, noch kein Angriff. */
@@ -415,7 +445,7 @@ export function macheRegeln(D) {
 
   // ---- Kampf ----
 
-  const angriffswert = (u, ziel) => T(u)[fliegt(ziel) ? 'luft' : 'boden'];
+  const angriffswert = (u, ziel) => (fliegt(ziel) ? T(u).luft : schwimmt(ziel) ? T(u).see ?? T(u).boden : T(u).boden);
   const inReichweite = (z, u, v) => {
     const a = abstand(u.x, u.y, v.x, v.y), [min, max] = weite(z, u);
     return a >= min && a <= max;
@@ -463,7 +493,7 @@ export function macheRegeln(D) {
     // 1. Bewegungen
     if (z.nebel || z.minen) {
       // Erst prüfen, ob der Plan nach dem Wissen der ziehenden Seite erlaubt ist, dann mit den wirklichen Gegnern ausführen
-      const plan = sicht(z, zs), probe = neuerLauf(), wege = zuege.map(b => { const e = []; fuehreAus(plan, b, probe, e); return e.find(q => q.art === 'bewegt')?.weg ?? []; });
+      const plan = sicht(z, zs), probe = neuerLauf(), wege = zuege.map(b => { const e = []; fuehreAus(plan, b, probe, e); const weg = e.find(q => q.art === 'bewegt')?.weg ?? []; if (e.some(q => q.art === 'eingestiegen')) weg.landet = true; return weg; });
       zuege.forEach((b, i) => fuehreAus(z, b, lauf, E, wege[i]));
     } else for (const b of zuege) fuehreAus(z, b, lauf, E);
     for (const u of z.einheiten) if (u.seite === zs) u.gefahren = lauf.bewegt.has(u.id);
@@ -480,7 +510,7 @@ export function macheRegeln(D) {
         (z.gefallene ??= []).push({ typ: w.typ, seite: w.seite, ep: w.ep, name: w.name, abschuesse: w.abschuesse ?? 0, runde: z.runde });
       }
       z.einheiten = z.einheiten.filter(w => w !== v && w.in !== v.id);
-      const wrack = !fliegt(v) && T(v).partei !== 'pflanzen';
+      const wrack = !fliegt(v) && !schwimmt(v) && T(v).partei !== 'pflanzen';
       if (wrack) {
         z.wracks = z.wracks.filter(w => w.x !== v.x || w.y !== v.y);
         z.wracks.push({ x: v.x, y: v.y, typ: v.typ });
@@ -557,6 +587,25 @@ export function macheRegeln(D) {
       u.lp += plus;
       if (helfer !== null) lauf.verdient(helfer, plus);
       E.push({ art: 'repariert', id: u.id, plus, lp: u.lp });
+    }
+
+    // Auf dem Träger: Flieger werden repariert, wenn das Schiff den Kampf überstanden hat
+    for (const u of z.einheiten.filter(v => v.seite === zs && v.in !== null && v.lp < 100)) {
+      const f = einheit(z, u.in), plus = Math.min(T(f).deck ?? 0, 100 - u.lp);
+      if (!plus) continue;
+      u.lp += plus;
+      lauf.verdient(f.id, plus);
+      E.push({ art: 'repariert', id: u.id, plus, lp: u.lp, auf: f.id });
+    }
+
+    // Treibstoff: zählt nach dem eigenen Zug und dem Kampf. Wer zu lange über tiefem Meer war, stürzt ab.
+    if (z.meer) for (const u of z.einheiten.filter(v => v.seite === zs && fliegt(v))) {
+      const rest = lauf.verfehlt.has(u.id) ? Math.max(0, treibstoffNach(z, u)) : treibstoffNach(z, u);
+      if (rest < 0) {
+        if (rang(u) >= VETERAN && !u.freund) (z.gefallene ??= []).push({ typ: u.typ, seite: u.seite, ep: u.ep, name: u.name, abschuesse: u.abschuesse ?? 0, runde: z.runde });
+        z.einheiten = z.einheiten.filter(w => w !== u);
+        E.push({ art: 'abgestuerzt', id: u.id, x: u.x, y: u.y, typ: u.typ });
+      } else if (rest < TREIBSTOFF) u.sprit = rest; else delete u.sprit;
     }
 
     // Satelliten: Die Kapsel landet nach dem Kampf, Aufklärung und Störung beginnen am Ende der Phase
@@ -729,6 +778,7 @@ export function macheRegeln(D) {
     const fremd = id => typ.get(id)?.seite !== seite, am = new Map(vorher.einheiten.map(u => [u.id, u]));
     const zeigt = new Set(nachher.einheiten.filter(u => sieht(nachher, seite, u)).map(u => u.id)), L = [];
     for (const e of ereignisse) if (e.art === 'angriff') { zeigt.add(e.id); zeigt.add(e.ziel); } else if (e.art === 'mine') zeigt.add(e.id); else if (e.art === 'einschlag') for (const q of e.treffer) zeigt.add(q.id);
+    for (const e of ereignisse) if (e.art === 'abgestuerzt' && siehtFeld(vorher, seite, e.x, e.y, false)) zeigt.add(e.id);
     const E = [];
     for (const e of ereignisse) {
       if ((e.art === 'bewegt' || e.art === 'ausgestiegen') && fremd(e.id)) {
@@ -739,7 +789,7 @@ export function macheRegeln(D) {
         if (von < bis) E.push(e.art === 'bewegt' ? { ...e, weg: e.weg.slice(von, bis + 1) } : e);
         if (!da.has(e.id)) L.push({ ...am.get(e.id), in: null, x: e.weg[von][0], y: e.weg[von][1] });
         if (!zeigt.has(e.id)) E.push({ art: 'verschwunden', id: e.id });
-      } else if (['eingestiegen', 'geborgen', 'verseucht', 'repariert', 'befoerdert', 'gebaut', 'gewachsen', 'getrieben', 'bau_blockiert', 'verhindert'].includes(e.art)) {
+      } else if (['eingestiegen', 'geborgen', 'verseucht', 'repariert', 'befoerdert', 'gebaut', 'gewachsen', 'getrieben', 'bau_blockiert', 'verhindert', 'abgestuerzt'].includes(e.art)) {
         const s = e.art === 'bau_blockiert' ? vorher.gebaeude.find(g => g.x === e.x && g.y === e.y)?.seite : null;
         if (e.art === 'bau_blockiert' ? s === seite : !fremd(e.id) || zeigt.has(e.id)) E.push(e);
       } else if (['vermint', 'gesperrt', 'geraeumt'].includes(e.art) && fremd(e.id) && !zeigt.has(e.id)) {
@@ -762,5 +812,6 @@ export function macheRegeln(D) {
     geleitet, erreichbar, aussteigen, baubar, plane, planung, ziele, schaden, feuerbereit, lauert, fliegt, bewaffnet, loeseAuf, gibAuf, sicht, sieht, siehtFeld, weitblick, wahrnehmung,
     schrittkosten, sperreAuf, imBunker, weite, kenntMine, pionierarbeit, STELLUNG, MINE,
     einsaetze, satellitAb, satellitPause, imSchlag, SCHLAG, unterAuge, gestoert, SATELLIT,
+    schwimmt, anBord, amUfer, ueberMeer, treibstoff, treibstoffNach, TREIBSTOFF, START,
   };
 }

@@ -3,18 +3,25 @@ import { nachbarn } from '../regeln/hex.js';
 
 const NAME = { A: 'Menschen', B: 'Maschinen' }, PARTEI = { A: 'menschen', B: 'maschinen' };
 
-/** Günstigste Wege ab den Startfeldern: Map "x,y" → Bewegungspunkte. Gebäude zählen wie im Spiel als Feld „H“. */
-export function wege(karte, D, start, antrieb) {
+/** Günstigste Wege ab den Startfeldern: Map "x,y" → Bewegungspunkte. Gebäude zählen wie im Spiel als Feld „H“.
+ *  Mit boot rechnet er Überfahrten im Landungsboot mit: Wasser geht dann auch, betreten und verlassen nur an Strand und Hafen. */
+export function wege(karte, D, start, antrieb, boot = false) {
   const bau = new Set((karte.gebaeude ?? []).map(g => g.x + ',' + g.y)), aus = new Map(), offen = [];
-  const kosten = (x, y) => (bau.has(x + ',' + y) ? D.gelaende.H : D.gelaende[karte.gelaende[y]?.[x]])?.kosten[antrieb] ?? null;
+  const hafen = new Set((karte.gebaeude ?? []).filter(g => g.art === 'hafen').map(g => g.x + ',' + g.y));
+  const nass = (x, y) => !bau.has(x + ',' + y) && '~M'.includes(karte.gelaende[y]?.[x] ?? '-'), ufer = (x, y) => hafen.has(x + ',' + y) || karte.gelaende[y]?.[x] === 'A';
+  const kosten = (x, y) => (boot && nass(x, y) ? 1 : (bau.has(x + ',' + y) ? D.gelaende[hafen.has(x + ',' + y) ? 'N' : 'H'] : D.gelaende[karte.gelaende[y]?.[x]])?.kosten[antrieb] ?? null);
+  const geht = (x, y, a, b) => !boot || nass(x, y) === nass(a, b) || ufer(x, y) || ufer(a, b);
   for (const [x, y] of start) offen.push([0, x, y]);
   while (offen.length) {
     offen.sort((a, b) => a[0] - b[0]); const [k, x, y] = offen.shift(), n = x + ',' + y;
     if (aus.has(n)) continue; aus.set(n, k);
-    for (const [a, b] of nachbarn(x, y)) { const c = kosten(a, b); if (c !== null && !aus.has(a + ',' + b)) offen.push([k + c, a, b]); }
+    for (const [a, b] of nachbarn(x, y)) { const c = kosten(a, b); if (c !== null && geht(x, y, a, b) && !aus.has(a + ',' + b)) offen.push([k + c, a, b]); }
   }
   return aus;
 }
+
+/** Karten mit tiefem Meer rechnen Überfahrten mit, wenn die Seite Landungsboote hat oder bauen kann. */
+const setztUeber = (karte, D, s) => karte.gelaende.some(r => r.includes('M')) && (karte.einheiten.some(u => u.seite === s && D.einheiten[u.typ]?.antrieb === 'boot') || karte.gebaeude.some(b => b.art === 'hafen' && b.seite === s));
 
 /** fehler: so nicht spielbar. hinweise: ansehen und entscheiden. zeiten: Züge bis zu jedem Ort. */
 export function pruefe(karte, D) {
@@ -30,7 +37,7 @@ export function pruefe(karte, D) {
   const alle = { ...karte, gebaeude: bauten };
   for (const u of [...karte.einheiten, ...(karte.wellen ?? []).flatMap(w => w.einheiten)]) {
     const t = D.einheiten[u.typ]; if (!t) { fehler.push(`Unbekannte Einheit ${u.typ}`); continue; }
-    const feld = bauten.some(b => b.x === u.x && b.y === u.y) ? 'H' : karte.gelaende[u.y][u.x];
+    const g = bauten.find(b => b.x === u.x && b.y === u.y), feld = g ? (g.art === 'hafen' ? 'N' : 'H') : karte.gelaende[u.y][u.x];
     if (D.gelaende[feld].kosten[t.antrieb] === null) fehler.push(`${t.name} ${ort(u)} steht auf ${D.gelaende[feld].name}, dort kommt sie nicht hin`);
     else if (t.antrieb !== 'luft' && wege(alle, D, [[u.x, u.y]], t.antrieb).size < 6) hinweise.push(`${t.name} ${ort(u)} ist eingeschlossen`);
   }
@@ -44,7 +51,7 @@ export function pruefe(karte, D) {
     for (const [typ, t] of Object.entries(D.einheiten)) {
       if (!t.einnehmen || t.partei !== PARTEI[s] || (t.ausbau && !ausbau)) continue;
       const start = [...karte.einheiten.filter(u => u.seite === s && u.typ === typ), ...fabriken].map(q => [q.x, q.y]);
-      if (start.length) L.push({ t, felder: wege(alle, D, start, t.antrieb) });
+      if (start.length) L.push({ t, felder: wege(alle, D, start, t.antrieb, setztUeber(karte, D, s)) });
     }
     return L;
   }, Q = { A: quellen('A'), B: quellen('B') };
@@ -72,8 +79,8 @@ export function pruefe(karte, D) {
   return { fehler, hinweise, zeiten };
 }
 
-const FARBE = { E: '#c9a368', W: '#5d7a3c', G: '#8d8780', S: '#e3c98a', '~': '#33697c', V: '#8a5f8f' };
-const BAU = { hq: 'HQ', fabrik: 'F', mine: 'M', labor: 'L', damm: 'D', bunker: 'B', zentrum: 'K' };
+const FARBE = { E: '#c9a368', W: '#5d7a3c', G: '#8d8780', S: '#e3c98a', '~': '#33697c', V: '#8a5f8f', M: '#1d4356', A: '#efdfae' };
+const BAU = { hq: 'HQ', fabrik: 'F', mine: 'M', labor: 'L', damm: 'D', bunker: 'B', zentrum: 'K', hafen: 'S' };
 /** Draufsicht mit Koordinaten, Gebäuden, Einheiten, Ziel, Fund und Flut. */
 export function zeichne(karte, D) {
   const s = 26, w = s * Math.sqrt(3), X = (x, y) => 30 + w / 2 + x * w + (y & 1 ? w / 2 : 0), Y = y => 34 + s + y * s * 1.5, T = [];

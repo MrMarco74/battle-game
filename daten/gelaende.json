@@ -1,13 +1,16 @@
 {
-  "E": {"name": "Ebene", "kosten": {"fuss": 1, "rad": 1, "kette": 1, "beine": 1, "wurzel": 1, "luft": 1}, "deckung": 0},
-  "W": {"name": "Wald", "kosten": {"fuss": 1, "rad": 3, "kette": 2, "beine": 2, "wurzel": 1, "luft": 1}, "deckung": 30},
-  "G": {"name": "Gebirge", "kosten": {"fuss": 2, "rad": null, "kette": null, "beine": 3, "wurzel": 3, "luft": 1}, "deckung": 40},
-  "S": {"name": "Wüste", "kosten": {"fuss": 2, "rad": 2, "kette": 1, "beine": 1, "wurzel": 3, "luft": 1}, "deckung": 0},
-  "~": {"name": "Wasser", "kosten": {"fuss": null, "rad": null, "kette": null, "beine": null, "wurzel": null, "luft": 1}, "deckung": 0},
-  "V": {"name": "Verseucht", "kosten": {"fuss": 1, "rad": 1, "kette": 1, "beine": 1, "wurzel": 1, "luft": 1}, "deckung": 10},
-  "R": {"name": "Ruine", "kosten": {"fuss": 1, "rad": null, "kette": null, "beine": 2, "wurzel": 1, "luft": 1}, "deckung": 50},
-  "P": {"name": "Straße", "kosten": {"fuss": 1, "rad": 1, "kette": 1, "beine": 1, "wurzel": 2, "luft": 1}, "deckung": 0},
-  "T": {"name": "Trümmer", "kosten": {"fuss": 1, "rad": 3, "kette": 3, "beine": 2, "wurzel": 1, "luft": 1}, "deckung": 20},
-  "H": {"name": "Gebäude", "kosten": {"fuss": 1, "rad": 1, "kette": 1, "beine": 1, "wurzel": 1, "luft": 1}, "deckung": 30},
-  "B": {"name": "Bunker", "kosten": {"fuss": 1, "rad": 1, "kette": 1, "beine": 1, "wurzel": 1, "luft": 1}, "deckung": 60}
+  "E": {"name": "Ebene", "kosten": {"fuss": 1, "rad": 1, "kette": 1, "beine": 1, "wurzel": 1, "luft": 1, "schiff": null, "boot": null}, "deckung": 0},
+  "W": {"name": "Wald", "kosten": {"fuss": 1, "rad": 3, "kette": 2, "beine": 2, "wurzel": 1, "luft": 1, "schiff": null, "boot": null}, "deckung": 30},
+  "G": {"name": "Gebirge", "kosten": {"fuss": 2, "rad": null, "kette": null, "beine": 3, "wurzel": 3, "luft": 1, "schiff": null, "boot": null}, "deckung": 40},
+  "S": {"name": "Wüste", "kosten": {"fuss": 2, "rad": 2, "kette": 1, "beine": 1, "wurzel": 3, "luft": 1, "schiff": null, "boot": null}, "deckung": 0},
+  "~": {"name": "Wasser", "kosten": {"fuss": null, "rad": null, "kette": null, "beine": null, "wurzel": null, "luft": 1, "schiff": 1, "boot": 1}, "deckung": 0},
+  "M": {"name": "Tiefes Meer", "kosten": {"fuss": null, "rad": null, "kette": null, "beine": null, "wurzel": null, "luft": 1, "schiff": 1, "boot": 1}, "deckung": 0},
+  "A": {"name": "Strand", "kosten": {"fuss": 1, "rad": 2, "kette": 1, "beine": 1, "wurzel": 3, "luft": 1, "schiff": null, "boot": 1}, "deckung": 0},
+  "N": {"name": "Hafen", "kosten": {"fuss": 1, "rad": 1, "kette": 1, "beine": 1, "wurzel": 1, "luft": 1, "schiff": 1, "boot": 1}, "deckung": 20},
+  "V": {"name": "Verseucht", "kosten": {"fuss": 1, "rad": 1, "kette": 1, "beine": 1, "wurzel": 1, "luft": 1, "schiff": null, "boot": null}, "deckung": 10},
+  "R": {"name": "Ruine", "kosten": {"fuss": 1, "rad": null, "kette": null, "beine": 2, "wurzel": 1, "luft": 1, "schiff": null, "boot": null}, "deckung": 50},
+  "P": {"name": "Straße", "kosten": {"fuss": 1, "rad": 1, "kette": 1, "beine": 1, "wurzel": 2, "luft": 1, "schiff": null, "boot": null}, "deckung": 0},
+  "T": {"name": "Trümmer", "kosten": {"fuss": 1, "rad": 3, "kette": 3, "beine": 2, "wurzel": 1, "luft": 1, "schiff": null, "boot": null}, "deckung": 20},
+  "H": {"name": "Gebäude", "kosten": {"fuss": 1, "rad": 1, "kette": 1, "beine": 1, "wurzel": 1, "luft": 1, "schiff": null, "boot": null}, "deckung": 30},
+  "B": {"name": "Bunker", "kosten": {"fuss": 1, "rad": 1, "kette": 1, "beine": 1, "wurzel": 1, "luft": 1, "schiff": null, "boot": null}, "deckung": 60}
 }
