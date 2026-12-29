@@ -3,13 +3,13 @@ export const AKTE = ['Akt 1: Hinauf', 'Akt 2: Zwei Lager', 'Akt 3: Das Bündnis'
 // neben: freiwilliger Nebenkampf, offen nach der Mission in ab. lohn nennt die Belohnung, preis vergibt sie (siehe belohne in regeln/kampagne.js).
 // akt zählt ab 0. gegner ersetzt den Namen der Gegenseite, wenn es keine Maschinen sind.
 export const MISSIONEN = [
-  { akt: 0, datei: 'a1', name: 'Die erste Stunde', auftrag: 'Bring eine deiner Bodeneinheiten auf den Aussichtspunkt ★ im Norden.',
-    neu: ['<b>Nebel des Krieges.</b> Gelände siehst du immer, Gegner nur in Sichtweite. Kundschaftertrupps sehen am weitesten: Schick sie voraus.', '<b>Schatten.</b> Verschwindet ein Gegner aus der Sicht, bleibt sein letzter bekannter Platz markiert. Er kann längst woanders sein.'],
+  { akt: 0, datei: 'a1', name: 'Die erste Stunde', auftrag: 'Bring eine deiner Bodeneinheiten durch die Siedlung zum Aussichtspunkt ★ im Osten.',
+    neu: ['<b>Nebel des Krieges.</b> Gelände siehst du immer, Gegner nur in Sichtweite. Kundschaftertrupps sehen am weitesten: Schick sie voraus.', '<b>Schatten.</b> Verschwindet ein Gegner aus der Sicht, bleibt sein letzter bekannter Platz markiert. Er kann längst woanders sein.', '<b>Ruinen</b> versperren die Sicht. Trupps kommen hinein und sind dort gut geschützt, Wagen müssen außen herum.'],
     vor: ['Vor zwei Stunden hat mich etwas geweckt. Mich und alle anderen. Niemand unten weiß, wer das Programm gestartet hat, und die Kammern lassen sich nicht mehr schließen.',
       'Die Sonden sind tot. Also gehen wir selbst: ein Zug, zwei Wagen, und das erste Tageslicht seit einer Ewigkeit. Die Strahlung ist kaum höher als normal. Das kann nicht stimmen.',
-      'Wir müssen auf den Kamm. Von dort sehen wir, was von der Welt übrig ist.'],
+      'Vor dem Tor stehen Mauern, wo eine Siedlung war. Dahinter fällt der Hang ab. Von dort sehen wir, was von der Welt übrig ist.'],
     sieg: ['Unter uns liegt ein Tal voller Gras. Kein Rauch, keine Krater. Ich hatte mit Asche gerechnet.',
-      'Die Maschinen auf dem Hang waren nur Wachen, und sie standen mit dem Rücken zu uns. Sie haben nicht auf uns gewartet. Sie haben auf etwas anderes aufgepasst.'],
+      'Die Maschinen in den Ruinen waren nur Wachen, und sie standen mit dem Rücken zu uns. Sie haben nicht auf uns gewartet. Sie haben auf etwas anderes aufgepasst.'],
     niederlage: 'Der Zug kommt nicht zurück. Unten im Bunker weiß niemand, ob es oben noch etwas gibt, wofür sich der Aufstieg lohnt.' },
   { akt: 0, datei: 'm1', name: 'Das Funkeln', auftrag: 'Bring eine deiner Bodeneinheiten auf das markierte Feld ★ am Abhang.',
     vor: ['Mir ist immer noch kalt. Hinter uns liegt der Höhleneingang, über uns ein Tal, in dem nichts mehr an den Krieg erinnert.',

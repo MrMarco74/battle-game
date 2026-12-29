@@ -1,37 +1,32 @@
 {
   "name": "Die erste Stunde",
-  "breite": 10,
-  "hoehe": 13,
+  "breite": 14,
+  "hoehe": 9,
   "nebel": true,
   "material": 0,
-  "ziel": {"art": "erreichen", "seite": "A", "runde": 14, "x": 5, "y": 1},
+  "ziel": {"art": "erreichen", "seite": "A", "runde": 14, "x": 12, "y": 4},
   "gelaende": [
-    "GGGEEEEGGG",
-    "GGEEEEEEGG",
-    "GEEWEEWEEG",
-    "EEWWEEEEEE",
-    "EEEEEGGEEE",
-    "WEEEGGGEEW",
-    "WWEEEGEEEW",
-    "EEEEEEEEEE",
-    "EGGEEWWEEE",
-    "EEGEEEWEEE",
-    "WEEEEEEEEW",
-    "GWEEEEEEWG",
-    "GGGEEEEGGG"
+    "GGGWERREEWGGGG",
+    "GGEEETRPREEWGG",
+    "GWEEERRPTREEWG",
+    "GEEEEETPRRTEEG",
+    "GEPPPPPPTRPPEG",
+    "GEEEERTPRTPREG",
+    "GWEERRPPPPPEEG",
+    "GGEEETRRPRTEWG",
+    "GGGWEEETREWGGG"
   ],
   "gebaeude": [
-    {"art": "hq", "seite": "A", "x": 4, "y": 12}
+    {"art": "hq", "seite": "A", "x": 1, "y": 4}
   ],
   "einheiten": [
-    {"typ": "kundschafter", "seite": "A", "x": 4, "y": 11},
-    {"typ": "kundschafter", "seite": "A", "x": 5, "y": 11},
-    {"typ": "gelaende", "seite": "A", "x": 3, "y": 10},
-    {"typ": "gelaende", "seite": "A", "x": 6, "y": 10},
-    {"typ": "kundschafter", "seite": "A", "x": 5, "y": 12},
-    {"typ": "spinne", "seite": "B", "x": 3, "y": 4},
-    {"typ": "spinne", "seite": "B", "x": 7, "y": 3},
-    {"typ": "jaeger", "seite": "B", "x": 5, "y": 2},
-    {"typ": "spinne", "seite": "B", "x": 2, "y": 2}
+    {"typ": "kundschafter", "seite": "A", "x": 3, "y": 3},
+    {"typ": "kundschafter", "seite": "A", "x": 3, "y": 5},
+    {"typ": "kundschafter", "seite": "A", "x": 2, "y": 5},
+    {"typ": "gelaende", "seite": "A", "x": 2, "y": 4},
+    {"typ": "gelaende", "seite": "A", "x": 2, "y": 3},
+    {"typ": "spinne", "seite": "B", "x": 8, "y": 2},
+    {"typ": "spinne", "seite": "B", "x": 9, "y": 6},
+    {"typ": "spinne", "seite": "B", "x": 11, "y": 4}
   ]
 }
