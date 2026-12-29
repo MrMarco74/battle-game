@@ -80,15 +80,17 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   let schattenNeu = 3; const schatten = () => { schattenNeu = Math.max(schattenNeu, 2); };
 
   // ---- Gelände ----
-  const tex = (n, f, rep) => {
+  const tex = (n, f0, rep) => {
+    // Randstreifen überblenden, damit das Bild ohne Spiegelung kachelt
+    const b = n / 8, u = (x, y) => (x < b ? f0(x + n, y) * (1 - x / b) + f0(x, y) * x / b : f0(x, y)), f = (x, y) => (y < b ? u(x, y + n) * (1 - y / b) + u(x, y) * y / b : u(x, y));
     const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), d = g.createImageData(n, n);
     for (let i = 0; i < n * n; i++) { const v = f(i % n, i / n | 0); d.data.set([v, v, v, 255], i * 4); }
-    g.putImageData(d, 0, 0); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.MirroredRepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = 8; return t;
+    g.putImageData(d, 0, 0); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = 8; return t;
   };
   const dirt = tex(leicht ? 256 : 512, (x, y) => 90 + fb(x / 14, y / 14, 5) * 150 + (hs(x, y) - .5) * 50, 9);
   const dichte = leicht ? 6.5 : 10;
   const G = new T.PlaneGeometry(LX, LZ, LX * dichte | 0, LZ * dichte | 0); G.rotateX(-HP);
-  const P = G.attributes.position, C = new Float32Array(P.count * 3), SW = new Float32Array(P.count * 4);
+  const P = G.attributes.position, C = new Float32Array(P.count * 3), SW = new Float32Array(P.count * 4), AB = new Float32Array(P.count * 2);
   const RX = W * S3 / 2 + .5, RZ = H * .75 + .3;
   for (let i = 0; i < P.count; i++) {
     const x = P.getX(i), z = P.getZ(i), a = at(x, z); P.setY(i, a.h);
@@ -100,20 +102,30 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     SW.set([cl((q('E') + q('W') * 1.2) * (1 - dry * .85) * (1 - burn), 0, 1), sh(a.m), sh(q('S')), sh(q('V'))], i * 4); 
     // Stadt: Pflaster kühl und dunkel, Schutt heller
     const pf = sh(q('P')), sb = sh(q('R') + q('T')), g = m => m * (1 - pf * .42), st = (1 - pf * .3) * (1 + sb * .12);
-    C.set([g(k) * st, g(k * .98) * st * (1 + pf * .1), g(k * .94) * st * (1 + pf * .3 + sb * .14)], i * 3);
+    // Grossflächig mal rötlicher, mal fahler, mal dunkler
+    const rot = 1 + (fb(x * .13 + 70, z * .13) - .47) * .35, hell = 1 + (fb(x * .19, z * .19 + 90) - .47) * .9;
+    C.set([g(k) * st * hell * rot, g(k * .98) * st * (1 + pf * .1) * hell, g(k * .94) * st * (1 + pf * .3 + sb * .14) * hell / rot], i * 3);
+    // Zweite Abtastung in Flecken, Stadtboden
+    AB.set([cl((fb(x * .55 + 33, z * .55 + 12) - .47) * 5 + .5, 0, 1), sh(q('P') + (q('R') + q('T')) * .75)], i * 2);
   }
-  G.setAttribute('color', new T.BufferAttribute(C, 3)); G.setAttribute('sw', new T.BufferAttribute(SW, 4)); G.computeVertexNormals();
+  G.setAttribute('color', new T.BufferAttribute(C, 3)); G.setAttribute('sw', new T.BufferAttribute(SW, 4)); G.setAttribute('ab', new T.BufferAttribute(AB, 2)); G.computeVertexNormals();
   const ground = new T.Mesh(G, new T.MeshStandardMaterial({ vertexColors: true, map: dirt, bumpMap: dirt, bumpScale: 1.6, roughness: 1 }));
+  // Die Bodenbilder passen an den Rändern nicht ganz zusammen: einen Streifen überblenden, erst quer, dann hoch
+  const nahtlos = (q, quer = true) => {
+    const b = 96, w = q.width - (quer ? b : 0), h = q.height - (quer ? 0 : b), leinwand = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
+    const [c, g] = leinwand(w, h), [s, k] = leinwand(quer ? b : w, quer ? h : b), v = k.createLinearGradient(0, 0, quer ? b : 0, quer ? 0 : b); v.addColorStop(0, '#0000'); v.addColorStop(1, '#000');
+    k.drawImage(q, quer ? -w : 0, quer ? 0 : -h); k.globalCompositeOperation = 'destination-out'; k.fillStyle = v; k.fillRect(0, 0, w, h); g.drawImage(q, 0, 0); g.drawImage(s, 0, 0); return quer ? nahtlos(c, false) : c;
+  };
   const TL = new T.TextureLoader(), U5 = {};
   for (const f of ['erde', 'gras', 'fels', 'sand', 'seuche']) {
-    const t = TL.load(`${modelle}boden/${f}.jpg`); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.MirroredRepeatWrapping; t.anisotropy = leicht ? 4 : 8; U5['t_' + f] = { value: t };
+    const t = TL.load(`${modelle}boden/${f}.jpg`, t => { t.image = nahtlos(t.image); t.needsUpdate = true; }); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = leicht ? 4 : 8; U5['t_' + f] = { value: t };
   }
   const gruen = Boolean(zustand.gruen); // üppiges Land statt Steppe, Sand und Fels bleiben kahl
   ground.material.customProgramCacheKey = () => 'boden' + gruen;
   ground.material.onBeforeCompile = s => {
     Object.assign(s.uniforms, U5);
-    s.vertexShader = 'attribute vec4 sw;varying vec4 vS;varying vec3 vP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvS=sw;vP=position;');
-    s.fragmentShader = 'uniform sampler2D t_erde,t_gras,t_fels,t_sand,t_seuche;varying vec4 vS;varying vec3 vP;\n' + s.fragmentShader.replace('#include <map_fragment>', `vec2 q=vP.xz*.23;vec3 nn=abs(normalize(cross(dFdx(vP),dFdy(vP))));nn=pow(nn,vec3(3.));nn/=nn.x+nn.y+nn.z;vec3 e=texture2D(t_erde,q).rgb;vec3 g=texture2D(t_gras,q*1.25).rgb;e=mix(e,g*1.35,smoothstep(.25,.75,vS.x+dot(g,vec3(.6))-.18));e=mix(e,texture2D(t_sand,q*.8).rgb*.8,vS.z);e=mix(e,texture2D(t_seuche,q*1.1).rgb*1.9,vS.w);${gruen ? 'e=mix(e,vec3(.32,.52,.18)*(.1+dot(e,vec3(.75))),.8*(1.-vS.z));' : ''}vec3 f=texture2D(t_fels,vP.zy*.3).rgb*nn.x+texture2D(t_fels,vP.xz*.3).rgb*nn.y+texture2D(t_fels,vP.xy*.3).rgb*nn.z;e=mix(e,f*1.25,vS.y);diffuseColor.rgb*=e*1.55;`);
+    s.vertexShader = 'attribute vec4 sw;attribute vec2 ab;varying vec4 vS;varying vec2 vA;varying vec3 vP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvS=sw;vA=ab;vP=position;');
+    s.fragmentShader = 'uniform sampler2D t_erde,t_gras,t_fels,t_sand,t_seuche;varying vec4 vS;varying vec2 vA;varying vec3 vP;\n' + s.fragmentShader.replace('#include <map_fragment>', `vec2 q=vP.xz*.23,q2=mat2(.8,.6,-.6,.8)*q*.63+.37;vec3 nn=abs(normalize(cross(dFdx(vP),dFdy(vP))));nn=pow(nn,vec3(3.));nn/=nn.x+nn.y+nn.z;vec3 e=mix(texture2D(t_erde,q).rgb,texture2D(t_erde,q2).rgb,vA.x);vec3 g=texture2D(t_gras,q*1.25).rgb;e=mix(e,g*1.35,smoothstep(.25,.75,vS.x+dot(g,vec3(.6))-.18));e=mix(e,${leicht ? 'texture2D(t_sand,q2*1.2).rgb' : 'mix(texture2D(t_sand,q2*1.2).rgb,texture2D(t_sand,q*.55).rgb,vA.x)'}*.8,vS.z);e=mix(e,texture2D(t_seuche,q*1.1).rgb*1.9,vS.w);${gruen ? 'e=mix(e,vec3(.32,.52,.18)*(.1+dot(e,vec3(.75))),.8*(1.-vS.z));' : ''}e=mix(e,vec3(dot(e,vec3(.37)))*vec3(1.12,1.,.86),vA.y*.75);vec2 pl=abs(fract(q2*4.6)-.5);e*=1.-.3*vA.y*vA.x*smoothstep(.465,.495,max(pl.x,pl.y));vec3 f=texture2D(t_fels,vP.zy*.3).rgb*nn.x+texture2D(t_fels,vP.xz*.3).rgb*nn.y+texture2D(t_fels,vP.xy*.3).rgb*nn.z;e=mix(e,f*1.25,vS.y);diffuseColor.rgb*=e*1.55;`);
   };
   ground.receiveShadow = ground.castShadow = true; sc.add(ground);
   const wb = tex(256, (x, y) => fb(x / 20, y / 11, 4) * 255, 7);
@@ -162,7 +174,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   let fern = false; const wechsel = []; // [Netz, nahe Form, ferne Form]
   const tausche = w => { w[0].geometry = fern ? w[2] : w[1]; };
   const fernLader = n => { return leicht ? (ladeCache[n + '_fern'] ??= new GLTFLoader().loadAsync(`${modelle}${n}_fern.glb`).catch(() => null)) : Promise.resolve(null); };
-  // Bewuchs liegt in Kacheln, damit nur gezeichnet wird, was im Bild ist
+  // Bewuchs liegt in Kacheln, damit nur gezeichnet wird, was im Bild ist. Eintrag: x, y, z, Drehung, Breite, Höhe, Kippung x, Kippung z, Farbe, Tiefe
   const KACHEL = 13;
   const inst = (g, m, L, sh = true) => {
     const K = new Map(); for (const q of L) { const k = Math.floor(q[0] / KACHEL) + ',' + Math.floor(q[2] / KACHEL); if (!K.has(k)) K.set(k, []); K.get(k).push(q); }
@@ -170,7 +182,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   };
   const kachel = (g, m, L, sh) => {
     const I = new T.InstancedMesh(g, m, L.length);
-    L.forEach((q, i) => { D.position.set(q[0], q[1], q[2]); D.rotation.set(q[6] || 0, q[3], q[7] || 0); D.scale.set(q[4], q[5], q[4]); D.updateMatrix(); I.setMatrixAt(i, D.matrix); if (q[8]) I.setColorAt(i, q[8]); });
+    L.forEach((q, i) => { D.position.set(q[0], q[1], q[2]); D.rotation.set(q[6] || 0, q[3], q[7] || 0); D.scale.set(q[4], q[5], q[9] ?? q[4]); D.updateMatrix(); I.setMatrixAt(i, D.matrix); if (q[8]) I.setColorAt(i, q[8]); });
     I.castShadow = sh; I.receiveShadow = true; I.computeBoundingSphere(); sc.add(I); schatten(); return I;
   };
   const std = (c, o = {}) => new T.MeshStandardMaterial({ color: c, roughness: .95, ...o });
@@ -178,49 +190,110 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     const bl = new T.BufferGeometry(), bv = [];
     for (let i = 0; i < 5; i++) { const a = i * 1.3, x = Math.cos(a) * .03, z = Math.sin(a) * .03, l = .7 + hs(i, 3) * .5; bv.push(x - .012, 0, z, x + .012, 0, z + .008, x * 3.2, l, z * 3.2); }
     bl.setAttribute('position', new T.Float32BufferAttribute(bv, 3)); bl.computeVertexNormals();
-    const gr = [], st = [], baum = [[], []], tot = [], pilz = [], berg = [[], []];
+    const gr = [], st = [], wuchs = {};
+    const pflanze = (n, X, Z, k, hoch = 1, l = 0, hu = 1) => (wuchs[n] ??= []).push([X, HY(X, Z), Z, rn() * 6.3, k, k * hoch, (rn() - .5) * l, (rn() - .5) * l, new T.Color(...(gruen && /laub|busch/.test(n) ? [hu * .85, hu * 1.25, hu * .75] : [hu, hu, hu * .95]))]);
+    // Gebiete: langsames Rauschen, auf 0 bis 1 gestreckt
+    const gebiet = (x, z, o = 0) => cl((fb(x * .15 + 30 + o, z * .15 + 60, 2) - .2) / .35, 0, 1);
     for (let i = 0; i < (leicht ? 6000 : 22000); i++) {
       const x = (rn() - .5) * (LX - 6), z = (rn() - .5) * (LZ - 7), a = at(x, z); if (a.h < .24 || a.cr > .35 || a.m > .5) continue;
       if ((a.q.S || 0) / a.W > .4 && rn() > .06) continue; if (((a.q.P || 0) + (a.q.R || 0) + (a.q.T || 0)) / a.W > .45 && rn() > .05) continue; if (fb(x * 1.1 + 50, z * 1.1) < (gruen ? .2 : .4) && rn() > .2) continue;
-      const col = new T.Color().setHSL(.1 + rn() * .07, .25 + rn() * .2, .16 + rn() * .17); if (gruen) col.setHSL(.23 + rn() * .1, .45 + rn() * .25, .14 + rn() * .16); if ((a.q.V || 0) / a.W > .5) col.setHSL(.84 + rn() * .08, .3, .2 + rn() * .12);
-      gr.push([x, a.h - .02, z, rn() * 6.3, (.8 + rn() * .9) * (gruen ? 1.25 : 1), .08 + rn() * .12, 0, 0, col]);
+      const o = gebiet(x, z, 40), col = new T.Color().setHSL(.09 + o * .06 + rn() * .05, .22 + rn() * .2, .15 + (1 - o) * .06 + rn() * .15); if (gruen) col.setHSL(.2 + o * .07 + rn() * .07, .45 + rn() * .25, .13 + rn() * .16); if ((a.q.V || 0) / a.W > .5) col.setHSL(.84 + rn() * .08, .3, .2 + rn() * .12);
+      gr.push([x, a.h - .02, z, rn() * 6.3, (.8 + rn() * .9) * (gruen ? 1.25 : 1), (.06 + rn() * .12) * (.75 + o * .6), 0, 0, col]);
     }
     for (let i = 0; i < (leicht ? 400 : 1200); i++) { const x = (rn() - .5) * (LX - 6), z = (rn() - .5) * (LZ - 7), a = at(x, z), k = (.02 + rn() ** 4 * .11) * (a.m > .4 ? 1.8 : 1); st.push([x, a.h, z, rn() * 6, k, k * .8, rn(), rn(), new T.Color().setHSL(.09, .12, .5 + rn() * .35)]); }
     // Mitte jedes Feldes bleibt frei, damit Einheiten sichtbar sind
     const amRand = (x, z) => { const a = rn() * 6.283, d = .56 + rn() * .3; return [x + Math.cos(a) * d, z + Math.sin(a) * d]; };
+    // Welche Bäume wo stehen: grünes Land Laub und etwas Kiefer, Steppe Kiefer in zwei Arten und dürre Haine
+    const baumart = (X, Z) => { const s = gebiet(X, Z) + (rn() - .5) * .2; return gruen ? (s < .38 ? 'laubbaum' : s < .72 ? 'laubbaum2' : rn() < .7 ? 'kiefer' : 'kiefer2') : s < .4 ? 'kiefer' : s < .68 ? 'kiefer2' : rn() < .35 ? 'totbaum' : 'laubbaum2'; };
+    const strauch = gruen ? 'busch' : 'trockenbusch';
     for (let r = -2; r < H + 2; r++) for (let c = -2; c < W + 2; c++) {
       const t = cell(c, r), [x, z] = pos(c, r), innen = c >= 0 && r >= 0 && c < W && r < H; if (!innen && rn() > .5) continue;
-      for (let i = 0; i < (t === 'W' ? (leicht ? 5 : 7) : 0); i++) {
-        const [X, Z] = amRand(x, z), y = HY(X, Z); if (y < .25) continue;
-        const k = (.7 + rn() * .45) * .2, l = (rn() - .5) * .12; if (rn() < (gruen ? .03 : .2)) { tot.push([X, y, Z, rn() * 6, k, k, l, l]); continue; }
-        const hu = .8 + rn() * .35; baum[rn() * 2 | 0].push([X, y, Z, rn() * 6, k, k * (.9 + rn() * .25), l, l, new T.Color(hu, hu, hu * .95)]);
+      const rand = (n, k, hoch, l, hu) => { const [X, Z] = amRand(x, z); if (HY(X, Z) >= .25) pflanze(n, X, Z, k, hoch, l, hu); };
+      if (t === 'W') {
+        // Hohe Bäume hinten in der Mitte (dort verdecken sie nur die Lücke zwischen den Feldern dahinter), mittlere seitlich, kleine vorn.
+        // Laubbäume haben breite Kronen und mehr Dreiecke, davon stehen weniger auf einem Feld.
+        for (let platz = leicht ? 4 : 6; platz > 0;) {
+          const w = rn(), [mitte, streu, gr] = w < .45 ? [-HP, .65, 1.2] : w < .8 ? [rn() < .5 ? 0 : Math.PI, .5, .9] : [HP, .9, .55], a = mitte + (rn() * 2 - 1) * streu, d = .74 + rn() * .2, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d, art = baumart(X, Z);
+          platz -= art[0] === 'l' ? 1.7 : 1; if (HY(X, Z) >= .25) pflanze(art, X, Z, .2 * (.62 + rn() * .45) * gr * (art === 'laubbaum' ? .85 : 1), .85 + rn() * .35, .12, .8 + rn() * .35);
+        }
+        rand(strauch, .13 + rn() * .1, .8 + rn() * .4, .1, .8 + rn() * .35); if (rn() < .22) rand('stamm', .16 + rn() * .05, 1, 0, .8 + rn() * .3);
       }
-      if (t === 'G') for (let i = 0; i < 2; i++) { const [X, Z] = amRand(x, z), k = .1 + rn() * .11; berg[rn() * 2 | 0].push([X, HY(X, Z), Z, rn() * 6, k, k]); }
-      if (t === 'V') for (let i = 0; i < 3; i++) { const [X, Z] = amRand(x, z), k = .09 + rn() ** 2 * .12; pilz.push([X, HY(X, Z), Z, rn() * 6, k, k * (.8 + rn() * .5)]); }
+      if (t === 'G') {
+        const nadel = gebiet(x, z, 80) > .5; for (let i = 0; i < 2; i++) rand(rn() < .25 ? 'felsplatte' : (rn() < .8) === nadel ? 'felsnadel' : 'fels', .08 + rn() ** 1.5 * .15, .85 + rn() * .4, 0, .8 + rn() * .35);
+        if (rn() < .3) rand(gruen ? 'kiefer' : strauch, .09 + rn() * .05, 1, .15);
+      }
+      if (t === 'V') { for (let i = 0; i < 3; i++) rand('pilze', .07 + rn() ** 2 * .15, .8 + rn() * .5); if (rn() < .2) rand(rn() < .6 ? 'totbaum' : 'stamm', .1 + rn() * .04, 1, .2, .6); }
+      // Freies Land: Büsche in Gruppen, dazwischen einzelne Steine
+      if (t === 'E' || t === 'S') {
+        const dicht = gebiet(x, z, 120); if (rn() < (t === 'S' ? .12 : .1 + dicht * .35)) for (let i = 0; i <= (rn() < dicht * .6 ? 1 : 0); i++) rand(t === 'S' ? 'trockenbusch' : strauch, .08 + rn() * .1, .8 + rn() * .4, .1, .8 + rn() * .35);
+        if (rn() < (t === 'S' ? .16 : .1)) rand(rn() < .6 ? 'felsplatte' : 'fels', .05 + rn() ** 2 * .07, .8, .3, .85 + rn() * .3); if (!innen && rn() < .12) rand(gruen ? 'laubbaum' : 'totbaum', .13, 1, .1);
+      }
     }
-    // Häuser ohne Dach: hinten und an den Seiten Mauerreste, vorn offen, damit man sieht, wer darin steht
-    const mauern = [], fenster = [], platten = [];
+    // Häuser ohne Dach: hinten und an den Seiten Reste, vorn offen, damit man sieht, wer darin steht.
+    // Was höher als ein Stockwerk ist, steht hinten in der Mitte: Dort verdeckt es nur die Lücke zwischen den beiden Feldern dahinter.
+    const mauern = [], bruch = [], fenster = [], platten = [], bauart = new Map();
+    const hsl = (h, s, l) => () => new T.Color().setHSL(h + (rn() - .5) * .015, s * (.85 + rn() * .3), l * (.88 + rn() * .24));
+    const ZIEGEL = [[.025, .4, .23], [.03, .4, .29], [.018, .38, .19]], PUTZ = [[.1, .26, .42], [.09, .08, .47], [.06, .18, .4], [.2, .08, .35], [.57, .1, .34]], BETON = [[.1, .05, .36], [.58, .04, .31], [.08, .1, .28]], HOLZ = [.075, .35, .17];
     for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
-      const t = cell(c, r); if (t !== 'R' && t !== 'T') continue; const [x, z] = pos(c, r), y = HY(x, z) - .06, ton = .42 + rn() * .22, farbe = () => new T.Color().setHSL(.07 + rn() * .03, .1 + rn() * .1, ton + rn() * .07);
+      const t = cell(c, r); if (!'RTP'.includes(t)) continue; const [x, z] = pos(c, r), y = HY(x, z) - .06, sp = rn() < .5 ? -1 : 1, dw = (rn() - .5) * .16;
+      /** Bauteil im Haus: a quer, b tief, d Drehung, h Höhe, u Unterkante, Breite, Tiefe, Kippung. Gespiegelte Häuser drehen es um 180 Grad. */
+      const teil = (L, a, b, d, h, f, { u = 0, br = 1, ti = 1, kz = 0, kx = 0 } = {}) => { const s = Math.sin(dw), k = Math.cos(dw); L.push([x + a * sp * k + b * s, y + u, z - a * sp * s + b * k, (sp < 0 ? Math.PI - d : d) + dw, br, h, kx, kz, f(), ti]); };
+      const wand = (a, b, d, h, f, u = 0, offen = .65) => teil(h > .4 && rn() < offen ? fenster : rn() < .55 ? bruch : mauern, a, b, d, h, f, { u });
+      const wahl = L => hsl(...L[rn() * L.length | 0]), schutt = (n, f, k = 1) => { for (let i = 0; i < n; i++) { const [X, Z] = amRand(x, z), g = (.08 + rn() ** 2 * .2) * k; platten.push([X, HY(X, Z), Z, rn() * 6, g, g * (.5 + rn()), (rn() - .5) * .9, (rn() - .5) * .9, f()]); } };
+      const stufe = () => .8 + rn() * .4;
       if (t === 'R') {
-        const hoch = .5 + rn() * .35, wand = (a, b, d, h) => { const L = h > .42 && rn() < .7 ? fenster : mauern; L.push([a, y, b, d, 1, h, 0, 0, farbe()]); };
-        for (let i = 0; i < 4; i++) wand(x - .51 + i * .34, z - .56, 0, hoch * (.55 + rn() * .6));
-        for (const s of [-1, 1]) for (let i = 0; i < 3; i++) if (i < 2 || rn() < .5) wand(x + s * .68, z - .39 + i * .34, HP, hoch * (.9 - i * .28) * (.7 + rn() * .5));
-        if (rn() < .6) mauern.push([x + (rn() - .5) * .9, y, z + .52, 0, 1, .12 + rn() * .1, 0, 0, farbe()]);
+        // Nie derselbe Haustyp wie links und in der Reihe dahinter
+        const v = [[c - 1, r], [c - 1 + (r & 1), r - 1], [c + (r & 1), r - 1]].map(q => bauart.get(q + '')), frei = [0, 0, 1, 2, 3, 4, 4, 5, 6].filter(q => !v.includes(q)), art = frei[rn() * frei.length | 0]; bauart.set([c, r] + '', art);
+        if (art === 0) { // Wohnhaus: Putz, eine lange und eine kurze Seite
+          const f = wahl(PUTZ), h = .6 + rn() * .22; for (let i = 0; i < 4; i++) wand(-.51 + i * .34, -.56, 0, h * stufe(), f); for (let i = 0; i < 3; i++) wand(.68, -.39 + i * .34, HP, h * (1 - i * .27) * stufe(), f); wand(-.68, -.39, HP, h * .7 * stufe(), f); if (rn() < .5) teil(mauern, -.3, .55, 0, .14, f); schutt(3, f);
+        } else if (art === 1) { // Eckhaus: hinten steht die Ecke noch zwei Stockwerke hoch
+          const f = wahl(rn() < .5 ? PUTZ : ZIEGEL), g = wahl(BETON); for (const a of [-.17, .17]) teil(fenster, a, -.56, 0, .7, f); teil(fenster, .17, -.56, 0, .62, f, { u: .7 }); teil(bruch, -.17, -.56, Math.PI, .5, f, { u: .7 }); for (const u of [0, .7]) teil(u ? bruch : mauern, .31, -.72, HP, u ? .55 : .7, f, { u });
+          teil(mauern, .02, -.72, 0, .05, g, { u: .68, br: 1.7, ti: 3.6 }); teil(bruch, -.51, -.56, Math.PI, .5 * stufe(), f); teil(bruch, .51, -.56, 0, .55 * stufe(), f); wand(.68, -.39, HP, .5 * stufe(), f); wand(.68, -.05, HP, .25, f); schutt(5, f);
+        } else if (art === 2) { // Betonskelett: Stützen, Riegel, halbe Decke
+          const f = wahl(BETON), st = (a, b, h) => teil(mauern, a, b, 0, h, f, { br: .28, ti: 1.25 }), rg = (a, b, d, l, kz = 0) => teil(mauern, a, b, d, .09, f, { u: .66, br: l / .36, ti: 1.1, kz });
+          st(-.64, -.56, .72); st(0, -.56, 1.12); st(.64, -.56, .86); st(-.64, .02, .7); st(.64, .02, .3 + rn() * .2); rg(-.32, -.56, 0, .64); rg(.32, -.56, 0, .64); rg(-.64, -.27, HP, .56); if (rn() < .6) rg(0, -.74, HP, .34);
+          teil(mauern, -.22, -.72, 0, .055, f, { u: .74, br: 2, ti: 4 }); teil(platten, .4, -.42, 0, .5, f, { br: .4, ti: .4, kx: .5, u: .1 }); teil(mauern, -.3, -.57, 0, .22, f, { br: 1.6 }); schutt(4, f);
+        } else if (art === 3) { // Halle: Rippen und Giebelrahmen, niedrige Brüstung
+          const f = wahl(rn() < .5 ? BETON : [[.075, .36, .17]]), g = wahl(rn() < .5 ? ZIEGEL : PUTZ), dn = { br: .2, ti: .9 };
+          for (const s of [-1, 1]) { for (const [i, b] of [-.56, -.18, .2].entries()) { if (i === 2 && s < 0) continue; teil(mauern, s * .7, b, 0, .56, f, dn); teil(mauern, s * .7, b, 0, i ? .2 + rn() * .12 : .8, f, { ...dn, u: .54, kz: s * (i ? .75 : 1.06) }); } teil(mauern, s * .7, -.37, HP, .2 + rn() * .12, g); }
+          teil(mauern, -.35, -.57, 0, .3, g, { br: 1.8 }); teil(bruch, .3, -.57, 0, .32, g, { br: 1.6 }); teil(mauern, 0, -.56, 0, .06, f, { u: .53, br: 3.7, ti: .5 }); schutt(3, g);
+        } else if (art === 4) { // Giebelhaus aus Ziegeln
+          const f = wahl(ZIEGEL); for (const s of [-1, 1]) { const d = s > 0 ? 0 : Math.PI, h = s > 0 || rn() < .5; teil(fenster, s * .17, -.56, 0, .52, f); teil(mauern, s * .51, -.56, 0, .52, f); if (h || rn() < .6) teil(bruch, s * .17, -.56, d, .5, f, { u: .52 }); if (h) teil(bruch, s * .51, -.56, d, .25, f, { u: .52 }); wand(s * .68, -.39, HP, .52 * stufe(), f, 0, .8); teil(bruch, s * .68, -.05, s > 0 ? -HP : HP, .4 * stufe(), f); } schutt(3, f);
+        } else if (art === 5) { // Fast ganz eingestürzt: Stümpfe, gekippte Decken, ein Mauerzahn
+          const f = wahl(rn() < .5 ? ZIEGEL : PUTZ), g = wahl(BETON); for (let i = 0; i < 4; i++) teil(bruch, -.51 + i * .34, -.56, rn() < .5 ? 0 : Math.PI, .1 + rn() * .22, f); teil(bruch, .6, -.56, 0, .62, f); for (let i = 0; i < 3; i++) teil(bruch, i ? .68 : -.68, -.39 + (i === 2 ? .4 : 0), HP, .1 + rn() * .2, f);
+          for (const [a, kx] of [[-.35, .55], [.12, .4]]) teil(platten, a, -.52, rn() * .5, .45, g, { u: .1, br: .42, ti: .5, kx }); schutt(7, f, 1.15);
+        } else { // Nur der Kamin steht noch
+          const f = wahl(ZIEGEL), g = wahl(PUTZ); teil(mauern, .2, -.62, 0, 1.12, f, { br: .42, ti: 1.7 }); teil(mauern, .2, -.62, 0, .07, f, { u: 1.08, br: .56, ti: 2.3 }); teil(mauern, .2, -.56, 0, .34, f, { br: .95, ti: 2.6 }); teil(bruch, -.17, -.56, Math.PI, .42 * stufe(), g); teil(bruch, -.51, -.56, 0, .3 * stufe(), g); teil(bruch, .53, -.56, 0, .36 * stufe(), g);
+          for (const s of [-1, 1]) teil(bruch, s * .68, -.39, HP, .25 + rn() * .2, g); teil(mauern, .68, -.05, HP, .13, g); schutt(4, rn() < .5 ? f : g);
+        }
+      } else if (t === 'T') {
+        // Trümmer: nichts steht höher als ein Knie
+        const art = rn() * 4 | 0, f = wahl(rn() < .5 ? ZIEGEL : PUTZ), g = wahl(BETON), holz = hsl(...HOLZ);
+        if (art === 0) schutt(9, g, 1.15); else if (art === 1) { schutt(5, f); for (let i = 0; i < 4; i++) { const w = i * 1.57 + rn() * .5; teil(mauern, Math.cos(w) * .68, Math.sin(w) * .68, HP - w + (rn() - .5) * .7, .06, holz, { u: .08 + rn() * .05, br: 1.3 + rn(), ti: .8, kz: (rn() - .5) * .2 }); } } else if (art === 2) { for (let i = 0; i < 4; i++) if (rn() < .8) teil(bruch, -.51 + i * .34, -.58, rn() < .5 ? 0 : Math.PI, .1 + rn() * .16, f); teil(bruch, .68, -.35, HP, .2, f); teil(mauern, .68, 0, HP, .1, f); schutt(5, f); } else { schutt(4, g); schutt(9, wahl(ZIEGEL), .6); }
+      } else {
+        // Strasse: Bordsteine, etwas Schutt, selten eine schiefe Laterne hinten im Feld
+        if (rn() < .4) schutt(1 + rn() * 2, wahl(rn() < .5 ? BETON : ZIEGEL), .6); const f = wahl(BETON);
+        if (rn() < .35) for (let i = 0; i < 3; i++) if (rn() < .8) teil(mauern, .8, -.34 + i * .37, HP, .1, f, { ti: 1.1 });
+        if (rn() < .15) { const m = hsl(.55, .08, .13), kz = (rn() - .5) * .3, h = .95; teil(mauern, .12, -.8, 0, h, m, { br: .09, ti: .4, kz }); if (rn() < .7) teil(mauern, .12 - Math.sin(kz) * h - .1, -.8, 0, .03, m, { u: Math.cos(kz) * h - .03, br: .7, ti: .5, kz }); }
       }
-      for (let i = 0; i < (t === 'T' ? 9 : 3); i++) { const [X, Z] = amRand(x, z), k = .1 + rn() * .16; platten.push([X, HY(X, Z), Z, rn() * 6, k, k * (.5 + rn()), (rn() - .5) * .9, (rn() - .5) * .9, farbe()]); }
     }
     const quader = (b, h, t, X = 0, Y = 0) => new T.BoxGeometry(b, h, t).translate(X, Y + h / 2, 0).toNonIndexed();
     const eins = L => { const g = new T.BufferGeometry(); for (const n of ['position', 'normal', 'uv']) g.setAttribute(n, new T.Float32BufferAttribute(L.flatMap(q => [...q.attributes[n].array]), L[0].attributes[n].itemSize)); return g; };
-    const putz = std(0xffffff, { map: U5.t_fels.value });
+    // Rötliche Mauern bekommen Ziegelfugen, alle werden zum Boden hin dunkler
+    const putz = std(0xffffff, { map: U5.t_fels.value }); putz.customProgramCacheKey = () => 'mauer';
+    putz.onBeforeCompile = s => {
+      s.vertexShader = 'varying vec2 vM,vN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvM=vec2(position.x*length(instanceMatrix[0].xyz)+position.z*length(instanceMatrix[2].xyz),position.y*length(instanceMatrix[1].xyz));vN=vM*1.3+instanceMatrix[3].xz*.7+vec2(0.,position.z*length(instanceMatrix[2].xyz));');
+      s.fragmentShader = 'varying vec2 vM,vN;\n' + s.fragmentShader.replace('#include <map_fragment>', 'float mt=dot(texture2D(map,vN).rgb,vec3(.33));diffuseColor.rgb*=(.45+mt*2.6)*mix(.55,1.,smoothstep(0.,.35,vM.y))*mix(1.,.45,smoothstep(.12,.3,mt)*smoothstep(.2,.7,vM.y));if(vColor.r>vColor.g*1.58){vec2 zi=vM/vec2(.13,.062);zi.x+=.5*mod(floor(zi.y),2.);vec2 fu=abs(fract(zi)-.5);diffuseColor.rgb*=mix(1.15,.45,max(smoothstep(.36,.46,fu.y),smoothstep(.42,.48,fu.x)));}');
+    };
     if (mauern.length) inst(eins([quader(.36, 1, .08)]), putz, mauern);
+    if (bruch.length) { const g = quader(.36, 1, .08), v = g.attributes.position; for (let i = 0; i < v.count; i++) if (v.getX(i) > 0 && v.getY(i) > .5) v.setY(i, .5); g.computeVertexNormals(); inst(eins([g]), putz, bruch); }
     if (fenster.length) inst(eins([quader(.36, .34, .08), quader(.1, .4, .08, -.13, .34), quader(.1, .4, .08, .13, .34), quader(.36, .26, .08, 0, .74)]), putz, fenster);
     if (platten.length) inst(eins([quader(1.3, .16, .9)]), putz, platten, !leicht);
     inst(bl, std(0xffffff, { side: T.DoubleSide }), gr, false);
     inst(new T.IcosahedronGeometry(1, 1), std(0xffffff, { flatShading: true, map: U5.t_fels.value }), st, !leicht);
     const um = (n, L) => L.length && lader(n, true).then(q => { q.scene.updateMatrixWorld(true); q.scene.traverse(m => { if (!m.isMesh || m.name === 'schuessel') return; if (m.name === 'glut') glutM.push(m.material); const g = m.geometry.clone().applyMatrix4(m.matrixWorld), I = inst(g, m.material, L, m.name !== 'glut');
       fernLader(n).then(f => { const o = f?.scene.getObjectByName(m.name); if (!o?.isMesh) return; f.scene.updateMatrixWorld(true); const fg = o.geometry.clone().applyMatrix4(o.matrixWorld); for (const k of I) { const w = [k, g, fg]; wechsel.push(w); tausche(w); } }); }); licht(); });
-    um('kiefer', baum[0]); um('kiefer2', baum[1]); um('totbaum', tot); um('fels', berg[0]); um('felsnadel', berg[1]); um('pilze', pilz);
+    for (const [n, L] of Object.entries(wuchs)) um(n, L);
     const hq = zustand.gebaeude.filter(g => g.art === 'hq').map(g => { const [x, z] = pos(g.x, g.y), v = g.seite === 'A' ? 1 : -1; return [x, HY(x, z + v * .55) - .05, z + v * .55, v * HP, .15, .15]; });
     um('bunker', hq);
     um('ruine', zustand.gebaeude.filter(g => g.art === 'labor').map(g => { const [x, z] = pos(g.x, g.y); return [x, HY(x, z - .5) - .03, z - .5, 0, .17, .17]; }));

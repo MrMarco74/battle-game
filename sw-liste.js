@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29",
- "stand": "55385253af",
+ "stand": "3933399e6e",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -13,11 +13,11 @@ self.BATTLE = {
   ],
   [
    "ansicht/gegenueber.js",
-   "f97d4ad87a0ebb030bc544a392bca9ea3a0fa950e101ef3a0c8a8da83b5cb89a"
+   "385b177a2af04b43cd6437471c258429aeb157a10675667ac1297646e675665c"
   ],
   [
    "ansicht/karte.js",
-   "8dc26c81be52d2858bcdd5caa053d45377811552e8f23794cdf9c8aef0c0cca9"
+   "e3a5e81e779e47808734549122e5fa5b4dab1f00dc181d759266c1292c757b25"
   ],
   [
    "ansicht/vitrine.js",
@@ -316,6 +316,14 @@ self.BATTLE = {
    "702389b01abf8da7fb70e8b0139cffb061aac9118ab1769895355948db9a1803"
   ],
   [
+   "modelle/busch_fern.glb",
+   "0983b3059c02e119d753accf4e31aa18a970aff08c90ed7da3447a98f9357aaf"
+  ],
+  [
+   "modelle/busch_leicht.glb",
+   "b3b04f57db3290aa4618b2461c7c1d273d5c0d2696f531203fcf0251c14e17a4"
+  ],
+  [
    "modelle/depot_fern.glb",
    "e7bf780983527ea43c209cea3ce9574def3bc19c2e3f9c2fab1ab740d5e98631"
   ],
@@ -354,6 +362,14 @@ self.BATTLE = {
   [
    "modelle/felsnadel_leicht.glb",
    "a618e25df0c9b050b9c20ba980e64eca5f7ab9eb797d53c51bc34752e11acbdf"
+  ],
+  [
+   "modelle/felsplatte_fern.glb",
+   "db46d52f747a868c676e1b4015509ea74686fdfe3be23f6b04e800ea73ffdc95"
+  ],
+  [
+   "modelle/felsplatte_leicht.glb",
+   "b743b035c2ac5860a9ed402587d90eb8cec4c57c8f563546cefc453786f03306"
   ],
   [
    "modelle/flak_fern.glb",
@@ -442,6 +458,22 @@ self.BATTLE = {
   [
    "modelle/kundschafter_leicht.glb",
    "84cff76f7af657663926f2027c19ca29fe4fb17e53f2bc2bb8198d3ece8ce5ff"
+  ],
+  [
+   "modelle/laubbaum2_fern.glb",
+   "46ff28719a7dd241f3a2493fc20746db39926a29535902bc8d03a749637763c1"
+  ],
+  [
+   "modelle/laubbaum2_leicht.glb",
+   "2bd9347e031479c3d19679d2964bec8eeeaf6e9ae0651a12e6a6bd23c13f5580"
+  ],
+  [
+   "modelle/laubbaum_fern.glb",
+   "1d5084081374e8ff41450ab330861924d8e5e9bceb811a4980ade24d74e48cf5"
+  ],
+  [
+   "modelle/laubbaum_leicht.glb",
+   "7794def53a392a6bff250c94e8b2231b5e58f4044285de3d4de86b87e2646b05"
   ],
   [
    "modelle/leger_fern.glb",
@@ -564,6 +596,14 @@ self.BATTLE = {
    "23c36c83f0fbb861a9fdc8df4100d857256a913a15133f8a6479ba9edb0cf622"
   ],
   [
+   "modelle/stamm_fern.glb",
+   "68e5d133f0c4e57840973e0fdfb03bb8a0e913d6f08375195245226fbb0d83fb"
+  ],
+  [
+   "modelle/stamm_leicht.glb",
+   "efb302e80b9760d05542ab5ddb01672084a3ad34ccc1424096b0184901b212a0"
+  ],
+  [
    "modelle/stellung_fern.glb",
    "899447d06d6c631e3eb45296ef1df373d0c24b120fe1877b53aa456741966212"
   ],
@@ -586,6 +626,14 @@ self.BATTLE = {
   [
    "modelle/totbaum_leicht.glb",
    "78cfb13be6ece1863f51e3c18ef5c3cff0399a4ee774f2058913d1f96bd5e3a1"
+  ],
+  [
+   "modelle/trockenbusch_fern.glb",
+   "264e1a92fa76b7f987b327b750995854ba3e93d2720d8d44ef4210f6f9d8d637"
+  ],
+  [
+   "modelle/trockenbusch_leicht.glb",
+   "ef598ae946204fbb45da2ce6fb3a5c2695333b926aeb7c5966115dcb6605c6c5"
   ],
   [
    "modelle/zentrum_fern.glb",

@@ -8,7 +8,7 @@ for f in sorted(glob.glob(os.path.join(hier, '*_leicht.glb'))):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=f, merge_vertices=True)
     # Baumkronen werden sonst dürr
-    anteil = .5 if os.path.basename(f).startswith(('kiefer', 'totbaum')) else .2
+    anteil = .5 if os.path.basename(f).startswith(('kiefer', 'totbaum', 'laubbaum', 'busch', 'trockenbusch')) else .2
     for o in [o for o in bpy.data.objects if o.type == 'MESH']:
         n = len(o.data.polygons)
         if n > 60:
