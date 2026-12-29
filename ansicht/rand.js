@@ -1,40 +1,16 @@
-// Der Kartenrand, zwei Fassungen zur Auswahl. Reine Zierde: Felder, Klicks und Regeln wissen nichts davon.
-//   a  Lagetisch: das Gelände als Modell mit Schnittkante in einem Metallrahmen auf dunklem Tisch
-//   b  Weites Land: das Gelände läuft grau weiter und verschwindet im Dunst, eine feine Linie zeigt den Spielrand
+// Der Kartenrand als Lagetisch: Das Gelände liegt als Modell mit Schnittkante in einem Metallrahmen auf dunklem Tisch.
+// Reine Zierde: Felder, Klicks und Regeln wissen nichts davon.
 import * as T from 'three';
 
-const cl = (v, a, b) => Math.min(b, Math.max(a, v));
-const sanft = (a, b, v) => { const t = cl((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 /** So weit steht das Gelände beim Lagetisch über den Spielrand hinaus. */
 export const SAUM = 1;
-/** So weit reicht das Land über die übliche Bodenfläche hinaus. */
-export const WEITE = 24;
-/** Hintergrund und Dunst bei Tag und Nacht. */
-export const HIMMEL = { a: [0x14120f, 0x05070a], b: [0x85775f, 0x0c1119], gruen: [0x7b8269, 0x0b1216], stadt: [0x7d7467, 0x0c1119] };
-
-/**
- * Blendet ein Material ausserhalb des Rechtecks (rx, rz) in die Hintergrundfarbe aus.
- * von/bis: Abstand vom Rechteck, in dem es verschwindet; grau und dunkel wirken schon ab dem Rand.
- */
-export function verliere(m, { rx, rz, von, bis, grau = 0, dunkel = 0 }) {
-  if (m.onBeforeCompile.dunst) return m;
-  const vorher = m.onBeforeCompile, name = m.customProgramCacheKey() + `dunst${rx},${rz},${von}`, f = v => v.toFixed(3);
-  m.onBeforeCompile = (s, r) => {
-    vorher.call(m, s, r);
-    s.vertexShader = 'varying vec2 vRand;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvec4 rw=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nrw=instanceMatrix*rw;\n#endif\nvRand=(modelMatrix*rw).xz;');
-    s.fragmentShader = 'varying vec2 vRand;\n' + s.fragmentShader
-      .replace('#include <opaque_fragment>', `float rd=length(max(abs(vRand)-vec2(${f(rx)},${f(rz)}),0.)),rg=smoothstep(0.,2.6,rd);outgoingLight=mix(outgoingLight,vec3(dot(outgoingLight,vec3(.3,.59,.11))),rg*${f(grau)})*(1.-rg*${f(dunkel)});\n#include <opaque_fragment>`)
-      .replace('#include <fog_fragment>', `#include <fog_fragment>\ngl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,smoothstep(${f(von)},${f(bis)},rd));`);
-  };
-  m.onBeforeCompile.dunst = true; m.customProgramCacheKey = () => name; return m;
-}
+/** Hintergrund bei Tag und Nacht; Tisch und Ferne laufen hinein aus. */
+export const DUNKEL = [0x14120f, 0x05070a];
 
 const netz = (v, ix, mehr = {}) => {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); for (const [n, [a, k]] of Object.entries(mehr)) g.setAttribute(n, new T.Float32BufferAttribute(a, k));
   if (ix) g.setIndex(ix); return g;
 };
-// Eigene Zufallsfolge, damit Bäume und Steine der Karte mit jedem Rand gleich stehen
-const wuerfel = (s = 4711) => () => (s = s * 16807 % 2147483647) / 2147483647;
 
 /** Liefert eine Funktion, die Tisch und Rahmen auf die Nacht (0 bis 1) einstellt. boden: Netz des Geländes, hx/hz: seine halbe Grösse, rau: Körnung */
 export function lagetisch({ sc, W, H, S3, boden, hx, hz, rau, fb, leicht }) {
@@ -97,61 +73,16 @@ export function lagetisch({ sc, W, H, S3, boden, hx, hz, rau, fb, leicht }) {
   }
 
   // ---- Tisch: dunkle Platte mit feinem Liniennetz, läuft ins Dunkle aus ----
-  const platte = verliere(new T.MeshStandardMaterial({ color: 0x272523, map: rau, roughness: .75, metalness: .1 }), { rx: hx + BREIT, rz: hz + BREIT, von: .5, bis: 15 });
-  const innen = platte.onBeforeCompile; platte.onBeforeCompile = (s, r) => { innen(s, r); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'vec2 li=abs(fract(vRand/3.)-.5),lw=fwidth(vRand/3.);float ln=max(smoothstep(.5-lw.x*1.5,.5,li.x),smoothstep(.5-lw.y*1.5,.5,li.y));diffuseColor.rgb*=.75+.5*texture2D(map,vRand*.09).g+ln*.9;'); };
-  platte.onBeforeCompile.dunst = true;
+  const platte = new T.MeshStandardMaterial({ color: 0x272523, map: rau, roughness: .75, metalness: .1 }), f = v => v.toFixed(3);
+  platte.customProgramCacheKey = () => `tisch${hx},${hz}`;
+  platte.onBeforeCompile = s => {
+    s.vertexShader = 'varying vec2 vOrt;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvOrt=position.xz;');
+    s.fragmentShader = 'varying vec2 vOrt;\n' + s.fragmentShader
+      .replace('#include <map_fragment>', 'vec2 li=abs(fract(vOrt/3.)-.5),lw=fwidth(vOrt/3.);float ln=max(smoothstep(.5-lw.x*1.5,.5,li.x),smoothstep(.5-lw.y*1.5,.5,li.y));diffuseColor.rgb*=.75+.5*texture2D(map,vOrt*.09).g+ln*.9;')
+      .replace('#include <fog_fragment>', `#include <fog_fragment>\ngl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,smoothstep(.5,15.,length(max(abs(vOrt)-vec2(${f(hx + BREIT)},${f(hz + BREIT)}),0.))));`);
+  };
   const tisch = new T.Mesh(new T.PlaneGeometry(hx * 2 + 40, hz * 2 + 40).rotateX(-Math.PI / 2), platte); tisch.position.y = TISCH; tisch.receiveShadow = true; sc.add(tisch);
   // Nachts bleiben Tisch und Rahmen zurück, sonst leuchten sie im Mondlicht blau
   const tag = [platte, metall].map(m => [m, m.color.clone()]), nacht = [new T.Color(0x100e0b), new T.Color(0x2b2925)];
   return n => tag.forEach(([m, c], i) => m.color.copy(c).lerp(nacht[i], n));
-}
-
-/** werte(x, z, h): Farbe und Bodenanteile wie auf der Karte; aussen: Dunst-Angaben */
-export function weitesLand({ sc, W, H, S3, material, werte, hx, hz, aussen, HY, U, fb, pos, leicht }) {
-  // ---- Ringe um die Bodenfläche, nach aussen immer gröber ----
-  const schritt = leicht ? .8 : .45, A = [.06, -.05], RINGE = leicht ? 10 : 16, punkte = [];
-  for (const [a, b, n] of [[[-1, 1], [1, 1], hx], [[1, 1], [1, -1], hz], [[1, -1], [-1, -1], hx], [[-1, -1], [-1, 1], hz]]) { const k = Math.ceil(n * 2 / schritt); for (let i = 0; i < k; i++) punkte.push([a[0] + (b[0] - a[0]) * i / k, a[1] + (b[1] - a[1]) * i / k]); }
-  const v = [], co = [], sw = [], ab = [], ix = [], N = punkte.length;
-  const hoehe = (x, z, d) => {
-    // Flüsse und Berge der Randfelder laufen weiter, aber nicht schnurgerade
-    const s = Math.max(0, d) * 1.1, w = werte(x + (fb(x * .16 + 5, z * .16) - .47) * s, z + (fb(x * .16, z * .16 + 50) - .47) * s), nass = sanft(.2, .45, w.h);
-    return [w.h + sanft(1, 9, d) * nass * Math.max(0, fb(x * .17 + 80, z * .17 + 20) - .36) * 6, w];
-  };
-  for (let r = 0; r <= RINGE; r++) {
-    const d = r ? (r / RINGE) ** 1.7 * WEITE : -.12;
-    punkte.forEach(([a, b], i) => {
-      const x = a * (hx + d), z = b * (hz + d), [h, w] = hoehe(x, z, d);
-      v.push(x, h - (r ? 0 : .04), z); co.push(...w.farbe); sw.push(...w.sw); ab.push(...w.ab);
-      if (r < RINGE) { const o = r * N + i, p = r * N + (i + 1) % N; ix.push(o, o + N, p, p, o + N, p + N); }
-    });
-  }
-  const g = netz(v, ix, { color: [co, 3], sw: [sw, 4], ab: [ab, 2] }); g.computeVertexNormals(); g.setAttribute('uv', new T.Float32BufferAttribute(v.flatMap((_, i) => (i % 3 ? [] : [v[i] / hx / 2 + .5, .5 - v[i + 2] / hz / 2])), 2));
-  const land = new T.Mesh(g, material); land.receiveShadow = true; sc.add(land);
-
-  // ---- Felsbrocken ----
-  const rn = wuerfel(), D = new T.Object3D(), n = leicht ? 40 : 110, F = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), verliere(new T.MeshStandardMaterial({ map: U.t_fels.value, roughness: 1, flatShading: true }), aussen), n);
-  { const p = F.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)], k = .35 + fb(x * 1.3 + 9, z * 1.3 + y * 1.7 + 4, 3) * 1.3; p.setXYZ(i, x * k, y * k, z * k); } }
-  let k = 0;
-  for (let i = 0; i < 900 && k < n; i++) {
-    const x = (rn() * 2 - 1) * (hx + 13), z = (rn() * 2 - 1) * (hz + 13), d = Math.max(Math.abs(x) - hx, Math.abs(z) - hz); if (d < -2.2 || fb(x * .3 + 7, z * .3, 2) < .36) continue; const [h] = d > 0 ? hoehe(x, z, d) : [HY(x, z)]; if (h < .3) continue;
-    const s = .14 + rn() ** 3 * (d > 0 ? 1.15 : .4); D.position.set(x, h - s * .15, z); D.rotation.set(rn() * .5, rn() * 6.3, rn() * .5); D.scale.set(s * (.8 + rn() * .6), s * (.55 + rn() * .4), s); D.updateMatrix(); F.setMatrixAt(k, D.matrix); F.setColorAt(k++, new T.Color().setHSL(.09, .1, .5 + rn() * .3));
-  }
-  F.count = k; F.computeBoundingSphere(); sc.add(F);
-
-  // ---- Spielrand: eine Linie genau um die äusseren Felder ----
-  const kante = new Map(), key = (x, z) => Math.round(x * 100 + .3) + ',' + Math.round(z * 100 + .3);
-  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
-    const [x, z] = pos(c, r);
-    for (let i = 0; i < 6; i++) { const w = (i + .5) * Math.PI / 3, e = q => [x + Math.sin(q * Math.PI / 3), z + Math.cos(q * Math.PI / 3)], [mx, mz] = [x + Math.sin(w) * S3, z + Math.cos(w) * S3];
-      let innen = false; for (let b = r - 1; b <= r + 1 && !innen; b++) for (let a = c - 1; a <= c + 1; a++) if (a >= 0 && b >= 0 && a < W && b < H) { const [p, q] = pos(a, b); if (Math.hypot(p - mx, q - mz) < .1) innen = true; }
-      if (!innen) kante.set(key(...e(i)), [e(i), e(i + 1)]); }
-  }
-  const zug = []; let [nr] = kante.keys(); while (kante.has(nr)) { const [a, b] = kante.get(nr); kante.delete(nr); zug.push(a); nr = key(...b); }
-  const lv = [], li = [], M = zug.length, ST = 6, senk = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; }; // zeigt nach aussen
-  const ecke = zug.map((p, i) => { const a = senk(zug[(i + M - 1) % M], p), b = senk(p, zug[(i + 1) % M]), q = 1 + a[0] * b[0] + a[1] * b[1]; return [(a[0] + b[0]) / q, (a[1] + b[1]) / q]; });
-  for (let i = 0; i < M; i++) for (let j = 0; j < ST; j++) {
-    const t = j / ST, o = (i + 1) % M, l = q => zug[i][q] + (zug[o][q] - zug[i][q]) * t, m = q => ecke[i][q] + (ecke[o][q] - ecke[i][q]) * t, k = lv.length / 3, X = l(0), Z = l(1), y = Math.max(HY(X, Z), HY(X + m(0) * .1, Z + m(1) * .1), .14) + .07;
-    lv.push(X + m(0) * .03, y, Z + m(1) * .03, X + m(0) * .1, y, Z + m(1) * .1); const e = (k + 2) % (M * ST * 2); li.push(k, k + 1, e, k + 1, e + 1, e);
-  }
-  const linie = new T.Mesh(netz(lv, li), new T.MeshBasicMaterial({ color: 0xefe3c4, transparent: true, opacity: .75, side: T.DoubleSide, depthWrite: false, toneMapped: false, fog: false })); linie.renderOrder = 1; sc.add(linie);
 }

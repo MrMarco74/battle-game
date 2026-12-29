@@ -586,7 +586,7 @@ async function buehne() {
     ansicht?.weg(); const c = document.createElement('canvas'); $('feld').replaceChildren(c);
     const leicht = istLeicht();
     blatt('<h2>Karte wird aufgebaut …</h2>', []); await new Promise(r => setTimeout(r, 30));
-    ansicht = macheAnsicht(c, p.zustand, { leicht, modelle: 'modelle/', ton, titel: voll, gelaende: D.gelaende, rand: new URLSearchParams(location.search).get('rand'), raender: () => ({ oben: $('kopf').hidden ? 0 : $('kopf').offsetHeight, unten: $('fuss').hidden ? 0 : $('fuss').offsetHeight }) }); ansicht.gross = grossAn(); ansichtKarte = art; ansicht.aufTipp = tippe;
+    ansicht = macheAnsicht(c, p.zustand, { leicht, modelle: 'modelle/', ton, titel: voll, gelaende: D.gelaende, raender: () => ({ oben: $('kopf').hidden ? 0 : $('kopf').offsetHeight, unten: $('fuss').hidden ? 0 : $('fuss').offsetHeight }) }); ansicht.gross = grossAn(); ansichtKarte = art; ansicht.aufTipp = tippe;
     ansicht.nebel(nebelbild(p.zustand, blick())); ansicht.zeige(offen()); ansicht.nacht(R.istNacht(p.zustand), true); await ansicht.bereit();
   } else { ansicht.nebel(nebelbild(p.zustand, blick())); ansicht.zeige(offen()); }
   await weiter();
