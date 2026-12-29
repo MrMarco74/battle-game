@@ -281,3 +281,18 @@ test('Akt 4: zwei Pflichtmissionen, die Kampagne hat 20 davon und 12 Nebenkämpf
   assert.deepEqual(MISSIONEN.filter(m => lies(`missionen/${m.datei}`).orbital).map(m => m.datei), ['d1']); assert.deepEqual(lies('missionen/d1').orbital, { A: 1 });
   for (const m of MISSIONEN.filter(m => m.akt === 3)) assert.equal(Number(m.auftrag.match(/Du hast (\d+)/)[1]), lies(`missionen/${m.datei}`).ziel.runde, m.datei);
 });
+test('Geleit: Es zählt eine bewaffnete eigene Einheit bis drei Felder weit, ohne sie bleibt das Herz stehen', () => {
+  const z = partie('c1'), herz = z.einheiten.find(u => u.typ === 'herz'), panzer = z.einheiten.find(u => u.typ === 'panzer');
+  const bei = (typ, d) => R.geleitet({ ...z, einheiten: [herz, { ...panzer, typ, x: herz.x + d, y: herz.y }] }, herz);
+  assert.deepEqual([bei('panzer', 3), bei('panzer', 4), bei('depot', 1)], [true, false, false]);
+  const wandert = q => bot.freundZug(q, 'mittel', 1).some(b => b.art === 'zug' && q.einheiten.find(u => u.id === b.id).typ === 'herz');
+  assert.ok(wandert(z)); assert.ok(!wandert({ ...z, einheiten: z.einheiten.filter(u => u.freund || u.seite === 'B') }));
+});
+test('Überläufer: Auch wer sie sieht, erfährt nichts, mit und ohne Nebel', () => {
+  const z = partie('c3'), v = z.einheiten.find(u => u.wechselt), a = z.einheiten.find(u => u.seite === 'A' && !u.freund); Object.assign(a, { x: v.x, y: v.y + 1 });
+  for (const q of [z, { ...z, nebel: undefined, minen: undefined }]) { const w = R.sicht(q, 'A').einheiten.find(u => u.id === v.id); assert.ok(w); assert.ok(!('wechselt' in w)); }
+});
+test('Weltkarte: Ein Nebenkampf bleibt zu, solange seine Mission fehlt', () => {
+  const M = [{ datei: 'neu' }, { datei: 'n1', neben: true, ab: 'neu' }, { datei: 'p1' }, { datei: 'p2' }];
+  assert.equal(lage({ erledigt: ['p1'] }, M[1], M), 'gesperrt'); assert.equal(lage({ erledigt: ['p1', 'neu'] }, M[1], M), 'offen');
+});

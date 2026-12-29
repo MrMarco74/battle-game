@@ -123,6 +123,7 @@ export function macheRegeln(D) {
   /** Die Stellung, wie diese Seite sie kennt: ohne ungesehene Gegner. blick merkt, für wen sie gilt. */
   function sicht(zustand, seite) {
     const z = kopie(zustand);
+    for (const v of z.einheiten) if (v.seite !== seite) delete v.wechselt; // Niemand weiß es vorher
     if (z.blick || (!z.nebel && !z.minen)) return z;
     if (z.minen) z.minen = z.minen.filter(m => kenntMine(zustand, seite, m));
     if (z.satellit) { // Störungen spürt man, die Aufklärung des Gegners nicht
@@ -131,7 +132,6 @@ export function macheRegeln(D) {
     }
     if (!z.nebel) { z.blick = seite; return z; }
     z.einheiten = z.einheiten.filter(v => sieht(zustand, seite, v));
-    for (const v of z.einheiten) if (v.seite !== seite) delete v.wechselt; // Niemand weiß es vorher
     z.spuren = { ...z.spuren, [gegner(seite)]: [] };
     z.blick = seite;
     delete z.wellen;

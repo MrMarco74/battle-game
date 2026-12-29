@@ -125,3 +125,30 @@ test('Orbitalschlag: Der Computer räumt das angekündigte Gebiet', () => {
   let z = R.neuePartie(karte, 'd1'); z = R.loeseAuf(z, [], []).zustand; z.signale.push({ art: 'orbital', seite: 'A', x: 6, y: 3, rest: 1 });
   z = R.loeseAuf(z, bot.planeZug(R.sicht(z, 'B'), 'mittel', 1), []).zustand; for (const u of z.einheiten.filter(v => v.seite === 'B')) assert.equal(u.typ === 'jaeger' ? R.imSchlag(z, u.x, u.y) : 0, 0, u.typ);
 });
+test('Orbitalschlag: Wer in einem Transporter sitzt, bleibt verschont, und der Gegner erfährt den Vorrat nicht', () => {
+  const z = feld([() => e('depot', 'A', 10, 10), () => e('kundschafter', 'A', 6, 6, { in: 1 }), () => e('panzer', 'B', 12, 2)], { orbital: { A: 1, B: 1 } });
+  assert.equal(R.sicht(z, 'A').orbital.A, 1); assert.equal(R.sicht(z, 'A').orbital.B, 0); assert.equal(R.sicht(z, 'B').orbital.A, 0);
+  z.signale.push({ art: 'orbital', seite: 'A', x: 6, y: 6, rest: 1 });
+  assert.equal(zug(z).einheiten.find(u => u.id === 2)?.lp, 100);
+});
+test('Orbitalschlag: Ein Spielstand mit unbrauchbarem Vorrat wird abgelehnt', () => {
+  const z0 = R.neuePartie(lies('missionen/d1.json'), 'd1');
+  assert.ok(Number.isInteger(z0.orbital.A) && Number.isInteger(z0.orbital.B));
+  const urteil = z => mangel({ zustand: z, schritt: 'zug', zuege: [], angriffe: [], bot: null }, D, ['d1']);
+  assert.equal(urteil(z0), null);
+  assert.ok(urteil({ ...z0, orbital: { A: 'viele', B: 0 } })); assert.ok(urteil({ ...z0, orbital: { A: 1 } }));
+});
+test('Orbitalschlag: Der Computer hebt ihn auf, bis er sich lohnt, und schont die Eigenen', () => {
+  const plan = mehr => { const z = feld([() => e('roboter', 'A', 0, 12), ...mehr], { nebel: false, orbital: { A: 1, B: 0 } }); z.gebaeude.push({ art: 'hq', seite: 'A', x: 0, y: 11 }, { art: 'hq', seite: 'B', x: 13, y: 2 }); return bot.planeZug(z, 'mittel', 1).find(b => b.einsatz === 'orbital'); };
+  const gegner = [[7, 6], [6, 6], [8, 6], [7, 7], [7, 5]].map(([x, y]) => () => e('geschuetz', 'B', x, y));
+  assert.equal(plan(gegner.slice(0, 1)), undefined, 'einer lohnt nicht'); assert.ok(plan(gegner), 'fünf lohnen');
+  const eigene = [[6, 5], [6, 7], [8, 5], [8, 7], [5, 6]].map(([x, y]) => () => e('haubitze', 'A', x, y, { gefahren: true }));
+  assert.equal(plan([...gegner, ...eigene]), undefined, 'nicht auf die eigenen Leute');
+});
+test('Orbitalschlag: Erst die Ankündigung bringt den Computer dazu, das Feld zu meiden', () => {
+  const karte = lies('missionen/d1.json'), setz = (typ, seite, x, y) => ({ typ, seite, x, y }); karte.wellen = undefined;
+  karte.einheiten = [setz('panzer', 'A', 6, 16), setz('geschuetz', 'B', 7, 4), setz('abwehr', 'B', 7, 5)];
+  const ohne = R.loeseAuf(R.neuePartie(karte, 'd1'), [], []).zustand, mit = structuredClone(ohne); mit.signale.push({ art: 'orbital', seite: 'A', x: 6, y: 4, rest: 1 });
+  const gefahr = z => { const n = zug(z, bot.planeZug(R.sicht(z, 'B'), 'mittel', 1)); return n.einheiten.filter(u => u.seite === 'B').reduce((m, u) => m + R.imSchlag(mit, u.x, u.y), 0); };
+  assert.ok(gefahr(ohne) > 0); assert.equal(gefahr(mit), 0);
+});

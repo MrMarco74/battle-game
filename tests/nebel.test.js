@@ -210,3 +210,10 @@ test('Der Bot wählt beim Angriff kein Ziel, das er nicht sieht', () => {
     assert.deepEqual(L, B.planeAngriff(ohne, stufe, 1), stufe);
   }
 });
+test('Ein eingenommenes Gebäude in Ruinen versperrt nichts, und eine freie Seite genügt für den Blick', () => {
+  const g = ['EEEEEEEEEE', 'PPPPPPPPPP', 'PRPPPPPPPP', 'PPPPPPPPPP'], sieht = (gebaeude, von, nach, G = g) => { const z = stand([['kundschafter', 'A', ...von], ['roboter', 'B', ...nach]], { gelaende: G, gebaeude }); return R.sieht(z, 'A', z.einheiten[1]); };
+  assert.equal(sieht([], [0, 2], [2, 2]), false); assert.equal(sieht([{ art: 'mine', x: 1, y: 2, seite: null }], [0, 2], [2, 2]), true);
+  // Senkrecht zwei Reihen weiter läuft die Linie genau zwischen zwei Feldern hindurch.
+  assert.equal(sieht([], [4, 1], [4, 3], ['EEEEEEEEEE', 'PPPPPPPPPP', 'PPPPRPPPPP', 'PPPPPPPPPP']), true, 'eine Ruine');
+  assert.equal(sieht([], [4, 1], [4, 3], ['EEEEEEEEEE', 'PPPPPPPPPP', 'PPPPRRPPPP', 'PPPPPPPPPP']), false, 'beide Ruinen');
+});
