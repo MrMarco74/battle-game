@@ -670,16 +670,17 @@ function kampagne(frisch = null) {
     ...(leute.length || k.stand.technik?.length || k.stand.funde?.length ? [knopf('Truppe und Forschung', seite(`<h2>Truppe und Forschung</h2>${mannschaft('Deine Veteranen', leute)}${k.stand.technik?.length ? `<h3>Erforscht</h3><ul>${k.stand.technik.map(n => `<li><b>${D.technik[n].name}</b>: ${D.technik[n].text}</li>`).join('')}</ul>` : ''}${fundliste(k.stand)}`))] : []),
     ...(tafel(k.stand.tafel) ? [knopf('Gedenktafel', seite(tafel(k.stand.tafel)))] : []),
     alleFilme || gesehen().length ? knopf('Filme ansehen', filmliste) : knopf('Intro ansehen', () => film('intro', () => kampagne())),
-    knopf('Kampagne neu beginnen', () => blatt('<h2>Wirklich neu beginnen?</h2><p>Fortschritt, Veteranen und Gedenktafel gehen dabei verloren.</p>', [knopf('Neu beginnen', () => { localStorage.removeItem(KAMPAGNE); localStorage.removeItem(EINSATZ); kampagne(); }), knopf('Abbrechen', () => kampagne(), { haupt: true })])),
+    knopf('Kampagne löschen', () => blatt('<h2>Ganze Kampagne löschen?</h2><p>Alle eroberten Gebiete, Veteranen und die Gedenktafel gehen verloren. Du fängst wieder bei der ersten Mission an.</p>', [knopf('Alles löschen', () => { localStorage.removeItem(KAMPAGNE); localStorage.removeItem(EINSATZ); kampagne(); }), knopf('Abbrechen', () => kampagne(), { haupt: true })])),
     knopf('Zurück', start),
   ]);
   const zeige = name => {
     const m = mission(name), wie = m ? lage(k, m, MISSIONEN) : null, q = k.bilanz[name], hier = laeuft?.kampagne.mission === name, tot = tafel(k.stand.tafel.filter(g => g.mission === name)).replace('Gedenktafel', 'Hier gefallen');
+    const ziel = laeuft ? mission(laeuft.kampagne.mission) : n, weiter = () => { if (ziel) $('ort').append(knopf(`Weiter: ${ziel.name}`, () => zeige(ziel.datei), { haupt: true })); }; // wo nichts zu tun ist, geht es hier zum laufenden Kampf oder zur nächsten Mission
     welt.waehle(name);
-    if (!m) { $('ort').innerHTML = `<h3>${ORTE[name].name}</h3><p>Hier sind wir aufgewacht. Von hier geht es nach Norden.</p>`; return; }
-    if (wie === 'gesperrt') { $('ort').innerHTML = '<h3>Unbekanntes Gebiet</h3><p>So weit sind wir noch nicht.</p>'; return; }
+    if (!m) { $('ort').innerHTML = `<h3>${ORTE[name].name}</h3><p>Hier sind wir aufgewacht. Von hier geht es nach Norden.</p>`; return weiter(); }
+    if (wie === 'gesperrt') { $('ort').innerHTML = '<h3>Unbekanntes Gebiet</h3><p>So weit sind wir noch nicht.</p>'; return weiter(); }
     $('ort').innerHTML = `<h3>${m.name}</h3>${wie === 'erledigt' ? `<p>Erobert${q ? ` in ${q.runde} Runden. Verluste: ${q.verluste}, Abschüsse: ${q.abschuesse}.` : '.'}</p>${k.stand.funde?.includes(name) ? `<p><b>Gesichert:</b> ${FUNDTEXT[name]}</p>` : ''}${tot}` : `<p><b>Auftrag:</b> ${m.auftrag}</p>${m.neben ? `<p><b>Belohnung:</b> ${m.lohn}</p>` : ''}`}`;
-    if (name === frisch && n) $('ort').append(knopf(`Weiter: ${n.name}`, () => zeige(n.datei), { haupt: true }));
+    if (wie === 'erledigt') weiter();
     if (wie === 'erledigt') return $('ort').append(knopf('Was dort geschah', () => blatt(`<h2>${m.name}</h2>${absaetze(m.sieg)}`, [zurueck])));
     if (hier) $('ort').append(knopf(laeuft.schritt === 'ende' ? 'Ergebnis ansehen' : `Fortsetzen (Runde ${laeuft.zustand.runde})`, () => spieleStand(laeuft), { haupt: true }));
     const los = () => besprechung(k, name);
