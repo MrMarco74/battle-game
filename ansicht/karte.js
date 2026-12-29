@@ -6,6 +6,7 @@ import { rang, RAENGE } from '../regeln/erfahrung.js';
 import { winkel } from './abzeichen.js';
 import { abstand, nachbarn } from '../regeln/hex.js';
 import { macheGegenueber } from './gegenueber.js';
+import { HIMMEL, lagetisch, SAUM, verliere, weitesLand, WEITE } from './rand.js';
 
 const S3 = Math.sqrt(3), HP = Math.PI / 2;
 const cl = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -27,7 +28,7 @@ const SCHWER = new Set(['panzer', 'raketen', 'flak', 'depot', 'roboter', 'geschu
 export const FARBE = { A: '#5aa0f2', B: '#f0553c', F: '#5fd0a8' }; // F: Verbündete der Seite A
 const lager = u => (u.freund ? 'F' : u.seite);
 
-export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {}, titel = u => u.typ, gelaende = {}, raender = () => ({ oben: 0, unten: 0 }) }) {
+export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {}, titel = u => u.typ, gelaende = {}, raender = () => ({ oben: 0, unten: 0 }), rand: saum = null }) {
   const W = zustand.breite, H = zustand.hoehe;
   const schuesseln = []; let besitz = zustand.gebaeude;
   // Auf grossen Karten ebenso nah heranfahren wie auf der kleinsten
@@ -37,6 +38,9 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   const bauten = new Map(zustand.gebaeude.map(g => [g.x + ',' + g.y, g]));
   const cell = (c, r) => { c = cl(c, 0, W - 1); r = cl(r, 0, H - 1); return bauten.has(c + ',' + r) ? 'H' : zustand.gelaende[r][c]; };
   const LX = W * S3 + 11, LZ = H * 1.5 + 12, LICHT = Math.max(LX, LZ) * .58;
+  const RX = W * S3 / 2 + .5, RZ = H * .75 + .3, tisch = saum === 'a', land = saum === 'b';
+  // Bodenfläche: auf dem Lagetisch endet sie kurz hinter dem Spielrand
+  const BX = tisch ? 2 * (RX + SAUM) : LX, BZ = tisch ? 2 * (RZ + SAUM) : LZ, aussen = { rx: RX, rz: RZ, von: 2.5, bis: 19, grau: .55, dunkel: .25 };
   const ladeCache = {};
   let sd = 7; const rn = () => (sd = sd * 16807 % 2147483647) / 2147483647;
 
@@ -44,7 +48,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   const krater = [];
   for (let i = 0; i < W * H / 14; i++) { const c = rn() * W | 0, r = rn() * H | 0; if ('ES'.includes(cell(c, r))) { const [x, z] = pos(c, r); krater.push([x + rn() - .5, z + rn() - .5, .35 + rn() * .3]); } }
 
-  function at(x, z) {
+  function at(x, z, klick = false) {
     const X = x + (fb(x * 1.3 + 9, z * 1.3) - .47) * 1.1, Z = z + (fb(x * 1.3, z * 1.3 + 40) - .47) * 1.1, r0 = Math.round(Z / 1.5 + mz);
     let w = 0, h = 0; const q = {};
     for (let r = r0 - 2; r <= r0 + 2; r++) {
@@ -58,6 +62,8 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     const rg = 1 - Math.abs(fb(x * .95 + 3, z * .95 + 8, 5) * 2 - 1); h += m * m * rg ** 2 * 1.7;
     let cr = 0;
     for (const [a, b, s] of krater) { const d = Math.hypot(x - a, z - b) / s; if (d < 1.7) { h += s * (d < 1 ? -.35 * (1 - d * d) + .1 * d * d : .1 * (1.7 - d) / .7); cr = Math.max(cr, 1 - d / 1.7); } }
+    // Berge am Rahmen flacher schneiden, sonst verdecken sie ihn; Klicks rechnen wie ohne Rahmen
+    if (tisch && !klick) { const d = cl((Math.max(Math.abs(x) - RX, Math.abs(z) - RZ) + .2) / SAUM, 0, 1); if (d && h > .8) h += (.8 + (h - .8) * .25 - h) * d; }
     return { h, m, cr, q, n, W: w };
   }
   const HY = (x, z) => at(x, z).h;
@@ -89,25 +95,27 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   };
   const dirt = tex(leicht ? 256 : 512, (x, y) => 90 + fb(x / 14, y / 14, 5) * 150 + (hs(x, y) - .5) * 50, 9);
   const dichte = leicht ? 6.5 : 10;
-  const G = new T.PlaneGeometry(LX, LZ, LX * dichte | 0, LZ * dichte | 0); G.rotateX(-HP);
+  const G = new T.PlaneGeometry(BX, BZ, BX * dichte | 0, BZ * dichte | 0); G.rotateX(-HP);
   const P = G.attributes.position, C = new Float32Array(P.count * 3), SW = new Float32Array(P.count * 4), AB = new Float32Array(P.count * 2);
-  const RX = W * S3 / 2 + .5, RZ = H * .75 + .3;
-  for (let i = 0; i < P.count; i++) {
-    const x = P.getX(i), z = P.getZ(i), a = at(x, z); P.setY(i, a.h);
+  /** Höhe, Farbe und Bodenanteile an einer Stelle */
+  const werte = (x, z) => {
+    const a = at(x, z);
     const dry = cl((fb(x * .7 + 20, z * .7) - .44) * 5, 0, 1), burn = cl(a.cr * 1.5, 0, .85), wet = cl((.24 - a.h) * 4, 0, 1);
     // Ausserhalb der Karte wird es dunkel
-    const rand = 1 - .72 * cl(Math.max(Math.abs(x) - RX, Math.abs(z) - RZ) / 1.2, 0, 1);
+    const rand = 1 - (land ? .4 : .72) * cl(Math.max(Math.abs(x) - RX, Math.abs(z) - RZ) / 1.2, 0, 1);
     const k = (.62 + fb(x * 2 + 5, z * 2, 4) * .85) * (1 - burn * .8) * (1 - wet * .5) * rand;
     const q = v => (a.q[v] || 0) / a.W, sh = v => cl((v - .5 + (a.n - .47) * .9) * 3 + .5, 0, 1);
-    SW.set([cl((q('E') + q('W') * 1.2) * (1 - dry * .85) * (1 - burn), 0, 1), sh(a.m), sh(q('S')), sh(q('V'))], i * 4); 
+    const sw = [cl((q('E') + q('W') * 1.2) * (1 - dry * .85) * (1 - burn), 0, 1), sh(a.m), sh(q('S')), sh(q('V'))];
     // Stadt: Pflaster kühl und dunkel, Schutt heller
     const pf = sh(q('P')), sb = sh(q('R') + q('T')), g = m => m * (1 - pf * .42), st = (1 - pf * .3) * (1 + sb * .12);
     // Grossflächig mal rötlicher, mal fahler, mal dunkler
     const rot = 1 + (fb(x * .13 + 70, z * .13) - .47) * .35, hell = 1 + (fb(x * .19, z * .19 + 90) - .47) * .9;
-    C.set([g(k) * st * hell * rot, g(k * .98) * st * (1 + pf * .1) * hell, g(k * .94) * st * (1 + pf * .3 + sb * .14) * hell / rot], i * 3);
+    const farbe = [g(k) * st * hell * rot, g(k * .98) * st * (1 + pf * .1) * hell, g(k * .94) * st * (1 + pf * .3 + sb * .14) * hell / rot];
     // Zweite Abtastung in Flecken, Stadtboden
-    AB.set([cl((fb(x * .55 + 33, z * .55 + 12) - .47) * 5 + .5, 0, 1), sh(q('P') + (q('R') + q('T')) * .75)], i * 2);
-  }
+    const ab = [cl((fb(x * .55 + 33, z * .55 + 12) - .47) * 5 + .5, 0, 1), sh(q('P') + (q('R') + q('T')) * .75)];
+    return { h: a.h, sw, farbe, ab };
+  };
+  for (let i = 0; i < P.count; i++) { const w = werte(P.getX(i), P.getZ(i)); P.setY(i, w.h); SW.set(w.sw, i * 4); C.set(w.farbe, i * 3); AB.set(w.ab, i * 2); }
   G.setAttribute('color', new T.BufferAttribute(C, 3)); G.setAttribute('sw', new T.BufferAttribute(SW, 4)); G.setAttribute('ab', new T.BufferAttribute(AB, 2)); G.computeVertexNormals();
   const ground = new T.Mesh(G, new T.MeshStandardMaterial({ vertexColors: true, map: dirt, bumpMap: dirt, bumpScale: 1.6, roughness: 1 }));
   // Die Bodenbilder passen an den Rändern nicht ganz zusammen: einen Streifen überblenden, erst quer, dann hoch
@@ -127,10 +135,15 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     s.vertexShader = 'attribute vec4 sw;attribute vec2 ab;varying vec4 vS;varying vec2 vA;varying vec3 vP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvS=sw;vA=ab;vP=position;');
     s.fragmentShader = 'uniform sampler2D t_erde,t_gras,t_fels,t_sand,t_seuche;varying vec4 vS;varying vec2 vA;varying vec3 vP;\n' + s.fragmentShader.replace('#include <map_fragment>', `vec2 q=vP.xz*.23,q2=mat2(.8,.6,-.6,.8)*q*.63+.37;vec3 nn=abs(normalize(cross(dFdx(vP),dFdy(vP))));nn=pow(nn,vec3(3.));nn/=nn.x+nn.y+nn.z;vec3 e=mix(texture2D(t_erde,q).rgb,texture2D(t_erde,q2).rgb,vA.x);vec3 g=texture2D(t_gras,q*1.25).rgb;e=mix(e,g*1.35,smoothstep(.25,.75,vS.x+dot(g,vec3(.6))-.18));e=mix(e,${leicht ? 'texture2D(t_sand,q2*1.2).rgb' : 'mix(texture2D(t_sand,q2*1.2).rgb,texture2D(t_sand,q*.55).rgb,vA.x)'}*.8,vS.z);e=mix(e,texture2D(t_seuche,q*1.1).rgb*1.9,vS.w);${gruen ? 'e=mix(e,vec3(.32,.52,.18)*(.1+dot(e,vec3(.75))),.8*(1.-vS.z));' : ''}e=mix(e,vec3(dot(e,vec3(.37)))*vec3(1.12,1.,.86),vA.y*.75);vec2 pl=abs(fract(q2*4.6)-.5);e*=1.-.3*vA.y*vA.x*smoothstep(.465,.495,max(pl.x,pl.y));vec3 f=texture2D(t_fels,vP.zy*.3).rgb*nn.x+texture2D(t_fels,vP.xz*.3).rgb*nn.y+texture2D(t_fels,vP.xy*.3).rgb*nn.z;e=mix(e,f*1.25,vS.y);diffuseColor.rgb*=e*1.55;`);
   };
+  if (land) verliere(ground.material, aussen);
   ground.receiveShadow = ground.castShadow = true; sc.add(ground);
   const wb = tex(256, (x, y) => fb(x / 20, y / 11, 4) * 255, 7);
-  const water = new T.Mesh(new T.PlaneGeometry(LX, LZ), new T.MeshStandardMaterial({ color: 0x24382f, roughness: .2, metalness: .35, transparent: true, opacity: .86, bumpMap: wb, bumpScale: 1.6 }));
-  water.rotation.x = -HP; water.position.y = .13; sc.add(water);
+  const WX = land ? LX + 2 * WEITE : BX, WZ = land ? LZ + 2 * WEITE : BZ; wb.repeat.set(7 * WX / LX, 7 * WZ / LZ);
+  const water = new T.Mesh(new T.PlaneGeometry(WX, WZ), new T.MeshStandardMaterial({ color: 0x24382f, roughness: .2, metalness: .35, transparent: true, opacity: .86, bumpMap: wb, bumpScale: 1.6 }));
+  water.rotation.x = -HP; water.position.y = .13; sc.add(water); if (land) verliere(water.material, aussen);
+  const zier = { sc, W, H, S3, U: U5, fb, leicht };
+  const tischLicht = tisch && lagetisch({ ...zier, boden: G, hx: BX / 2, hz: BZ / 2, rau: dirt });
+  if (land) weitesLand({ ...zier, material: ground.material, werte, hx: LX / 2, hz: LZ / 2, aussen, HY, pos });
 
   // ---- Raster und Markierungen folgen dem Gelände ----
   const ringG = (c, r, s, wd, voll = false) => {
@@ -177,6 +190,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   // Bewuchs liegt in Kacheln, damit nur gezeichnet wird, was im Bild ist. Eintrag: x, y, z, Drehung, Breite, Höhe, Kippung x, Kippung z, Farbe, Tiefe
   const KACHEL = 13;
   const inst = (g, m, L, sh = true) => {
+    if (tisch) L = L.filter(q => Math.abs(q[0]) < BX / 2 - .15 && Math.abs(q[2]) < BZ / 2 - .15); if (land) verliere(m, aussen);
     const K = new Map(); for (const q of L) { const k = Math.floor(q[0] / KACHEL) + ',' + Math.floor(q[2] / KACHEL); if (!K.has(k)) K.set(k, []); K.get(k).push(q); }
     return [...K.values()].map(l => kachel(g, m, l, sh));
   };
@@ -425,9 +439,11 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   // ---- Licht ----
   let n = 0, nt = 0;
   const mxc = (a, b) => new T.Color(a).lerp(new T.Color(b), n), li = (a, b) => a + (b - a) * n;
+  const himmel = tisch ? HIMMEL.a : land ? HIMMEL[gruen ? 'gruen' : zustand.gelaende.some(r => [...r].includes('P')) ? 'stadt' : 'b'] : [0xa8957a, 0x10151e];
   function licht() {
-    sc.background.copy(mxc(0xa8957a, 0x10151e)); sc.fog.color.copy(sc.background); sun.color.copy(mxc(0xffd9a4, 0x9db8f0)); sun.intensity = li(4.6, 2.6); sun.position.set(li(-15, 11), li(17, 19), li(3, -9));
+    sc.background.copy(mxc(...himmel)); sc.fog.color.copy(sc.background); sun.color.copy(mxc(0xffd9a4, 0x9db8f0)); sun.intensity = li(4.6, 2.6); sun.position.set(li(-15, 11), li(17, 19), li(3, -9));
     hemi.color.copy(mxc(0xc4c0b8, 0x6a86b8)); hemi.groundColor.copy(mxc(0x6a5238, 0x1c1814)); hemi.intensity = li(1.7, 1.8); sc.environmentIntensity = li(.55, .16); R.toneMappingExposure = li(1.05, 1.3);
+    if (tisch) tischLicht(n);
     for (const m of glutM) m.emissiveIntensity = .9 + n * 2.2; schatten();
   }
   const nacht = (an, sofort) => { nt = an ? 1 : 0; if (sofort) { n = nt; licht(); } };
@@ -440,7 +456,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   function feldBei(px, py) {
     const b = canvas.getBoundingClientRect(); strahl.setFromCamera(new T.Vector2((px - b.left) / b.width * 2 - 1, 1 - (py - b.top) / b.height * 2), cam);
     // Von oben am Strahl entlang bis zum Boden: Im Gebirge zählt der erste Hang, den der Finger trifft
-    const p = new T.Vector3(); let h = 4; for (; h > .13; h -= .06) { ebene.constant = -h; if (!strahl.ray.intersectPlane(ebene, p)) return null; if (HY(p.x, p.z) >= h) break; }
+    const p = new T.Vector3(); let h = 4; for (; h > .13; h -= .06) { ebene.constant = -h; if (!strahl.ray.intersectPlane(ebene, p)) return null; if (at(p.x, p.z, true).h >= h) break; }
     if (h <= .13) { ebene.constant = -.13; if (!strahl.ray.intersectPlane(ebene, p)) return null; }
     let best = null, d = 1.05; for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { const [x, z] = pos(c, r), e = Math.hypot(x - p.x, z - p.z); if (e < d) { d = e; best = [c, r]; } } return best;
   }
