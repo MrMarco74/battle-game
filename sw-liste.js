@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
- "version": "2026-12-29-clips-probe",
- "stand": "ec3df7ba50",
+ "version": "2026-12-29-orbital-probe",
+ "stand": "ba11d38731",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -29,7 +29,7 @@ self.BATTLE = {
   ],
   [
    "app/app.js",
-   "86f652e7ba860096709fb013f391433cee6b7a0dfaa9b7496aa7c4e03adb06c4"
+   "a3ef5ffdaaf33197e366fdcc15e7cdd0eb15d3879d523df561b4bfbfe800972c"
   ],
   [
    "app/clips.js",
@@ -73,7 +73,7 @@ self.BATTLE = {
   ],
   [
    "app/version.js",
-   "f639346688ae0b427aec0add379ef8062f12dc7ccb9e5febc06a82b3f2cd53a4"
+   "488d2d551b3e4c635427801e6715557ecc66ddcb5bfa130c61200427330acfde"
   ],
   [
    "app/vt323.woff2",

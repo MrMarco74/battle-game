@@ -788,7 +788,7 @@ async function film(name, danach, { daten: vorab = null, text = null } = {}) {
   const los = knopf('▶ Abspielen', () => { los.hidden = true; v.play().catch(schluss); }); los.hidden = true;
   const weg = knopf('Überspringen', schluss); weg.className = 'weg'; d.append(v, t, los, weg);
   const druck = () => { if (los.hidden) schluss(); else los.click(); }, lauscheAus = beiDruck(druck); // Taste oder Gamepad
-  let wache = 0; if (vorab) { d.onclick = schluss; wache = setTimeout(schluss, 15000); } // hängt das Abspielen, geht das Spiel trotzdem weiter
+  let wache = 0; if (vorab) { d.onclick = schluss; wache = setTimeout(schluss, 15000); v.onloadedmetadata = () => { clearTimeout(wache); wache = setTimeout(schluss, (v.duration || 5) * 1000 + 10000); }; } // hängt das Abspielen, geht das Spiel trotzdem weiter
   const lade = async () => {
     const meine = ++nr; let daten = vorab; vorab = null;
     if (!daten) { const a = await fetch(filmPfad(name)); if (!a.ok) throw new Error(a.status); daten = new Blob([await a.arrayBuffer()], { type: 'video/mp4' }); } // Safari braucht den Typ, auch wenn der Server ihn nicht nennt

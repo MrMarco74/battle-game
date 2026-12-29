@@ -31,9 +31,9 @@ test('Schalter und Gedächtnis', () => {
   assert.equal(mussSpielen('legende', { an: false, gesehen: [] }), false);
   assert.equal(mussSpielen('legende', { an: true, gesehen: ['legende'] }), false);
 });
-test('Zu jedem Film gibt es beide Fassungen, Clips bleiben klein', () => {
+test('Zu jedem Film gibt es beide Fassungen, Clips bleiben klein (der Orbitalschlag ist eine Filmsequenz von rund 24 s)', () => {
   for (const [n, f] of Object.entries(FILME)) for (const e of ['', '_hoch']) {
     const u = new URL(`../intro/${n}${e}.mp4`, import.meta.url); assert.ok(existsSync(u), `${n}${e}.mp4 fehlt`);
-    if (f.kurz) assert.ok(statSync(u).size < 1.6e6, `${n}${e}.mp4 ist zu groß`);
+    if (f.kurz) assert.ok(statSync(u).size < (n === 'orbitalschlag' ? 4e6 : 1.6e6), `${n}${e}.mp4 ist zu groß`);
   }
 });
