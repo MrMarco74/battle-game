@@ -256,6 +256,7 @@ export function macheRegeln(D) {
     const u = einheit(z, id);
     if (!u || u.in === null || u.seit >= z.runde) return [];
     const f = einheit(z, u.in);
+    if (!f) return []; // Im Nebel nicht zu sehen: Das Fahrzeug gehört inzwischen dem Gegner
     return nachbarn(f.x, f.y).filter(([x, y]) => imFeld(z, x, y) && !aufFeld(z, x, y)
       && schrittkosten(z, u.typ, x, y) !== null && !z.minen?.some(m => m.x === x && m.y === y && m.seite !== u.seite && kenntMine(z, u.seite, m))).map(([x, y]) => ({ x, y }));
   }

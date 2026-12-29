@@ -39,10 +39,10 @@ export function macheBot(D, R) {
     return d;
   }
   function macheWege(z) {
-    const m = new Map(), bunker = z.gebaeude.some(g => g.art === 'bunker');
+    const m = new Map(), bunker = z.gebaeude.some(g => g.art === 'bunker'), sperren = z.sperren?.length;
     return (u, x, y, ziel) => {
-      // Nur im Bunker zählt mehr als der Antrieb: Dort kommt nicht jeder hinein.
-      const n = `${T(u).antrieb},${bunker && Boolean(T(u).einnehmen)},${ziel.x},${ziel.y}`;
+      // Mehr als der Antrieb zählt nur im Bunker (nicht jeder kommt hinein) und an Sperren (Kosten je nach Bewegung).
+      const n = `${T(u).antrieb},${bunker && Boolean(T(u).einnehmen)},${sperren ? Math.min(3, T(u).bewegung) : 0},${ziel.x},${ziel.y}`;
       if (!m.has(n)) m.set(n, wegfeld(z, u.typ, ziel.x, ziel.y));
       const d = m.get(n)[y * z.breite + x];
       return d === Infinity ? 60 + abstand(x, y, ziel.x, ziel.y) : d;
