@@ -38,7 +38,7 @@ export function macheGegenueber({ R, eltern, umgebung, texturen, lader, dauer, w
     const art = feld + (bau ?? ''); if (h.art === art) return; h.art = art; if (h.kulisse) h.sc.remove(h.kulisse);
     const k = h.kulisse = new T.Group(); h.sc.add(k);
     const t = texturen['t_' + BODEN[feld]].value.clone(); t.repeat.set(24, 16); t.needsUpdate = true; h.boden.material.map?.dispose(); h.boden.material.map = t; h.boden.material.needsUpdate = true;
-    h.boden.material.color.set(feld === '~' ? 0x4a6a62 : gruen && BODEN[feld] === 'gras' ? 0x86c070 : feld === 'V' ? 0xffffff : 0xe0d6c4); if (stil) h.boden.material = stil.duellBoden(feld);
+    h.boden.material.color.set(feld === '~' ? 0x4a6a62 : gruen && BODEN[feld] === 'gras' ? 0x86c070 : feld === 'V' ? 0xffffff : 0xe0d6c4); if (stil) h.boden.material = stil.duellBoden(feld, h.boden);
     let sd = 11 + art.charCodeAt(0) * 7 + h.dir; const rn = () => (sd = sd * 16807 % 2147483647) / 2147483647;
     // Der Stamm liegt quer: Mit dem Ende zur Kamera sieht er aus wie ein stacheliges Tier.
     const stelle = (n, x, z, s) => lader(n, true).then(q => { const o = q.scene.clone(); o.position.set(x, -.05, z); o.rotation.y = n === 'stamm' ? (rn() - .5) * .7 : rn() * 6.3; o.scale.setScalar(s); o.traverse(m => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; m.material = eigen(h, m.material); } }); k.add(o); return o; }).catch(() => {});

@@ -198,6 +198,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     return [...K.values()].map(l => kachel(g, m, l, sh));
   };
   const kachel = (g, m, L, sh) => {
+    if (stil?.raste) [g, L] = stil.raste(g, L);
     const I = new T.InstancedMesh(g, m, L.length);
     L.forEach((q, i) => { D.position.set(q[0], q[1], q[2]); D.rotation.set(q[6] || 0, q[3], q[7] || 0); D.scale.set(q[4], q[5], q[9] ?? q[4]); D.updateMatrix(); I.setMatrixAt(i, D.matrix); if (q[8]) I.setColorAt(i, q[8]); });
     I.castShadow = sh; I.receiveShadow = true; I.computeBoundingSphere(); sc.add(I); schatten(); return I;

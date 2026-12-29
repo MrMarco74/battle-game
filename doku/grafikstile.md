@@ -67,7 +67,7 @@ Das Feld misst 1,5 in der Tiefe und `S3` in der Breite. Geländearten: `E` Ebene
 | `schild(g, seite, farbe, lp, zeichen, matt, rang, winkel)` | Schild über der Einheit, 256 x 80 |
 | `schleier()`, `geist()` | Nebel, letzte bekannte Position |
 | `rauch`, `blitz`, `wirkung(o, t, gr, hell)`, `laut(S, ort, waffe, dauer, gr)` | Bilder und Verlauf von Treffern |
-| `duellBoden(feld)`, `himmel(sc, dir)` | Zweikampf, gilt auch für die Einzelansicht |
+| `duellBoden(feld, netz)`, `himmel(sc, dir)` | Zweikampf, gilt auch für die Einzelansicht. `netz` ist der Boden im Zweikampf, er darf hier eine andere Form bekommen. In der Einzelansicht fehlt `netz` |
 | `raster`*, `betont(m)`* | Feldlinien `[Farbe, Deckkraft]`, hervorgehobene Marken |
 
 **Darf fehlen**, dann gilt das Gewohnte:
@@ -82,6 +82,7 @@ Das Feld misst 1,5 in der Tiefe und `S3` in der Breite. Geländearten: `E` Ebene
 | `orbital(sc, ort)` | ersetzt den Lichtstrahl: `{ auf(t), ab(t), weg() }`, t von 0 bis 1 |
 | `sockel`, `vitrine({ sc, dreh, boden, grund, sonne, hemi, cam })` | Farbe des Sockels und letzter Schliff der Einzelansicht |
 | `dichte`, `ruettle`, `merke`, `hoehe`, `facetten` | gröberes Gelände, Beispiel in `indie.js` |
+| `raste(form, liste)` | Bewuchs und Mauern vor dem Aufstellen umrechnen, liefert `[form, liste]`. `voxel.js` stellt sie damit auf das Würfelraster |
 
 Bauwerke laufen über `lade` und `faerbe`. Die Modelle heissen `bunker` (Hauptquartier), `stellung` (Bunker), `ruine` (Labor), `fabrik`,
 `mine`, `zentrum`. Kleine Wahl, grosse Wirkung: Farben der Parteien klar trennen, Rot nur für den Gegner.
@@ -95,6 +96,9 @@ Bauwerke laufen über `lade` und `faerbe`. Die Modelle heissen `bunker` (Hauptqu
   `papier/pappe.js` (`teil`, `kiste`, `prisma`, `rohr`, …). `S(1)` heisst dort Farbe der Seite. Zu beachten:
   - Die Karte klont Stoffe. Wer `onBeforeCompile` oder eigene Uniforms nutzt, braucht ein eigenes `clone` am Stoff.
   - Flache, grobe Formen werfen gern Schattenstreifen auf sich selbst: `shadowSide: THREE.BackSide`, und dünne Scheiben mit echter Dicke.
+- Aus Würfeln: `voxel/wuerfel.js`. `wuerfel(v)` baut Modelle (Beispiele in `voxel/figuren.js`), `saeulen(…)` ganze Flächen aus Säulen. Verdeckte
+  Flächen fallen weg, gleiche Nachbarn werden zu einem Rechteck, die Fugen zeichnet erst der Stoff (`fuge()` aus `FUGEN`, blendet in der Ferne aus).
+  Farbe `S(…)` ist die Farbe der Seite. Der Bau eines Stoffs mit eigenem Vertexshader braucht auch hier ein eigenes `clone`.
 - Aus Dateien: `modelle/stile/<kennung>/<name>.glb`, dazu **immer** `<name>_leicht.glb`, und die Namen in `dateien: ['panzer', …]`.
   Gleicher Ursprung, gleiche Blickrichtung und Grösse wie `modelle/<name>.glb`. Fehlt eine Datei, kommt das gewohnte Modell.
   Geladen wird erst bei gewähltem Stil.

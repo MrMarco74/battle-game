@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29d",
- "stand": "c8d32f7b81",
+ "stand": "4ef4fc348d",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -13,11 +13,11 @@ self.BATTLE = {
   ],
   [
    "ansicht/gegenueber.js",
-   "0df200ea894f03ec09bf84c2fe6df3cdd288c1178945c3641d1c088b96b64616"
+   "a9c350bbc0e84ea04bb41167cc7b57f5e214f65ae2b5cb395d50951e3c7b6e16"
   ],
   [
    "ansicht/karte.js",
-   "b5738b2f618388071cdba1a9e16ee8b4508ae48880998eb0007225c9dd9383d1"
+   "978779e4b3377eb1ea376a4eac8a064626766a44e2e0b0fece1474c9eeab8053"
   ],
   [
    "ansicht/modelle.js",
@@ -101,11 +101,27 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/verzeichnis.js",
-   "e6800d1bcdbe44ca0e78ec9627b7ea2c4797dc84ea0b2afb2c091f0a0e7aed44"
+   "20b1968d1b5838de9e66fc88f50f2e7933b266df21a8945aa4dc16d2dd9590cd"
   ],
   [
    "ansicht/stile/vorlage.js",
    "9ce6b22106944ab7b6f898e4135b0a188a4bf0d8687af544a95a3db06ef65e93"
+  ],
+  [
+   "ansicht/stile/voxel.js",
+   "5eef76ca8ddf11666e84740ddd9df3d5e14435d836ac57833945c5ea88849eb1"
+  ],
+  [
+   "ansicht/stile/voxel/figuren.js",
+   "acf97d428f43c3d402f99184ae32d824486e34bc0d18be09b6492fc29fcbad95"
+  ],
+  [
+   "ansicht/stile/voxel/gelaende.js",
+   "6d8fbf50c8b44865c8ff141a07cf969e496a98ac84ad89a330d2a442061d02c7"
+  ],
+  [
+   "ansicht/stile/voxel/wuerfel.js",
+   "262717731877819379755cbc23c09b92c09f04fadf9c4cb2319f56f637d3c93d"
   ],
   [
    "ansicht/vitrine.js",
