@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29d",
- "stand": "d2741c1714",
+ "stand": "76db751916",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -13,19 +13,31 @@ self.BATTLE = {
   ],
   [
    "ansicht/gegenueber.js",
-   "fe5b7a7594423dc4863b20c4db4c18965c07379a932b84fd119feeda96969c74"
+   "8ef69c4313376db4f57881ddaf5280dd483858ea2ad0a13f29aaee2819a72d8d"
   ],
   [
    "ansicht/karte.js",
-   "e8f677f02bb48eccfcc9b7c28229c08894dbbcbd79fff8c296b39030f4427632"
+   "6e3cda8e124432380aaddf54d0d2298b7f80b03b04ba00585b5953e723ae504c"
   ],
   [
    "ansicht/rand.js",
    "59960a17e4a5fe9bbfe9bf90d0370118a212ffc6e9bd69f097e11f65b2b6d5b0"
   ],
   [
+   "ansicht/stil-filter.js",
+   "558b3cac7a480a85ea367ae935e18b07a19fa272c0324955f9f412f27a6c906e"
+  ],
+  [
+   "ansicht/stil-neu.js",
+   "8bc2dfc77c6ecf8713d4b2c28fb46aacdebe6dfb28d3510e8bcdb19f97a51497"
+  ],
+  [
+   "ansicht/stil-schrift.js",
+   "ad62cb570f57c047befb8a84c4320a4bbed79ccd49c4b389b704885ffd1828e2"
+  ],
+  [
    "ansicht/stil.js",
-   "76d71040f30007fab336baed1d3f2598597c5b7c647d6945085890988cfec0fc"
+   "3e2d737ed8572cb16ce13ff1141febef131b123eacd36cd8e2e2ee7fd0e94419"
   ],
   [
    "ansicht/vitrine.js",

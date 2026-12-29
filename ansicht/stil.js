@@ -1,4 +1,5 @@
 // Probe-Grafikstile, wählbar über die Adresse: ?stil=comic oder ?stil=terminal. Ohne Angabe ist STIL null und nichts hier greift ein.
+// Die vier weiteren Stile (pixel, amiga, indie, bleistift) stehen in stil-neu.js.
 //
 // Ablauf in beiden Stilen: Die Szene wird in zwei Bilder zugleich gezeichnet, Farbe und „Kante“ (Normale, Kennzahl des Objekts,
 // Sperre für Linien). Ein Bildfilter zieht daraus Konturen. Das kostet keine zusätzlichen Zeichenaufrufe je Objekt und
@@ -10,9 +11,9 @@ import * as T from 'three';
 const gefragt = new URLSearchParams(globalThis.location?.search ?? '').get('stil');
 export const STIL = ['comic', 'terminal'].includes(gefragt) ? gefragt : null;
 const COMIC = STIL === 'comic', HP = Math.PI / 2, ARTEN = 'EWGSV~HRPT';
-const lin = h => { const c = new T.Color(h); return `vec3(${[c.r, c.g, c.b].map(v => v.toFixed(4)).join()})`; };
+export const lin = h => { const c = new T.Color(h); return `vec3(${[c.r, c.g, c.b].map(v => v.toFixed(4)).join()})`; };
 
-const RAUSCH = `float hs(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.13);}
+export const RAUSCH = `float hs(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.13);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}
 `;
 
@@ -76,7 +77,7 @@ void RE_Direct_Stufen( const in IncidentLight l, const in vec3 p, const in vec3 
 }
 
 // ---- Bildfilter ----
-const QUER = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
+export const QUER = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const TIEFE = 'uniform float nah,fern;uniform sampler2D tF,tK,tD;uniform vec2 px;varying vec2 vUv;float ld(vec2 u){return nah*fern/(fern-texture2D(tD,u).x*(fern-nah));}\n';
 const KANTEN = `
   vec4 k0=texture2D(tK,vUv);float d0=ld(vUv);vec3 n0=vec3(k0.xy*2.-1.,0.);n0.z=sqrt(max(0.,1.-dot(n0.xy,n0.xy)));float aussen=0.,innen=0.;
@@ -111,8 +112,8 @@ const SCHIRM = SCHNITT + `uniform sampler2D tF,tG;uniform float gr;varying vec2 
   }`;
 
 /** Gezeichnete Leinwand als Bild für Lautwörter, Wolken und Blitze */
-const bild = (b, h, f) => { const c = document.createElement('canvas'); c.width = b; c.height = h; f(c.getContext('2d')); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
-const zufall = s => () => (s = s * 16807 % 2147483647) / 2147483647;
+export const bild = (b, h, f) => { const c = document.createElement('canvas'); c.width = b; c.height = h; f(c.getContext('2d')); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
+export const zufall = s => () => (s = s * 16807 % 2147483647) / 2147483647;
 
 // ---- Lautwörter: jeder Buchstabe ist ein eigener Linienzug, keine Schriftart ----
 const BUCHSTABEN = {

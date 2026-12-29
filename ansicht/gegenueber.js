@@ -66,7 +66,7 @@ export function macheGegenueber({ R, eltern, umgebung, texturen, lader, dauer, w
   }
   function beschrifte(h) {
     const [n, r, b, f] = h.schild.children, u = h.u; h.schild.style.setProperty('--seite', u.farbe);
-    n.textContent = u.name; r.textContent = `${u.lp} LP`; b.firstChild.style.width = `${u.lp}%`; f.textContent = u.zusatz;
+    n.textContent = u.name; r.textContent = `${u.lp} LP`; b.firstChild.style.width = `${u.lp}%`; f.textContent = u.zusatz; stil?.tafel?.(h.schild, u);
   }
   const schlaf = ms => dauer(ms, () => {});
   const stirb = (h, f) => {

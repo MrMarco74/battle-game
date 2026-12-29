@@ -8,6 +8,7 @@ import { abstand, nachbarn } from '../regeln/hex.js';
 import { macheGegenueber } from './gegenueber.js';
 import { DUNKEL, lagetisch, SAUM } from './rand.js';
 import { macheStil } from './stil.js';
+import { macheStilNeu } from './stil-neu.js';
 
 const S3 = Math.sqrt(3), HP = Math.PI / 2;
 const cl = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -67,11 +68,12 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     if (!klick) { const d = cl((Math.max(Math.abs(x) - RX, Math.abs(z) - RZ) + .2) / SAUM, 0, 1); if (d && h > .8) h += (.8 + (h - .8) * .25 - h) * d; }
     return { h, m, cr, q, n, W: w };
   }
-  const HY = (x, z) => at(x, z).h;
 
   const R = new T.WebGLRenderer({ canvas, antialias: true });
   R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.toneMapping = T.ACESFilmicToneMapping;
-  const stil = macheStil({ R, W, H, S3, zelle: cell, gruen: Boolean(zustand.gruen), leicht }); // null: gewohntes Aussehen
+  const stilWerte = { R, W, H, S3, zelle: cell, gruen: Boolean(zustand.gruen), leicht };
+  const stil = macheStil(stilWerte) ?? macheStilNeu(stilWerte); // null: gewohntes Aussehen
+  const HY = (x, z) => stil?.hoehe?.(x, z) ?? at(x, z).h; // grob gerasterter Boden liefert seine eigene Höhe
   const sc = new T.Scene(); sc.background = new T.Color(); sc.fog = new T.Fog(0, 34, 70);
   const cam = new T.PerspectiveCamera(30, .56, .3, 140);
   {
@@ -97,9 +99,9 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     g.putImageData(d, 0, 0); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = 8; return t;
   };
   const dirt = tex(leicht ? 256 : 512, (x, y) => 90 + fb(x / 14, y / 14, 5) * 150 + (hs(x, y) - .5) * 50, 9);
-  const dichte = leicht ? 6.5 : 10;
+  const dichte = stil?.dichte ?? (leicht ? 6.5 : 10);
   const G = new T.PlaneGeometry(BX, BZ, BX * dichte | 0, BZ * dichte | 0); G.rotateX(-HP);
-  const P = G.attributes.position, C = new Float32Array(P.count * 3), SW = new Float32Array(P.count * 4), AB = new Float32Array(P.count * 2);
+  const P = G.attributes.position, C = new Float32Array(P.count * 3), SW = new Float32Array(P.count * 4), AB = new Float32Array(P.count * 2); stil?.ruettle?.(G);
   for (let i = 0; i < P.count; i++) {
     const x = P.getX(i), z = P.getZ(i), a = at(x, z); P.setY(i, a.h);
     const dry = cl((fb(x * .7 + 20, z * .7) - .44) * 5, 0, 1), burn = cl(a.cr * 1.5, 0, .85), wet = cl((.24 - a.h) * 4, 0, 1);
@@ -116,7 +118,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     // Zweite Abtastung in Flecken, Stadtboden
     AB.set([cl((fb(x * .55 + 33, z * .55 + 12) - .47) * 5 + .5, 0, 1), sh(q('P') + (q('R') + q('T')) * .75)], i * 2);
   }
-  G.setAttribute('color', new T.BufferAttribute(C, 3)); G.setAttribute('sw', new T.BufferAttribute(SW, 4)); G.setAttribute('ab', new T.BufferAttribute(AB, 2)); G.computeVertexNormals();
+  G.setAttribute('color', new T.BufferAttribute(C, 3)); G.setAttribute('sw', new T.BufferAttribute(SW, 4)); G.setAttribute('ab', new T.BufferAttribute(AB, 2)); G.computeVertexNormals(); stil?.merke?.(G);
   const ground = new T.Mesh(G, new T.MeshStandardMaterial({ vertexColors: true, map: dirt, bumpMap: dirt, bumpScale: 1.6, roughness: 1 }));
   // Die Bodenbilder passen an den Rändern nicht ganz zusammen: einen Streifen überblenden, erst quer, dann hoch
   const nahtlos = (q, quer = true) => {
@@ -135,7 +137,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     s.vertexShader = 'attribute vec4 sw;attribute vec2 ab;varying vec4 vS;varying vec2 vA;varying vec3 vP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvS=sw;vA=ab;vP=position;');
     s.fragmentShader = 'uniform sampler2D t_erde,t_gras,t_fels,t_sand,t_seuche;varying vec4 vS;varying vec2 vA;varying vec3 vP;\n' + s.fragmentShader.replace('#include <map_fragment>', `vec2 q=vP.xz*.23,q2=mat2(.8,.6,-.6,.8)*q*.63+.37;vec3 nn=abs(normalize(cross(dFdx(vP),dFdy(vP))));nn=pow(nn,vec3(3.));nn/=nn.x+nn.y+nn.z;vec3 e=mix(texture2D(t_erde,q).rgb,texture2D(t_erde,q2).rgb,vA.x);vec3 g=texture2D(t_gras,q*1.25).rgb;e=mix(e,g*1.35,smoothstep(.25,.75,vS.x+dot(g,vec3(.6))-.18));e=mix(e,${leicht ? 'texture2D(t_sand,q2*1.2).rgb' : 'mix(texture2D(t_sand,q2*1.2).rgb,texture2D(t_sand,q*.55).rgb,vA.x)'}*.8,vS.z);e=mix(e,texture2D(t_seuche,q*1.1).rgb*1.9,vS.w);${gruen ? 'e=mix(e,vec3(.32,.52,.18)*(.1+dot(e,vec3(.75))),.8*(1.-vS.z));' : ''}e=mix(e,vec3(dot(e,vec3(.37)))*vec3(1.12,1.,.86),vA.y*.75);vec2 pl=abs(fract(q2*4.6)-.5);e*=1.-.3*vA.y*vA.x*smoothstep(.465,.495,max(pl.x,pl.y));vec3 f=texture2D(t_fels,vP.zy*.3).rgb*nn.x+texture2D(t_fels,vP.xz*.3).rgb*nn.y+texture2D(t_fels,vP.xy*.3).rgb*nn.z;e=mix(e,f*1.25,vS.y);diffuseColor.rgb*=e*1.55;`);
   };
-  if (stil) ground.material = stil.boden();
+  if (stil) { ground.material = stil.boden(); ground.geometry = stil.facetten?.(G) ?? G; }
   ground.receiveShadow = ground.castShadow = true; sc.add(ground);
   const wb = tex(256, (x, y) => fb(x / 20, y / 11, 4) * 255, 7);
   wb.repeat.set(7 * BX / LX, 7 * BZ / LZ);
@@ -321,7 +323,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   }
   function lader(n, immerLeicht = false) {
     const f = n + (leicht || immerLeicht ? '_leicht' : '');
-    const laden = () => new GLTFLoader().loadAsync(`${modelle}${f}.glb`); return ladeCache[f] ??= stil ? stil.lade(n, laden) : laden();
+    const laden = () => new GLTFLoader().loadAsync(`${modelle}${f}.glb`); return ladeCache[f] ??= stil ? stil.lade(n, laden, stufe => new GLTFLoader().loadAsync(`${modelle}${n}${stufe}.glb`)) : laden();
   }
 
   // ---- Schilder ----
@@ -369,7 +371,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
 
   // ---- Nebel: dunkle Felder und graue Schattenfiguren an den letzten bekannten Orten ----
   const dunst = new T.Group(), spuren = new Map(); sc.add(dunst); let dunstStand = '';
-  const frage = (() => { const c = document.createElement('canvas'); c.width = c.height = 80; const g = c.getContext('2d'); g.fillStyle = '#14110dd8'; g.strokeStyle = '#c9c4ba'; g.lineWidth = 5; g.beginPath(); g.arc(40, 40, 34, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#f0ebe0'; g.font = '700 50px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 40, 43); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; })();
+  const frage = (() => { const c = document.createElement('canvas'); c.width = c.height = 80; const g = c.getContext('2d'); g.fillStyle = '#14110dd8'; g.strokeStyle = '#c9c4ba'; g.lineWidth = 5; g.beginPath(); g.arc(40, 40, 34, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#f0ebe0'; g.font = '700 50px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 40, 43); stil?.zeichnung?.(c, 'frage'); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; })();
   function geist(q) { // Umriss einer Einheit, die nicht mehr zu sehen ist
     const g = new T.Group(), h = new T.Group(), [x, z] = pos(q.x, q.y), flug = SCHWEBT[q.typ] ?? 0; g.position.set(x, bodenY(x, z), z); h.position.y = flug; h.scale.setScalar(1.12); h.rotation.y = q.seite === 'A' ? HP : -HP; g.add(h);
     const ring = new T.Mesh(new T.RingGeometry(.6, .68, 40), flach('#c9c4ba', .55)); ring.rotation.x = -HP; ring.position.y = .14; ring.renderOrder = 3; g.add(ring);
@@ -434,7 +436,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
       const m = new T.Mesh(buendel(F.map(([x, y]) => (z.geflutet ? ringG(x, y, 1, 0, true) : ringG(x, y, .9, .1)))), flach(z.geflutet ? '#2f5f70' : '#3fa9ff', z.geflutet ? .85 : .75)); m.renderOrder = 1; fahnen.add(m);
     }
     if (mauer) mauer.visible = !z.geflutet;
-    for (const g of L) { const c = g.art === 'ziel' || g.art === 'rand' ? '#ffc25a' : g.art === 'fund' ? '#8fe0ff' : g.seite ? FARBE[g.seite] : '#d8d0c0'; const m = new T.Mesh(buendel([ringG(g.x, g.y, .99, .1)]), flach(c, g.art === 'rand' ? .4 : .9)); fahnen.add(m); if (g.art === 'rand') continue; const t = document.createElement('canvas'); t.width = t.height = 96; const q = t.getContext('2d'); const zf = g.art === 'ziel'; q.fillStyle = zf ? c : '#14110dd8'; q.beginPath(); q.arc(48, 48, 42, 0, 7); q.fill(); q.lineWidth = 6; q.strokeStyle = zf ? '#14110d' : c; q.stroke(); q.fillStyle = zf ? '#14110d' : c; q.font = `700 ${zf ? 60 : 34}px system-ui`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText({ hq: 'HQ', fabrik: 'F', mine: 'M', labor: 'L', damm: 'D', bunker: 'B', zentrum: 'K', fund: '?', ziel: '★' }[g.art], 48, 50); const s = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(t), depthTest: false, transparent: true, toneMapped: false, fog: false })); const [x, y] = pos(g.x, g.y); s.position.set(x + .62, 1.0, y - .62 * (g.seite === 'A' ? -1 : 1)); s.scale.setScalar(zf ? 1.1 : .6); if (zf) s.position.set(x, 1.4, y); s.renderOrder = 9; fahnen.add(s); }
+    for (const g of L) { const c = g.art === 'ziel' || g.art === 'rand' ? '#ffc25a' : g.art === 'fund' ? '#8fe0ff' : g.seite ? FARBE[g.seite] : '#d8d0c0'; const m = new T.Mesh(buendel([ringG(g.x, g.y, .99, .1)]), flach(c, g.art === 'rand' ? .4 : .9)); fahnen.add(m); if (g.art === 'rand') continue; const t = document.createElement('canvas'); t.width = t.height = 96; const q = t.getContext('2d'); const zf = g.art === 'ziel'; q.fillStyle = zf ? c : '#14110dd8'; q.beginPath(); q.arc(48, 48, 42, 0, 7); q.fill(); q.lineWidth = 6; q.strokeStyle = zf ? '#14110d' : c; q.stroke(); q.fillStyle = zf ? '#14110d' : c; q.font = `700 ${zf ? 60 : 34}px system-ui`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText({ hq: 'HQ', fabrik: 'F', mine: 'M', labor: 'L', damm: 'D', bunker: 'B', zentrum: 'K', fund: '?', ziel: '★' }[g.art], 48, 50); stil?.zeichnung?.(t, 'bau', { hq: 'HQ', fabrik: 'F', mine: 'M', labor: 'L', damm: 'D', bunker: 'B', zentrum: 'K', fund: '?', ziel: '★' }[g.art], c, zf); const s = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(t), depthTest: false, transparent: true, toneMapped: false, fog: false })); const [x, y] = pos(g.x, g.y); s.position.set(x + .62, 1.0, y - .62 * (g.seite === 'A' ? -1 : 1)); s.scale.setScalar(zf ? 1.1 : .6); if (zf) s.position.set(x, 1.4, y); s.renderOrder = 9; fahnen.add(s); }
   }
 
   // ---- Licht ----
@@ -484,7 +486,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   let tempo = 1, abbruch = false; const laufend = new Set();
   const dauer = (ms, f) => new Promise(r => { if (abbruch) { f(1); return r(); } laufend.add({ t: 0, ms, f, r }); });
   const text = async (x, y, s, farbe, gr = 1) => {
-    const c = document.createElement('canvas'); c.width = 384; c.height = 96; const g = c.getContext('2d'); g.font = '800 68px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 12; g.strokeStyle = '#14110d'; g.strokeText(s, 192, 48); g.fillStyle = farbe; g.fillText(s, 192, 48);
+    const c = document.createElement('canvas'); c.width = 384; c.height = 96; const g = c.getContext('2d'); g.font = '800 68px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 12; g.strokeStyle = '#14110d'; g.strokeText(s, 192, 48); g.fillStyle = farbe; g.fillText(s, 192, 48); stil?.zeichnung?.(c, 'text', s, farbe);
     const o = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(c), transparent: true, depthTest: false, toneMapped: false, fog: false })); o.scale.set(2.56 * gr, .64 * gr, 1); o.renderOrder = 20; const [a, b] = pos(x, y); sc.add(o);
     await dauer(900, t => { o.position.set(a, 1.9 + t * .8, b); o.material.opacity = 1 - t ** 3; }); sc.remove(o); o.material.map.dispose(); o.material.dispose();
   };
