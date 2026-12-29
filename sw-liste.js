@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29",
- "stand": "89785b9d03",
+ "stand": "55385253af",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -33,7 +33,7 @@ self.BATTLE = {
   ],
   [
    "app/fern.js",
-   "17c19e9c0e144ad501dcff6d69e953af3df0ca4848e5124c83a817a7f9c0d846"
+   "5e0f070a3896072b3c7b6f0b89980b7c708180411953f6e2a8d87de979e0839c"
   ],
   [
    "app/fernspiel.js",
