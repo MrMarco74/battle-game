@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
- "version": "2026-12-29d",
- "stand": "7aa241e809",
+ "version": "2026-12-29e",
+ "stand": "3256f391ed",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -49,7 +49,7 @@ self.BATTLE = {
   ],
   [
    "app/missionen.js",
-   "926c2e28dbd488b706f6b12e0e23538e75c013131e1f13f893a82382309584f0"
+   "875eb2adaefa886511a3675a1fd5090e4a680067a8c08084f9501c46fbd4b1a8"
   ],
   [
    "app/pwa.js",
@@ -69,7 +69,7 @@ self.BATTLE = {
   ],
   [
    "app/version.js",
-   "bbf6ef120ed8bdaa7dcc02748b8c1b2460550c38a329e42847b4e257bfa10b18"
+   "64870a2fa14990519e847af65f8e864688f8b5b5543f9fea82c494e680767294"
   ],
   [
    "app/vt323.woff2",
@@ -121,7 +121,7 @@ self.BATTLE = {
   ],
   [
    "daten/missionen/a2.json",
-   "d8d73427c330937019ebdd4ccdbfc51a11f2b5bf213fb776ec7b94f0c33b6c0a"
+   "76610a840e515fa7cbf7435a73402aa10863dd6592acd18adf085a5dd49f2ba6"
   ],
   [
    "daten/missionen/a3.json",
@@ -129,7 +129,7 @@ self.BATTLE = {
   ],
   [
    "daten/missionen/b1.json",
-   "f7f689a6bc2f84f955e95d1c74c9764f77da1d21bdbe992531d87a5e1728e86e"
+   "b94e1596414d40730683e5fffdd7148f334daf13737ff526e9f0b9755460ca67"
   ],
   [
    "daten/missionen/b2.json",
@@ -141,7 +141,7 @@ self.BATTLE = {
   ],
   [
    "daten/missionen/c1.json",
-   "ee9c044e5f4d5d114a57a025c397e025b8f6fd690bc84576de572c3257bc72e3"
+   "f589f56e08e8130be0a85b65a59d46bd7a4bbf937b8b65e78d4d07c08eff9e52"
   ],
   [
    "daten/missionen/c2.json",
@@ -149,7 +149,7 @@ self.BATTLE = {
   ],
   [
    "daten/missionen/c3.json",
-   "0af0979b3b1fefea5a24d15f41250fc675a4fd7fe7d0746ec96344a1920d9fbb"
+   "4763d8bf9587e6ae8cc9e75e617c2e5efdb90d801c5145c050dd6b74b7e5b8b1"
   ],
   [
    "daten/missionen/d1.json",
@@ -201,7 +201,7 @@ self.BATTLE = {
   ],
   [
    "daten/missionen/n2.json",
-   "c1313582aba7ee6e25b5d07abb44d7e253ffa2b23956a09ea91c7cfbd6ddf415"
+   "324a1963a20a14b1bec7889f69d90ef392b7a1736ec6599911eb5f695ed04744"
   ],
   [
    "daten/missionen/n3.json",
@@ -221,7 +221,7 @@ self.BATTLE = {
   ],
   [
    "daten/missionen/o3.json",
-   "ca63c9ce1444f597440a0c0b1720c6c135c8746b882bf32109757be56efeb7d4"
+   "72f51023bb4fb8adf23a3a5843143ece112f519672ccc5a2aab90cad53264811"
   ],
   [
    "daten/missionen/o4.json",
@@ -237,11 +237,11 @@ self.BATTLE = {
   ],
   [
    "daten/missionen/p3.json",
-   "f3e95325d1c750859e8bb44cf63dc29486a4ca1df1e182d8f54adb58886d30ec"
+   "11770d84d76ea57121756be9f08151b34620edfff4585d721a7a296312bb28a3"
   ],
   [
    "daten/missionen/p4.json",
-   "509c48d2860da356b2ed48e2984db0a0f5cddf3c2eeb8556cf736f3d8387235e"
+   "2cc4ec55e94c804bddc79a2e4cb7c13ad0f213bea3e59c77ba4bc7c6158b7cf5"
   ],
   [
    "daten/technik.json",
