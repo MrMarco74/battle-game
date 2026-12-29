@@ -3,6 +3,7 @@
 //   fertig   nur diese Stile stehen im Menü, über die Adresse gehen alle
 //   spar     'leicht': auf Handys gilt die Sparstufe, solange niemand etwas anderes einstellt
 export const STILE = [
+  { kennung: 'tusche', name: 'Tusche', text: 'Feine Federstriche und gedeckte Wasserfarben auf rauem Papier.', fertig: true, laden: () => import('./tusche.js') },
   { kennung: 'comic', name: 'Comic', text: 'Kräftige Tuschelinien, zwei Lichtstufen und Rasterpunkte wie im gedruckten Heft.', fertig: false, laden: () => import('./comic.js') },
   { kennung: 'pixel', name: 'Pixel Art', text: 'Grobe Punkte, feste Farbtafel und dunkle Umrisse.', fertig: false, laden: () => import('./pixel.js') },
   { kennung: 'indie', name: 'Diorama', text: 'Kleine Spielzeugwelt mit weichen Formen, zarten Farben und Tiefenunschärfe.', fertig: false, laden: () => import('./indie.js') },

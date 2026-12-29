@@ -19,16 +19,17 @@ import { STEMPEL } from './stempel.js';
  *   modelle   'voll', 'mittel' (gröbere Stufe) oder 'bewuchs' (nur Bäume und Felsen gröber)
  *   formen    eigene Formen je Modellname statt der Dateien (siehe formen.js)
  *   dateien   Namen mit eigener Modelldatei unter modelle/stile/<kennung>/ (<name>.glb, für Handys <name>_leicht.glb)
+ *   rauschen  Shadertext mit hs() und ns(), für neue Stile RAUSCH_GLATT aus grund.js
  * Liefert Werkzeuge für die Stoffe des Stils und in stil die Haken, die für alle gleich sind.
  */
-export function macheGeruest(kennung, { seite: SEITE, filter: bildfilter, tafeln = null, lichter, raster = 0, flach = false, weich = 0, modelle = 'voll', formen = {}, dateien = [] }, { R, W, H, S3, zelle, spar = false }) {
+export function macheGeruest(kennung, { seite: SEITE, filter: bildfilter, tafeln = null, lichter, raster = 0, flach = false, weich = 0, modelle = 'voll', formen = {}, dateien = [], rauschen = RAUSCH }, { R, W, H, S3, zelle, spar = false }) {
   R.toneMapping = T.NoToneMapping; if (weich) R.shadowMap.type = T.PCFShadowMap; if (raster) R.domElement.style.imageRendering = 'pixelated';
   const zeit = { value: 0 }, wert = { value: 0 }, pv = { value: new T.Matrix4() }, aufl = { value: new T.Vector2() }, pkt = { value: .02 }, blende = { value: 0 }, alleU = { zeit, wert, pv, aufl, pkt };
 
   // ---- Zeichnen ----
   const quad = new T.Mesh(new T.PlaneGeometry(2, 2), null), vorn = new T.Scene(), kam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad.frustumCulled = false; vorn.add(quad);
   const V2 = () => ({ value: new T.Vector2() }), V = v => ({ value: v });
-  const U = { tF: V(null), tK: V(null), tD: V(null), nah: V(1), fern: V(2), gr: V(1), seite: V(0), wert, zeit, ist: V(0), duell: V(0), blitz: blende, px: V2(), aufl: V2(), ecke: V2(), versatz: V2(), schnitt: V(new T.Vector4()), farben: V(tafeln?.[0]), faktor: V(1), ganz: V2(), ganzPx: V2() }, U2 = { ...U, tF: V(null) };
+  const U = { tF: V(null), tK: V(null), tD: V(null), nah: V(1), fern: V(2), gr: V(1), seite: V(0), wert, zeit, ist: V(0), duell: V(0), blitz: blende, px: V2(), aufl: V2(), ecke: V2(), versatz: V2(), schnitt: V(new T.Vector4()), farben: V(tafeln?.[0]), faktor: V(1), ganz: V2(), ganzPx: V2(), zurueck: V(new T.Matrix4()) }, U2 = { ...U, tF: V(null) };
   const stoff = (f, u) => f && new T.ShaderMaterial({ vertexShader: QUER, fragmentShader: f.replace(/\/\/.*$/gm, '').replace(/\/\*[^]*?\*\//g, ''), uniforms: u, depthTest: false, depthWrite: false, toneMapped: false }), erst = stoff(bildfilter.erst, U), dann = stoff(bildfilter.dann, erst ? U2 : U);
   let ziel = null, neben = null;
   const flaechen = (b, h) => {
@@ -59,7 +60,7 @@ export function macheGeruest(kennung, { seite: SEITE, filter: bildfilter, tafeln
       pkt.value = Math.max(1, (cam.position.y - .4) / .7956) / (E * zh / 2);
       if (raster) { const e = cam.matrixWorld.elements; for (const i of [0, 4]) { A.set(e[i], e[i + 1], e[i + 2]); const a = cam.position.dot(A); cam.position.addScaledVector(A, Math.round(a / pkt.value) * pkt.value - a); } cam.updateMatrixWorld(); }
     }
-    pv.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); aufl.value.set(zb, zh); const mitSchild = !teil && schilder(sc, cam, pb, ph, f);
+    pv.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); U.zurueck.value.copy(pv.value).invert(); aufl.value.set(zb, zh); const mitSchild = !teil && schilder(sc, cam, pb, ph, f);
     const schere = R.getScissorTest(); R.setScissorTest(false); R.setRenderTarget(ziel); R.render(sc, cam);
     [U.tF.value, U.tK.value] = ziel.textures; U.tD.value = ziel.depthTexture; U.nah.value = cam.near; U.fern.value = cam.far; U.gr.value = Math.max(p, .75) * Math.max(.6, Math.min(1.5, Math.min(canvas.clientWidth, canvas.clientHeight) / 800)); U.px.value.set(1 / zb, 1 / zh); U.aufl.value.set(zb, zh); U.ecke.value.set(x * p, y * p); U.faktor.value = f; U.ganz.value.set(canvas.width, canvas.height); U.ganzPx.value.copy(U.ganz.value);
     U.ist.value = U.duell.value = teil ? 1 : 0; U.seite.value = teil?.seite ?? 0; if (teil) U.schnitt.value.set(teil.x * p, teil.y * p, teil.dx, teil.dy); if (tafeln) U.farben.value = tafeln[wert.value > .5 ? 1 : 0];
@@ -74,7 +75,7 @@ export function macheGeruest(kennung, { seite: SEITE, filter: bildfilter, tafeln
   const std = (o = {}) => new T.MeshStandardMaterial({ roughness: 1, metalness: 0, flatShading: flach, ...o });
   const eigen = (o, schluessel, fragment, { vertex = '', uniforms = {}, kopf = '', stelle = '#include <map_fragment>' } = {}) => {
     const m = std(o); m.customProgramCacheKey = () => kennung + schluessel;
-    m.onBeforeCompile = s => { Object.assign(s.uniforms, uniforms, alleU); s.vertexShader = `varying vec3 vP;${kopf}\n` + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position;' + vertex); s.fragmentShader = `uniform float zeit,wert;varying vec3 vP;${kopf}\n` + RAUSCH + STEMPEL.replace(/\/\*\*.*\n/, '') + s.fragmentShader.replace(stelle, fragment); };
+    m.onBeforeCompile = s => { Object.assign(s.uniforms, uniforms, alleU); s.vertexShader = `varying vec3 vP;${kopf}\n` + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position;' + vertex); s.fragmentShader = `uniform float zeit,wert;varying vec3 vP;${kopf}\n` + rauschen + STEMPEL.replace(/\/\*\*.*\n/, '') + s.fragmentShader.replace(stelle, fragment); };
     return m;
   };
   const arten = new T.DataTexture(new Uint8Array(W * H).map((_, i) => ARTEN.indexOf(zelle(i % W, i / W | 0)) * 25), W, H, T.RedFormat); arten.needsUpdate = true;
@@ -85,9 +86,9 @@ export function macheGeruest(kennung, { seite: SEITE, filter: bildfilter, tafeln
   ${runde('float d=distance(m,w);if(d<b1){b1=d;t1=t;m1=m;}')} int t2=t1;${runde('float l=distance(m,m1);if(l>.1){float d=dot((m+m1)*.5-w,(m-m1)/l);if(t!=t1&&d<grenze){grenze=d;t2=t;}vec2 e=(m+m1)*.5-p;d=dot(e,(m-m1)/l);gitter=min(gitter,abs(d));}')}
   float aus=max(abs(p.x)-${(W * S3 / 2 + .5).toFixed(2)},abs(p.y)-${(H * .75 + .3).toFixed(2)});vec3 nf=normalize(cross(dFdx(vP),dFdy(vP)));float steil=1.-abs(nf.y);`;
   /** Boden der Karte: code beginnt mit HEX(wackel) und setzt am Ende diffuseColor.rgb */
-  const bodenStoff = code => eigen({ roughness: .2 }, `boden${W},${H}`, code, { uniforms: { arten: { value: arten } }, kopf: 'uniform sampler2D arten;' });
+  const bodenStoff = (code, { uniforms = {}, kopf = '' } = {}) => eigen({ roughness: .2 }, `boden${W},${H}`, code, { uniforms: { arten: { value: arten }, ...uniforms }, kopf: 'uniform sampler2D arten;' + kopf });
   /** Freier Stoff ohne Licht, vO ist der Ort auf dem Objekt. gKante.a = 1 sperrt den Bildfilter */
-  const roh = (fragment, o = {}) => new T.ShaderMaterial({ uniforms: alleU, vertexShader: 'varying vec3 vO;void main(){vO=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `layout(location = 1) out highp vec4 gKante;uniform float zeit,wert;varying vec3 vO;${RAUSCH}${STEMPEL.replace(/\/\*\*.*\n/, '')}void main(){gKante=vec4(.5,.5,0.,0.);${fragment}}`, ...o });
+  const roh = (fragment, o = {}) => new T.ShaderMaterial({ uniforms: alleU, vertexShader: 'varying vec3 vO;void main(){vO=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `layout(location = 1) out highp vec4 gKante;uniform float zeit,wert;varying vec3 vO;${rauschen}${STEMPEL.replace(/\/\*\*.*\n/, '')}void main(){gKante=vec4(.5,.5,0.,0.);${fragment}}`, ...o });
 
   // ---- Modelle ----
   const fertig = new Map(), einfarbig = std({ vertexColors: true }), HAUS = /^(bunker|fabrik|mine|ruine|stellung|zentrum)$/, WUCHS = /baum|kiefer|busch|fels|stamm|pilze/;

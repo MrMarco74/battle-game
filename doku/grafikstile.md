@@ -35,6 +35,18 @@ Sperre in a). Der Bildfilter macht daraus den Look. Er kostet keine zusätzliche
 `ShaderMaterial` über `roh()` anlegen, sie müssen `gKante` schreiben. `comic.js` und `terminal.js` sind älter und bringen ihr
 Zeichnen selbst mit, nicht als Vorbild nehmen.
 
+## Linien und Körnung, die nicht flimmern
+
+Muster, die am Bildschirm hängen, schwimmen beim Schieben der Karte über den Boden. Fertiges Beispiel ist `tusche.js`:
+
+- Im Bildfilter rechnet die Uniform `zurueck` (Umkehrung von Projektion mal Ansicht) einen Bildpunkt auf die Kartenebene zurück.
+  Körnung und Zittern dort ablesen, nur im Zweikampf und in der Einzelansicht am Bildschirm.
+- Bodenmuster aus `vP` rechnen, feine Linien in der Ferne ausblenden.
+- `rauschen: RAUSCH_GLATT` im Gerüst nehmen. Das alte `RAUSCH` kann in grossen Flächen gerade Kanten zeigen, es bleibt nur, damit
+  die älteren Stile gleich aussehen.
+- `bodenStoff(code, { uniforms, kopf })` nimmt eigene Texturen an. `tusche.js` legt in `merke(G)` den Abstand zum Ufer in eine Textur,
+  daraus kommen Uferwellen und nasser Sand ohne zusätzliche Zeichenaufrufe.
+
 ## Was macheStil liefert
 
 `werte`: `R` (Renderer), `W`, `H` (Felder), `S3` (Feldbreite), `zelle(c, r)` (Geländeart), `gruen`, `leicht` (Handy), `spar`.

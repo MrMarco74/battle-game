@@ -11,6 +11,8 @@ export const lin = h => { const c = new T.Color(h); return `vec3(${[c.r, c.g, c.
 export const RAUSCH = `float hs(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.13);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}
 `;
+/** Dasselbe Rauschen ohne Sprünge: RAUSCH kann an einzelnen Zellgrenzen durch Rundung von 1 auf 0 springen, das gibt gerade Kanten in grossen Flächen */
+export const RAUSCH_GLATT = RAUSCH.replace('return fract((p.x+p.y)*p.x*7.13);', 'return abs(fract((p.x+p.y)*p.x*7.13)*2.-1.);');
 export const QUER = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
 
 /** Gezeichnete Leinwand als Bild */

@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29d",
- "stand": "cd8bacfcc1",
+ "stand": "7328b52056",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -49,11 +49,11 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/gemeinsam/geruest.js",
-   "9d9e66368409c178abed54e3540a9d2e48b2c805b640a45bcd29b7879e9d241e"
+   "43ef6bf67fcef8498dae7574b168c63232287eb5e63150894e76a69ed41228a5"
   ],
   [
    "ansicht/stile/gemeinsam/grund.js",
-   "58f924cbcf860f3a27a16f51d89e32209603d60d8d427d3fd9ae1a02faa3dcb6"
+   "6c9430e0bd73f2d30719f421863cb6e2375d5aebfa9d2f883b65017a89a7998e"
   ],
   [
    "ansicht/stile/gemeinsam/schrift.js",
@@ -80,8 +80,12 @@ self.BATTLE = {
    "62059b805765635f1e3e774ed2fad8e0cee7d0d109704424c0c50ae075c287c7"
   ],
   [
+   "ansicht/stile/tusche.js",
+   "ea86afd09bb001cb1781aa017335790988a9f991ddfca50b9664df6256700b2c"
+  ],
+  [
    "ansicht/stile/verzeichnis.js",
-   "1259c0f81d40e078301f8b7446dede33ff1dfbfff14af6d17e9631f88e369d3a"
+   "9c7755e90ab84be1101055250b5bbc8cdc4429296c3a933499e9ae39ddd9db05"
   ],
   [
    "ansicht/stile/vorlage.js",
