@@ -38,13 +38,14 @@ export function macheGegenueber({ R, eltern, umgebung, texturen, lader, dauer, w
     const t = texturen['t_' + BODEN[feld]].value.clone(); t.repeat.set(24, 16); t.needsUpdate = true; h.boden.material.map?.dispose(); h.boden.material.map = t; h.boden.material.needsUpdate = true;
     h.boden.material.color.set(feld === '~' ? 0x4a6a62 : gruen && BODEN[feld] === 'gras' ? 0x86c070 : feld === 'V' ? 0xffffff : 0xe0d6c4);
     let sd = 11 + art.charCodeAt(0) * 7 + h.dir; const rn = () => (sd = sd * 16807 % 2147483647) / 2147483647;
-    const stelle = (n, x, z, s) => lader(n, true).then(q => { const o = q.scene.clone(); o.position.set(x, -.05, z); o.rotation.y = rn() * 6.3; o.scale.setScalar(s); o.traverse(m => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; m.material = eigen(h, m.material); } }); k.add(o); return o; }).catch(() => {});
+    // Der Stamm liegt quer: Mit dem Ende zur Kamera sieht er aus wie ein stacheliges Tier.
+    const stelle = (n, x, z, s) => lader(n, true).then(q => { const o = q.scene.clone(); o.position.set(x, -.05, z); o.rotation.y = n === 'stamm' ? (rn() - .5) * .7 : rn() * 6.3; o.scale.setScalar(s); o.traverse(m => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; m.material = eigen(h, m.material); } }); k.add(o); return o; }).catch(() => {});
     const reihe = (namen, zahl, von, bis, s) => { for (let i = 0; i < zahl; i++) stelle(namen[rn() * namen.length | 0], (rn() - .5) * 26, von + (bis - von) * rn(), s * (.75 + rn() * .5)); };
     reihe(['fels', 'felsnadel', 'felsplatte'], feld === 'G' ? 9 : 4, feld === 'G' ? -6 : -15, -22, feld === 'G' ? .55 : .8);
     if (!'S~RPT'.includes(feld)) {
       // Je Seite überwiegt eine Baumart, dazu etwas Unterholz
       const art = (gruen ? [['laubbaum', 'laubbaum2'], ['laubbaum', 'laubbaum2', 'kiefer']] : [['kiefer', 'kiefer2'], ['kiefer2', 'laubbaum2', 'totbaum']])[rn() * 2 | 0]; reihe(art, feld === 'W' ? 17 : 5, feld === 'W' ? -4 : -8, -17, .5);
-      reihe([gruen ? 'busch' : 'trockenbusch'], 4, -3.5, -9, .45); if (feld === 'W') reihe(['stamm'], 1, -3.5, -6, .5);
+      reihe([gruen ? 'busch' : 'trockenbusch'], 4, -3.5, -9, .45); if (feld === 'W') reihe(['stamm'], 1, -4.5, -7, .5);
     }
     if (feld === 'S') reihe(['trockenbusch', 'felsplatte'], 4, -4, -12, .4);
     if ('RPT'.includes(feld)) reihe(['ruine'], feld === 'R' ? 7 : 4, feld === 'R' ? -4.5 : -7, -15, .42);
