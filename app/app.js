@@ -12,6 +12,7 @@ import { PLAETZE, mangel, kampagneGut, packe, entpacke } from './staende.js';
 import { belohne, erforschbar, spezialitaeten, FUNDE, neueKampagne, stelleAuf, nachMission, forsche, spezialisiere } from '../regeln/kampagne.js';
 import { macheFernspiel } from './fernspiel.js';
 import { AKTE, MISSIONEN, FILME, FUNDTEXT } from './missionen.js';
+import { clipZu, clipNachMission, mussSpielen } from './clips.js';
 import { hebeAn, erledigt, naechste, lage, bilanzVon, nachSieg } from './fortschritt.js';
 import { ORTE, weltkarte, besitz } from './welt.js';
 const mission = n => MISSIONEN.find(m => m.datei === n), NAMEN = MISSIONEN.map(m => m.datei);
@@ -394,6 +395,8 @@ const NAME = (id, L) => { const u = L.find(v => v.id === id); return u ? voll(u)
 async function wiederhole(live = false) {
   const { vorher, ereignisse } = letzter(), bekannt = [...vorher.einheiten];
   for (const e of ereignisse) if (['gebaut', 'getrieben'].includes(e.art) || (e.art === 'uebergelaufen' && !bekannt.some(u => u.id === e.id))) bekannt.push({ id: e.id, typ: e.typ }); else if (e.art === 'verstaerkung') bekannt.push(...e.einheiten);
+  const zeuge = p.bot ? (p.bot.seite === 'A' ? 'B' : 'A') : null, film = live && !p.fern ? e => clipZu(e, vorher, zeuge, D.einheiten) : () => null; // Beim erneuten Ansehen und in Fernpartien läuft kein Clip
+  for (const e of ereignisse) { const c = film(e) ?? (e.art === 'satellit' && e.einsatz === 'orbital' && !p.fern ? 'orbitalschlag' : null); if (c && faellig(c)) bereite(c); }
   spielt = true; ansicht.nebel(nebelbild(vorher, vorher.blick)); ansicht.nacht(R.istNacht(vorher)); kopf(vorher, 'Beide Pläne laufen ab', null); if (live) schritte(vorher, 'kampf'); else $('schritte').hidden = true;
   const weg = knopf('Überspringen', () => ansicht.ueberspringe(), { aus: true }); setTimeout(() => { weg.disabled = false; }, 1500);
   const k = [weg], n = id => NAME(id, bekannt);
@@ -404,7 +407,7 @@ async function wiederhole(live = false) {
     befoerdert: () => `${n(e.id)} steigt auf: ${RAENGE[e.rang]}`, eingenommen: () => 'Gebäude eingenommen', fund: () => `${n(e.id)} sichert einen Fund`, flut: () => 'Der Damm bricht!', einschlag: () => 'Orbitalschlag!', entkommen: () => `${n(e.id)} entkommt`, gewachsen: () => `${n(e.id)} wächst mit der Sonne`, verstaerkung: () => `${SEITE[e.seite].name}: Verstärkung trifft ein`, uebergelaufen: () => `${n(e.id)} läuft über`, getrieben: () => `Ein neuer Trieb: ${D.einheiten[e.typ].name}`, geborgen: () => `${n(e.id)} birgt ${e.wert} Material`, gebaut: () => `${D.einheiten[e.typ].name} gebaut`, eingestiegen: () => `${n(e.id)} steigt ein`, bau_blockiert: () => 'Die Fabrik ist besetzt, es wird nichts gebaut', ausgestiegen: () => `${n(e.id)} steigt aus`,
   })[e.art]?.();
   if (!ereignisse.length) { $('info').innerHTML = '<b>Zuschauen</b><br>In dieser Phase ist nichts passiert.'; await new Promise(r => setTimeout(r, 1200)); }
-  try { await ansicht.spiele(vorher, ereignisse, e => { $('info').innerHTML = `<b>${e.art === 'angriff' ? 'Kampf' : 'Zuschauen'}</b><br>${satz(e) ?? ''}`; }); } catch (e) { console.error('Wiedergabe', e); } // Der Ausgang ist schon gespeichert, es geht weiter.
+  try { await ansicht.spiele(vorher, ereignisse, e => { $('info').innerHTML = `<b>${e.art === 'angriff' ? 'Kampf' : 'Zuschauen'}</b><br>${satz(e) ?? ''}`; }, async e => { const c = film(e); if (c) await clip(c, c === 'legende' ? `${n(e.id)}: Legende` : null); }); } catch (e) { console.error('Wiedergabe', e); } // Der Ausgang ist schon gespeichert, es geht weiter.
   if (vorher.nebel || vorher.minen) { ansicht.nebel(nebelbild(p.zustand, blick())); ansicht.zeige(offen()); }
   spielt = false;
 }
@@ -490,6 +493,7 @@ function menue() {
     knopf(`Gegenüberstellung im Kampf: ${grossAn() ? 'an' : 'aus'}`, () => { schalteGross(); menueNeu(); }),
     knopf(`Ton: ${tonAn() ? 'an' : 'aus'}`, () => { schalteTon(!tonAn()); menueNeu(); }),
     ...(p.kampagne ? [musikknopf()] : []),
+    ...(p.fern ? [] : [knopf(kurzText(), () => { schalteKurz(); menueNeu(); })]),
     knopf('Ton testen', async () => { const text = await testeTon(); zu(); blatt(`<h2>Tontest</h2><p>${text}</p>`, [knopf('Zurück', menueNeu, { haupt: true })], { durch: true, seite: s }); }),
     knopf('Spielstände', () => staende(menueNeu, !p.kampagne && !p.fern)),
     knopf('Einheiten', () => lexikon(menueNeu)),
@@ -613,7 +617,7 @@ function kartenwahl(bot) {
   if (bot) { const b = knopf('', () => { mitNebel = !mitNebel; sag(); }), sag = () => { b.innerHTML = `<b>${mitNebel ? '☑' : '☐'} Nebel des Krieges</b><span>${mitNebel ? 'Gegner siehst du nur in Sichtweite. Der Computer auch.' : 'Beide Seiten sehen die ganze Karte.'}</span>`; b.setAttribute('aria-pressed', mitNebel); }; sag(); $('wahlen').before(b); b.className = 'nebelwahl'; }
 }
 async function neu() { gegnerwahl(); }
-async function beginne(datei, bot = null, nebel = false, ausbau = false) { const karte = await hole(`daten/karten/${datei}.json`); p = { bot: bot && { ...bot, saat: Date.now() % 1000003 }, zustand: R.neuePartie(karte, datei, { nebel, ausbau: ausbau && Boolean(karte.bunker) }), schritt: 'zug', zuege: [], angriffe: [], letzte: null }; wahl = ziel = fremd = null; sichere(); await sicher(buehne); if (ansicht) einstieg(); }
+async function beginne(datei, bot = null, nebel = false, ausbau = false) { const karte = await hole(`daten/karten/${datei}.json`); speichereListe(IN_PARTIE, []); p = { bot: bot && { ...bot, saat: Date.now() % 1000003 }, zustand: R.neuePartie(karte, datei, { nebel, ausbau: ausbau && Boolean(karte.bunker) }), schritt: 'zug', zuege: [], angriffe: [], letzte: null }; wahl = ziel = fremd = null; sichere(); await sicher(buehne); if (ansicht) einstieg(); }
 function einstieg() {
   const ich = p.bot?.seite === 'A' ? 'B' : 'A', fabrik = p.zustand.gebaeude.some(g => g.art === 'fabrik'), wer = ich === 'A' ? 'Kundschaftertrupp' : 'Bergungsroboter';
   const schritt = ich === 'B' ? 'Der Computer hat seinen ersten Zug schon verdeckt geplant. Wähle Ziele, falls ein Gegner in Reichweite ist, und tippe auf „Fertig“. Danach bewegst du.'
@@ -657,7 +661,7 @@ function kampagne(frisch = null) {
   if (roh) return blatt('<h2>Fortschritt nicht lesbar</h2><p>Der gespeicherte Stand der Kampagne ist beschädigt oder stammt aus einer neueren Fassung. Eine aktuelle App kann ihn vielleicht öffnen. Beginnst du neu, bleibt er als Sicherung im Browser liegen.</p>', [
     knopf('Als Datei sichern', () => gibDatei(roh, 'Kampagne')), knopf('Neu beginnen', () => { try { localStorage.setItem(KAMPAGNE + '.defekt', roh); localStorage.removeItem(KAMPAGNE); } catch { return meldung('Nicht gespeichert', 'Der Browser hat keinen Platz mehr. Sichere den Stand zuerst als Datei.', () => kampagne()); } kampagne(); }), knopf('Zurück', start, { haupt: true })]);
   if (!k) {
-    blatt(`<h2>Kampagne</h2><p>Vier Akte, von der ersten Erkundung bis zur letzten Schlacht. Wer überlebt, sammelt Erfahrung und kommt in die nächste mit. Wer fällt, ist verloren.</p><p>Wie stark soll der Gegner sein?</p><div class="karten" id="wahlen"></div>`, [...(alleFilme ? [knopf('Filme ansehen', filmliste)] : []), knopf('Zurück', start, { haupt: true })]);
+    blatt(`<h2>Kampagne</h2><p>Vier Akte, von der ersten Erkundung bis zur letzten Schlacht. Wer überlebt, sammelt Erfahrung und kommt in die nächste mit. Wer fällt, ist verloren.</p><p>Wie stark soll der Gegner sein?</p><div class="karten" id="wahlen"></div>`, [...(alleFilme || liste(JE).length ? [knopf('Filme ansehen', filmliste)] : []), knopf('Zurück', start, { haupt: true })]);
     return auswahl('wahlen', [['Leicht', 'Für die Geschichte.', 'leicht'], ['Mittel', 'Verzeiht wenige Fehler.', 'mittel'], ['Schwer', 'Denkt voraus.', 'schwer']].map(([t, x, stufe]) => [t, x, () => {
       const n = { erledigt: [], stufe, stand: neueKampagne('A'), bilanz: {} }; try { localStorage.removeItem(EINSATZ); } catch { /* dann gibt es auch keinen */ } merke(n); speichereGesehen([]); film('intro', () => kampagne());
     }]));
@@ -669,7 +673,7 @@ function kampagne(frisch = null) {
     ...(n ? [] : [knopf('Abspann ansehen', () => abspann(k.stand), { haupt: true })]),
     ...(leute.length || k.stand.technik?.length || k.stand.funde?.length ? [knopf('Truppe und Forschung', seite(`<h2>Truppe und Forschung</h2>${mannschaft('Deine Veteranen', leute)}${k.stand.technik?.length ? `<h3>Erforscht</h3><ul>${k.stand.technik.map(n => `<li><b>${D.technik[n].name}</b>: ${D.technik[n].text}</li>`).join('')}</ul>` : ''}${fundliste(k.stand)}`))] : []),
     ...(tafel(k.stand.tafel) ? [knopf('Gedenktafel', seite(tafel(k.stand.tafel)))] : []),
-    alleFilme || gesehen().length ? knopf('Filme ansehen', filmliste) : knopf('Intro ansehen', () => film('intro', () => kampagne())),
+    alleFilme || gesehen().length || liste(JE).length ? knopf('Filme ansehen', filmliste) : knopf('Intro ansehen', () => film('intro', () => kampagne())),
     knopf('Kampagne löschen', () => blatt('<h2>Ganze Kampagne löschen?</h2><p>Alle eroberten Gebiete, Veteranen und die Gedenktafel gehen verloren. Du fängst wieder bei der ersten Mission an.</p>', [knopf('Alles löschen', () => { localStorage.removeItem(KAMPAGNE); localStorage.removeItem(EINSATZ); kampagne(); }), knopf('Abbrechen', () => kampagne(), { haupt: true })])),
     knopf('Zurück', start),
   ]);
@@ -691,18 +695,41 @@ function kampagne(frisch = null) {
 }
 /** Filme zu Missionen laufen je Kampagne einmal von selbst, danach nur auf Wunsch. */
 const GESEHEN = 'battle.filme';
-const gesehen = () => { try { return JSON.parse(localStorage.getItem(GESEHEN) ?? '[]').filter(n => FILME[n]); } catch { return []; } };
-const speichereGesehen = L => { try { localStorage.setItem(GESEHEN, JSON.stringify(L)); } catch { /* dann läuft der Film eben noch einmal */ } };
+const liste = ort => { try { return JSON.parse(localStorage.getItem(ort) ?? '[]').filter(n => FILME[n]); } catch { return []; } };
+const speichereListe = (ort, L) => { try { localStorage.setItem(ort, JSON.stringify(L)); } catch { /* dann läuft der Film eben noch einmal */ } };
+const gesehen = () => liste(GESEHEN), speichereGesehen = L => speichereListe(GESEHEN, L);
 const alleFilme = new URLSearchParams(location.search).has('filme'); // zum Prüfen: zeigt auch Filme, die noch nicht dran waren
-const filmliste = () => blatt('<h2>Filme</h2>', [...(alleFilme ? Object.keys(FILME) : ['intro', ...gesehen()]).map(n => knopf(FILME[n].name, () => film(n, filmliste))), knopf('Zurück', () => kampagne(), { haupt: true })]);
+const filmliste = () => blatt('<h2>Filme</h2>', [...(alleFilme ? Object.keys(FILME) : [...new Set(['intro', ...gesehen(), ...liste(JE)])].sort((a, b) => Boolean(FILME[a].kurz) - Boolean(FILME[b].kurz))).map(n => knopf(FILME[n].name, () => film(n, filmliste))), knopf(kurzText(), () => { schalteKurz(); filmliste(); }), knopf('Zurück', () => kampagne(), { haupt: true })]);
+// ---- Kurze Clips zu besonderen Momenten: je Kampagne oder Einzelpartie höchstens einmal von selbst ----
+const IN_PARTIE = 'battle.filme.partie', JE = 'battle.filme.kurz', KURZ = 'battle.kurzfilme'; // JE merkt sich alle je gezeigten Clips, nur diese stehen in der Filmliste
+const kurzAn = () => { try { return (localStorage.getItem(KURZ) ?? (matchMedia('(prefers-reduced-motion:reduce)').matches ? 'aus' : 'an')) === 'an'; } catch { return true; } };
+const schalteKurz = () => { try { localStorage.setItem(KURZ, kurzAn() ? 'aus' : 'an'); } catch { /* ohne Speicher bleibt es, wie es ist */ } };
+const kurzText = () => `Kurze Filme: ${kurzAn() ? 'an' : 'aus'}`;
+const clipOrt = kampagne => (kampagne ? GESEHEN : IN_PARTIE);
+const faellig = (name, kampagne = Boolean(p?.kampagne)) => mussSpielen(name, { an: kurzAn(), gesehen: liste(clipOrt(kampagne)) });
+const vorrat = {};
+/** Lädt einen Clip im Voraus. Liefert null, wenn er fehlt oder kein Netz da ist, wirft nie. */
+function bereite(name) {
+  const pfad = filmPfad(name);
+  return vorrat[pfad] ??= fetch(pfad).then(async a => { if (!a.ok) throw new Error(a.status); return new Blob([await a.arrayBuffer()], { type: 'video/mp4' }); }).catch(e => { console.warn('Clip', name, e); delete vorrat[pfad]; return null; });
+}
+/** Spielt einen fälligen Clip. Kommt er nicht rechtzeitig aus dem Netz, geht das Spiel ohne ihn weiter und er bleibt für das nächste Mal offen. */
+async function clip(name, text = null, kampagne = Boolean(p?.kampagne)) {
+  if (!name || !faellig(name, kampagne)) return;
+  const decke = document.createElement('div'); decke.className = 'decke'; document.body.append(decke); // solange gewartet wird, geht kein Tipp daneben
+  const daten = await Promise.race([bereite(name), new Promise(r => setTimeout(r, 1500, null))]); decke.remove();
+  if (!daten) return;
+  const ort = clipOrt(kampagne); speichereListe(ort, [...liste(ort), name]); speichereListe(JE, [...new Set([...liste(JE), name])]);
+  await new Promise(fertig => film(name, fertig, { daten, text })); delete vorrat[filmPfad(name)];
+}
 const ZWEIGE = { pioniere: 'Pioniere', waffen: 'Waffen', buendnis: 'Bündnis' };
 const danach = n => { const L = Object.values(D.technik).filter(t => t.nach === n).map(t => t.name); return L.length ? `<br><i>Danach möglich: ${L.join(', ')}</i>` : ''; };
 /** Vor der Mission: offene Forschung und Spezialitäten vergeben. Liefert true, solange noch etwas zu wählen ist. */
 function vorbereitung(k, name) {
-  const waehle = (html, L, tu) => { blatt(`${html}<div class="karten" id="wahlen"></div>`, [knopf('Zurück', () => kampagne())]); auswahl('wahlen', L.map(([n, t]) => [t.name, t.text, () => { besprechung({ ...k, stand: tu(n) }, name); }])); return true; }; // Gespeichert wird erst mit „Los geht’s“, sonst überschriebe ein laufender Einsatz die Wahl
+  const waehle = (html, L, tu, vorher = null) => { blatt(`${html}<div class="karten" id="wahlen"></div>`, [knopf('Zurück', () => kampagne())]); auswahl('wahlen', L.map(([n, t]) => [t.name, t.text, async () => { await vorher?.(n); besprechung({ ...k, stand: tu(n) }, name); }])); return true; }; // Gespeichert wird erst mit „Los geht’s“, sonst überschriebe ein laufender Einsatz die Wahl
   const akt = mission(name).akt, offen = erforschbar(k.stand, D.technik, akt), zahl = k.stand.forschung ?? 0;
   if (zahl > 0 && offen.length) return waehle(`<h2>Forschung</h2><p>Aus den Laboren: ${zahl === 1 ? 'Ein Projekt' : `${zahl} Projekte`}. Was du wählst, gilt für den Rest der Kampagne, auch für neu gebaute Einheiten.</p>`,
-    Object.keys(ZWEIGE).flatMap(z => offen.filter(([, t]) => t.zweig === z)).map(([n, t]) => [n, { name: `${ZWEIGE[t.zweig]}: ${t.name}`, text: t.text + danach(n) }]), n => forsche(k.stand, n));
+    Object.keys(ZWEIGE).flatMap(z => offen.filter(([, t]) => t.zweig === z)).map(([n, t]) => [n, { name: `${ZWEIGE[t.zweig]}: ${t.name}`, text: t.text + danach(n) }]), n => forsche(k.stand, n), n => clip(`forschung_${D.technik[n].zweig}`, `Erforscht: ${D.technik[n].name}`, true));
   const i = akt >= 1 ? k.stand.kader.findIndex(u => spezialitaeten(u, D.technik).length) : -1;
   if (i < 0) return false;
   const u = k.stand.kader[i];
@@ -730,29 +757,50 @@ function missionsende() {
   const neu = nachSieg(k, k.mission, belohne(nachMission(k.stand, z, k.reserve, k.mission), m.preis), bilanzVon(z, 'A')), n = naechste(neu, MISSIONEN);
   merke(neu);
   if (einmal(m.filmSieg, () => { musik(stueck()); missionsende(); })) return;
+  const amEnde = clipNachMission(m, MISSIONEN); if (amEnde && faellig(amEnde)) { const q = p; return clip(amEnde).then(() => { if (p === q) zeigeSieg(); }); }
+  zeigeSieg();
+  function zeigeSieg() {
   erzaehle(`<h2>▲ ${m.name}: geschafft</h2><p>${GRUND[z.grund]} Runde ${z.runde}.</p>${absaetze(m.sieg)}${m.neben ? `<p><b>Belohnung:</b> ${m.lohn}</p>` : ''}${z.fund?.gesichert ? `<p><b>Gesichert:</b> ${FUNDTEXT[m.datei]}</p>` : ''}${mannschaft('Kommen mit', neu.stand.kader.filter(u => rang(u) > 0))}${gedenken({ gefallene: z.gefallene.filter(g => g.seite === 'A') })}`,
     [n || m.neben ? knopf('Zur Weltkarte', () => kampagne(k.mission), { haupt: true }) : knopf('Ende der Kampagne', () => abspann(neu.stand), { haupt: true }), ...kampf, knopf('Startbildschirm', start)], { durch: true, seite: 'A' });
+  }
 }
-/** Spielt einen Film passend zur Bildschirmlage. Ohne Netz oder bei Fehlern geht es direkt weiter. */
-async function film(name, danach) {
-  musik(false); blatt('<h2>Einen Moment …</h2>', [knopf('Überspringen', () => schluss())]);
-  let fertig = false, url = null, nr = 0, zeile = '';
+/** Meldet Eingabe, Leertaste, Escape und Gamepad-Knöpfe. Was beim Start schon gedrückt ist, zählt nicht. Liefert eine Funktion zum Abmelden. */
+function beiDruck(tu) {
+  let aus = false, vor = null;
+  const taste = e => { if (e.repeat || !['Enter', ' ', 'Escape'].includes(e.key)) return; e.preventDefault(); e.stopPropagation(); tu(); };
+  const gedrueckt = () => { try { return [...(navigator.getGamepads?.() ?? [])].some(g => g?.buttons.some(b => b.pressed)); } catch { return false; } };
+  const lauf = () => { if (aus) return; const da = gedrueckt(); if (da && vor === false) tu(); vor = da; if (!aus) requestAnimationFrame(lauf); };
+  addEventListener('keydown', taste, true); requestAnimationFrame(lauf);
+  return () => { aus = true; removeEventListener('keydown', taste, true); };
+}
+const filmPfad = name => `intro/${name}${matchMedia('(orientation:portrait)').matches ? '_hoch' : ''}.mp4`;
+/** Spielt einen Film passend zur Bildschirmlage. Ohne Netz oder bei Fehlern geht es direkt weiter. Mit daten läuft ein kurzer Clip mitten im Spiel: Blatt und Musik bleiben, ein Klick genügt zum Überspringen. */
+async function film(name, danach, { daten: vorab = null, text = null } = {}) {
+  if (!vorab) { musik(false); blatt('<h2>Einen Moment …</h2>', [knopf('Überspringen', () => schluss())]); }
+  const kurz = Boolean(vorab); let fertig = false, url = null, nr = 0, zeile = '';
   const hoch = matchMedia('(orientation:portrait)');
   const d = document.createElement('div'), v = document.createElement('video'), t = document.createElement('p');
-  const schluss = () => { if (fertig) return; fertig = true; hoch.onchange = null; v.pause(); d.remove(); if (url) URL.revokeObjectURL(url); danach(); };
+  const zeilen = text ? [[.4, text]] : FILME[name].text;
+  const schluss = () => { if (fertig) return; fertig = true; hoch.onchange = null; lauscheAus(); clearTimeout(wache); v.pause(); d.remove(); if (url) URL.revokeObjectURL(url); danach(); };
   d.className = 'intro'; v.playsInline = true; v.muted = !tonAn(); v.onended = v.onerror = schluss;
   t.className = 'terminal';
-  v.ontimeupdate = () => { const neu = [...FILME[name].text].reverse().find(([s]) => v.currentTime >= s)?.[1] ?? ''; if (neu !== zeile) { zeile = t.textContent = neu; blendeEin([t]); } };
+  v.ontimeupdate = () => { const neu = [...zeilen].reverse().find(([s]) => v.currentTime >= s)?.[1] ?? ''; if (neu !== zeile) { zeile = t.textContent = neu; blendeEin([t]); } };
   const los = knopf('▶ Abspielen', () => { los.hidden = true; v.play().catch(schluss); }); los.hidden = true;
   const weg = knopf('Überspringen', schluss); weg.className = 'weg'; d.append(v, t, los, weg);
+  const druck = () => { if (los.hidden) schluss(); else los.click(); }, lauscheAus = beiDruck(druck); // Taste oder Gamepad
+  let wache = 0; if (vorab) { d.onclick = schluss; wache = setTimeout(schluss, 15000); } // hängt das Abspielen, geht das Spiel trotzdem weiter
   const lade = async () => {
-    const meine = ++nr, a = await fetch(`intro/${name}${hoch.matches ? '_hoch' : ''}.mp4`); if (!a.ok) throw new Error(a.status);
-    const daten = new Blob([await a.arrayBuffer()], { type: 'video/mp4' }); // Safari braucht den Typ, auch wenn der Server ihn nicht nennt
+    const meine = ++nr; let daten = vorab; vorab = null;
+    if (!daten) { const a = await fetch(filmPfad(name)); if (!a.ok) throw new Error(a.status); daten = new Blob([await a.arrayBuffer()], { type: 'video/mp4' }); } // Safari braucht den Typ, auch wenn der Server ihn nicht nennt
     if (fertig || meine !== nr) return;
     const stelle = v.currentTime || 0, alt = url;
     v.src = url = URL.createObjectURL(daten); if (stelle) v.currentTime = stelle; if (alt) URL.revokeObjectURL(alt);
     if (!d.isConnected) document.body.append(d);
-    await v.play().catch(() => { if (!fertig && meine === nr) los.hidden = false; }); // iOS verlangt manchmal ein eigenes Tippen
+    await v.play().catch(async () => {
+      if (fertig || meine !== nr) return;
+      if (!kurz) { los.hidden = false; return; }
+      v.muted = true; await v.play().catch(schluss); // mitten im Spiel lieber stumm als eine Rückfrage
+    }); // iOS verlangt manchmal ein eigenes Tippen
   };
   hoch.onchange = () => { lade().catch(() => { /* die laufende Fassung spielt weiter */ }); }; // Gerät gedreht: gleiche Stelle, andere Fassung
   try { await lade(); } catch (e) { console.warn('Film', name, e); schluss(); }

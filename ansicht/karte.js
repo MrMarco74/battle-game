@@ -521,8 +521,8 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     return { id: u.id, typ: u.typ, seite: u.seite, lp: u.lp, feld, bau, name: titel(u), farbe: FARBE[lager(u)], zusatz: [r ? RAENGE[r] : '', g ? g.name + (g.deckung ? `, Deckung ${g.deckung}` : '') : ''].filter(Boolean).join(' · ') };
   };
 
-  /** Spielt Ereignisse ab dem Zustand „vorher“ ab. melde(text) beschreibt den Schritt. */
-  async function spiele(vorher, ereignisse, melde) {
+  /** Spielt Ereignisse ab dem Zustand „vorher“ ab. melde(text) beschreibt den Schritt. davor hält an, solange etwas anderes läuft, entfällt aber nach „Überspringen“. */
+  async function spiele(vorher, ereignisse, melde, davor) {
     abbruch = false; tempo = 1; markiere(); zeige(vorher);
     let minen = vorher.minen ?? [], sperren = vorher.sperren ?? []; const hierNicht = v => q => q.x !== v.x || q.y !== v.y;
     const bauten = vorher.gebaeude.map(g => ({ ...g })), besetzt = new Map(vorher.einheiten.filter(u => u.in !== null).map(u => [u.id, u.in]));
@@ -532,6 +532,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     try { for (const [i, v] of ereignisse.entries()) {
       const u = U.get(v.id), e = einheiten.get(v.id);
       if (!u && ['repariert', 'befoerdert', 'gewachsen', 'verseucht', 'eingestiegen'].includes(v.art)) continue; // im Nebel erst danach aufgetaucht
+      if (!abbruch) await davor?.(v);
       if (v.art === 'bewegt' || v.art === 'ausgestiegen') {
         const a = e ?? neu(u); if (!e) { setze(a, ...pos(...v.weg[0])); besetzt.delete(v.id); plus(v.aus); plus(v.id); } melde?.(v); blicke(...v.weg.at(-1)); zoomZiel = .72 * MASS; await dauer(250, () => {}); ton('fahren', v.weg.length * .24 / tempo, u.seite, SCHWER.has(u.typ), u.typ);
         for (let i = 1; i < v.weg.length; i++) { const [x, z] = pos(...v.weg[i - 1]), [p, q] = pos(...v.weg[i]); richte(a, p - x, q - z); await dauer(230, t => { setze(a, x + (p - x) * t, z + (q - z) * t); schatten(); }); }

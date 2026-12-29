@@ -317,4 +317,13 @@ export const FILME = {
   mond: { name: 'Rückfallebene', text: [
     [0.6, 'EARTH CONTROL: SIGNAL LOST'], [5.4, 'EARTH FORCES: ELIMINATED'], [10.4, 'DIRECTIVE: UNCHANGED'], [15.5, ''], [19.7, 'ACTIVATING FALLBACK'],
   ] },
+  // Kurze Clips zu besonderen Momenten, siehe clips.js. Im Spiel steht bei Forschung und Legende der passende Name darin.
+  satelliten: { kurz: true, name: 'Das Kontrollzentrum', text: [[0.4, 'Die alte Station antwortet.']] },
+  satellit_all: { kurz: true, name: 'Der erste Blick von oben', text: [[0.4, 'Da oben hört uns noch etwas.']] },
+  orbitalschlag: { kurz: true, name: 'Orbitalschlag', text: [] },
+  forschung_pioniere: { kurz: true, name: 'Forschung: Pioniere', text: [[0.4, 'Neues aus den Laboren: Pioniere']] },
+  forschung_waffen: { kurz: true, name: 'Forschung: Waffen', text: [[0.4, 'Neues aus den Laboren: Waffen']] },
+  forschung_buendnis: { kurz: true, name: 'Forschung: Bündnis', text: [[0.4, 'Neues aus den Laboren: Bündnis']] },
+  legende: { kurz: true, name: 'Legende', text: [[0.4, 'Aus einem Rekruten ist eine Legende geworden.']] },
+  gebiet_erobert: { kurz: true, name: 'Erobertes Land', text: [[0.4, 'Dieses Land gehört wieder uns.']] },
 };
