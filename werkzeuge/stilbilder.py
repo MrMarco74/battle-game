@@ -10,7 +10,7 @@
 Uhr und Zufall sind angehalten, zwei Läufe auf demselben Rechner ergeben dieselben Bilder. Braucht playwright mit Chromium, für --gegen
 und die Übersicht bogen.jpg auch Pillow und numpy. Rückgabewert 1 bei Fehlern in der Konsole oder ausgefallenen Szenen.
 """
-import argparse, functools, http.server, json, os, signal, socketserver, subprocess, sys, threading
+import argparse, functools, http.server, json, os, re, signal, socketserver, subprocess, sys, threading
 from pathlib import Path
 
 WURZEL = Path(__file__).resolve().parent.parent
@@ -146,25 +146,25 @@ def ruhe(p): p.wait_for_load_state('networkidle'); p.wait_for_timeout(300); p.ev
 
 def ablauf(p, url, stil):
     """Wechsel des Stils in der App: die laufende Partie muss danach genau gleich weitergehen"""
-    p.goto(url + '?stilwahl'); p.wait_for_function('window.battle?.R'); partie(p); stand = p.evaluate('JSON.stringify(battle.p)'); gut = []
+    p.goto(url + '?stilwahl'); p.wait_for_function('window.battle?.R', polling=50); partie(p); stand = p.evaluate('JSON.stringify(battle.p)'); gut = []
     pruefe = lambda was, wahr: gut.append((was, bool(wahr)))
     ziel = json.loads(p.evaluate("import('./ansicht/stile/verzeichnis.js').then(m=>JSON.stringify(m.finde('" + stil + "')))"))
-    p.evaluate("document.getElementById('menue').click()"); drueck(p, 'Grafikstil'); k = p.locator('#stile button', has_text=ziel['name']).first
+    p.evaluate("document.getElementById('menue').click()"); drueck(p, 'Grafikstil'); k = p.locator('#stile button').filter(has=p.locator('b', has_text=re.compile('^' + re.escape(ziel['name']) + '$'))).first
     pruefe('Standard ist vorgewählt', p.locator('#stile button').first.get_attribute('aria-pressed') == 'true')
     k.focus(); pruefe('Knopf nimmt den Fokus', k.evaluate('e=>document.activeElement===e'))
     with p.expect_navigation(): p.keyboard.press('Enter')
     def da():
-        p.wait_for_function('window.battle?.R')
+        p.wait_for_function('window.battle?.R', polling=50)
         for _ in range(200):
             p.evaluate('lauf(3,33)'); p.wait_for_timeout(60)
             if p.evaluate("()=>Boolean(battle.ansicht&&!battle.spielt&&!document.getElementById('blatt').className)"): return True
     pruefe('zurück in der Partie', da()); pruefe('Partie unverändert', p.evaluate('JSON.stringify(battle.p)') == stand)
     an = lambda: p.evaluate('document.documentElement.dataset.stil??null'); wahl = lambda: p.evaluate("localStorage.getItem('battle.grafikstil')")
     pruefe('Stil an und gespeichert', an() == stil and wahl() == stil)
-    p.goto(url + '?stilwahl&stil=standard'); p.wait_for_function('window.battle?.R'); pruefe('Adresse hat Vorrang und speichert nicht', an() is None and wahl() == stil)
-    p.goto(url); p.wait_for_function('window.battle?.R'); fertig = ziel['fertig']; pruefe('im Menü nur fertige Stile', (an() == stil) == fertig and (p.get_by_role('button', name='Grafikstil').count() > 0 or not fertig))
-    p.evaluate("localStorage.setItem('battle.grafikstil','gibtsnicht')"); p.goto(url + '?stilwahl'); p.wait_for_function('window.battle?.R'); pruefe('unbekannte Wahl ergibt Standard', an() is None)
-    p.route(f'**/ansicht/stile/{stil}.js', lambda r: r.abort()); p.goto(url + '?stil=' + stil); p.wait_for_function('window.battle?.R'); p.wait_for_selector('#blatt.titel'); pruefe('fehlende Stildatei ergibt Standard', an() is None)
+    p.goto(url + '?stilwahl&stil=standard'); p.wait_for_function('window.battle?.R', polling=50); p.wait_for_selector('#blatt.titel'); pruefe('Adresse hat Vorrang und speichert nicht', an() is None and wahl() == stil)
+    p.goto(url); p.wait_for_function('window.battle?.R', polling=50); p.wait_for_selector('#blatt.titel'); fertig = ziel['fertig']; pruefe('im Menü nur fertige Stile', (an() == stil) == fertig and (p.get_by_role('button', name='Grafikstil').count() > 0 or not fertig))
+    p.evaluate("localStorage.setItem('battle.grafikstil','gibtsnicht')"); p.goto(url + '?stilwahl'); p.wait_for_function('window.battle?.R', polling=50); p.wait_for_selector('#blatt.titel'); pruefe('unbekannte Wahl ergibt Standard', an() is None)
+    p.route(f'**/ansicht/stile/{stil}.js', lambda r: r.abort()); p.goto(url + '?stil=' + stil); p.wait_for_function('window.battle?.R', polling=50); p.wait_for_selector('#blatt.titel'); pruefe('fehlende Stildatei ergibt Standard', an() is None)
     return [w for w, ok in gut if not ok]
 
 def eine(a, name):
@@ -181,7 +181,7 @@ def eine(a, name):
             stil = 'vorlage' if a.stil == 'standard' else a.stil; mangel = ablauf(p, basis, stil); F = [f for f in F if 'ERR_FAILED' not in f and 'Grafikstil lädt nicht' not in f] + ['Ablauf: ' + m for m in mangel]
             b.close(); return dict(szene=name, aufrufe=0, dreiecke=0, fehler=F)
         if 'app' in o:
-            p.goto(basis + wahl + '&stilwahl'); p.wait_for_function('window.battle?.R'); p.wait_for_selector('#blatt.offen'); p.add_style_tag(content='#bps{visibility:hidden}*{transition:none!important;animation:none!important}')
+            p.goto(basis + wahl + '&stilwahl'); p.wait_for_function('window.battle?.R', polling=50); p.wait_for_selector('#blatt.offen'); p.add_style_tag(content='#bps{visibility:hidden}*{transition:none!important;animation:none!important}')
             if o['app'] == 'spiel':
                 partie(p)
                 if o.get('menue'): p.evaluate("document.getElementById('menue').click()")
@@ -189,7 +189,7 @@ def eine(a, name):
                 for k in o['app']: drueck(p, k)
             ruhe(p)
         else:
-            p.goto(basis + 'stilbilder.html' + wahl); p.wait_for_function('window.fertig'); p.add_style_tag(content='*{transition:none!important;animation:none!important}')
+            p.goto(basis + 'stilbilder.html' + wahl); p.wait_for_function('window.fertig', polling=50); p.add_style_tag(content='*{transition:none!important;animation:none!important}')
             if 'einzel' in o: p.evaluate('o=>einzel(o)', o)
             else: p.evaluate('([o,n,g])=>karte(o,n,g)', [o, {k: v['name'] for k, v in D.items()}, lade('gelaende.json')])
         zahl = p.evaluate('()=>{Zahl.a=Zahl.d=0;schritt(1,33);return [Zahl.a,Math.round(Zahl.d)]}'); p.screenshot(path=str(Path(a.ziel) / f'{name}.png')); b.close()

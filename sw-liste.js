@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29d",
- "stand": "7328b52056",
+ "stand": "c8d32f7b81",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -49,7 +49,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/gemeinsam/geruest.js",
-   "43ef6bf67fcef8498dae7574b168c63232287eb5e63150894e76a69ed41228a5"
+   "eecd6769b17318b4190b4b0c274b4daababed5715f764735567d452d8ebcb71a"
   ],
   [
    "ansicht/stile/gemeinsam/grund.js",
@@ -72,6 +72,22 @@ self.BATTLE = {
    "34b67ca78c1e66b4411eb077d16a4f2281dfc55db03720d4e7a690a4ff7394df"
   ],
   [
+   "ansicht/stile/papier.js",
+   "f3ca8a528d98d8b7d9d1eaa59ff7fe56a42423df8554cfa247c1d174798d412b"
+  ],
+  [
+   "ansicht/stile/papier/figuren.js",
+   "39ef6b83c922f0690778718e4d14e862c3c84de497c21fc3c68c28a097436a31"
+  ],
+  [
+   "ansicht/stile/papier/gelaende.js",
+   "eaf45d52b0f8293b6032b934d8c2eb69128b8a0edee1f2cee5da56b1797b33a4"
+  ],
+  [
+   "ansicht/stile/papier/pappe.js",
+   "0f29069afec3976e15d63991d1e54edca099650d0a2c41e0f43d8a4c7d1ebd43"
+  ],
+  [
    "ansicht/stile/pixel.js",
    "a9b24abed3239cb6ce4a5770b3fef0099f540decfb8b55034a4848ac4cab8fa9"
   ],
@@ -85,7 +101,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/verzeichnis.js",
-   "9c7755e90ab84be1101055250b5bbc8cdc4429296c3a933499e9ae39ddd9db05"
+   "e6800d1bcdbe44ca0e78ec9627b7ea2c4797dc84ea0b2afb2c091f0a0e7aed44"
   ],
   [
    "ansicht/stile/vorlage.js",

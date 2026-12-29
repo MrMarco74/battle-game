@@ -47,6 +47,9 @@ Muster, die am Bildschirm hängen, schwimmen beim Schieben der Karte über den B
 - `bodenStoff(code, { uniforms, kopf })` nimmt eigene Texturen an. `tusche.js` legt in `merke(G)` den Abstand zum Ufer in eine Textur,
   daraus kommen Uferwellen und nasser Sand ohne zusätzliche Zeichenaufrufe.
 
+Tiefenunschärfe trifft leicht Felder und Schilder. `papier.js` rechnet darum auch hier auf die Kartenebene zurück und macht nur unscharf,
+was neben der Karte liegt.
+
 ## Was macheStil liefert
 
 `werte`: `R` (Renderer), `W`, `H` (Felder), `S3` (Feldbreite), `zelle(c, r)` (Geländeart), `gruen`, `leicht` (Handy), `spar`.
@@ -87,6 +90,11 @@ Bauwerke laufen über `lade` und `faerbe`. Die Modelle heissen `bunker` (Hauptqu
 
 - Aus Code: `formen: { panzer: () => geometrie }` im Gerüst. Hilfen `sammel()` und `O()` in `gemeinsam/formen.js`, Farbe je
   Ecke. Einfarbig nach Seite geht so nicht, das ist für Bewuchs und Beiwerk.
+- Ganze Einheiten und Gebäude aus Code: Dieselbe Funktion darf statt einer Geometrie eine Gruppe liefern, mit den beweglichen Teilen
+  unter denselben Namen wie in der Modelldatei und mit eigenen Stoffen. Beispiel `papier/figuren.js` mit dem Baukasten
+  `papier/pappe.js` (`teil`, `kiste`, `prisma`, `rohr`, …). `S(1)` heisst dort Farbe der Seite. Zu beachten:
+  - Die Karte klont Stoffe. Wer `onBeforeCompile` oder eigene Uniforms nutzt, braucht ein eigenes `clone` am Stoff.
+  - Flache, grobe Formen werfen gern Schattenstreifen auf sich selbst: `shadowSide: THREE.BackSide`, und dünne Scheiben mit echter Dicke.
 - Aus Dateien: `modelle/stile/<kennung>/<name>.glb`, dazu **immer** `<name>_leicht.glb`, und die Namen in `dateien: ['panzer', …]`.
   Gleicher Ursprung, gleiche Blickrichtung und Grösse wie `modelle/<name>.glb`. Fehlt eine Datei, kommt das gewohnte Modell.
   Geladen wird erst bei gewähltem Stil.
@@ -123,7 +131,8 @@ Stil darf bei `werte.spar` zusätzlich sparen (weniger Abtastungen im Filter). I
 
 Im Zielordner (ausserhalb des Repos) liegen die Bilder, `bogen.jpg` mit allen und `bericht.json` mit Zeichenaufrufen, Dreiecken und
 Fehlern der Konsole. Uhr und Zufall stehen still, zwei Läufe ergeben dieselben Bilder. Die Szene `wechsel` macht kein Bild, sie prüft den
-Wechsel mitten in der Partie. Für Zeitmessungen taugt das Werkzeug nicht, die gehören auf ein echtes Gerät.
+Wechsel mitten in der Partie. `CONTEXT_LOST_WEBGL` heisst meist, dass andere Programme die Grafikkarte belegen: betroffene Szenen mit `--szenen` wiederholen.
+Für Zeitmessungen taugt das Werkzeug nicht, die gehören auf ein echtes Gerät.
 
 ## Fertig heisst
 

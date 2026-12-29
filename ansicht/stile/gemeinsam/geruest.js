@@ -17,7 +17,8 @@ import { STEMPEL } from './stempel.js';
  *   flach     Facetten statt runder Flächen
  *   weich     Radius weicher Schatten, 0: hart
  *   modelle   'voll', 'mittel' (gröbere Stufe) oder 'bewuchs' (nur Bäume und Felsen gröber)
- *   formen    eigene Formen je Modellname statt der Dateien (siehe formen.js)
+ *   formen    eigene Formen je Modellname statt der Dateien: je eine Funktion, die ein Netz liefert (siehe formen.js) oder eine
+ *             Gruppe mit benannten beweglichen Teilen und eigenen Stoffen (siehe papier/pappe.js)
  *   dateien   Namen mit eigener Modelldatei unter modelle/stile/<kennung>/ (<name>.glb, für Handys <name>_leicht.glb)
  *   rauschen  Shadertext mit hs() und ns(), für neue Stile RAUSCH_GLATT aus grund.js
  * Liefert Werkzeuge für die Stoffe des Stils und in stil die Haken, die für alle gleich sind.
@@ -93,7 +94,7 @@ export function macheGeruest(kennung, { seite: SEITE, filter: bildfilter, tafeln
   // ---- Modelle ----
   const fertig = new Map(), einfarbig = std({ vertexColors: true }), HAUS = /^(bunker|fabrik|mine|ruine|stellung|zentrum)$/, WUCHS = /baum|kiefer|busch|fels|stamm|pilze/;
   async function lade(n, laden, stufe, eigen) {
-    if (formen[n]) { if (!fertig.has(n)) fertig.set(n, formen[n]()); const s = new T.Group(), m = new T.Mesh(fertig.get(n), einfarbig); m.name = n; s.add(m); return { scene: s }; }
+    if (formen[n]) { if (!fertig.has(n)) fertig.set(n, formen[n]()); if (fertig.get(n).isObject3D) return { scene: fertig.get(n).clone() }; const s = new T.Group(), m = new T.Mesh(fertig.get(n), einfarbig); m.name = n; s.add(m); return { scene: s }; }
     const q = await (dateien.includes(n) ? eigen().catch(laden) : modelle === 'mittel' || modelle === 'bewuchs' && WUCHS.test(n) ? stufe('_leicht').catch(laden) : laden()); // die mittlere Stufe zeigt gröbere Flächen, hält aber auch im Zweikampf
     q.scene.traverse(m => { if (!m.isMesh) return; const a = m.material; m.material = m.name === 'glut' ? std({ color: 0x000000, emissive: a.emissive, emissiveIntensity: 1 }) : std({ map: a.map, metalness: HAUS.test(n) || WUCHS.test(n) ? 0 : 1 }); }); return q;
   }
@@ -113,7 +114,7 @@ export function macheGeruest(kennung, { seite: SEITE, filter: bildfilter, tafeln
     kennung, seite: SEITE, male, lade, faerbe, eigene: n => Boolean(formen[n]) || dateien.includes(n), licht,
     grasStoff: () => std({ side: T.DoubleSide, roughness: .2, flatShading: false }), steinStoff: () => std({ flatShading: true }),
     raster: [0x000000, 0], betont: m => { m.defines = { VORN: 1 }; return m; },
-    weg() { ziel?.dispose(); neben?.dispose(); erst?.dispose(); dann.dispose(); arten.dispose(); einfarbig.dispose(); for (const g of fertig.values()) g.dispose(); quad.geometry.dispose(); },
+    weg() { ziel?.dispose(); neben?.dispose(); erst?.dispose(); dann.dispose(); arten.dispose(); einfarbig.dispose(); for (const g of fertig.values()) g.isObject3D ? g.traverse(m => { m.geometry?.dispose(); m.material?.dispose(); }) : g.dispose(); quad.geometry.dispose(); },
   };
   return { zeit, wert, pkt, blende, faktor, std, eigen, roh, bodenStoff, HEX, wahl, macheLaut, stil };
 }
