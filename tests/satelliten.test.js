@@ -152,3 +152,16 @@ test('Orbitalschlag: Erst die Ankündigung bringt den Computer dazu, das Feld zu
   const gefahr = z => { const n = zug(z, bot.planeZug(R.sicht(z, 'B'), 'mittel', 1)); return n.einheiten.filter(u => u.seite === 'B').reduce((m, u) => m + R.imSchlag(mit, u.x, u.y), 0); };
   assert.ok(gefahr(ohne) > 0); assert.equal(gefahr(mit), 0);
 });
+test('Kapsel: Scheitert das Aussteigen im Nebel an einem verborgenen Gegner, geht die Runde trotzdem weiter', () => {
+  const z = feld([() => e('depot', 'A', 3, 4), () => e('kundschafter', 'A', 3, 4, { lp: 40, in: 1 }), () => e('spinne', 'B', 11, 4), () => e('spinne', 'B', 11, 1)]);
+  const [T1, K, G] = z.einheiten, q = { art: 'zug', id: T1.id, x: 7, y: 4 }, plan = R.planung(z); plan.befiehl(q);
+  let geprueft = 0;
+  for (const a of R.aussteigen(plan.zustand, K.id)) {
+    const v = structuredClone(z); Object.assign(R.einheit(v, G.id), a); if (R.sieht(v, 'A', R.einheit(v, G.id))) continue;
+    const r = R.loeseAuf(v, [q, { art: 'aussteigen', id: K.id, ...a }, sat('kapsel', { id: K.id })], []);
+    if (R.einheit(r.zustand, K.id)?.in === null) continue;
+    geprueft++; assert.equal(R.einheit(r.zustand, K.id)?.lp ?? 40, 40);
+    assert.ok(r.ereignisse.some(x => x.art === 'satellit' && x.einsatz === 'kapsel' && !x.plus));
+  }
+  assert.ok(geprueft);
+});

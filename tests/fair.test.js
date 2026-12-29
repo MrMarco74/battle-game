@@ -11,12 +11,13 @@ const D = { einheiten: lies('einheiten.json'), gelaende: lies('gelaende.json'), 
 const R = macheRegeln(D), B = macheBot(D, R);
 const kopie = o => JSON.parse(JSON.stringify(o)), gegner = s => (s === 'A' ? 'B' : 'A');
 
-/** Verändert, was seite nicht sehen kann. art: weg | wund | material | stellung */
+/** Verändert, was seite nicht sehen kann. art: weg | wund | material | arm | stellung */
 function faelsche(z, seite, art) {
   const f = kopie(z), g = gegner(seite), verborgen = new Set(z.einheiten.filter(u => !R.sieht(z, seite, u)).map(u => u.id));
   if (art === 'weg') f.einheiten = f.einheiten.filter(u => !verborgen.has(u.id) && !verborgen.has(u.in));
   if (art === 'wund') for (const u of f.einheiten) if (verborgen.has(u.id)) { u.lp = 1; u.ep = 700; u.gefahren = !u.gefahren; }
   if (art === 'material') { f.material[g] += 5000; f.spuren[g] = []; f.wellen = [{ seite: g, runde: z.runde + 1, einheiten: [{ typ: 'roboter', x: 0, y: 0 }] }]; }
+  if (art === 'arm') { f.material[g] = 0; f.naechsteId += 7; f.gesperrt = { ...f.gesperrt, [g]: ['roboter', 'panzer', 'jaeger', 'haubitze'] }; if (seite === 'B') f.misstrauen = 9; for (const u of f.einheiten) if (u.id % 5 === 0) u.wechselt = z.runde + 1; }
   if (art === 'stellung' && f.satellit) { // fremde Minen, fremde Aufklärung und wann der Gegner seine Satelliten wieder hat
     f.minen = f.minen.filter(m => m.seite === seite || R.sicht(z, seite).minen.some(q => q.x === m.x && q.y === m.y));
     f.signale = f.signale.filter(q => q.seite === seite || q.art === 'stoerung'); f.signale.push({ art: 'aufklaerung', seite: g, x: 5, y: 5, rest: 2 }); f.satellit[g] = 99;
@@ -32,7 +33,7 @@ for (const [karte, stufe, phasen, ausbau = false] of [['senke', 'leicht', 24], [
       if (ausbau && n === 11) z.gebaeude.find(g => g.art === 'zentrum').seite = 'B';
       const zug = B.planeZug(z, stufe, 7), angriff = B.planeAngriff(z, stufe, 7);
       for (const b of zug) if (b.art === 'satellit') einsaetze.add(b.einsatz);
-      for (const art of ['weg', 'wund', 'material', 'stellung']) {
+      for (const art of ['weg', 'wund', 'material', 'arm', 'stellung']) {
         const a = faelsche(z, R.ziehende(z), art), b = faelsche(z, R.angreifende(z), art);
         assert.deepEqual(B.planeZug(a.stand, stufe, 7), zug, `Zug, ${art}, Runde ${z.runde}`);
         assert.deepEqual(B.planeAngriff(b.stand, stufe, 7), angriff, `Angriff, ${art}, Runde ${z.runde}`);

@@ -123,7 +123,7 @@ export function macheRegeln(D) {
   /** Die Stellung, wie diese Seite sie kennt: ohne ungesehene Gegner. blick merkt, für wen sie gilt. */
   function sicht(zustand, seite) {
     const z = kopie(zustand);
-    for (const v of z.einheiten) if (v.seite !== seite) delete v.wechselt; // Niemand weiß es vorher
+    for (const v of z.einheiten) delete v.wechselt; // Niemand weiß es vorher, auch nicht die eigene Seite
     if (z.blick || (!z.nebel && !z.minen)) return z;
     if (z.minen) z.minen = z.minen.filter(m => kenntMine(zustand, seite, m));
     if (z.satellit) { // Störungen spürt man, die Aufklärung des Gegners nicht
@@ -135,6 +135,11 @@ export function macheRegeln(D) {
     z.spuren = { ...z.spuren, [gegner(seite)]: [] };
     z.blick = seite;
     delete z.wellen;
+    // Was der Gegner besitzt und erforscht hat, bleibt verborgen. Beim Material gilt die Annahme, dass er so viel hat wie man selbst.
+    z.material[gegner(seite)] = z.material[seite];
+    if (z.gesperrt) delete z.gesperrt[gegner(seite)];
+    if (seite === 'B') delete z.misstrauen;
+    z.naechsteId = 1 + Math.max(0, ...z.einheiten.map(u => u.id), ...z.spuren[seite].map(q => q.id)); // Sonst verriete die Zahl, wie viel gebaut wurde
     return z;
   }
   /** Jede Seite merkt sich, wo sie einen Gegner zuletzt gesehen hat, bis sie das Feld wieder einsieht oder es zu lange her ist. */
@@ -322,7 +327,8 @@ export function macheRegeln(D) {
     if (b.art === 'satellit') {
       const L = einsaetze(z);
       if (!L || lauf.satellit) falsch('Satelliten nicht bereit');
-      if (!(b.einsatz === 'kapsel' ? L.kapsel.includes(b.id) : ['aufklaerung', 'stoerung', 'material', 'orbital'].includes(b.einsatz) && L[b.einsatz])) falsch('Einsatz nicht möglich');
+      if (!(b.einsatz === 'kapsel' ? L.kapsel.includes(b.id) || (geplant && einheit(z, b.id)) // Im Nebel kann das Aussteigen vorher gescheitert sein
+         : ['aufklaerung', 'stoerung', 'material', 'orbital'].includes(b.einsatz) && L[b.einsatz])) falsch('Einsatz nicht möglich');
       if (['aufklaerung', 'stoerung', 'orbital'].includes(b.einsatz) && !(Number.isInteger(b.x) && Number.isInteger(b.y) && imFeld(z, b.x, b.y))) falsch('Einsatz außerhalb der Karte');
       lauf.satellit = b;
       return;
@@ -419,7 +425,7 @@ export function macheRegeln(D) {
 
   function schaden(z, u, v, gezielt = true) {
     let deckung = fliegt(v) ? 0 : gelaendeAuf(z, v.x, v.y).deckung;
-    if ((T(u).artillerie || T(u).sturm) && imBunker(z, v)) deckung /= 2; // Artillerie schlägt durch die Decke, Sturmtrupps kommen herein
+    if ((T(u).artillerie || T(u).sturm) && !fliegt(v) && gebaeudeAuf(z, v.x, v.y)?.art === 'bunker') deckung /= 2; // Artillerie schlägt durch die Decke, Sturmtrupps kommen herein
     let roh = angriffswert(u, v) * (50 + Math.floor(u.lp / 2)) * (gezielt ? 100 : 50) * (100 - deckung)
       * (100 + bonus(u)) * (100 - bonus(v)) * (karg(z, u) ? 6 : 10);
     if (imBunker(z, u)) roh = roh / 2 * 3;
@@ -492,7 +498,7 @@ export function macheRegeln(D) {
         u.lp = Math.max(0, u.lp - MINE);
         feuer.add(id);
         E.push({ art: 'mine', id, x, y, schaden: vorher - u.lp, lp: u.lp });
-        if (!u.lp) faellt(u);
+        if (!u.lp) { u.x = x; u.y = y; faellt(u); } // Er bleibt auf dem Minenfeld liegen, nicht am Ende seines Wegs
       }
     }
 
@@ -558,7 +564,7 @@ export function macheRegeln(D) {
       z.satellit[zs] = z.runde + satellitPause(z, zs);
       if (einsatz === 'orbital') z.orbital[zs]--;
       if (einsatz === 'kapsel') {
-        const u = einheit(z, id), plus = u && u.in === null ? Math.min(SATELLIT.heilt, 100 - u.lp) : 0; // Ist sie gefallen, ist die Kapsel verloren
+        const w = einheit(z, id), u = w?.in === null ? w : null, plus = u ? Math.min(SATELLIT.heilt, 100 - u.lp) : 0; // Ist sie gefallen oder nicht ausgestiegen, ist die Kapsel verloren
         if (u) { u.lp += plus; E.push({ ...e, id, x: u.x, y: u.y, plus, lp: u.lp }); } else E.push({ ...e, plus: 0 });
       } else if (einsatz === 'material') { z.material[zs] += SATELLIT.material; E.push({ ...e, wert: SATELLIT.material }); }
       else E.push({ ...e, x, y });
@@ -710,6 +716,7 @@ export function macheRegeln(D) {
   function wahrnehmung(vorher, nachher, ereignisse, seite) {
     if (vorher.minen) { // Fremde Minen verrät auch die Wiedergabe nicht
       ereignisse = ereignisse.filter(e => e.art !== 'vermint' || kenntMine(nachher, seite, e));
+      ereignisse = ereignisse.filter(e => e.art !== 'geraeumt' || e.sperre || e.seite === seite || vorher.minen.some(m => m.x === e.x && m.y === e.y && kenntMine(vorher, seite, m)));
     }
     if (vorher.satellit) { // Vom Gegner bemerkt man nur Störungen und Kapseln an sichtbaren Einheiten
       ereignisse = ereignisse.filter(e => e.art !== 'satellit' || e.seite === seite || ['stoerung', 'orbital'].includes(e.einsatz)

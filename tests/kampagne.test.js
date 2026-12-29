@@ -270,7 +270,7 @@ test('Geleit: Das Herz wandert nur mit Begleitung, und nur Herzen zählen am Zie
 });
 test('Überläufer: wechseln in ihrer Runde als Verbündete, vorher verrät sie nichts', () => {
   let z = partie('c3'); const ids = z.einheiten.filter(u => u.wechselt).map(u => u.id); assert.equal(ids.length, 4);
-  assert.ok(!JSON.stringify(R.sicht(z, 'A')).includes('wechselt')); assert.ok(JSON.stringify(R.sicht(z, 'B')).includes('wechselt'));
+  assert.ok(!JSON.stringify(R.sicht(z, 'A')).includes('wechselt')); assert.ok(!JSON.stringify(R.sicht(z, 'B')).includes('wechselt'), 'auch der Computer weiß es nicht');
   const E = []; while (z.runde < 5) { const e = R.loeseAuf(z, [], []); for (const s of ['A', 'B']) R.wahrnehmung(z, e.zustand, e.ereignisse, s); E.push(...e.ereignisse); z = e.zustand; if (z.runde < 5) assert.ok(z.einheiten.filter(u => ids.includes(u.id)).every(u => u.seite === 'B')); }
   const neu = z.einheiten.filter(u => ids.includes(u.id)); assert.equal(neu.length, E.filter(e => e.art === 'uebergelaufen').length); assert.ok(neu.length && neu.every(u => u.seite === 'A' && u.freund && !u.wechselt));
   assert.ok(!R.sicht(z, 'A').spuren.A.some(q => ids.includes(q.id)));

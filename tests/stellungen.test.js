@@ -282,3 +282,23 @@ test('Computer: plant immer nur mit der Sicht seiner Seite', () => {
   const z = stand([['panzer', 'A', 2, 1], ['roboter', 'B', 4, 1], fernA, fernB], { gebaeude: [{ art: 'hq', x: 0, y: 0, seite: 'A' }, { art: 'hq', x: 9, y: 0, seite: 'B' }] });
   for (const [n, s] of [['planeZug', 'A'], ['planeAngriff', 'B'], ['freundZug', 'A'], ['freundAngriff', 'B']]) { L.length = 0; C[n](z, 'mittel', 1); assert.equal(L[0], s, n); }
 });
+test('Schwere Geschütze und Sturmtrupps schlagen auch durch, wenn im Bunker etwas steht, das nicht hineinpasst', () => {
+  const karte = lies('missionen/a2.json'), z = R.neuePartie(karte, 'a2'), v = z.einheiten.find(u => u.typ === 'roboter' && z.gebaeude.some(g => g.art === 'bunker' && g.x === u.x && g.y === u.y)); assert.ok(v);
+  const schuetze = typ => ({ ...z.einheiten.find(u => u.seite === 'A'), id: 900, typ, x: v.x, y: v.y + 3 });
+  const drin = R.schaden(z, schuetze('raketen'), v), halb = { ...z, gebaeude: z.gebaeude.filter(g => g.x !== v.x || g.y !== v.y) }, frei = R.schaden(halb, schuetze('raketen'), v);
+  assert.ok(drin >= 15 && drin < frei, `${drin} von ${frei}`);
+});
+test('Mine: Wer mitten auf dem Weg fällt, bleibt auf dem Minenfeld liegen', () => {
+  const z = stand([['panzer', 'A', 0, 0], fernA, fernB], { minen: [['B', 2, 0]] });
+  const u = z.einheiten[0]; u.lp = 30;
+  const r = R.loeseAuf(z, [b('zug', u.id, 3, 0)], []), weg = r.ereignisse.find(e => e.art === 'bewegt').weg, tot = r.ereignisse.find(e => e.art === 'zerstoert');
+  assert.ok(weg.some(([x, y]) => x === 2 && y === 0), JSON.stringify(weg));
+  assert.deepEqual([tot.x, tot.y], [2, 0]); assert.deepEqual(r.zustand.wracks.map(w => [w.x, w.y]), [[2, 0]]);
+});
+
+test('Nebel: Das Räumen einer unbekannten fremden Mine wird nicht gemeldet, das der eigenen schon', () => {
+  const z = stand([['depot', 'A', 0, 3], ['berger', 'B', 9, 3]], { nebel: true, minen: [['B', 8, 0]] }), nach = kopie(z); nach.minen = [];
+  const E = [{ art: 'geraeumt', id: 2, x: 8, y: 0, seite: 'B', sperre: false }];
+  const sieht = s => R.wahrnehmung(z, nach, E, s).ereignisse?.length ?? R.wahrnehmung(z, nach, E, s).length;
+  assert.equal(sieht('A'), 0); assert.equal(sieht('B'), 1);
+});
