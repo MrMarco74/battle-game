@@ -137,7 +137,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   const flach = (c, o) => new T.MeshBasicMaterial({ color: c, transparent: true, opacity: o, side: T.DoubleSide, depthWrite: false, toneMapped: false, fog: false });
   { const L = []; for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) L.push(ringG(c, r, 1, .035)); sc.add(new T.Mesh(buendel(L), flach(0x120d08, .38))); }
   const marken = new T.Group(); sc.add(marken);
-  const leere = g => { for (const m of [...g.children]) { m.geometry?.dispose(); m.material.dispose(); g.remove(m); } };
+  const leere = g => { for (const m of [...g.children]) { m.geometry?.dispose(); if (m.isSprite) m.material.map?.dispose(); m.material.dispose(); g.remove(m); } };
   /** gruppen: [{ felder:[{x,y}], farbe, voll }], linien: [{ von:[x,y], nach:[x,y], farbe }] */
   function markiere(gruppen = [], linien = []) {
     leere(marken);
@@ -269,7 +269,10 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     sc.add(g); einheiten.set(u.id, e); return e;
   }
   const setze = (e, x, z) => { e.g.position.set(x, bodenY(x, z), z); };
-  const weg = id => { const e = einheiten.get(id); if (e) { sc.remove(e.g); einheiten.delete(id); schatten(); } };
+  const weg = id => { const e = einheiten.get(id); if (!e) return; sc.remove(e.g); einheiten.delete(id); schatten();
+    // Eigen sind Ring, Stiel, Schild und die geklonten Materialien. Formen und Schildbilder gehören allen.
+    e.g.traverse(m => { if (!m.material) return; if (m.parent === e.g && m.isMesh) m.geometry.dispose(); const i = glutM.indexOf(m.material); if (i >= 0) glutM.splice(i, 1); m.material.dispose(); });
+  };
   function wrack(w) {
     const k = w.x + ',' + w.y; wrackWeg(k); const g = new T.Group(), [x, z] = pos(w.x, w.y); g.position.set(x + .3, bodenY(x + .3, z - .35) - .04, z - .35); g.rotation.set(.35, w.x + w.y, .5); sc.add(g); wracks.set(k, g);
     lader(w.typ).then(q => { const o = q.scene.clone(); o.scale.setScalar((GROESSE[w.typ] ?? .21) * .8); o.traverse(m => { if (!m.isMesh) return; if (m.name === 'glut') { m.visible = false; return; } m.castShadow = true; m.material = m.material.clone(); m.material.color.set(0x4a3a30); }); g.add(o); schatten(); });

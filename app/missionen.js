@@ -251,7 +251,7 @@ export const MISSIONEN = [
     sieg: ['Auf dem Bildschirm zogen Punkte vorbei, jeder ein Satellit, jeder mit einem Namen. Einer hieß wie meine Großmutter.',
       'Der Wecker hat ihre Bahnen aufgeschrieben. Mit Bleistift, falls der Strom wieder ausfällt.'],
     niederlage: 'Wir haben uns im Rauschen verloren. Zwei Wagen kamen zurück, aus verschiedenen Richtungen.' },
-  { akt: 2, datei: 'm9', filmSieg: 'flut', name: 'Der Damm', auftrag: 'Besetze den Damm (D) mit einem Kundschaftertrupp und sprenge ihn, sobald sechs Maschinen in der blauen Flutzone stehen. Zwei Wurzelherzen müssen überleben. Du hast 20 Runden.',
+  { akt: 2, datei: 'm9', filmSieg: 'flut', name: 'Der Damm', auftrag: 'Besetze den Damm (D) mit einem Kundschaftertrupp und sprenge ihn, sobald du sechs Maschinen in der blauen Flutzone siehst. Zwei Wurzelherzen müssen überleben. Du hast 20 Runden.',
     neu: ['<b>Flutzone.</b> Alles, was bei der Sprengung in den blauen Feldern am Boden steht, ist verloren. Auch deine Einheiten.', '<b>Sprengen.</b> Erst muss ein Trupp den Damm einnehmen. Ab der nächsten Runde kann er zünden, wenn genug Maschinen in der Zone sind und er den Angriff übersteht. Im Nebel zählen nur Maschinen, die ihr seht.', '<b>Wurzelherzen</b> wandern langsam aus dem Flussbett. Gib ihnen Zeit, nachts bleiben sie stehen.'],
     vor: ['Von hier oben sieht das Flussbett aus wie eine Straße. Sie ist voll. Bis zum Horizont rote Augen.',
       'Die Pflanzen haben ihre Herzen ins Flussbett getragen, damit die Maschinen herkommen. Ich habe zweimal gefragt, ob ich das richtig verstehe.',

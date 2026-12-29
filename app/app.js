@@ -173,7 +173,7 @@ const schussfelder = u => {
 };
 
 function kopf(z, text, seite) {
-  $('kopf').hidden = false; $('runde').textContent = `Runde ${z.runde}${z.ziel ? `/${z.ziel.runde}` : ''}${z.ziel?.anzahl ? ` · ${z.ziel.art === 'flut' ? 'Flut' : '★'} ${R.amZiel(z)}/${z.ziel.anzahl}` : ''}${z.ziel?.retten ? ` · ♥ ${R.gerettet(z)}/${z.ziel.retten}` : ''}${z.wellen?.some(w => w.linie) ? ` · Türme ${R.linie(z)}` : ''}`;
+  $('kopf').hidden = false; $('runde').textContent = `Runde ${z.runde}${z.ziel ? `/${z.ziel.runde}` : ''}${z.ziel?.anzahl ? ` · ${z.ziel.art === 'flut' ? 'Flut' : '★'} ${R.amZiel(z)}/${z.ziel.anzahl}` : ''}${z.ziel?.retten ? ` · ♥ ${R.gerettet(z)}/${z.ziel.retten}` : ''}${p.zustand.wellen?.some(w => w.linie) ? ` · Türme ${R.linie(p.zustand)}` : ''}`;
   const t = (z.runde - 1) % 6; $('tage').innerHTML = [0, 1, 2, 3, 4, 5].map(i => { const s = i < 4 ? '☀︎' : '☾'; return i === t ? `<b>${s}</b>` : s; }).join('');
   $('material').textContent = z.gebaeude.some(g => g.art === 'fabrik') && seite ? `${p.schritt === 'zug' && !spielt ? plan().frei : z.material[seite]} M` : '';
   $('lage').textContent = text; $('kopf').style.setProperty('--seite', seite ? `var(--${seite})` : 'var(--akzent)');
@@ -507,7 +507,16 @@ const wann = ms => (Number.isFinite(ms) ? new Date(ms).toLocaleString('de-DE', {
 // Namen kommen von Menschen oder aus Dateien, deshalb immer als Text einsetzen, nie als HTML.
 const setze = texte => { for (const [wo, text] of Object.entries(texte)) $('blatt').querySelector(wo).textContent = text; };
 const meldung = (titel, text, zurueck) => { blatt('<h2></h2><p></p>', [knopf('Zurück', zurueck, { haupt: true })]); setze({ h2: titel, p: text }); };
-const spieleStand = q => { p = q;  wahl = ziel = fremd = null; sichere(); sicher(buehne); };
+/** Rechnet die nächste Phase zur Probe. Befehle, die nicht zur Stellung passen, entfallen. Falsch, wenn auch die Stellung selbst nicht geht. */
+function brauchbar(q) {
+  if (q.zustand.sieger) return true;
+  const geht = (zuege, angriffe) => { try { R.loeseAuf(structuredClone(q.zustand), zuege, angriffe); return true; } catch { return false; } };
+  const f = q.freunde, A = R.ziehende(q.zustand) === 'A'; // wie in loese()
+  if (geht([...(A && f ? f.zuege : []), ...q.zuege], [...(!A && f ? f.angriffe : []), ...q.angriffe])) return true;
+  if (!geht([], [])) return false;
+  q.zuege = []; q.angriffe = []; q.freunde = null; return true;
+}
+const spieleStand = q => { if (!brauchbar(q)) return meldung('Das ging nicht', 'Der Spielstand ist beschädigt.', q.kampagne ? () => kampagne() : start); p = q; wahl = ziel = fremd = null; sichere(); sicher(buehne); };
 async function gibDatei(text, name) {
   const datei = new File([text], `Battle ${name.replace(/[^\p{L}\p{N} _-]+/gu, ' ').replace(/ +/g, ' ').trim() || 'Spielstand'}.json`, { type: 'application/json' });
   if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [datei] })) {
@@ -571,11 +580,13 @@ async function aktualisiere() {
 const stueck = () => (p?.kampagne ? `mission${mission(p.kampagne.mission).akt + 1}` : false);
 async function buehne() {
   musik(stueck());
-  if (!ansicht || ansichtKarte !== p.zustand.karte) {
+  // Dieselbe Karte hat mit und ohne Stellungen andere Bauwerke
+  const art = p.zustand.karte + (p.zustand.ausbau ? '+' : '');
+  if (!ansicht || ansichtKarte !== art) {
     ansicht?.weg(); const c = document.createElement('canvas'); $('feld').replaceChildren(c);
     const leicht = istLeicht();
     blatt('<h2>Karte wird aufgebaut …</h2>', []); await new Promise(r => setTimeout(r, 30));
-    ansicht = macheAnsicht(c, p.zustand, { leicht, modelle: 'modelle/', ton, titel: voll, gelaende: D.gelaende, raender: () => ({ oben: $('kopf').hidden ? 0 : $('kopf').offsetHeight, unten: $('fuss').hidden ? 0 : $('fuss').offsetHeight }) }); ansicht.gross = grossAn(); ansichtKarte = p.zustand.karte; ansicht.aufTipp = tippe;
+    ansicht = macheAnsicht(c, p.zustand, { leicht, modelle: 'modelle/', ton, titel: voll, gelaende: D.gelaende, raender: () => ({ oben: $('kopf').hidden ? 0 : $('kopf').offsetHeight, unten: $('fuss').hidden ? 0 : $('fuss').offsetHeight }) }); ansicht.gross = grossAn(); ansichtKarte = art; ansicht.aufTipp = tippe;
     ansicht.nebel(nebelbild(p.zustand, blick())); ansicht.zeige(offen()); ansicht.nacht(R.istNacht(p.zustand), true); await ansicht.bereit();
   } else { ansicht.nebel(nebelbild(p.zustand, blick())); ansicht.zeige(offen()); }
   await weiter();
@@ -642,6 +653,9 @@ const tafel = L => { const N = L.filter(g => rang(g) >= VETERAN); return N.lengt
 /** Startseite der Kampagne: die Weltkarte. frisch ist das eben eroberte Gebiet. */
 function kampagne(frisch = null) {
   const k = lieskampagne();
+  let roh = null; try { roh = k ? null : localStorage.getItem(KAMPAGNE); } catch { /* ohne Speicher gibt es auch nichts zu retten */ }
+  if (roh) return blatt('<h2>Fortschritt nicht lesbar</h2><p>Der gespeicherte Stand der Kampagne ist beschädigt oder stammt aus einer neueren Fassung. Eine aktuelle App kann ihn vielleicht öffnen. Beginnst du neu, bleibt er als Sicherung im Browser liegen.</p>', [
+    knopf('Als Datei sichern', () => gibDatei(roh, 'Kampagne')), knopf('Neu beginnen', () => { try { localStorage.setItem(KAMPAGNE + '.defekt', roh); localStorage.removeItem(KAMPAGNE); } catch { return meldung('Nicht gespeichert', 'Der Browser hat keinen Platz mehr. Sichere den Stand zuerst als Datei.', () => kampagne()); } kampagne(); }), knopf('Zurück', start, { haupt: true })]);
   if (!k) {
     blatt(`<h2>Kampagne</h2><p>Vier Akte, von der ersten Erkundung bis zur letzten Schlacht. Wer überlebt, sammelt Erfahrung und kommt in die nächste mit. Wer fällt, ist verloren.</p><p>Wie stark soll der Gegner sein?</p><div class="karten" id="wahlen"></div>`, [...(alleFilme ? [knopf('Filme ansehen', filmliste)] : []), knopf('Zurück', start, { haupt: true })]);
     return auswahl('wahlen', [['Leicht', 'Für die Geschichte.', 'leicht'], ['Mittel', 'Verzeiht wenige Fehler.', 'mittel'], ['Schwer', 'Denkt voraus.', 'schwer']].map(([t, x, stufe]) => [t, x, () => {
@@ -684,7 +698,7 @@ const ZWEIGE = { pioniere: 'Pioniere', waffen: 'Waffen', buendnis: 'Bündnis' };
 const danach = n => { const L = Object.values(D.technik).filter(t => t.nach === n).map(t => t.name); return L.length ? `<br><i>Danach möglich: ${L.join(', ')}</i>` : ''; };
 /** Vor der Mission: offene Forschung und Spezialitäten vergeben. Liefert true, solange noch etwas zu wählen ist. */
 function vorbereitung(k, name) {
-  const waehle = (html, L, tu) => { blatt(`${html}<div class="karten" id="wahlen"></div>`, [knopf('Zurück', () => kampagne())]); auswahl('wahlen', L.map(([n, t]) => [t.name, t.text, () => { const neu = { ...k, stand: tu(n) }; merke(neu); besprechung(neu, name); }])); return true; };
+  const waehle = (html, L, tu) => { blatt(`${html}<div class="karten" id="wahlen"></div>`, [knopf('Zurück', () => kampagne())]); auswahl('wahlen', L.map(([n, t]) => [t.name, t.text, () => { besprechung({ ...k, stand: tu(n) }, name); }])); return true; }; // Gespeichert wird erst mit „Los geht’s“, sonst überschriebe ein laufender Einsatz die Wahl
   const akt = mission(name).akt, offen = erforschbar(k.stand, D.technik, akt), zahl = k.stand.forschung ?? 0;
   if (zahl > 0 && offen.length) return waehle(`<h2>Forschung</h2><p>Aus den Laboren: ${zahl === 1 ? 'Ein Projekt' : `${zahl} Projekte`}. Was du wählst, gilt für den Rest der Kampagne, auch für neu gebaute Einheiten.</p>`,
     Object.keys(ZWEIGE).flatMap(z => offen.filter(([, t]) => t.zweig === z)).map(([n, t]) => [n, { name: `${ZWEIGE[t.zweig]}: ${t.name}`, text: t.text + danach(n) }]), n => forsche(k.stand, n));
@@ -703,7 +717,7 @@ function besprechung(k, name) {
   erzaehle(`<h2>${m.name}</h2>${absaetze(scheu ? [...m.vor, m.scheu.text] : m.vor)}<p><b>Auftrag:</b> ${m.auftrag}</p>${neues(m)}`, [knopf('Los geht’s', () => sicher(async () => {
     const karte = await hole(`daten/missionen/${m.datei}.json`), { zustand, reserve } = stelleAuf(k.stand, R.neuePartie(karte, m.datei), karte, D.technik);
     p = { bot: { seite: 'B', stufe: k.stufe, saat: Date.now() % 1000003 }, kampagne: { ...k, mission: name, reserve }, zustand, schritt: 'zug', zuege: [], angriffe: [], letzte: null };
-    wahl = ziel = fremd = null; sichere(); await buehne();
+    merke(k); wahl = ziel = fremd = null; sichere(); await buehne();
   }), { haupt: true }), knopf('Zurück', () => kampagne())]);
 }
 /** Nach jeder Mission. Rechnet immer vom Stand bei Missionsbeginn aus, darf also mehrmals laufen. */
@@ -777,7 +791,7 @@ function start() {
   const frisch = () => (alt && alt.schritt !== 'ende' ? blatt('<h2>Neue Partie?</h2><p>Die laufende Partie wird dabei überschrieben.</p>', [knopf('Neu beginnen', neu), knopf('Abbrechen', start, { haupt: true })]) : neu());
   const m = musikknopf(); musik(true);
   blatt(`<h1><img src="bilder/schriftzug.webp" alt="BATTLE" width="990" height="713"></h1>${speicherfehler ? '<p>Achtung: Dieser Browser speichert nichts, die Partie geht beim Schließen verloren.</p>' : ''}`, [
-    ...(alt ? [knopf(`Fortsetzen (Runde ${alt.zustand.runde})`, () => { p = alt; wahl = ziel = fremd = null; sicher(buehne); }, { haupt: true })] : []),
+    ...(alt ? [knopf(`Fortsetzen (Runde ${alt.zustand.runde})`, () => spieleStand(alt), { haupt: true })] : []),
     knopf(lieskampagne() ? 'Kampagne fortsetzen' : 'Kampagne', () => kampagne(), { haupt: !alt }),
     knopf('Einzelpartie', frisch),
     knopf(`Fernpartie${fern.wieviele() ? ` (${fern.wieviele()}× du dran)` : ''}`, () => sicher(fern.oeffne)),

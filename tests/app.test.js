@@ -27,3 +27,9 @@ test('Auch beendete Partien bleiben lesbar', () => {
 test('Dateiliste für den Betrieb ohne Netz passt zum Stand (sonst: node werkzeuge/liste.mjs)', () => {
   assert.equal(readFileSync(new URL('../sw-liste.js', import.meta.url), 'utf8'), inhalt());
 });
+
+test('Spielstände mit unmöglichen Werten werden abgelehnt', () => {
+  const kaputt = [p => { p.zustand.einheiten[0].x = 999; }, p => { p.zustand.einheiten[1].id = p.zustand.einheiten[0].id; }, p => { p.zustand.phase = 7; }, p => { p.schritt = 'ende'; },
+    p => { p.zuege = [null]; }, p => { p.zustand.wracks = [null]; }, p => { p.zustand.wracks = [{ x: -1, y: 0, typ: 'panzer' }]; }, p => { p.zustand.gebaeude[0].y = 99; }, p => { p.zustand.gebaeude.push(null); }, p => { p.zustand.einheiten.push(null); }];
+  for (const f of kaputt) { const p = neu('abhang'); assert.equal(mangel(p, D, K), null); f(p); assert.match(mangel(p, D, K) ?? 'angenommen', /beschädigt/, String(f)); }
+});
