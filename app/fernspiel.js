@@ -204,5 +204,6 @@ export function macheFernspiel(s) {
   }
   const entferne = (q, danach) => zeige('<h2>Partie entfernen?</h2><p>Sie verschwindet nur aus diesem Browser und lässt sich danach nicht fortsetzen.</p>', [knopf('Entfernen', () => { localStorage.removeItem(ort(q)); s.start(); }), knopf('Abbrechen', danach, { haupt: true })], { durch: true });
   const wieviele = () => partien().filter(q => ['zug', 'angriff'].includes(q.schritt)).length;
-  return { oeffne, warte, schicke, gibAuf, naechstePhase, sichere, entferne, wieviele };
+  const finde = kennung => partien().find(q => q.fern.kennung === kennung) ?? null;
+  return { oeffne, finde, warte, schicke, gibAuf, naechstePhase, sichere, entferne, wieviele };
 }

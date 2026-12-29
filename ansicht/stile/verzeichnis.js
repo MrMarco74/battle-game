@@ -1,0 +1,28 @@
+// Verzeichnis der Grafikstile. Reine Daten ohne three.js: das Menü liest es beim Start, die Stildatei kommt erst bei Auswahl.
+//   kennung  Name der Datei und Wert in ?stil=
+//   fertig   nur diese Stile stehen im Menü, über die Adresse gehen alle
+//   spar     'leicht': auf Handys gilt die Sparstufe, solange niemand etwas anderes einstellt
+export const STILE = [
+  { kennung: 'comic', name: 'Comic', text: 'Kräftige Tuschelinien, zwei Lichtstufen und Rasterpunkte wie im gedruckten Heft.', fertig: false, laden: () => import('./comic.js') },
+  { kennung: 'pixel', name: 'Pixel Art', text: 'Grobe Punkte, feste Farbtafel und dunkle Umrisse.', fertig: false, laden: () => import('./pixel.js') },
+  { kennung: 'indie', name: 'Diorama', text: 'Kleine Spielzeugwelt mit weichen Formen, zarten Farben und Tiefenunschärfe.', fertig: false, laden: () => import('./indie.js') },
+  { kennung: 'bleistift', name: 'Bleistift', text: 'Schraffuren auf Papier, nur die Parteien tragen Farbe.', fertig: false, laden: () => import('./bleistift.js') },
+  { kennung: 'terminal', name: 'Terminal', text: 'Leuchtende Linien auf schwarzem Glas.', fertig: false, laden: () => import('./terminal.js') },
+  { kennung: 'amiga', name: 'Heimcomputer', text: 'Wenige Farben, gerasterte Verläufe und Bildzeilen.', fertig: false, laden: () => import('./amiga.js') },
+  { kennung: 'vorlage', name: 'Vorlage', text: 'Kopiervorlage für neue Stile, zeigt jeden Einhängepunkt.', fertig: false, laden: () => import('./vorlage.js') },
+];
+
+/** Eintrag zur Kennung oder null */
+export const finde = kennung => STILE.find(s => s.kennung === kennung) ?? null;
+
+/** Stilblatt aus dem Kleid eines Stils: { variablen: { '--akzent': '#…' }, css: '…' } */
+export const kleidtext = ({ variablen = {}, css = '' } = {}) => `:root:root{${Object.entries(variablen).map(([k, v]) => `${k}:${v}`).join(';')}}\n${css}`;
+
+/** Lädt die Stildatei, zieht der Seite das Kleid an und liefert macheStil für Karte und Einzelansicht. Unbekannt: null */
+export async function ladeStil(kennung) {
+  const e = finde(kennung); if (!e) return null;
+  const m = await e.laden();
+  document.documentElement.dataset.stil = kennung;
+  const b = document.getElementById('stilblatt') ?? document.head.appendChild(Object.assign(document.createElement('style'), { id: 'stilblatt' }));
+  b.textContent = kleidtext(m.kleid); return m.macheStil;
+}

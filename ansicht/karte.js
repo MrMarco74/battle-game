@@ -7,8 +7,7 @@ import { winkel } from './abzeichen.js';
 import { abstand, nachbarn } from '../regeln/hex.js';
 import { macheGegenueber } from './gegenueber.js';
 import { DUNKEL, lagetisch, SAUM } from './rand.js';
-import { macheStil } from './stil.js';
-import { macheStilNeu } from './stil-neu.js';
+import { fassungen } from './modelle.js';
 
 const S3 = Math.sqrt(3), HP = Math.PI / 2;
 const cl = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -30,7 +29,7 @@ const SCHWER = new Set(['panzer', 'raketen', 'flak', 'depot', 'roboter', 'geschu
 export const FARBE = { A: '#5aa0f2', B: '#f0553c', F: '#5fd0a8' }; // F: Verbündete der Seite A
 const lager = u => (u.freund ? 'F' : u.seite);
 
-export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {}, titel = u => u.typ, gelaende = {}, raender = () => ({ oben: 0, unten: 0 }) }) {
+export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {}, titel = u => u.typ, gelaende = {}, raender = () => ({ oben: 0, unten: 0 }), macheStil = null, spar = false }) {
   const W = zustand.breite, H = zustand.hoehe;
   const schuesseln = []; let besitz = zustand.gebaeude;
   // Auf grossen Karten ebenso nah heranfahren wie auf der kleinsten
@@ -71,8 +70,11 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
 
   const R = new T.WebGLRenderer({ canvas, antialias: true });
   R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.toneMapping = T.ACESFilmicToneMapping;
-  const stilWerte = { R, W, H, S3, zelle: cell, gruen: Boolean(zustand.gruen), leicht };
-  const stil = macheStil(stilWerte) ?? macheStilNeu(stilWerte); // null: gewohntes Aussehen
+  const stil = macheStil?.({ R, W, H, S3, zelle: cell, gruen: Boolean(zustand.gruen), leicht, spar }) ?? null; // null: gewohntes Aussehen
+  // Einhängepunkte für Stoffe und Formen, die im gewohnten Aussehen aus dem Code kommen. Liefert der Stil nichts, bleibt alles, wie es ist.
+  const stoff = (was, normal, wert) => stil?.stoff?.(was, normal, wert) ?? normal;
+  const duenner = L => (spar ? L.filter((_, i) => i % 2 === 0) : L); // Sparstufe: halber Bewuchs
+  const flaeche = (was, farbe, deckkraft) => stoff(was, flach(farbe, deckkraft), farbe);
   const HY = (x, z) => stil?.hoehe?.(x, z) ?? at(x, z).h; // grob gerasterter Boden liefert seine eigene Höhe
   const sc = new T.Scene(); sc.background = new T.Color(); sc.fog = new T.Fog(0, 34, 70);
   const cam = new T.PerspectiveCamera(30, .56, .3, 140);
@@ -169,8 +171,8 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     leere(marken);
     for (const { felder, farbe, staerke = .3, rand = .95 } of gruppen) {
       if (!felder.length) continue;
-      const a = new T.Mesh(buendel(felder.map(f => ringG(f.x, f.y, .92, 0, true))), flach(farbe, staerke));
-      const b = new T.Mesh(buendel(felder.map(f => ringG(f.x, f.y, .94, .07))), flach(farbe, rand));
+      const a = new T.Mesh(buendel(felder.map(f => ringG(f.x, f.y, .92, 0, true))), flaeche('feld', farbe, staerke));
+      const b = new T.Mesh(buendel(felder.map(f => ringG(f.x, f.y, .94, .07))), flaeche('feldrand', farbe, rand));
       a.renderOrder = 1; b.renderOrder = 2; marken.add(a, b);
     }
     for (const { punkte, farbe, hoch = .35 } of linien) {
@@ -305,8 +307,8 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     if (bruch.length) { const g = quader(.36, 1, .08), v = g.attributes.position; for (let i = 0; i < v.count; i++) if (v.getX(i) > 0 && v.getY(i) > .5) v.setY(i, .5); g.computeVertexNormals(); inst(eins([g]), putz, bruch); }
     if (fenster.length) inst(eins([quader(.36, .34, .08), quader(.1, .4, .08, -.13, .34), quader(.1, .4, .08, .13, .34), quader(.36, .26, .08, 0, .74)]), putz, fenster);
     if (platten.length) inst(eins([quader(1.3, .16, .9)]), putz, platten, !leicht);
-    inst(bl, stil?.grasStoff() ?? std(0xffffff, { side: T.DoubleSide }), stil?.gras(gr) ?? gr, false);
-    inst(new T.IcosahedronGeometry(1, 1), stil?.steinStoff() ?? std(0xffffff, { flatShading: true, map: U5.t_fels.value }), stil?.steine(st) ?? st, !leicht);
+    inst(bl, stil?.grasStoff() ?? std(0xffffff, { side: T.DoubleSide }), stil ? duenner(stil.gras(gr)) : gr, false);
+    inst(new T.IcosahedronGeometry(1, 1), stil?.steinStoff() ?? std(0xffffff, { flatShading: true, map: U5.t_fels.value }), stil ? duenner(stil.steine(st)) : st, !leicht);
     const um = (n, L) => L.length && lader(n, true).then(q => { q.scene.updateMatrixWorld(true); q.scene.traverse(m => { if (!m.isMesh || m.name === 'schuessel') return; if (m.name === 'glut') glutM.push(m.material); const g = m.geometry.clone().applyMatrix4(m.matrixWorld), I = inst(g, m.material, L, m.name !== 'glut');
       fernLader(n).then(f => { const o = f?.scene.getObjectByName(m.name); if (!o?.isMesh) return; f.scene.updateMatrixWorld(true); const fg = o.geometry.clone().applyMatrix4(o.matrixWorld); for (const k of I) { const w = [k, g, fg]; wechsel.push(w); tausche(w); } }); }); licht(); });
     for (const [n, L] of Object.entries(wuchs)) um(n, L);
@@ -323,7 +325,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   }
   function lader(n, immerLeicht = false) {
     const f = n + (leicht || immerLeicht ? '_leicht' : '');
-    const laden = () => new GLTFLoader().loadAsync(`${modelle}${f}.glb`); return ladeCache[f] ??= stil ? stil.lade(n, laden, stufe => new GLTFLoader().loadAsync(`${modelle}${n}${stufe}.glb`)) : laden();
+    return ladeCache[f] ??= stil ? stil.lade(n, ...fassungen(modelle, stil.kennung, n, leicht || immerLeicht)) : new GLTFLoader().loadAsync(`${modelle}${f}.glb`);
   }
 
   // ---- Schilder ----
@@ -347,8 +349,8 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   function neu(u) {
     const g = new T.Group(), h = new T.Group(), e = { g, h, typ: u.typ, seite: u.seite, anim: null, flug: SCHWEBT[u.typ] ?? 0 };
     h.position.y = e.flug; h.scale.setScalar(1.12); h.rotation.y = u.seite === 'A' ? HP : -HP; g.add(h);
-    const ring = new T.Mesh(new T.RingGeometry(.68, .77, 40), flach(FARBE[lager(u)], .9)); ring.rotation.x = -HP; ring.position.y = .14; g.add(ring); e.ring = ring;
-    if (e.flug) { const l = new T.Mesh(new T.CylinderGeometry(.015, .015, e.flug, 4), flach(FARBE[lager(u)], .7)); l.position.y = e.flug / 2; g.add(l); }
+    const ring = new T.Mesh(new T.RingGeometry(.68, .77, 40), flaeche('einheitenring', FARBE[lager(u)], .9)); ring.rotation.x = -HP; ring.position.y = .14; g.add(ring); e.ring = ring;
+    if (e.flug) { const l = new T.Mesh(new T.CylinderGeometry(.015, .015, e.flug, 4), flaeche('stiel', FARBE[lager(u)], .7)); l.position.y = e.flug / 2; g.add(l); }
     e.schild = new T.Sprite(new T.SpriteMaterial({ depthTest: false, transparent: true, toneMapped: false, fog: false })); e.schild.scale.set(1.605, .48, 1); e.schild.center.set(96 / 268, .5); e.schild.position.y = 1.55 + e.flug * .8; e.schild.renderOrder = 10; g.add(e.schild);
     lader(u.typ).then(q => {
       const o = q.scene.clone(); o.scale.setScalar(GROESSE[u.typ] ?? .21);
@@ -365,7 +367,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   };
   function wrack(w) {
     const k = w.x + ',' + w.y; wrackWeg(k); const g = new T.Group(), [x, z] = pos(w.x, w.y); g.position.set(x + .3, bodenY(x + .3, z - .35) - .04, z - .35); g.rotation.set(.35, w.x + w.y, .5); sc.add(g); wracks.set(k, g);
-    lader(w.typ).then(q => { const o = q.scene.clone(); o.scale.setScalar((GROESSE[w.typ] ?? .21) * .8); o.traverse(m => { if (!m.isMesh) return; if (m.name === 'glut') { m.visible = false; return; } m.castShadow = true; m.material = m.material.clone(); m.material.color.set(0x4a3a30); }); g.add(o); schatten(); });
+    lader(w.typ).then(q => { const o = q.scene.clone(); o.scale.setScalar((GROESSE[w.typ] ?? .21) * .8); o.traverse(m => { if (!m.isMesh) return; if (m.name === 'glut') { m.visible = false; return; } m.castShadow = true; m.material = m.material.clone(); m.material.color.set(0x4a3a30); m.material = stoff('wrack', m.material, w.typ); }); g.add(o); schatten(); });
   }
   const wrackWeg = k => { if (wracks.has(k)) { sc.remove(wracks.get(k)); wracks.delete(k); schatten(); } };
 
@@ -374,7 +376,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   const frage = (() => { const c = document.createElement('canvas'); c.width = c.height = 80; const g = c.getContext('2d'); g.fillStyle = '#14110dd8'; g.strokeStyle = '#c9c4ba'; g.lineWidth = 5; g.beginPath(); g.arc(40, 40, 34, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#f0ebe0'; g.font = '700 50px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 40, 43); stil?.zeichnung?.(c, 'frage'); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; })();
   function geist(q) { // Umriss einer Einheit, die nicht mehr zu sehen ist
     const g = new T.Group(), h = new T.Group(), [x, z] = pos(q.x, q.y), flug = SCHWEBT[q.typ] ?? 0; g.position.set(x, bodenY(x, z), z); h.position.y = flug; h.scale.setScalar(1.12); h.rotation.y = q.seite === 'A' ? HP : -HP; g.add(h);
-    const ring = new T.Mesh(new T.RingGeometry(.6, .68, 40), flach('#c9c4ba', .55)); ring.rotation.x = -HP; ring.position.y = .14; ring.renderOrder = 3; g.add(ring);
+    const ring = new T.Mesh(new T.RingGeometry(.6, .68, 40), flaeche('spurring', '#c9c4ba', .55)); ring.rotation.x = -HP; ring.position.y = .14; ring.renderOrder = 3; g.add(ring);
     const s = new T.Sprite(new T.SpriteMaterial({ map: frage, depthTest: false, transparent: true, opacity: .9, toneMapped: false, fog: false })); s.scale.set(.52, .52, 1); s.position.y = 1.55 + flug * .8; s.renderOrder = 9; g.add(s);
     lader(q.typ).then(f => { const o = f.scene.clone(); o.scale.setScalar(GROESSE[q.typ] ?? .21); const m = stil?.geist() ?? new T.MeshStandardMaterial({ color: 0xa8a49c, roughness: 1, transparent: true, opacity: .42, depthWrite: false }); o.traverse(k => { if (k.isMesh) { k.material = m; k.castShadow = false; k.renderOrder = 3; } }); h.add(o); });
     sc.add(g); return g;
@@ -404,13 +406,15 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   // Staumauer: Pfeiler und Wand zwischen See und Dammkrone, über die Breite des Flussbetts
   let mauer = null; { const d = zustand.gebaeude.find(g => g.art === 'damm'); if (d) {
     mauer = new T.Group(); const L = []; let a = d.x, b = d.x; const E0 = x => zustand.gelaende[d.y][x] === 'E'; while (a > 0 && E0(a - 1)) a--; while (b < W - 1 && E0(b + 1)) b++; a = Math.max(a, 3); b = Math.min(b, 8);
-    const mat = new T.MeshStandardMaterial({ color: 0x9a948a, roughness: .95 }), [x0, z0] = pos(a, d.y), [x1] = pos(b, d.y), l = x1 - x0 + S3, h = 2.2, oben = 1.15;
+    const mat = stoff('damm', new T.MeshStandardMaterial({ color: 0x9a948a, roughness: .95 })), [x0, z0] = pos(a, d.y), [x1] = pos(b, d.y), l = x1 - x0 + S3, h = 2.2, oben = 1.15;
     const wand = new T.Mesh(new T.BoxGeometry(l, h, .32), mat); wand.position.set((x0 + x1) / 2, oben - h / 2, z0 - .98); L.push(wand);
     for (let i = 0; i <= b - a + 1; i++) { const q = new T.Mesh(new T.BoxGeometry(.34, h, .6), mat); q.position.set(x0 - S3 / 2 + i * S3, oben + .2 - h / 2, z0 - .98); L.push(q); }
     for (const m of L) { m.castShadow = m.receiveShadow = true; mauer.add(m); } sc.add(mauer);
   } }
   // Minen und Panzersperren: einfache Formen aus Code
-  const dunkel = new T.MeshStandardMaterial({ color: 0x17140f, roughness: 1 }), stahl = new T.MeshStandardMaterial({ color: 0x6b5a4a, roughness: .7, metalness: .35 });
+  const dunkel = stoff('mine', new T.MeshStandardMaterial({ color: 0x17140f, roughness: 1 })), stahl = stoff('stahl', new T.MeshStandardMaterial({ color: 0x6b5a4a, roughness: .7, metalness: .35 }));
+  /** Eigene Form des Stils mitten aufs Feld: 'mine' oder 'sperre'. false: der Stil hat keine */
+  const eigeneForm = (g, was, s) => { const f = stil?.form?.(was, s); if (!f) return false; const [x, y] = pos(s.x, s.y); f.position.set(x, bodenY(x, y), y); f.traverse(m => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); g.add(f); return true; };
   const block = (geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; return m; };
   const FORM = { igel: new T.BoxGeometry(.07, .62, .07), teller: new T.CylinderGeometry(.13, .15, .07, 12), knopf: new T.CylinderGeometry(.05, .05, .05, 8) };
   const hindernisse = new T.Group(); sc.add(hindernisse); let hindernisStand = '';
@@ -419,11 +423,11 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     const k = JSON.stringify([z.minen, z.sperren]); if (k === hindernisStand) return; hindernisStand = k;
     for (const g of [...hindernisse.children]) { g.userData.eigen?.forEach(m => { m.geometry.dispose(); m.material.dispose(); }); hindernisse.remove(g); }
     for (const s of z.sperren ?? []) {
-      const g = new T.Group(); for (const i of [-1, 0, 1]) { const x = pos(s.x, s.y)[0] + i * .46, y = pos(s.x, s.y)[1] + (i ? .1 : -.16), h = HY(x, y) + .2; for (const [a, c] of [[.95, 0], [-.95, 0], [0, .95]]) { const m = block(FORM.igel, stahl, x, h, y); m.rotation.set(a, i * .6, c); g.add(m); } } hindernisse.add(g);
+      const g = new T.Group(); if (!eigeneForm(g, 'sperre', s)) for (const i of [-1, 0, 1]) { const x = pos(s.x, s.y)[0] + i * .46, y = pos(s.x, s.y)[1] + (i ? .1 : -.16), h = HY(x, y) + .2; for (const [a, c] of [[.95, 0], [-.95, 0], [0, .95]]) { const m = block(FORM.igel, stahl, x, h, y); m.rotation.set(a, i * .6, c); g.add(m); } } hindernisse.add(g);
     }
     for (const s of z.minen ?? []) {
-      const g = new T.Group(), [x0, z0] = pos(s.x, s.y); for (const [dx, dz] of [[-.36, .2], [.36, .24], [0, -.34]]) { const x = x0 + dx, y = z0 + dz, h = Math.max(HY(x, y), .1) + .05; g.add(block(FORM.teller, dunkel, x, h, y), block(FORM.knopf, stahl, x, h + .05, y)); }
-      const r = new T.Mesh(buendel([ringG(s.x, s.y, .82, .06)]), flach(FARBE[s.seite], .8)); g.add(r); g.userData.eigen = [r]; hindernisse.add(g);
+      const g = new T.Group(), [x0, z0] = pos(s.x, s.y); if (!eigeneForm(g, 'mine', s)) for (const [dx, dz] of [[-.36, .2], [.36, .24], [0, -.34]]) { const x = x0 + dx, y = z0 + dz, h = Math.max(HY(x, y), .1) + .05; g.add(block(FORM.teller, dunkel, x, h, y), block(FORM.knopf, stahl, x, h + .05, y)); }
+      const r = new T.Mesh(buendel([ringG(s.x, s.y, .82, .06)]), flaeche('minenring', FARBE[s.seite], .8)); g.add(r); g.userData.eigen = [r]; hindernisse.add(g);
     }
     schatten();
   }
@@ -433,10 +437,10 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     const L = z.ziel?.art === 'erreichen' ? [...z.gebaeude, { art: 'ziel', x: z.ziel.x, y: z.ziel.y }, ...(z.ziel.anzahl ? nachbarn(z.ziel.x, z.ziel.y).map(([x, y]) => ({ art: 'rand', x, y })) : [])] : [...z.gebaeude]; if (z.fund && !z.fund.gesichert) L.push({ art: 'fund', x: z.fund.x, y: z.fund.y }); const k = JSON.stringify([L, z.geflutet]); if (k === fahnenStand) return; fahnenStand = k; leere(fahnen);
     if (z.flut) { // Flutzone: vorher nur ein blauer Rand, danach Wasser
       const F = z.flut.flatMap((r, y) => [...r].flatMap((c, x) => (c === '#' ? [[x, y]] : [])));
-      const m = new T.Mesh(buendel(F.map(([x, y]) => (z.geflutet ? ringG(x, y, 1, 0, true) : ringG(x, y, .9, .1)))), flach(z.geflutet ? '#2f5f70' : '#3fa9ff', z.geflutet ? .85 : .75)); m.renderOrder = 1; fahnen.add(m);
+      const m = new T.Mesh(buendel(F.map(([x, y]) => (z.geflutet ? ringG(x, y, 1, 0, true) : ringG(x, y, .9, .1)))), flaeche(z.geflutet ? 'flut' : 'flutzone', z.geflutet ? '#2f5f70' : '#3fa9ff', z.geflutet ? .85 : .75)); m.renderOrder = 1; fahnen.add(m);
     }
     if (mauer) mauer.visible = !z.geflutet;
-    for (const g of L) { const c = g.art === 'ziel' || g.art === 'rand' ? '#ffc25a' : g.art === 'fund' ? '#8fe0ff' : g.seite ? FARBE[g.seite] : '#d8d0c0'; const m = new T.Mesh(buendel([ringG(g.x, g.y, .99, .1)]), flach(c, g.art === 'rand' ? .4 : .9)); fahnen.add(m); if (g.art === 'rand') continue; const t = document.createElement('canvas'); t.width = t.height = 96; const q = t.getContext('2d'); const zf = g.art === 'ziel'; q.fillStyle = zf ? c : '#14110dd8'; q.beginPath(); q.arc(48, 48, 42, 0, 7); q.fill(); q.lineWidth = 6; q.strokeStyle = zf ? '#14110d' : c; q.stroke(); q.fillStyle = zf ? '#14110d' : c; q.font = `700 ${zf ? 60 : 34}px system-ui`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText({ hq: 'HQ', fabrik: 'F', mine: 'M', labor: 'L', damm: 'D', bunker: 'B', zentrum: 'K', fund: '?', ziel: '★' }[g.art], 48, 50); stil?.zeichnung?.(t, 'bau', { hq: 'HQ', fabrik: 'F', mine: 'M', labor: 'L', damm: 'D', bunker: 'B', zentrum: 'K', fund: '?', ziel: '★' }[g.art], c, zf); const s = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(t), depthTest: false, transparent: true, toneMapped: false, fog: false })); const [x, y] = pos(g.x, g.y); s.position.set(x + .62, 1.0, y - .62 * (g.seite === 'A' ? -1 : 1)); s.scale.setScalar(zf ? 1.1 : .6); if (zf) s.position.set(x, 1.4, y); s.renderOrder = 9; fahnen.add(s); }
+    for (const g of L) { const c = g.art === 'ziel' || g.art === 'rand' ? '#ffc25a' : g.art === 'fund' ? '#8fe0ff' : g.seite ? FARBE[g.seite] : '#d8d0c0'; const m = new T.Mesh(buendel([ringG(g.x, g.y, .99, .1)]), flaeche(g.art === 'ziel' || g.art === 'rand' || g.art === 'fund' ? g.art : 'baurand', c, g.art === 'rand' ? .4 : .9)); fahnen.add(m); if (g.art === 'rand') continue; const t = document.createElement('canvas'); t.width = t.height = 96; const q = t.getContext('2d'); const zf = g.art === 'ziel'; q.fillStyle = zf ? c : '#14110dd8'; q.beginPath(); q.arc(48, 48, 42, 0, 7); q.fill(); q.lineWidth = 6; q.strokeStyle = zf ? '#14110d' : c; q.stroke(); q.fillStyle = zf ? '#14110d' : c; q.font = `700 ${zf ? 60 : 34}px system-ui`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText({ hq: 'HQ', fabrik: 'F', mine: 'M', labor: 'L', damm: 'D', bunker: 'B', zentrum: 'K', fund: '?', ziel: '★' }[g.art], 48, 50); stil?.zeichnung?.(t, 'bau', { hq: 'HQ', fabrik: 'F', mine: 'M', labor: 'L', damm: 'D', bunker: 'B', zentrum: 'K', fund: '?', ziel: '★' }[g.art], c, zf); const s = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(t), depthTest: false, transparent: true, toneMapped: false, fog: false })); const [x, y] = pos(g.x, g.y); s.position.set(x + .62, 1.0, y - .62 * (g.seite === 'A' ? -1 : 1)); s.scale.setScalar(zf ? 1.1 : .6); if (zf) s.position.set(x, 1.4, y); s.renderOrder = 9; fahnen.add(s); }
   }
 
   // ---- Licht ----
@@ -476,7 +480,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   const uebersicht = () => { fahrt = new T.Vector3(0, .4, 0); zoomZiel = 1; };
   const blicke = (x, y) => { const [a, b] = pos(x, y); fahrt = new T.Vector3(a, .4, b); };
   const groesse = () => {
-    const b = canvas.parentElement.getBoundingClientRect(); R.setPixelRatio(Math.min(leicht ? 1.5 : 2, devicePixelRatio)); R.setSize(b.width, b.height, false); cam.aspect = b.width / b.height; cam.setViewOffset(b.width, b.height, 0, 32, b.width, b.height);
+    const b = canvas.parentElement.getBoundingClientRect(); R.setPixelRatio(Math.min(stil && spar ? 1 : leicht ? 1.5 : 2, devicePixelRatio)); R.setSize(b.width, b.height, false); cam.aspect = b.width / b.height; cam.setViewOffset(b.width, b.height, 0, 32, b.width, b.height);
     const t = Math.tan(cam.fov * Math.PI / 360); basis = Math.max((W * S3 + 1.4) / (2 * t * cam.aspect), (H * 1.5) * 1.12 / (2 * t));
   };
   const beo = new ResizeObserver(groesse); beo.observe(canvas.parentElement); groesse();
@@ -496,21 +500,21 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   };
   const blitz = (p, gr, ms, S = sc) => { wolke(p, 0xfff0c0, gr, ms, true, S); wolke(p, 0xff9030, gr * 1.5, ms * 1.6, true, S); };
   const truemmer = async (p, S = sc) => {
-    const g = new T.InstancedMesh(new T.TetrahedronGeometry(.09), new T.MeshStandardMaterial({ color: 0x2e2620 }), 18), L = Array.from({ length: 18 }, () => [Math.random() * 6.3, .8 + Math.random() * 1.6, 2 + Math.random() * 2.5]); g.frustumCulled = false; S.add(g);
+    const g = new T.InstancedMesh(new T.TetrahedronGeometry(.09), stoff('truemmer', new T.MeshStandardMaterial({ color: 0x2e2620 })), 18), L = Array.from({ length: 18 }, () => [Math.random() * 6.3, .8 + Math.random() * 1.6, 2 + Math.random() * 2.5]); g.frustumCulled = false; S.add(g);
     await dauer(900, t => { L.forEach(([a, w, h], i) => { D.position.set(p.x + Math.cos(a) * w * t, p.y + h * t - 3.6 * t * t, p.z + Math.sin(a) * w * t); D.rotation.set(t * 9 + i, t * 7, 0); D.scale.setScalar(1); D.updateMatrix(); g.setMatrixAt(i, D.matrix); }); g.instanceMatrix.needsUpdate = true; }); S.remove(g); g.geometry.dispose(); g.material.dispose();
   };
   /** Ein Schusswechsel in Nahansicht: heranfahren, zielen, schiessen, Einschlag. */
   async function kampf(e, b, waffe, getroffen, laut = waffe) {
     const p = e.g.position.clone(), q = b.g.position.clone(), L = p.distanceTo(q); p.y += .7 + e.flug; q.y += .5 + b.flug;
     fahrt = p.clone().lerp(q, .55); fahrt.y = .4; zoomZiel = cl((L * .062 + .16) * MASS, NAH, .8); richte(e, q.x - p.x, q.z - p.z); schatten();
-    const kreis = [e, b].map((x, i) => { const m = new T.Mesh(new T.RingGeometry(.84, .98, 40), flach(i ? '#ff6a4a' : '#ffe08a', 1)); m.rotation.x = -HP; m.position.copy(x.g.position); m.position.y += .16; m.renderOrder = 4; sc.add(m); return m; });
+    const kreis = [e, b].map((x, i) => { const m = new T.Mesh(new T.RingGeometry(.84, .98, 40), flaeche('kampfring', i ? '#ff6a4a' : '#ffe08a', 1)); m.rotation.x = -HP; m.position.copy(x.g.position); m.position.y += .16; m.renderOrder = 4; sc.add(m); return m; });
     await dauer(750, t => kreis.forEach(m => m.scale.setScalar(1.7 - .7 * Math.min(1, t * 1.6))));
     ton('schuss', laut);
     const bogenschuss = waffe === 'rakete' || waffe === 'sporen', n = waffe === 'mg' ? 5 : waffe === 'dorn' || bogenschuss ? 3 : 1, farbe = waffe === 'strahl' ? 0xff5038 : waffe === 'dorn' ? 0xc8f060 : waffe === 'sporen' ? 0xe080e8 : 0xffd070, richtung = q.clone().sub(p).normalize(), start = p.clone().addScaledVector(richtung, .55), bogen = bogenschuss ? L * .22 + .3 : 0, flug = bogenschuss ? 420 + L * 55 : 130 + L * 32;
     dauer(260, t => { e.h.position.x = -richtung.x * .16 * Math.sin(t * Math.PI); e.h.position.z = -richtung.z * .16 * Math.sin(t * Math.PI); });
     const schuss = async i => {
       await dauer(1 + i * (bogenschuss ? 130 : 80), () => {}); if (waffe !== 'dorn' && waffe !== 'sporen') blitz(start, waffe === 'mg' ? .8 : 1.6, 150);
-      const m = new T.Mesh(new T.CylinderGeometry(.045, .045, waffe === 'strahl' ? 1.1 : .45, 6), new T.MeshBasicMaterial({ color: farbe, toneMapped: false, fog: false })), ort = t => { const x = start.clone().lerp(q, t); x.y += Math.sin(t * Math.PI) * bogen; return x; }; sc.add(m); let rauch = 0;
+      const m = new T.Mesh(new T.CylinderGeometry(.045, .045, waffe === 'strahl' ? 1.1 : .45, 6), stoff('geschoss', new T.MeshBasicMaterial({ color: farbe, toneMapped: false, fog: false }), waffe)), ort = t => { const x = start.clone().lerp(q, t); x.y += Math.sin(t * Math.PI) * bogen; return x; }; sc.add(m); let rauch = 0;
       await dauer(flug, t => { const a = ort(t); m.position.copy(a); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), ort(Math.min(1, t + .03)).sub(ort(Math.max(0, t - .03))).normalize()); if (bogenschuss && t > rauch) { rauch += .14; wolke(a, waffe === 'sporen' ? 0xb070c0 : 0xb8b0a4, .55, 600); } });
       sc.remove(m); m.geometry.dispose(); m.material.dispose(); blitz(q, waffe === 'mg' ? .9 : 2, 200);
     };
@@ -576,7 +580,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
       else if (v.art === 'entkommen') { melde?.(v); blicke(v.x, v.y); zoomZiel = NAH; const [x, z] = pos(v.x, v.y); for (let i = 0; i < 5; i++) { wolke(new T.Vector3(x + Math.random() - .5, .6, z + Math.random() - .5), 0x8a8074, 2.2, 1100); await dauer(90, () => {}); } weg(v.id); await text(v.x, v.y, 'Entkommen', '#ffc25a', 1.4); }
       else if (v.art === 'satellit') {
         const k = bauten.find(g => g.art === 'zentrum' && g.seite === v.seite), [fx, fy] = v.x !== undefined ? [v.x, v.y] : k ? [k.x, k.y] : [W >> 1, H >> 1], farbe = v.einsatz === 'orbital' ? '#ff7050' : v.einsatz === 'stoerung' ? '#d890e0' : v.einsatz === 'aufklaerung' ? '#8fe0ff' : '#a8e07a';
-        melde?.(v); ton('satellit'); blicke(fx, fy); const [x, z] = pos(fx, fy);
+        melde?.(v); ton('satellit'); blicke(fx, fy); const [x, z] = pos(fx, fy); stil?.satellit?.(sc, new T.Vector3(x, bodenY(x, z), z), { einsatz: v.einsatz, farbe, dauer });
         if (v.x !== undefined && v.id === undefined) for (const r of v.einsatz === 'orbital' ? [2, 1, 0] : [1, 2, 3]) { const F = []; for (let b = 0; b < H; b++) for (let a = 0; a < W; a++) if (abstand(fx, fy, a, b) === r) F.push({ x: a, y: b }); markiere([{ felder: F, farbe, staerke: .4, rand: .6 }]); await dauer(260, () => {}); }
         else if (v.plus !== 0) wolke(new T.Vector3(x, .5, z), 0xb8b0a4, 2, 900);
         if (v.id !== undefined && u) lpNeu(v.id, v.lp);
@@ -597,10 +601,10 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
       else if (v.art === 'fund') { melde?.(v); blicke(v.x, v.y); ton('repariert'); zeigeBauten({ ...vorher, gebaeude: bauten, fund: null }); await text(v.x, v.y, 'Fund!', '#8fe0ff', 1.5); }
       else if (v.art === 'einschlag') {
         melde?.(v); blicke(v.x, v.y); zoomZiel = NAH; const [x, z] = pos(v.x, v.y); await dauer(700, () => {});
-        const strahl = new T.Group(), lagen = [[.18, 0xffffff, .9], [.42, 0xffc070, .35], [.8, 0xff7038, .18]].map(([radius, color, opacity]) => { const m = new T.Mesh(new T.CylinderGeometry(radius, radius, 40, 24, 1, true), new T.MeshBasicMaterial({ color, transparent: true, opacity, blending: T.AdditiveBlending, depthWrite: false })); m.userData.voll = opacity; strahl.add(m); return m; }); strahl.position.set(x, 20, z); sc.add(strahl);
-        ton('orbital'); await dauer(500, t => { strahl.scale.set(.2 + t * 1.6, 1, .2 + t * 1.6); });
+        const eigen = stil?.orbital?.(sc, new T.Vector3(x, bodenY(x, z), z)), strahl = new T.Group(), lagen = eigen ? [] : [[.18, 0xffffff, .9], [.42, 0xffc070, .35], [.8, 0xff7038, .18]].map(([radius, color, opacity]) => { const m = new T.Mesh(new T.CylinderGeometry(radius, radius, 40, 24, 1, true), new T.MeshBasicMaterial({ color, transparent: true, opacity, blending: T.AdditiveBlending, depthWrite: false })); m.userData.voll = opacity; strahl.add(m); return m; }); strahl.position.set(x, 20, z); sc.add(strahl);
+        ton('orbital'); await dauer(500, t => { strahl.scale.set(.2 + t * 1.6, 1, .2 + t * 1.6); eigen?.auf(t); });
         for (const r of [0, 1, 2]) { if (!r) ton('explosion'); for (let b = 0; b < H; b++) for (let a = 0; a < W; a++) if (abstand(v.x, v.y, a, b) === r) { const [p, q] = pos(a, b), o = new T.Vector3(p, .5, q); if (r < 2) { blitz(o, 4, 300); truemmer(o); } wolke(o, 0x3a342e, 2.8, 1600); } await dauer(180, () => {}); }
-        await dauer(350, t => { for (const m of lagen) m.material.opacity = m.userData.voll * (1 - t); }); sc.remove(strahl); for (const m of lagen) { m.geometry.dispose(); m.material.dispose(); }
+        await dauer(350, t => { for (const m of lagen) m.material.opacity = m.userData.voll * (1 - t); eigen?.ab(t); }); sc.remove(strahl); eigen?.weg(); for (const m of lagen) { m.geometry.dispose(); m.material.dispose(); }
         const heil = q => abstand(v.x, v.y, q.x, q.y) > 2; minen = minen.filter(heil); sperren = sperren.filter(heil); zeigeStellungen({ minen, sperren });
         for (const q of v.treffer) if (U.has(q.id)) lpNeu(q.id, q.lp); await text(v.x, v.y, v.treffer.length ? v.treffer.length + ' getroffen' : 'Niemand getroffen', '#ff8a70', 1.5);
       }
@@ -611,7 +615,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
         const ziel = Math.max(...vorher.flut.flatMap((r, y) => (r.includes('#') ? [y] : [])));
         for (let y = v.y + 1; y <= ziel; y++) { // Die Welle läuft Reihe für Reihe das Flussbett hinunter
           const r = [...vorher.flut[y]].flatMap((c, i) => (c === '#' ? [i] : [])); if (!r.length) continue; blicke(r[r.length >> 1], y); ton('treffer');
-          const m = new T.Mesh(buendel(r.map(i => ringG(i, y, 1, 0, true))), flach('#2f5f70', .85)); m.renderOrder = 1; fahnen.add(m);
+          const m = new T.Mesh(buendel(r.map(i => ringG(i, y, 1, 0, true))), flaeche('flut', '#2f5f70', .85)); m.renderOrder = 1; fahnen.add(m);
           for (const i of r) { const [a, b] = pos(i, y); wolke(new T.Vector3(a, .5, b), 0xdfe8ea, 1.9, 900); }
           for (const id of v.ids) { const w = U.get(id); if (w?.y === y) weg(id); }
           await dauer(260, () => {});

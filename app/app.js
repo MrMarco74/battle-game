@@ -5,6 +5,8 @@ import { macheBot } from '../regeln/bot.js';
 import { abstand } from '../regeln/hex.js';
 import { macheAnsicht } from '../ansicht/karte.js';
 import { macheVitrine } from '../ansicht/vitrine.js';
+import { STILE, ladeStil } from '../ansicht/stile/verzeichnis.js';
+import { macheAuswahl, ZURUECK } from './grafikstil.js';
 import { spiele as ton, tonAn, schalteTon, testeTon, musik, musikText, beiMusik, schalteMusik } from './ton.js';
 import { VERSION } from './version.js';
 import * as pwa from './pwa.js';
@@ -435,7 +437,7 @@ ${kann.length ? `<ul>${kann.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}<h3>B
   if (zurueck) reihe.append(knopf('◀', zeig(-1)), knopf('Zurück', () => { schliesse(); zurueck(); }, { haupt: true }), knopf('▶', zeig(1)));
   else reihe.append(knopf('Zurück zur Karte', () => { schliesse(); zu(); }, { haupt: true }));
   $('blatt').firstChild.append(reihe); ansicht?.halte(true);
-  const vitrine = macheVitrine($('vitrine'), name, { modelle: 'modelle/', leicht: istLeicht(), rang: r });
+  const vitrine = macheVitrine($('vitrine'), name, { modelle: 'modelle/', leicht: istLeicht() || spar, rang: r, macheStil, spar, farbe: u?.freund ? '#5fd0a8' : s === 'A' ? '#5aa0f2' : '#f0553c', nacht: u && p && R.istNacht(p.zustand) ? 1 : 0 });
 }
 const technikVon = u => (u?.kann ?? []).map(k => D.technik[k]).filter(k => k?.fuer.includes(u.typ));
 function lexikon(zurueck) {
@@ -479,6 +481,33 @@ const hilfe = zurueck => {
 const GROSS = 'battle.gegenueber';
 const grossAn = () => { try { return localStorage.getItem(GROSS) === 'an'; } catch { return false; } };
 const schalteGross = () => { try { localStorage.setItem(GROSS, grossAn() ? 'aus' : 'an'); } catch { /* ohne Speicher bleibt sie aus */ } if (ansicht) ansicht.gross = grossAn(); };
+// Grafikstil: eigene Wahl je Gerät. Er steht ab dem Laden fest, ein Wechsel lädt die Seite neu und kehrt in die laufende Partie zurück.
+const speicher = art => { try { return window[art]; } catch { return null; } };
+const stile = macheAuswahl({ stile: STILE, adresse: location.search, lager: speicher('localStorage'), handy: matchMedia('(pointer:coarse)').matches });
+let macheStil = null, spar = false;
+async function zieheAn() {
+  try { macheStil = await ladeStil(stile.aktuell().kennung); spar = macheStil !== null && stile.spar(); } catch (e) { console.warn('Grafikstil lädt nicht, weiter mit Standard', e); }
+}
+function wechsle(kennung, sparsam, zurueck, imSpiel) {
+  if (imSpiel) { sichere(); if (speicherfehler) return meldung('Nicht gewechselt', 'Dieser Browser speichert nichts, deine Partie ginge beim Wechsel verloren.', zurueck); }
+  if (!stile.merke(kennung, sparsam)) return meldung('Nicht gewechselt', 'Dieser Browser kann die Wahl nicht speichern.', zurueck);
+  if (imSpiel) try { speicher('sessionStorage').setItem(ZURUECK, p.fern?.kennung ?? (p.kampagne ? EINSATZ : ABLAGE)); } catch { /* dann über „Fortsetzen“ */ }
+  history.replaceState(null, '', location.pathname + stile.ohneStil() + location.hash); location.reload();
+}
+/** Nach einem Wechsel mitten in der Partie geht es genau dort weiter */
+function kehreZurueck() {
+  let ort = null; try { const l = speicher('sessionStorage'); ort = l.getItem(ZURUECK); l.removeItem(ZURUECK); } catch { /* ohne Speicher */ }
+  const q = ort && (ort === ABLAGE || ort === EINSATZ ? leseStand(ort)?.partie : fern.finde(ort)); if (q) spieleStand(q);
+}
+function stilwahl(zurueck, imSpiel = false) {
+  const jetzt = stile.aktuell();
+  blatt(`<h2>Grafikstil</h2><p>Ändert nur das Aussehen, Regeln und Spielstände bleiben gleich. Battle lädt dafür kurz neu${imSpiel ? ', deine Partie geht danach weiter' : ''}.</p>${stile.fest ? '<p>Gerade bestimmt die Adresse den Stil.</p>' : ''}<div class="karten" id="stile"></div>`, [
+    ...(macheStil && !stile.fest ? [knopf(`Sparsam zeichnen: ${spar ? 'an' : 'aus'}`, () => wechsle(jetzt.kennung, !spar, zurueck, imSpiel))] : []), knopf('Zurück', zurueck, { haupt: true })]);
+  auswahl('stile', stile.angebot().map(s => [`${s === jetzt ? '● ' : ''}${s.name}`, s.text, () => (s === jetzt && !stile.fest ? zurueck() : wechsle(s.kennung, null, zurueck, imSpiel))]));
+  stile.angebot().forEach((s, i) => $('stile').children[i].setAttribute('aria-pressed', s === jetzt));
+}
+/** Knopf für Menü und Startbildschirm, fehlt solange kein Stil fertig ist */
+const stilknopf = (zurueck, imSpiel) => (stile.angebot().length ? [knopf(`Grafikstil: ${stile.aktuell().name}`, () => stilwahl(zurueck, imSpiel))] : []);
 const musikknopf = () => { const m = knopf(musikText(), schalteMusik); beiMusik(() => { m.textContent = musikText(); }); return m; };
 function menue() {
   if (spielt || $('blatt').className) return;
@@ -491,6 +520,7 @@ function menue() {
     knopf(`Ton: ${tonAn() ? 'an' : 'aus'}`, () => { schalteTon(!tonAn()); menueNeu(); }),
     ...(p.kampagne ? [musikknopf()] : []),
     knopf('Ton testen', async () => { const text = await testeTon(); zu(); blatt(`<h2>Tontest</h2><p>${text}</p>`, [knopf('Zurück', menueNeu, { haupt: true })], { durch: true, seite: s }); }),
+    ...stilknopf(menueNeu, true),
     knopf('Spielstände', () => staende(menueNeu, !p.kampagne && !p.fern)),
     knopf('Einheiten', () => lexikon(menueNeu)),
     knopf('Hilfe', () => hilfe(menueNeu)),
@@ -584,9 +614,9 @@ async function buehne() {
   const art = p.zustand.karte + (p.zustand.ausbau ? '+' : '');
   if (!ansicht || ansichtKarte !== art) {
     ansicht?.weg(); const c = document.createElement('canvas'); $('feld').replaceChildren(c);
-    const leicht = istLeicht();
+    const leicht = istLeicht() || spar;
     blatt('<h2>Karte wird aufgebaut …</h2>', []); await new Promise(r => setTimeout(r, 30));
-    ansicht = macheAnsicht(c, p.zustand, { leicht, modelle: 'modelle/', ton, titel: voll, gelaende: D.gelaende, raender: () => ({ oben: $('kopf').hidden ? 0 : $('kopf').offsetHeight, unten: $('fuss').hidden ? 0 : $('fuss').offsetHeight }) }); ansicht.gross = grossAn(); ansichtKarte = art; ansicht.aufTipp = tippe;
+    ansicht = macheAnsicht(c, p.zustand, { leicht, macheStil, spar, modelle: 'modelle/', ton, titel: voll, gelaende: D.gelaende, raender: () => ({ oben: $('kopf').hidden ? 0 : $('kopf').offsetHeight, unten: $('fuss').hidden ? 0 : $('fuss').offsetHeight }) }); ansicht.gross = grossAn(); ansichtKarte = art; ansicht.aufTipp = tippe;
     ansicht.nebel(nebelbild(p.zustand, blick())); ansicht.zeige(offen()); ansicht.nacht(R.istNacht(p.zustand), true); await ansicht.bereit();
   } else { ansicht.nebel(nebelbild(p.zustand, blick())); ansicht.zeige(offen()); }
   await weiter();
@@ -798,6 +828,7 @@ function start() {
     knopf(`Fernpartie${fern.wieviele() ? ` (${fern.wieviele()}× du dran)` : ''}`, () => sicher(fern.oeffne)),
     paar(knopf('Spielstände', () => staende(start)), knopf('Einheiten', () => lexikon(start))),
     paar(knopf('Hilfe', () => hilfe(start)), m),
+    ...stilknopf(start, false),
     knopf('App aktualisieren', aktualisiere),
   ]);
   const fuss = document.createElement('small'), oben = $('blatt').querySelector('h1'); fuss.id = 'fassung'; $('blatt').firstElementChild.append(fuss);
@@ -819,7 +850,7 @@ sicher(async () => {
   D = { einheiten, gelaende, technik }; R = macheRegeln(D);
   fern = macheFernspiel({ D, R, SEITE, KARTEN, blatt, knopf, setze, auswahl, hole, zu, ton, start, siegerblatt, loese: () => sicher(loese), wiederhole, get p() { return p; },
     spiele: spieleStand, ruhe: () => { ansicht.markiere(); ansicht.nebel(null); ansicht.zeige(p.zustand); ansicht.nacht(R.istNacht(p.zustand)); $('kopf').hidden = $('fuss').hidden = true; } });
-  start(); pwa.registriere();
+  await zieheAn(); start(); kehreZurueck(); pwa.registriere();
 });
 // Für automatische Prüfungen
 window.battle = { get p() { return p; }, get R() { return R; }, get spielt() { return spielt; }, get ansicht() { return ansicht; } };

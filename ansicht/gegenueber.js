@@ -11,6 +11,7 @@ const BODEN = { E: 'gras', W: 'gras', H: 'erde', G: 'fels', S: 'sand', V: 'seuch
 const GEBAEUDE = { hq: ['bunker', .42], labor: ['ruine', .45], fabrik: ['fabrik', .5], mine: ['mine', .5], bunker: ['stellung', .5], zentrum: ['zentrum', .5] };
 
 export function macheGegenueber({ R, eltern, umgebung, texturen, lader, dauer, wolke, blitz, truemmer, ton, groesse, schwebt, gruen, leicht, stil = null }) {
+  const stoff = (was, normal, wert) => stil?.stoff?.(was, normal, wert) ?? normal;
   const haelfte = i => {
     const sc = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, .5, 90), dir = i ? -1 : 1;
     sc.background = new T.Color(); sc.fog = new T.Fog(0, 14, 46); sc.environment = umgebung;
@@ -94,7 +95,7 @@ export function macheGegenueber({ R, eltern, umgebung, texturen, lader, dauer, w
     const bogen = waffe === 'rakete' || waffe === 'sporen', pflanze = waffe === 'dorn' || waffe === 'sporen', je = waffe === 'mg' ? 4 : 1;
     const farbe = { strahl: 0xff5038, dorn: 0xc8f060, sporen: 0xe080e8 }[waffe] ?? 0xffd070, flug = bogen ? 420 : 200;
     const geschoss = async (h, von, nach) => {
-      const m = new T.Mesh(new T.CylinderGeometry(.05, .05, waffe === 'strahl' ? 1.6 : bogen ? .6 : .5, 6), new T.MeshBasicMaterial({ color: farbe, toneMapped: false, fog: false })); h.sc.add(m); let rauch = 0;
+      const m = new T.Mesh(new T.CylinderGeometry(.05, .05, waffe === 'strahl' ? 1.6 : bogen ? .6 : .5, 6), stoff('geschoss', new T.MeshBasicMaterial({ color: farbe, toneMapped: false, fog: false }), waffe)); h.sc.add(m); let rauch = 0;
       m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), nach.clone().sub(von).normalize());
       await dauer(flug, t => { m.position.lerpVectors(von, nach, t); if (bogen && t > rauch) { rauch += .16; wolke(m.position.clone(), waffe === 'sporen' ? 0xb070c0 : 0xb8b0a4, .7, 650, false, h.sc); } });
       h.sc.remove(m); m.geometry.dispose(); m.material.dispose();

@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29d",
- "stand": "76db751916",
+ "stand": "cd8bacfcc1",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -13,39 +13,87 @@ self.BATTLE = {
   ],
   [
    "ansicht/gegenueber.js",
-   "8ef69c4313376db4f57881ddaf5280dd483858ea2ad0a13f29aaee2819a72d8d"
+   "0df200ea894f03ec09bf84c2fe6df3cdd288c1178945c3641d1c088b96b64616"
   ],
   [
    "ansicht/karte.js",
-   "6e3cda8e124432380aaddf54d0d2298b7f80b03b04ba00585b5953e723ae504c"
+   "b5738b2f618388071cdba1a9e16ee8b4508ae48880998eb0007225c9dd9383d1"
+  ],
+  [
+   "ansicht/modelle.js",
+   "009197389d8a2b838a80a0d9f1bb4014160c415e94d384dc8de294f89627fab3"
   ],
   [
    "ansicht/rand.js",
    "59960a17e4a5fe9bbfe9bf90d0370118a212ffc6e9bd69f097e11f65b2b6d5b0"
   ],
   [
-   "ansicht/stil-filter.js",
-   "558b3cac7a480a85ea367ae935e18b07a19fa272c0324955f9f412f27a6c906e"
+   "ansicht/stile/amiga.js",
+   "ad3eec879e1cbbd8468e5f20008e6a528e2dd9053f51ce20d69b2db11420bf8a"
   ],
   [
-   "ansicht/stil-neu.js",
-   "8bc2dfc77c6ecf8713d4b2c28fb46aacdebe6dfb28d3510e8bcdb19f97a51497"
+   "ansicht/stile/bleistift.js",
+   "07c7b8ba78a90ae1ca1e77938ccb25358ab7c882552389eb12ffb9ce6b223dc9"
   ],
   [
-   "ansicht/stil-schrift.js",
-   "ad62cb570f57c047befb8a84c4320a4bbed79ccd49c4b389b704885ffd1828e2"
+   "ansicht/stile/comic.js",
+   "a130e3a665cc2fd4984bd3380b9292a8dff94c46f749b297f6f9cc4a520ac04c"
   ],
   [
-   "ansicht/stil.js",
-   "3e2d737ed8572cb16ce13ff1141febef131b123eacd36cd8e2e2ee7fd0e94419"
+   "ansicht/stile/gemeinsam/filter.js",
+   "743510d0247da403d1d59534158e3af654ba284965370bdd9426808dc602ae96"
+  ],
+  [
+   "ansicht/stile/gemeinsam/formen.js",
+   "a70e045c2b7d2c312624965945a5d4e1df569d66d8373697d2a5706ee7b1057c"
+  ],
+  [
+   "ansicht/stile/gemeinsam/geruest.js",
+   "9d9e66368409c178abed54e3540a9d2e48b2c805b640a45bcd29b7879e9d241e"
+  ],
+  [
+   "ansicht/stile/gemeinsam/grund.js",
+   "58f924cbcf860f3a27a16f51d89e32209603d60d8d427d3fd9ae1a02faa3dcb6"
+  ],
+  [
+   "ansicht/stile/gemeinsam/schrift.js",
+   "19091d452437c43ef9540c30bee2fc5d5d2de9ea67f33cdf744b1c453ad3f2c7"
+  ],
+  [
+   "ansicht/stile/gemeinsam/stempel.js",
+   "40525c724df41186694f8549b547b36e5418099df8f7aeaeeeccdfdc039de4fa"
+  ],
+  [
+   "ansicht/stile/gemeinsam/wirkung.js",
+   "075bcff4233e78ac26b78719bdaeb1d7e3891e54fcca5e84aef7c20eb2ecf4bd"
+  ],
+  [
+   "ansicht/stile/indie.js",
+   "34b67ca78c1e66b4411eb077d16a4f2281dfc55db03720d4e7a690a4ff7394df"
+  ],
+  [
+   "ansicht/stile/pixel.js",
+   "a9b24abed3239cb6ce4a5770b3fef0099f540decfb8b55034a4848ac4cab8fa9"
+  ],
+  [
+   "ansicht/stile/terminal.js",
+   "62059b805765635f1e3e774ed2fad8e0cee7d0d109704424c0c50ae075c287c7"
+  ],
+  [
+   "ansicht/stile/verzeichnis.js",
+   "1259c0f81d40e078301f8b7446dede33ff1dfbfff14af6d17e9631f88e369d3a"
+  ],
+  [
+   "ansicht/stile/vorlage.js",
+   "9ce6b22106944ab7b6f898e4135b0a188a4bf0d8687af544a95a3db06ef65e93"
   ],
   [
    "ansicht/vitrine.js",
-   "1da3d261f953ca7afcec4195ccfc73a000d9a2731f699caa01d192151a99ab24"
+   "ca83c8b85e564498c50a79d30b24898ba4fa61eb31498cefcad6e22c59659bc0"
   ],
   [
    "app/app.js",
-   "bf680aa81a5cd5b455116cdce73ad1de2fca4ae1a4e6168c41157624a77cdf99"
+   "4f5ece718c8e922b70ad7e5a30f5e51e80cdaf17f6843ef6f6cb184634bf60bc"
   ],
   [
    "app/denker.js",
@@ -57,11 +105,15 @@ self.BATTLE = {
   ],
   [
    "app/fernspiel.js",
-   "5fdc4990932a36553808916771b09582dd9c0629325cf009644b7327e47d9b0f"
+   "fbe0c9c52dcbef74007c415c714cc99180d7e184e6d9c659bfeb64fea5cefb14"
   ],
   [
    "app/fortschritt.js",
    "d1b88a777b32fa7cddebf312c823d2864bab3040b06f13c0f639ad6b7f00210a"
+  ],
+  [
+   "app/grafikstil.js",
+   "d9e6d2d65b55b138518c517bb310a7910c9f8acca011b5c0971687a457672775"
   ],
   [
    "app/missionen.js",
@@ -77,7 +129,7 @@ self.BATTLE = {
   ],
   [
    "app/stil.css",
-   "1defe5fd3ab0adf4316381db425fe6bcec14635c50a16292658690325a2c61df"
+   "184e254e3b52dc44d06917ed2363b385138872481c0911d53c266ba2b3514dc9"
   ],
   [
    "app/ton.js",

@@ -1,0 +1,124 @@
+# Einen Grafikstil bauen
+
+Ein Grafikstil ändert nur das Aussehen. Regeln, Karten, Spielstände und Fernpartien bleiben gleich, zwei Geräte dürfen
+verschiedene Stile zeigen. Ohne Stil darf sich an Battle kein Bildpunkt ändern.
+
+## In fünf Schritten
+
+1. `ansicht/stile/vorlage.js` nach `ansicht/stile/<kennung>.js` kopieren (Kennung nur a–z und 0–9), darin `'vorlage'` in
+   `macheGeruest(…)` durch die Kennung ersetzen. Die Vorlage benutzt jeden Einhängepunkt einmal.
+2. In `ansicht/stile/verzeichnis.js` eintragen: Kennung, Name, Kurztext, `fertig: false`, `laden`. Die Reihenfolge dort ist
+   die Reihenfolge im Menü.
+3. Ansehen: `python3 -m http.server` im Ordner, dann `/?stil=<kennung>`. Das geht auch, solange der Stil unfertig ist.
+4. Prüfen: `python3 werkzeuge/stilbilder.py <kennung> <zielordner>`, dann `bogen.jpg` ansehen.
+5. `node werkzeuge/liste.mjs` (neue Dateien ohne Netz) und `node --test 'tests/*.test.*'`. Erst wenn alles unter
+   „Fertig heisst“ stimmt, `fertig: true` setzen. Dann steht der Stil im Menü.
+
+## Wie es zusammenhängt
+
+| Datei | Aufgabe |
+|---|---|
+| `app/grafikstil.js` | welche Wahl gilt: Adresse vor Speicher vor Standard, Sparstufe |
+| `app/app.js` | `zieheAn()` lädt den Stil vor der ersten Karte, `stilwahl()` ist die Auswahl, `wechsle()` sichert und lädt neu |
+| `ansicht/stile/verzeichnis.js` | Liste der Stile, lädt Datei und Kleid erst bei Auswahl |
+| `ansicht/stile/<kennung>.js` | der Stil: `export const kleid` und `export function macheStil(werte)` |
+| `ansicht/stile/gemeinsam/` | `geruest` (Zeichnen, Stoffe, Licht), `grund` (Lichtrechnung, Farben, Rauschen), `filter`, `formen` (Bewuchs), `schrift` (Schilder), `stempel` (Punktmuster), `wirkung` (Rauch, Treffer) |
+| `ansicht/karte.js`, `gegenueber.js`, `vitrine.js` | fragen den Stil an den Einhängepunkten, sonst gilt das gewohnte Aussehen |
+
+Eine Stildatei ändert beim Laden die Lichtrechnung von three.js für die ganze Seite (`tauscheShader`). Deshalb lädt ein Wechsel
+die Seite neu, und deshalb darf **nur** `verzeichnis.js` Stildateien laden, nie ein fester `import`. Ein Test wacht darüber.
+Schlägt das Laden fehl, spielt Battle mit Standard weiter.
+
+Das Gerüst zeichnet die Szene in zwei Bilder zugleich: Farbe und „Kante“ (`gKante`: Normale in xy, Kennzahl des Objekts in b,
+Sperre in a). Der Bildfilter macht daraus den Look. Er kostet keine zusätzlichen Zeichenaufrufe je Objekt. Verabredung für Stoffe:
+`roughness .2` ist Boden (keine Umrisse), `metalness 1` ist eine Einheit, deren `color` die Farbe der Seite trägt. Eigene
+`ShaderMaterial` über `roh()` anlegen, sie müssen `gKante` schreiben. `comic.js` und `terminal.js` sind älter und bringen ihr
+Zeichnen selbst mit, nicht als Vorbild nehmen.
+
+## Was macheStil liefert
+
+`werte`: `R` (Renderer), `W`, `H` (Felder), `S3` (Feldbreite), `zelle(c, r)` (Geländeart), `gruen`, `leicht` (Handy), `spar`.
+Das Feld misst 1,5 in der Tiefe und `S3` in der Breite. Geländearten: `E` Ebene, `W` Wald, `G` Gebirge, `S` Sand, `V` Seuche,
+`~` Wasser, `H` Feld eines Gebäudes, `R` Ruine, `P` Strasse, `T` Trümmer.
+
+**Pflicht** (`g.stil` aus dem Gerüst liefert die mit * schon)
+
+| Haken | Wofür |
+|---|---|
+| `male`*, `licht(n, …)`*, `weg()`* | zeichnen, Tag (0) bis Nacht (1), aufräumen. Eigene Texturen und Formen in `weg()` freigeben |
+| `lade`*, `faerbe`*, `eigene(n)`* | Modelle laden und in Farbe der Seite setzen |
+| `boden()`, `wasser()`, `tisch([schnitt, rahmen, marken, platte])` | Spielfläche und Rand |
+| `gras(L)`, `steine(L)`, `grasStoff()`*, `steinStoff()`*, `mauer()` | Kleinkram auf dem Boden, Ruinenmauern. `L` darf gekürzt und umgefärbt werden |
+| `schild(g, seite, farbe, lp, zeichen, matt, rang, winkel)` | Schild über der Einheit, 256 x 80 |
+| `schleier()`, `geist()` | Nebel, letzte bekannte Position |
+| `rauch`, `blitz`, `wirkung(o, t, gr, hell)`, `laut(S, ort, waffe, dauer, gr)` | Bilder und Verlauf von Treffern |
+| `duellBoden(feld)`, `himmel(sc, dir)` | Zweikampf, gilt auch für die Einzelansicht |
+| `raster`*, `betont(m)`* | Feldlinien `[Farbe, Deckkraft]`, hervorgehobene Marken |
+
+**Darf fehlen**, dann gilt das Gewohnte:
+
+| Haken | Wofür |
+|---|---|
+| `zeichnung(c, was, s, farbe, ziel)` | `'frage'` (letzte Position), `'bau'` (Buchstabe am Gebäude), `'text'` (Schadenszahl) |
+| `tafel(el, u)` | Anzeige über jeder Hälfte des Zweikampfs |
+| `stoff(was, normal, wert)` | Flächen `feld`, `feldrand`, `einheitenring`, `stiel`, `spurring`, `minenring`, `flutzone`, `flut`, `ziel`, `rand`, `fund`, `baurand`, `kampfring` (`wert` ist die Farbe), `wrack` (Typ der Einheit), `geschoss` (Waffe), `damm`, `mine`, `stahl`, `truemmer`. `normal` darf umgefärbt zurückgegeben werden, nichts zurückgeben heisst: bleibt |
+| `form(was, s)` | eigene Form für `'mine'` und `'sperre'` |
+| `satellit(sc, ort, { einsatz, farbe, dauer })` | läuft neben der gewohnten Anzeige des Einsatzes |
+| `orbital(sc, ort)` | ersetzt den Lichtstrahl: `{ auf(t), ab(t), weg() }`, t von 0 bis 1 |
+| `sockel`, `vitrine({ sc, dreh, boden, grund, sonne, hemi, cam })` | Farbe des Sockels und letzter Schliff der Einzelansicht |
+| `dichte`, `ruettle`, `merke`, `hoehe`, `facetten` | gröberes Gelände, Beispiel in `indie.js` |
+
+Bauwerke laufen über `lade` und `faerbe`. Die Modelle heissen `bunker` (Hauptquartier), `stellung` (Bunker), `ruine` (Labor), `fabrik`,
+`mine`, `zentrum`. Kleine Wahl, grosse Wirkung: Farben der Parteien klar trennen, Rot nur für den Gegner.
+
+## Eigene Modelle
+
+- Aus Code: `formen: { panzer: () => geometrie }` im Gerüst. Hilfen `sammel()` und `O()` in `gemeinsam/formen.js`, Farbe je
+  Ecke. Einfarbig nach Seite geht so nicht, das ist für Bewuchs und Beiwerk.
+- Aus Dateien: `modelle/stile/<kennung>/<name>.glb`, dazu **immer** `<name>_leicht.glb`, und die Namen in `dateien: ['panzer', …]`.
+  Gleicher Ursprung, gleiche Blickrichtung und Grösse wie `modelle/<name>.glb`. Fehlt eine Datei, kommt das gewohnte Modell.
+  Geladen wird erst bei gewähltem Stil.
+- Ohne Netz liegen nur die `_leicht`-Fassungen bereit, und zwar bei **allen** Spielern. Klein halten, Richtwert 100 KB je Modell.
+- Nur eigene Modelle und eigener Code, nichts aus fremden Spielen.
+
+## Kleid der Oberfläche
+
+    export const kleid = { variablen: { '--dunkel': '#efe9dd', … }, css: '…' };
+
+Variablen gelten für alle Menüs und Anzeigen: `--dunkel` (Grund), `--hell` (Schrift), `--matt`, `--akzent`, `--A`, `--B`, `--text`, `--leise`,
+`--auf-akzent`, `--leiste`, `--knopf`, `--feld`, `--eingabe`, `--linie`, `--schleier`, `--balken`, `--vitrine`, `--schrift`, `--radius`, `--radius-gross`.
+Die Ersatzwerte stehen in `app/stil.css`. Bei hellem Grund auch `--auf-akzent`, `--schleier` und den Schatten von `.gegner` setzen.
+`css` ist für alles Weitere, `html[data-stil=<kennung>]` steht als Anker bereit. Schriften aus dem Netz sind nicht erlaubt.
+Im Kleid keinen Grund für `.gegner` setzen: Der Kasten bedeckt die ganze Hälfte des Zweikampfs.
+
+## Sparstufe
+
+`spar` schaltet Bildpunkte je Punkt auf 1, halbiert den Bewuchs, nimmt die leichten Modelle und lässt die Kantenglättung weg. Der
+Stil darf bei `werte.spar` zusätzlich sparen (weniger Abtastungen im Filter). Im Menü heisst sie „Sparsam zeichnen“. Mit
+`spar: 'leicht'` im Verzeichnis ist sie auf Handys die Vorgabe.
+
+## Schalter in der Adresse
+
+`?stil=<kennung>` gilt vor der gespeicherten Wahl und ändert sie nicht, `?stil=standard` erzwingt das gewohnte Aussehen. `?spar` und
+`?spar=0` ebenso. `?stilwahl` zeigt auch unfertige Stile im Menü.
+
+## Prüfen
+
+    python3 werkzeuge/stilbilder.py <kennung> <ziel>                  alle Szenen, etwa 3 Minuten
+    python3 werkzeuge/stilbilder.py <kennung> <ziel> --szenen nacht,kampf
+    python3 werkzeuge/stilbilder.py <kennung> <ziel> --spar
+    python3 werkzeuge/stilbilder.py standard <neu> --gegen <alt>      hat sich die Voreinstellung verändert?
+
+Im Zielordner (ausserhalb des Repos) liegen die Bilder, `bogen.jpg` mit allen und `bericht.json` mit Zeichenaufrufen, Dreiecken und
+Fehlern der Konsole. Uhr und Zufall stehen still, zwei Läufe ergeben dieselben Bilder. Die Szene `wechsel` macht kein Bild, sie prüft den
+Wechsel mitten in der Partie. Für Zeitmessungen taugt das Werkzeug nicht, die gehören auf ein echtes Gerät.
+
+## Fertig heisst
+
+- Alle Szenen angesehen, keine Fehler in der Konsole.
+- Geländearten, Parteien, Verbündete und Gebäude sind auf einen Blick zu unterscheiden, auch nachts und auf dem Handy.
+- Schilder, Marken, Nebel, letzte Position, Minen, Sperren, Satellit, Orbitalschlag und Flut sind klar zu erkennen.
+- Zweikampf, Einzelansicht (mit Rangfahne) und Menüs passen zum Stil, jede Schrift ist lesbar.
+- Auf Handy und Steam Deck flüssig, sonst mit Sparstufe.
+- Voreinstellung und andere Stile unverändert: `--gegen` meldet alles gleich.
+- `fertig: true`, Dateiliste erneuert, Tests grün.
