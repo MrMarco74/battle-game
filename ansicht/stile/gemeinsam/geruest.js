@@ -25,17 +25,18 @@ import { ruinenStoff, schneidbar } from './ruine.js';
  *   dateien   Namen mit eigener Modelldatei unter modelle/stile/<kennung>/ (<name>.glb, für Handys <name>_leicht.glb)
  *   einrasten true: Einheiten und Wracks sitzen immer auf ganzen Rasterpunkten und wandern bei Kamerafahrten wie Pixelbilder mit, ohne
  *             an den Kanten zu flimmern. Für Bäume und Ruinen dazu tauscheShader({ einrasten: true })
+ *   zusatz    eigene Uniforms für den Bildfilter { name: { value } }, Beispiel bleistift.js
  *   rauschen  Shadertext mit hs() und ns(), für neue Stile RAUSCH_GLATT aus grund.js
  * Liefert Werkzeuge für die Stoffe des Stils und in stil die Haken, die für alle gleich sind.
  */
-export function macheGeruest(kennung, { seite: SEITE, filter: bildfilter, tafeln = null, lichter, raster = 0, flach = false, weich = 0, modelle = 'voll', formen = {}, dateien = [], einrasten = false, rauschen = RAUSCH }, { R, W, H, S3, zelle, strasse = null, spar = false }) {
+export function macheGeruest(kennung, { seite: SEITE, filter: bildfilter, tafeln = null, lichter, raster = 0, flach = false, weich = 0, modelle = 'voll', formen = {}, dateien = [], einrasten = false, zusatz = {}, rauschen = RAUSCH }, { R, W, H, S3, zelle, strasse = null, spar = false }) {
   R.toneMapping = T.NoToneMapping; if (weich) R.shadowMap.type = T.PCFShadowMap; if (raster) R.domElement.style.imageRendering = 'pixelated';
   const zeit = { value: 0 }, wert = { value: 0 }, pv = { value: new T.Matrix4() }, aufl = { value: new T.Vector2() }, pkt = { value: .02 }, anker = { value: new T.Vector2() }, blende = { value: 0 }, alleU = { zeit, wert, pv, aufl, pkt, anker };
 
   // ---- Zeichnen ----
   const quad = new T.Mesh(new T.PlaneGeometry(2, 2), null), vorn = new T.Scene(), kam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad.frustumCulled = false; vorn.add(quad);
   const V2 = () => ({ value: new T.Vector2() }), V = v => ({ value: v });
-  const U = { tF: V(null), tK: V(null), tD: V(null), nah: V(1), fern: V(2), gr: V(1), seite: V(0), wert, zeit, ist: V(0), duell: V(0), blitz: blende, anker, px: V2(), aufl: V2(), ecke: V2(), versatz: V2(), schnitt: V(new T.Vector4()), farben: V(tafeln?.[0]), faktor: V(1), ganz: V2(), ganzPx: V2(), zurueck: V(new T.Matrix4()) }, U2 = { ...U, tF: V(null) };
+  const U = { tF: V(null), tK: V(null), tD: V(null), nah: V(1), fern: V(2), gr: V(1), seite: V(0), wert, zeit, ist: V(0), duell: V(0), blitz: blende, anker, px: V2(), aufl: V2(), ecke: V2(), versatz: V2(), schnitt: V(new T.Vector4()), farben: V(tafeln?.[0]), faktor: V(1), ganz: V2(), ganzPx: V2(), zurueck: V(new T.Matrix4()), ...zusatz }, U2 = { ...U, tF: V(null) };
   const stoff = (f, u) => f && new T.ShaderMaterial({ vertexShader: QUER, fragmentShader: f.replace(/\/\/.*$/gm, '').replace(/\/\*[^]*?\*\//g, ''), uniforms: u, depthTest: false, depthWrite: false, toneMapped: false }), erst = stoff(bildfilter.erst, U), dann = stoff(bildfilter.dann, erst ? U2 : U);
   let ziel = null, neben = null;
   const flaechen = (b, h) => {

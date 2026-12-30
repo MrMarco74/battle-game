@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29d",
- "stand": "8d6a37a10f",
+ "stand": "1dcf7f756f",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -45,7 +45,23 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/bleistift.js",
-   "79cf764ef38b349253701fba534f4febcbb077124970590ab4ecde5ad09d3632"
+   "2dc9c65a0027fd902d7f5aab166b1a029da22ac97574f2e2eb8148b312326bb1"
+  ],
+  [
+   "ansicht/stile/bleistift/bilder.js",
+   "4d3e4a7d4ef513547666891196ba34b961a934c00de92073793731a6e4c48d2e"
+  ],
+  [
+   "ansicht/stile/bleistift/boden.js",
+   "d466971eafa8231b4b5449fdd5a35ad1104d6818c10ae1180ff7e44d64879b57"
+  ],
+  [
+   "ansicht/stile/bleistift/filter.js",
+   "592352e6259fdb5c4810f400b27008a37096d3bec65f090e1572a5997311b5a5"
+  ],
+  [
+   "ansicht/stile/bleistift/kleid.js",
+   "48d8115176be39b239a4fffd06f3ab3c7fa4cc461c91ccaf8ab56a34830d99fd"
   ],
   [
    "ansicht/stile/comic.js",
@@ -81,7 +97,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/gemeinsam/geruest.js",
-   "5b39a6ea6242dab2eecb13e89d7196785bb3501cf0f5bf8dc327aa8db4985f5d"
+   "d6cf5af6a2e2bebd3b2dbb19d94ab945e48fd818d87c93944b9b0167dfa899c1"
   ],
   [
    "ansicht/stile/gemeinsam/grund.js",
