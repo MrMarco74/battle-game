@@ -66,7 +66,9 @@ export function macheRegeln(D) {
   /** Gehört dieses Sondergebäude der Partei, für die es gedacht ist? Nur dann wirkt es. */
   const wirkt = (z, g, art = g.art) => g.art === art && g.seite !== null && SONDERBAU[art] === partei(z, g.seite);
 
-  const ziehende = z => (z.phase === 1 ? 'A' : 'B');
+  // Wer in dieser Runde zuerst zieht. Ohne z.beginn immer A. 'wechsel' heißt: A in ungeraden, B in geraden Runden.
+  const erste = z => (z.beginn === 'wechsel' ? (z.runde % 2 ? 'A' : 'B') : z.beginn ?? 'A');
+  const ziehende = z => (z.phase === 1 ? erste(z) : gegner(erste(z)));
   const angreifende = z => gegner(ziehende(z));
   const istNacht = z => (z.runde - 1) % TAG >= 4;
   // Verbündete Pflanzen warten anfangs ab, wenn Funde fehlen (z.misstrauen = Zahl der Runden).
@@ -197,7 +199,7 @@ export function macheRegeln(D) {
     };
   }
 
-  function neuePartie(karte, name, { nebel = Boolean(karte.nebel), ausbau = Boolean(karte.ausbau), parteien = null } = {}) {
+  function neuePartie(karte, name, { nebel = Boolean(karte.nebel), ausbau = Boolean(karte.ausbau), parteien = null, beginn = null, vorgabe = 0 } = {}) {
     if (karte.aufstellung) karte = besetze(karte, parteien);
     const technik = { A: karte.technik?.A ?? [], B: karte.technik?.B ?? [] };
     const z = {
@@ -215,6 +217,8 @@ export function macheRegeln(D) {
     // flut: mindestens anzahl Gegner mit der Flut treffen. retten: So viele verbündete Wurzelherzen müssen leben.
     if (karte.ziel) z.ziel = { ...karte.ziel };
     if (karte.partei) z.partei = { ...karte.partei };
+    if (beginn && beginn !== 'A') z.beginn = beginn; // Schalter: 'B' oder 'wechsel', siehe erste()
+    if (vorgabe) z.material[gegner(erste(z))] += vorgabe; // Schalter: Startmaterial zusätzlich für die Seite, die in Runde 1 als zweite zieht
     if (karte.zulage) z.zulage = { ...karte.zulage }; // Zusätzliches Material je Runde, gleicht ungleich starke Parteien aus
     for (const g of z.gebaeude) if (g.art in SONDERBAU && g.seite) g.seit = 1; // Runde, seit der es am Stück gehalten wird
     if (karte.flut) z.flut = [...karte.flut]; // Zeilen wie im Gelände, '#' wird überflutet

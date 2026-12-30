@@ -266,3 +266,17 @@ test('Vollständige Partien enden gültig und sind wiederholbar', () => {
   assert.deepEqual(spiele(karten[0][1], 4711), spiele(karten[0][1], 4711));
   console.log('Siege', siege, 'Runden im Mittel', runden.reduce((a, b) => a + b) / runden.length);
 });
+
+test('Schalter beginn: Ohne ihn fängt immer A an, mit wechsel in geraden Runden B', () => {
+  const folge = opt => {
+    let z = R.neuePartie(lies('karten/taeler.json'), 'taeler', opt); const L = [];
+    for (let i = 0; i < 6; i++) { L.push(R.ziehende(z)); z = R.loeseAuf(z, [], []).zustand; }
+    return L.join('');
+  };
+  assert.equal(folge({}), 'ABABAB'); assert.equal(folge({ beginn: 'B' }), 'BABABA'); assert.equal(folge({ beginn: 'wechsel' }), 'ABBAAB');
+  assert.ok(!('beginn' in R.neuePartie(lies('karten/taeler.json'), 'taeler')), 'Alte und neue Spielstände bleiben gleich');
+});
+test('Schalter vorgabe: Startmaterial bekommt nur, wer als zweiter zieht', () => {
+  const m = opt => { const z = R.neuePartie(lies('karten/taeler.json'), 'taeler', opt); return [z.material.A, z.material.B]; }, [a, b] = m({}), [c, d] = m({ beginn: 'B' });
+  assert.deepEqual(m({ vorgabe: 200 }), [a, b + 200]); assert.deepEqual(m({ vorgabe: 200, beginn: 'B' }), [c + 200, d]);
+});
