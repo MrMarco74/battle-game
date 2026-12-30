@@ -324,8 +324,8 @@ function zeichne() {
       const bau = e && R.gebaeudeAuf(z, e.x, e.y), nimmt = bau && bau.seite !== s && typ(u).einnehmen && e.einsteigen === null;
       const hinweis = arbeit(u.id) ? (e ? `${WERK[werk.art][1]} Kostet ${R.STELLUNG} Material, die Einheit bleibt dafür stehen.` : `<b>${WERK[werk.art][0]}:</b> goldenes Nachbarfeld antippen.`) : e?.einsteigen ? einsteigText(z, R.einheit(z, e.einsteigen)) : nimmt ? `Nimmt ${BAU[bau.art]} ein, wenn die Einheit den Angriff übersteht.` : bau?.art === 'bunker' ? `Bunker: Deckung ${land.deckung} %, stärkeres Feuer, ein Feld mehr Reichweite.` : u.in !== null ? (R.fliegt(u) ? (e ? `Startet hierhin: ${land.name}` : 'Startet vom Deck: Leuchtendes Feld antippen.') : e ? `Steigt hier aus: ${land.name}, Deckung ${land.deckung} %` : 'Blaues Feld zum Aussteigen antippen.') : e ? `Ziel: ${land.name}, Deckung ${land.deckung} %, Weg ${e.kosten} von ${typ(u).bewegung}` : typ(u).artillerie ? 'Feld antippen. Wer fährt, schießt im nächsten Angriff nicht.' : L.some(a => a.einsteigen !== null) ? 'Blaues Feld antippen, oder das grüne zum Einsteigen.' : 'Leuchtendes Feld antippen.';
       const tank = e ? (e.einsteigen ? '' : treibstoffText(z, u, e.x, e.y)) : u.in === null ? treibstoffText(z, u, u.x, u.y).replace('Treibstoff danach', 'Bleibt er hier, Treibstoff danach') : '';
-      const fracht = !e && typ(u).traegt === 'boden' && R.anBord(z, u).length && !R.amUfer(z, u.x, u.y) ? '<br>An Land setzen geht nur an Strand oder Hafen.' : '';
-      fuss(`${einheitText(u)}<br>${hinweis}${tank}${fracht}${kopfHinweis(z, u, e && e.einsteigen === null ? e : null)}`, [zurueck, knopf('Bestätigen', bestaetige, { haupt: true, aus: !e })], u, extra(u));
+      const fracht = !e && typ(u).traegt === 'boden' && R.anBord(z, u).length && !R.liegtAn(z, u.x, u.y) ? '<br>An Land setzen geht nur an Strand oder Hafen, auch vom flachen Wasser daneben.' : '';
+      fuss(`${einheitText(u)}<br>${hinweis}${tank}${fracht}${e || arbeit(u.id) ? '' : bordHinweis(z, u, L)}${kopfHinweis(z, u, e && e.einsteigen === null ? e : null)}`, [zurueck, knopf('Bestätigen', bestaetige, { haupt: true, aus: !e })], u, extra(u));
     }
   } else if (u) {
     gruppen.push({ felder: [u], farbe: HELL });
@@ -420,7 +420,18 @@ function sprengblatt(z, u) {
   blatt(`<h2>Damm sprengen?</h2><p>Die Flut trifft <b>${R.amZiel(z)} Maschinen</b>. Der Trupp muss dafür den nächsten Angriff überstehen.</p>${nass.length ? `<p><b>Achtung, eigene Seite im Flussbett:</b> ${nass.map(w => typ(w).name).join(', ')}. Wer dort steht, ist verloren.</p>` : ''}${bleiben < (z.ziel.retten ?? 0) ? '<p><b>Damit gehen zu viele Wurzelherzen verloren, und die Mission ist gescheitert.</b></p>' : ''}`,
     [knopf('Sprengen', () => { p.zuege.push({ art: 'zuenden', id: u.id }); wahl = ziel = fremd = null; ton('befehl'); sichere(); zu(); zeichne(); }), knopf('Noch warten', () => { zu(); zeichne(); }, { haupt: true })], { durch: true, seite: u.seite });
 }
-const einsteigText = (z, v) => (typ(v).traegt === 'flieger' ? `Landet auf dem ${typ(v).name} (Platz ${R.anBord(z, v).length + 1} von ${typ(v).plaetze}): wird betankt und repariert, startet ab nächster Runde.` : R.schwimmt(v) ? `Geht an Bord: ${typ(v).name}. An Land geht es ab nächster Runde, an Strand oder Hafen.` : `Steigt ins ${typ(v).name} ein, aussteigen geht ab nächster Runde.`);
+/** Wie man einlädt, und warum es gerade nicht geht. L: Felder, die u erreicht. */
+function bordHinweis(z, u, L) {
+  if (u.in !== null) return '';
+  if (typ(u).traegt && !R.anBord(z, u).length) return `<br>Leer. Zum Einladen ${typ(u).traegt === 'flieger' ? 'einen Flieger' : typ(u).traegt === 'boden' ? 'eine Bodeneinheit am Strand' : 'einen Trupp'} wählen und hierher ziehen.`;
+  if (R.fliegt(u) || R.schwimmt(u) || L.some(e => e.einsteigen !== null)) return '';
+  const v = z.einheiten.filter(w => w.seite === u.seite && w.in === null && typ(w).traegt === 'boden' && R.abstand(w.x, w.y, u.x, u.y) <= 2).sort((a, b) => R.abstand(a.x, a.y, u.x, u.y) - R.abstand(b.x, b.y, u.x, u.y))[0];
+  if (!v) return '';
+  const name = typ(v).name;
+  return '<br>' + (R.anBord(z, v).length ? `${name}: schon beladen.` : R.anBord(z, u).length ? `${name}: nimmt keine beladenen Fahrzeuge mit.`
+    : !R.liegtAn(z, v.x, v.y) ? `${name}: Fahr es zum Einladen auf den Strand oder ins flache Wasser direkt daneben.` : `${name}: Eingestiegen wird vom Strand aus, von einem Sandfeld direkt daneben.`);
+}
+const einsteigText = (z, v) => (typ(v).traegt === 'flieger' ? `Landet auf dem ${typ(v).name} (Platz ${R.anBord(z, v).length + 1} von ${typ(v).plaetze}): wird betankt und repariert, startet ab nächster Runde.` : R.schwimmt(v) ? `Geht an Bord: ${typ(v).name}. An Land geht es ab nächster Runde, an Strand oder Hafen, auch vom flachen Wasser daneben.` : `Steigt ins ${typ(v).name} ein, aussteigen geht ab nächster Runde.`);
 /** Bauliste einer eigenen Fabrik. Bezahlt wird erst, wenn die Einheit erscheint. */
 function fabrikblatt(x, y) {
   const s = amZug(), q = plan(), da = q.bau.find(b => b.x === x && b.y === y), frei = q.frei + (da ? D.einheiten[da.typ].kosten : 0);
@@ -606,7 +617,7 @@ const hilfetext = () => `<h2>So geht Battle</h2><ul>
 <li><b>Pflanzen</b> sind bei Tag stark und heilen sich, nachts schlafen sie. Auf Wüste und Gebirge sind sie schwach.</li>
 <li><b>Sieg.</b> Bring einen Kundschaftertrupp, eine Spinnendrohne oder einen anderen Einnehmer ins feindliche Hauptquartier (HQ), oder zerstöre alles. Nach Runde ${RUNDEN_MAX} wird gezählt.</li>
 <li><b>Probe: Inselmeer.</b> Nur auf dieser Karte gibt es Schiffe und tiefes Meer. Die nächsten drei Punkte gelten nur dort.</li>
-<li><b>Schiffe.</b> Du baust sie im Hafen. Das Landungsboot nimmt eine Bodeneinheit mit, auch einen Panzer: Fahr das Boot an den Strand, zieh die Einheit darauf, fahr weiter und setz sie ab der nächsten Runde an einem anderen Strand ab. Der Zerstörer trifft Schiffe, Flieger und Ziele nah am Ufer.</li>
+<li><b>Schiffe.</b> Du baust sie im Hafen. Das Landungsboot nimmt eine Bodeneinheit mit, auch einen Panzer: Fahr das Boot auf den Strand oder ins flache Wasser direkt daneben, zieh die Einheit vom Strand darauf und setz sie ab der nächsten Runde an einem anderen Strand ab. Der Zerstörer trifft Schiffe, Flieger und Ziele nah am Ufer.</li>
 <li><b>Träger.</b> Bis zu drei Flieger landen darauf (grünes Feld), werden betankt und jede Runde um ${D.einheiten.traeger.deck} LP repariert. Ab der nächsten Runde: Träger antippen, „Start“. Geht ein Schiff unter, ist alles an Bord verloren.</li>
 <li><b>Treibstoff.</b> Flieger halten über tiefem Meer (dunkelblau) ${R.TREIBSTOFF} Runden durch. Endet eine Runde dort mit leerem Tank, stürzt der Flieger ab. Über Land, Strand, flachem Wasser und auf dem Träger ist er sofort wieder voll. Rote Felder und „⚠“ warnen dich vor dem Zug.</li>
 <li><b>Probe: Kronwerk.</b> Nur auf dieser Karte gibt es Sondergebäude und Sondereinheiten. Dort wählst du auch die Partei, die Pflanzen eingeschlossen. Pflanzen und Maschinen bekommen zum Ausgleich jede Runde etwas zusätzliches Material.</li>

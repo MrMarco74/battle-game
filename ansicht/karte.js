@@ -1,5 +1,6 @@
 // 3D-Ansicht der Partie. Bekommt Zustand und Ereignisse, kennt keine Regeln.
 import * as T from 'three';
+import { schussKlang, trefferKlang, endeKlang } from './klang.js';
 import { GLTFLoader } from '../lib/loaders/GLTFLoader.js';
 import { belebe } from './beleben.js';
 import { rang, RAENGE } from '../regeln/erfahrung.js';
@@ -22,7 +23,6 @@ export const GROESSE = { panzer: .215, roboter: .235, hubschrauber: .2, haubitze
 const SCHWEBT = { hubschrauber: 1.15, drohne: 1.15, samen: 1.05 };
 // Waffe je Einheit: bestimmt Geschosse, Farbe und Geräusch
 /** Geschütze mit eigenem Knall. */
-const SCHWERE = new Set(['haubitze', 'belagerer', 'landkreuzer', 'schreiter']);
 const WAFFE = { kundschafter: 'mg', gelaende: 'mg', flak: 'mg', panzer: 'kanone', roboter: 'kanone', raketen: 'rakete', hubschrauber: 'rakete', geschuetz: 'rakete', sturm: 'mg', haubitze: 'kanone', belagerer: 'kanone', ranke: 'dorn', roller: 'dorn', pflanze: 'dorn', peitsche: 'dorn', samen: 'dorn', sporen: 'sporen', zerstoerer: 'kanone', kreuzer: 'kanone', traeger: 'mg', schwarmtraeger: 'mg', landkreuzer: 'kanone', schreiter: 'strahl', urbaum: 'dorn' };
 const SCHWER = new Set(['panzer', 'raketen', 'flak', 'depot', 'roboter', 'geschuetz', 'abwehr', 'berger', 'haubitze', 'belagerer', 'pflanze', 'sporen', 'herz', 'traeger', 'schwarmtraeger', 'zerstoerer', 'kreuzer', 'landungsboot', 'ponton', 'landkreuzer', 'schreiter', 'urbaum']);
 const SONDER = new Set(['landkreuzer', 'schreiter', 'urbaum']); // ragen über ihr Feld: höheres Schild, doppelter Ring
@@ -567,7 +567,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     await dauer(900, t => { L.forEach(([a, w, h], i) => { D.position.set(p.x + Math.cos(a) * w * t, p.y + h * t - 3.6 * t * t, p.z + Math.sin(a) * w * t); D.rotation.set(t * 9 + i, t * 7, 0); D.scale.setScalar(1); D.updateMatrix(); g.setMatrixAt(i, D.matrix); }); g.instanceMatrix.needsUpdate = true; }); S.remove(g); g.geometry.dispose(); g.material.dispose();
   };
   /** Ein Schusswechsel in Nahansicht: heranfahren, zielen, schiessen, Einschlag. */
-  async function kampf(e, b, waffe, getroffen, laut = waffe) {
+  async function kampf(e, b, waffe, getroffen, laut = waffe, aufschlag = 'treffer') {
     const p = e.g.position.clone(), q = b.g.position.clone(), L = p.distanceTo(q); p.y += .7 + e.flug; q.y += .5 + b.flug;
     fahrt = p.clone().lerp(q, .55); fahrt.y = .4; zoomZiel = cl((L * .062 + .16) * MASS, NAH, .8); richte(e, q.x - p.x, q.z - p.z); schatten();
     const kreis = [e, b].map((x, i) => { const m = new T.Mesh(new T.RingGeometry(.84, .98, 40), flach(i ? '#ff6a4a' : '#ffe08a', 1)); m.rotation.x = -HP; m.position.copy(x.g.position); m.position.y += .16; m.renderOrder = 4; sc.add(m); return m; });
@@ -582,7 +582,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
       sc.remove(m); m.geometry.dispose(); m.material.dispose(); blitz(q, waffe === 'mg' ? .9 : 2, 200);
     };
     await Promise.all(Array.from({ length: n }, (_, i) => schuss(i)));
-    ton('treffer'); getroffen(); wolke(q, 0x4a4038, 1.8, 1100);
+    ton(aufschlag); getroffen(); wolke(q, 0x4a4038, 1.8, 1100);
     await dauer(420, t => { b.h.position.x = Math.sin(t * 40) * .1 * (1 - t); b.h.position.z = Math.cos(t * 33) * .07 * (1 - t); });
     e.h.position.x = e.h.position.z = b.h.position.x = b.h.position.z = 0;
     await dauer(850, () => {}); kreis.forEach(m => { sc.remove(m); m.geometry.dispose(); m.material.dispose(); });
@@ -624,9 +624,9 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
           const f = ereignisse[i + 1], bleibt = f?.art === 'angriff' && [f.id, f.ziel].sort().join() === [v.id, v.ziel].sort().join(); blicke(z.x, z.y); richte(e, b.g.position.x - e.g.position.x, b.g.position.z - e.g.position.z);
           await duell.zeige(kaempfer(u), kaempfer(z), waffe, v.lp, { nacht: n, bleibt, getroffen: () => lpNeu(v.ziel, v.lp) }); continue;
         }
-        await kampf(e, b, waffe, () => { lpNeu(v.ziel, v.lp); text(z.x, z.y, '−' + v.schaden, '#ffb070', 1.5); }, SCHWERE.has(u.typ) ? 'haubitze' : waffe);
+        await kampf(e, b, waffe, () => { lpNeu(v.ziel, v.lp); text(z.x, z.y, '−' + v.schaden, '#ffb070', 1.5); }, schussKlang(u.typ, waffe), trefferKlang(z.typ));
       } else if (v.art === 'zerstoert') {
-        melde?.(v); const [x, z] = pos(v.x, v.y), p = new T.Vector3(x, .9, z); blicke(v.x, v.y); zoomZiel = NAH; ton('explosion'); blitz(p, 4.2, 260); truemmer(p); weg(v.id); if (v.wrack) wrack(v);
+        melde?.(v); const [x, z] = pos(v.x, v.y), p = new T.Vector3(x, .9, z); blicke(v.x, v.y); zoomZiel = NAH; ton(endeKlang(u?.typ ?? v.typ)); blitz(p, 4.2, 260); truemmer(p); weg(v.id); if (v.wrack) wrack(v);
         for (let i = 0; i < 7; i++) { const q = p.clone().add(new T.Vector3(Math.random() - .5, Math.random() * .7, Math.random() - .5)); wolke(q, i < 4 ? 0xff8a30 : 0x3a342e, 1.6 + Math.random() * 1.4, 500 + i * 190, i < 4); await dauer(70, () => {}); }
         text(v.x, v.y, 'Zerstört', '#ff8a70', 1.5); await dauer(1000, () => {});
       } else if (v.art === 'abgestuerzt') {

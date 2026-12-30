@@ -1,6 +1,7 @@
 // Gegenüberstellung: Schütze und Ziel gross auf geteiltem Bildschirm, als Trupp aus bis zu fünf Figuren.
 // Benutzt den Renderer der Karte mit, damit auf dem Handy kein zweiter 3D-Kontext nötig ist.
 import * as T from 'three';
+import { schussKlang, trefferKlang } from './klang.js';
 import { belebe } from './beleben.js';
 
 const HP = Math.PI / 2;
@@ -107,13 +108,13 @@ export function macheGegenueber({ R, eltern, umgebung, texturen, lader, dauer, w
         dauer(200, t => { f.g.position.x = f.x - s.dir * .14 * Math.sin(t * Math.PI); }); await schlaf(75);
       }
     };
-    ton('schuss', ['haubitze', 'belagerer', 'landkreuzer'].includes(a.typ) ? 'haubitze' : waffe); const salve = Promise.all([...s.L].map(feuer)); await schlaf(bogen ? 420 : 240);
+    ton('schuss', schussKlang(a.typ, waffe)); const salve = Promise.all([...s.L].map(feuer)); await schlaf(bogen ? 420 : 240);
     const ziele = [...z.L], schuesse = Math.max(3, s.L.length * (waffe === 'mg' ? 2 : 1));
     if (ziele.length) await Promise.all(Array.from({ length: schuesse }, async (_, i) => {
       await schlaf(1 + i * 90); const f = ziele[i % ziele.length], q = new T.Vector3(f.x + z.dir * .3, .55 + f.y, f.z + (Math.random() - .5) * .5);
       await geschoss(z, new T.Vector3(f.x + z.dir * 11, bogen ? 8 : .8 + f.y * .6, f.z), q); blitz(q, waffe === 'mg' ? .9 : 1.9, 190, z.sc); wolke(q, 0x4a4038, 1.3, 800, false, z.sc);
     }));
-    ton('treffer'); z.u.lp = lpNeu; beschrifte(z); getroffen();
+    ton(trefferKlang(b.typ)); z.u.lp = lpNeu; beschrifte(z); getroffen();
     z.schild.classList.remove('treffer'); void z.schild.offsetWidth; z.schild.classList.add('treffer');
     const tot = [...z.L].slice(figuren(lpNeu, EINZELN.has(b.typ))); if (tot.length) ton('explosion');
     for (const f of tot.reverse()) { stirb(z, f); await schlaf(130); }

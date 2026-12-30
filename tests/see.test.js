@@ -68,14 +68,56 @@ test('Ein beladenes Fahrzeug darf nicht noch einmal verladen werden', () => {
 
 test('Landungsboot: Fracht fährt mit und geht erst eine Runde später und nur am Ufer an Land', () => {
   let z = stand([['landungsboot', 'A', 4, 1], ['panzer', 'A', 4, 0], ['berger', 'B', 8, 0]]);
-  let r = R.loeseAuf(z, [zug(2, 4, 1), zug(1, 4, 2)], []);
+  let r = R.loeseAuf(z, [zug(2, 4, 1), zug(1, 4, 3)], []);
   assert.ok(r.ereignisse.some(e => e.art === 'eingestiegen' && e.id === 2 && e.in === 1));
-  assert.deepEqual([hole(r.zustand, 2).in, hole(r.zustand, 2).x, hole(r.zustand, 2).y], [1, 4, 2]);
+  assert.deepEqual([hole(r.zustand, 2).in, hole(r.zustand, 2).x, hole(r.zustand, 2).y], [1, 4, 3]);
   z = R.loeseAuf(r.zustand, [], []).zustand; // Phase B
-  assert.deepEqual(R.aussteigen(z, 2), [], 'Auf dem Wasser geht niemand von Bord');
+  assert.deepEqual(R.aussteigen(z, 2), [], 'Auf tiefem Wasser geht niemand von Bord');
   assert.throws(() => R.loeseAuf(z, [raus(2, 4, 1)], []), /Unerlaubter Befehl/);
   z = R.loeseAuf(z, [zug(1, 5, 1), raus(2, 5, 0)], []).zustand;
   assert.deepEqual([hole(z, 2).in, hole(z, 2).x, hole(z, 2).y], [null, 5, 0]);
+});
+
+test('Boot im flachen Wasser neben dem Strand: Einsteigen vom Sand, Aussteigen auf den Sand', () => {
+  const ein = (z, id) => R.erreichbar(z, id).some(f => f.einsteigen === 1), B0 = ['berger', 'B', 8, 0];
+  const z = stand([['landungsboot', 'A', 4, 2], ['kundschafter', 'A', 4, 1], B0]);
+  assert.ok(ein(z, 2), 'Vom Strand daneben');
+  const f = R.erreichbar(z, 2).find(f => f.einsteigen === 1);
+  assert.deepEqual([f.x, f.y], [4, 2]);
+  assert.ok(R.erreichbar(z, 2).every(f => f.einsteigen === 1 || z.gelaende[f.y][f.x] !== '~'), 'Sonst geht niemand ins Wasser');
+  assert.ok(!ein(stand([['landungsboot', 'A', 4, 3], ['kundschafter', 'A', 4, 1], B0]), 2), 'Nicht weiter draußen');
+  assert.ok(!ein(stand([['landungsboot', 'B', 4, 2], ['kundschafter', 'A', 4, 1], B0]), 2), 'Nicht in ein fremdes Boot');
+  let r = R.loeseAuf(z, [zug(2, 4, 2)], []);
+  assert.deepEqual([hole(r.zustand, 2).in, hole(r.zustand, 2).x, hole(r.zustand, 2).y], [1, 4, 2]);
+  const w = warte(r.zustand, 1), felder = R.aussteigen(w, 2);
+  assert.ok(felder.length > 0 && felder.every(({ x, y }) => w.gelaende[y][x] === 'A'), 'Aus dem Wasser nur auf den Strand');
+  r = R.loeseAuf(w, [raus(2, felder[0].x, felder[0].y)], []);
+  assert.deepEqual([hole(r.zustand, 2).in, hole(r.zustand, 2).x, hole(r.zustand, 2).y], [null, felder[0].x, felder[0].y]);
+});
+
+test('Neben tiefem Meer steigt niemand ein, und aus dem Wasser geht es nur auf Sand, nicht auf die Wiese', () => {
+  const steil = ['EEEEEEEEE', 'AAAAAAAAA', 'MMMMMMMMM', 'MMMMMMMMM'], ecke = ['EEEEEEEEE', 'EEEEEEEEE', 'EEE~~~EEE', 'EEAMMMAEE', 'MMMMMMMMM'];
+  const z = stand([['landungsboot', 'A', 4, 2], ['kundschafter', 'A', 4, 1], ['berger', 'B', 8, 0]], { gelaende: steil });
+  assert.ok(!R.erreichbar(z, 2).some(f => f.einsteigen === 1));
+  let n = 0;
+  for (const x of [3, 5]) {
+    const w = stand([['landungsboot', 'A', x, 2], ['kundschafter', 'A', x, 2, { in: 1 }], ['berger', 'B', 8, 0]], { gelaende: ecke });
+    w.runde = 3;
+    const f = R.aussteigen(w, 2); n += f.length;
+    assert.ok(f.every(({ x, y }) => w.gelaende[y][x] === 'A'), JSON.stringify(f));
+  }
+  assert.ok(n > 0);
+});
+
+test('Kommt das Boot im Nebel nicht an, bleibt der Trupp am Strand und steht nicht im Wasser', () => {
+  const E = structuredClone(D.einheiten);
+  E.landungsboot.sicht = E.kundschafter.sicht = 1; // Kurzsichtig, damit der Kreuzer im Weg unentdeckt bleibt
+  const Q = macheRegeln({ ...D, einheiten: E });
+  const z = Q.neuePartie({ breite: 9, hoehe: 6, material: 0, gebaeude: [], gelaende: ['EEEEEEEEE', 'AAAAAAAAA', 'EEEE~EEEE', 'EEEEMEEEE', 'EEEEMEEEE', 'MMMMMMMMM'],
+    einheiten: [['landungsboot', 'A', 4, 5], ['kundschafter', 'A', 4, 1], ['kreuzer', 'B', 4, 3], ['berger', 'B', 8, 0]].map(([typ, seite, x, y]) => ({ typ, seite, x, y })) }, 'test', { nebel: true });
+  const n = Q.loeseAuf(z, [zug(1, 4, 2), zug(2, 4, 2)], []).zustand, boot = Q.einheit(n, 1), u = Q.einheit(n, 2);
+  assert.notDeepEqual([boot?.x, boot?.y], [4, 2], 'Das Boot kam nicht an');
+  assert.deepEqual([u.in, u.x, u.y], [null, 4, 1]);
 });
 
 test('Träger: drei Flieger, der vierte nicht, und keine Bodeneinheiten', () => {

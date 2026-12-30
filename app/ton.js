@@ -1,5 +1,6 @@
 // Geräusche. Zuerst die Aufnahmen aus toene/toene.bin (Herkunft: battle-assets/toene), sonst im Browser erzeugt.
 import { VORSATZ } from './vorsatz.js';
+import { SCHIFFE, fahrKlang } from '../ansicht/klang.js';
 
 /** Baut alle Geräusche für einen (auch Offline-)Audiokontext. */
 export function macheKlang(ctx, aus) {
@@ -24,6 +25,8 @@ export function macheKlang(ctx, aus) {
       if (seite === 'A') ton(t, dauer, .16, schwer ? 52 : 84, schwer ? 46 : 74, 'sawtooth', .08);
       else for (let i = 0; i < dauer / .16; i++) ton(t + i * .16, .07, .13, 210 + (i % 2) * 60, 120, 'square');
     },
+    /** Rauschendes Wasser über einem tiefen Motor. */
+    schwimmen(dauer) { const t = jetzt(); krach(t, dauer, .22, 900, 600, 'lowpass', .7, .1); ton(t, dauer, .18, 44, 40, 'triangle', .1); },
     schuss(art) {
       const t = jetzt();
       if (art === 'mg') for (let i = 0; i < 5; i++) { krach(t + i * .08, .07, .55, 3200, 500); ton(t + i * .08, .05, .3, 220, 70); }
@@ -41,8 +44,8 @@ export function macheKlang(ctx, aus) {
 
 const ABLAGE = `${VORSATZ}.ton`;
 let ctx = null, klang = null, an = true, ausgang = null;
-const VARIANTEN = 2, DATEIEN = ['mg', 'kanone', 'rakete', 'strahl', 'treffer', 'explosion', 'kette', 'rad', 'fuss', 'beine', 'hubschrauber', 'drohne', 'repariert', 'dran', 'befehl', 'sieg', 'haubitze', 'dorn', 'sporen', 'wurzel', 'mine', 'bauen', 'satellit', 'orbital'];
-const LAUT = { kette: .5, rad: .5, fuss: .6, beine: .55, hubschrauber: .55, drohne: .5, befehl: .4, dran: .5, mg: .8, treffer: .8, wurzel: .55, satellit: .4, bauen: .8 };
+const VARIANTEN = 2, DATEIEN = ['mg', 'kanone', 'rakete', 'strahl', 'treffer', 'explosion', 'kette', 'rad', 'fuss', 'beine', 'hubschrauber', 'drohne', 'repariert', 'dran', 'befehl', 'sieg', 'haubitze', 'dorn', 'sporen', 'wurzel', 'mine', 'bauen', 'satellit', 'orbital', 'boot', 'schiff', 'schiffsturbine', 'schiffsgeschuetz', 'schiffstreffer', 'untergang'];
+const LAUT = { kette: .5, rad: .5, fuss: .6, beine: .55, hubschrauber: .55, drohne: .5, befehl: .4, dran: .5, mg: .8, treffer: .8, wurzel: .55, satellit: .4, bauen: .8, boot: .5, schiff: .5, schiffsturbine: .5 };
 const puffer = {};
 /** Alle Aufnahmen stecken in einer Datei, gepackt von werkzeuge/toene.mjs. */
 async function ladeToene() {
@@ -62,9 +65,8 @@ function aufnahme(name, dauer) {
   if (dauer) { const ende = t + Math.max(.5, dauer); s.loop = true; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(laut, t + .12); g.gain.setValueAtTime(laut, ende - .2); g.gain.linearRampToValueAtTime(0, ende + .15); s.stop(ende + .2); }
   return true;
 }
-const FAHRT = { kundschafter: 'fuss', pionier: 'fuss', sturm: 'fuss', haubitze: 'kette', gelaende: 'rad', depot: 'rad', panzer: 'kette', raketen: 'kette', flak: 'kette', berger: 'kette', hubschrauber: 'hubschrauber', drohne: 'drohne', ranke: 'wurzel', roller: 'wurzel', pflanze: 'wurzel', sporen: 'wurzel', peitsche: 'wurzel', samen: 'wurzel', herz: 'wurzel', landkreuzer: 'kette', urbaum: 'wurzel' };
 /** Ohne Aufnahme springt das nächstliegende erzeugte Geräusch ein. */
-const ERSATZ = { mine: 'explosion', orbital: 'explosion', bauen: 'repariert', satellit: 'befehl' };
+const ERSATZ = { mine: 'explosion', orbital: 'explosion', bauen: 'repariert', satellit: 'befehl', schiffstreffer: 'treffer', untergang: 'explosion' };
 try { an = localStorage.getItem(ABLAGE) !== 'aus'; } catch { /* ohne Speicher bleibt der Ton an */ }
 /**
  * iOS schaltet Webton mit dem Stummschalter stumm, solange die Seite nicht als Medienwiedergabe gilt.
@@ -153,7 +155,7 @@ export function spiele(name, ...a) {
   if (!an || !klang || ctx.state !== 'running') return;
   // Ein Tonfehler darf nie die Partie anhalten.
   try {
-    if (name === 'fahren' ? aufnahme(FAHRT[a[3]] ?? 'beine', a[0]) : aufnahme(name === 'schuss' ? a[0] : name)) return;
-    klang[ERSATZ[name] ?? name](...a);
+    if (name === 'fahren' ? aufnahme(fahrKlang(a[3]), a[0]) : aufnahme(name === 'schuss' ? a[0] : name)) return;
+    klang[name === 'fahren' && SCHIFFE.has(a[3]) ? 'schwimmen' : ERSATZ[name] ?? name](...a);
   } catch (e) { console.error('Ton', name, e); }
 }

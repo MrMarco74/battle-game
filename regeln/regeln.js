@@ -93,6 +93,8 @@ export function macheRegeln(D) {
   const ueberMeer = (z, x, y) => z.gelaende[y][x] === 'M' && !gebaeudeAuf(z, x, y);
   /** Hier kann ein Landungsboot laden und landen. */
   const amUfer = (z, x, y) => gebaeudeAuf(z, x, y)?.art === 'hafen' || (z.gelaende[y][x] === 'A' && !gebaeudeAuf(z, x, y));
+  /** Liegt ein Boot hier so, dass jemand ein- oder aussteigen kann? Am Strand, im Hafen oder im flachen Wasser gleich daneben. */
+  const liegtAn = (z, x, y) => amUfer(z, x, y) || (z.gelaende[y][x] === '~' && !gebaeudeAuf(z, x, y) && nachbarn(x, y).some(([a, b]) => imFeld(z, a, b) && amUfer(z, a, b)));
   /** Runden, die ein Flieger noch über tiefem Meer beenden kann. null: spielt hier keine Rolle. */
   const treibstoff = (z, u) => (z.meer && fliegt(u) ? u.sprit ?? TREIBSTOFF : null);
   /** Stand nach dieser Runde, wenn der Flieger auf (x, y) bleibt. -1 heißt: Er geht verloren. */
@@ -292,7 +294,7 @@ export function macheRegeln(D) {
   /** Wer an Bord von f ist, in der Reihenfolge der Nummern. */
   const anBord = (z, f) => z.einheiten.filter(w => w.in === f.id);
   /** Nimmt diese Art u mit? Schiffe tragen alles einer Gattung, aber nichts, was selbst schon beladen ist.
-   *  Ein Boot lädt nur am Ufer: Nur dort kommt eine Landeinheit auf sein Feld. */
+   *  Ein Boot lädt nur am Ufer: Dort kommt eine Landeinheit auf sein Feld, oder sie watet vom Strand hinüber (watet). */
   const passt = (z, u, v) => {
     const was = T(v).traegt;
     if (was === 'flieger') return fliegt(u);
@@ -301,12 +303,15 @@ export function macheRegeln(D) {
   };
   const kannEinsteigen = (z, u, v) => v.seite === u.seite && !traegtKopf(z, u) && !traegtKopf(z, v) && passt(z, u, v) && anBord(z, v).length < (T(v).plaetze ?? 1);
 
+  /** Von (x, y) an Strand oder Hafen in ein eigenes Boot, das nebenan im flachen Wasser liegt. */
+  const watet = (z, u, x, y, v) => Boolean(v) && T(v).traegt === 'boden' && amUfer(z, x, y) && z.gelaende[v.y][v.x] === '~' && kannEinsteigen(z, u, v);
+
   /** Erreichbare Felder: [{ x, y, kosten, weg, einsteigen }]. */
   function erreichbar(z, id) {
     const u = einheit(z, id);
     if (!u || u.in !== null || u.wurzelt || schlaeft(z, u)) return [];
     const max = traegtKopf(z, u) ? Math.ceil(T(u).bewegung / 2) : T(u).bewegung, start = u.y * z.breite + u.x;
-    const beste = new Map([[start, { k: 0, von: null }]]), offen = [start], fertig = new Set();
+    const beste = new Map([[start, { k: 0, von: null }]]), offen = [start], fertig = new Set(), boote = new Map();
     // Einmal eintragen statt für jedes Feld alle Einheiten durchzusehen
     const besetzt = new Map();
     // Bekannte fremde Minen umgeht jede Bodeneinheit von selbst.
@@ -327,9 +332,13 @@ export function macheRegeln(D) {
       fertig.add(n);
       const x = n % z.breite, y = (n - x) / z.breite, extra = gebunden(z, u, x, y, wer) ? 1 : 0;
       for (const [a, b] of nachbarn(x, y)) {
-        const s = schritt(a, b);
-        if (s === null) continue;
-        const k = beste.get(n).k + s + extra, m = b * z.breite + a;
+        const m = b * z.breite + a, v = wer(a, b), s = schritt(a, b);
+        if (s === null) { // Ins Wasser geht es nur in ein Boot, und dort ist der Weg zu Ende
+          const k = beste.get(n).k + 1 + extra;
+          if (k <= max && watet(z, u, x, y, v) && !(boote.get(m)?.k <= k)) boote.set(m, { k, von: n });
+          continue;
+        }
+        const k = beste.get(n).k + s + extra;
         if (k > max || (beste.has(m) && beste.get(m).k <= k)) continue;
         beste.set(m, { k, von: n });
         offen.push(m);
@@ -341,10 +350,10 @@ export function macheRegeln(D) {
       if (v && !kannEinsteigen(z, u, v)) return;
       ziele.push({ x, y, kosten, weg, einsteigen: v ? v.id : null });
     };
-    for (const [n, { k }] of [...beste].sort((a, b) => a[0] - b[0])) {
+    for (const [n, { k, von }] of [...beste, ...boote].sort((a, b) => a[0] - b[0])) {
       if (n === start) continue;
-      const weg = [];
-      for (let m = n; m !== null; m = beste.get(m).von) weg.unshift([m % z.breite, Math.floor(m / z.breite)]);
+      const weg = [[n % z.breite, Math.floor(n / z.breite)]];
+      for (let m = von; m !== null; m = beste.get(m).von) weg.unshift([m % z.breite, Math.floor(m / z.breite)]);
       nimm(n % z.breite, Math.floor(n / z.breite), k, weg);
     }
     // Ein erlaubtes Feld geht immer, auch wenn es zu teuer wäre.
@@ -358,12 +367,13 @@ export function macheRegeln(D) {
     if (!u || u.in === null || u.seit >= z.runde) return [];
     const f = einheit(z, u.in);
     if (!f) return []; // Im Nebel nicht zu sehen: Das Fahrzeug gehört inzwischen dem Gegner
-    if (T(f).traegt === 'boden' && !amUfer(z, f.x, f.y)) return []; // Anlanden geht nur am Strand oder im Hafen
+    const watend = T(f).traegt === 'boden' && !amUfer(z, f.x, f.y);
+    if (watend && !liegtAn(z, f.x, f.y)) return []; // Anlanden geht nur am Ufer
     const felder = [];
     if (T(f).traegt === 'flieger') { // Vom Deck starten Flieger mit etwas Schwung
       for (let y = f.y - START; y <= f.y + START; y++) for (let x = f.x - START; x <= f.x + START; x++) if (abstand(x, y, f.x, f.y) > 0 && abstand(x, y, f.x, f.y) <= START) felder.push([x, y]);
     } else felder.push(...nachbarn(f.x, f.y));
-    return felder.filter(([x, y]) => imFeld(z, x, y) && !aufFeld(z, x, y)
+    return felder.filter(([x, y]) => imFeld(z, x, y) && !aufFeld(z, x, y) && (!watend || amUfer(z, x, y)) // Aus dem Wasser nur auf den Strand
       && schrittkosten(z, u.typ, x, y) !== null && !z.minen?.some(m => m.x === x && m.y === y && m.seite !== u.seite && kenntMine(z, u.seite, m))).map(([x, y]) => ({ x, y }));
   }
 
@@ -426,7 +436,7 @@ export function macheRegeln(D) {
       if (v && v.seite !== u.seite) { feind = v; n = i - 1; }
     }
     const letzter = weg.length - 1;
-    for (; n > 0; n--) { const v = aufFeld(z, ...weg[n]); if (!v || (n === letzter && kannEinsteigen(z, u, v))) break; }
+    for (; n > 0; n--) { const v = aufFeld(z, ...weg[n]); if (!v || (n === letzter && kannEinsteigen(z, u, v))) if (v || schrittkosten(z, u.typ, ...weg[n]) !== null) break; } // Ist das Boot nicht da, bleibt der Trupp am Strand
     const v = n > 0 ? aufFeld(z, ...weg[n]) : null;
     return { x: weg[n][0], y: weg[n][1], weg: weg.slice(0, n + 1), einsteigen: v ? v.id : null, feind };
   }
@@ -1033,6 +1043,6 @@ export function macheRegeln(D) {
     einsaetze, satellitAb, satellitPause, imSchlag, SCHLAG, unterAuge, gestoert, SATELLIT,
     partei, istWerk, wirkt, gesperrt, sonderbau, kannWurzeln, waldfelder, behuetet, SONDERBAU, HALTEN, BAUZEIT, SCHOCK, WERKSTATT, NACHTWACHE,
     SPRENGKOPF, STRAHLUNG, strahlt, sprengziel, zuendplatz, traegtKopf, kannAufnehmen, kannAbsetzen, kannSchaerfen, kannEntschaerfen, imZuender, verwuestet,
-    schwimmt, anBord, amUfer, ueberMeer, treibstoff, treibstoffNach, TREIBSTOFF, START,
+    schwimmt, anBord, amUfer, liegtAn, passt, abstand, ueberMeer, treibstoff, treibstoffNach, TREIBSTOFF, START,
   };
 }

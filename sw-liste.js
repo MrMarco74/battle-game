@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29-see-probe",
- "stand": "5b8c69394a",
+ "stand": "723b017047",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -13,11 +13,15 @@ self.BATTLE = {
   ],
   [
    "ansicht/gegenueber.js",
-   "4212a96909aff0cd13fb5c85f8959be9504d39e39e983b595e48344d8998a584"
+   "0b9c19d383fed26ef9bf82b2a4596cdb056397d1663f4e29dc82d73ad6697d1f"
   ],
   [
    "ansicht/karte.js",
-   "535ea59d5e39b97553d950e61addb9583dec0b145acf9dfa2469eb779c13dbfe"
+   "d485ad1309ed6e27e38be8f907a26741e2e4ba650c9dc3ade96e7e5243f1e2ee"
+  ],
+  [
+   "ansicht/klang.js",
+   "de203bfab34314ec7ca6152f39076b97986996ea6f61c7391096a55505ad4a80"
   ],
   [
    "ansicht/rand.js",
@@ -29,7 +33,7 @@ self.BATTLE = {
   ],
   [
    "app/app.js",
-   "d4021a0cc7c29709fb0e87ae8bc70119c5120c1dd7957286e8caab7114ec0df8"
+   "bf4b74fbc5cf4e0745bf5c9241d293cc5a502ff9025960bfa07802f2ec1f1bb7"
   ],
   [
    "app/clips.js",
@@ -69,7 +73,7 @@ self.BATTLE = {
   ],
   [
    "app/ton.js",
-   "a0f89bb3879c81d391925b2f5401034d87bf4bea152ecf86c43d0bb5e311e5f8"
+   "ab0ded86618fe25bfc240235d1433d15c8efb49c4fb2013e8809035c1fed1155"
   ],
   [
    "app/version.js",
@@ -101,7 +105,7 @@ self.BATTLE = {
   ],
   [
    "daten/einheiten.json",
-   "34b595094b86e837e60febd8b06b7ef9b503bf73b484bcfdb36f20860530b00e"
+   "6bd77c11dd45a4ea2309b03284fb4469065915edccc2b2bd0ee71309b7c53562"
   ],
   [
    "daten/gelaende.json",
@@ -797,7 +801,7 @@ self.BATTLE = {
   ],
   [
    "regeln/bot.js",
-   "ff87093e884f85b11fa80b540c084b3e4c77d76812b1f89125a24e15a7e0b370"
+   "02b4794a214294013cb668adaa64cfb850f564a278b3b1a5448c44c437767361"
   ],
   [
    "regeln/erfahrung.js",
@@ -813,7 +817,7 @@ self.BATTLE = {
   ],
   [
    "regeln/regeln.js",
-   "fca028578457afd80e555ba2c9aaf6e0f6cf075592252a60c5ced04a24e6da84"
+   "96134ea60f230fc89c30ea268a40078fee63c887c0816b42f61b24a4187ab90b"
   ],
   [
    "symbole/symbol-180.png",
@@ -829,7 +833,7 @@ self.BATTLE = {
   ],
   [
    "toene/toene.bin",
-   "6aa513240dbb39d1a4e933140877cdf9c3ce5793c0353755bb71bfdca86174d9"
+   "72cbcaebb0277138a4cc610afe52b98b80f81f97bdaf9a3336161dea73a89206"
   ]
  ]
 };
