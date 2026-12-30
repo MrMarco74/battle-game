@@ -119,4 +119,5 @@ für Menschen ist. Das Wrack ist mit fünf Runden im Mittel sehr kurz.
 
 - Filme gibt es für Akt 4 noch keine, und nichts verweist auf fehlende. Gebraucht würden: Auftakt am Meer mit erster Überfahrt, Bergen des Trägers,
   Angriff der Tauchdrohnen, Landung auf der großen Insel.
-- Akt 4 leiht sich das Musikstück von Akt 3.
+
+Musik: Akt 4 hat ein eigenes Stück, `musik/mission5.mp3` (KI-erzeugt mit Lyria von Google, Angabe auch in der Datei). Akt 5 behält `mission4`.

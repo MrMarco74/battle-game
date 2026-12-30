@@ -1,7 +1,7 @@
 // Texte und Reihenfolge der Missionen. Karten und Ziele liegen in daten/missionen/.
 export const AKTE = ['Akt 1: Hinauf', 'Akt 2: Zwei Lager', 'Akt 3: Das Bündnis', 'Akt 4: Das Meer', 'Akt 5: Die Steuermaschine'];
 /** Musik je Akt, Dateien in musik/. Akt 4 hat noch kein eigenes Stück und leiht sich das von Akt 3. */
-export const STUECKE = ['mission1', 'mission2', 'mission3', 'mission3', 'mission4'];
+export const STUECKE = ['mission1', 'mission2', 'mission3', 'mission5', 'mission4'];
 // neben: freiwilliger Nebenkampf, offen nach der Mission in ab. lohn nennt die Belohnung, preis vergibt sie (siehe belohne in regeln/kampagne.js).
 // akt zählt ab 0. gegner ersetzt den Namen der Gegenseite, wenn es keine Maschinen sind.
 export const MISSIONEN = [

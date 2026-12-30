@@ -21,7 +21,7 @@ test('Akt 4 stellt sechs Pflichtmissionen und drei Nebenkämpfe, fünf Akte habe
   assert.deepEqual(MEER.filter(m => !m.neben).map(m => m.titel ?? m.name), ['Die Küste', 'Die Überfahrt', 'Der Träger', 'Die Inselkette', 'Unter Wasser', 'Die Landung']);
   assert.deepEqual(MEER.filter(m => m.neben).map(m => m.ab), ['s2', 's3', 's5']);
   for (const s of STUECKE) assert.ok(existsSync(ort(`musik/${s}.mp3`)), s);
-  assert.equal(AKTE.length, 5); assert.equal(STUECKE.length, 5); assert.ok(MISSIONEN.every(m => m.akt >= 0 && m.akt < 5));
+  assert.equal(AKTE.length, 5); assert.equal(STUECKE.length, 5); assert.equal(new Set(STUECKE).size, 5, 'jeder Akt hat sein eigenes Stück'); assert.ok(MISSIONEN.every(m => m.akt >= 0 && m.akt < 5));
   assert.deepEqual(PFLICHT.filter(n => ALT.includes(n)), ALT, 'die alte Reihenfolge ist geblieben');
 });
 test('Akt 4 nennt im Auftrag die Rundenzahl der Karte und verweist auf keinen fehlenden Film', () => {
