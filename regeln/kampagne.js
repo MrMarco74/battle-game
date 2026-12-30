@@ -25,6 +25,18 @@ export const spezialitaeten = (u, technik) => ((u.kann?.length ?? 0) > rang(u) -
 /** Gibt einer Elite oder Legende im Kader ihre Spezialität. */
 export const spezialisiere = (k, i, name) => ({ ...k, kader: k.kader.map((u, j) => (j === i ? { ...u, kann: [...(u.kann ?? []), name] } : u)) });
 
+/** Karte, nachdem der letzte Sprengkopf gezündet hat. karte.nachSprengkopf nennt je Ausgang ('festung' oder 'lager'):
+ *  strahlung (Zeilen mit '#') und ohne (so viele Einheiten je Art fehlen der ersten Welle der Maschinen). */
+export function nachSprengkopf(karte, ausgang) {
+  const f = karte.nachSprengkopf?.[ausgang]; if (!f) return karte;
+  const neu = { ...karte, ...(f.strahlung ? { strahlung: f.strahlung } : {}) };
+  if (f.ohne) {
+    const fehlt = { ...f.ohne }, i = karte.wellen.findIndex(w => w.seite === 'B');
+    neu.wellen = karte.wellen.map((w, j) => (j !== i ? w : { ...w, einheiten: w.einheiten.filter(u => !(fehlt[u.typ] > 0 && fehlt[u.typ]--)) }));
+  }
+  return neu;
+}
+
 /** technik (D.technik) sperrt, was noch nicht erforscht ist. karte.frei nennt, was eine Mission trotzdem erlaubt.
  *  Setzt die Erfahrensten auf vorhandene Einheiten gleicher Art. Wer keinen Platz findet, bleibt in Reserve. */
 export function stelleAuf(kampagne, zustand, karte = null, technik = {}) {
@@ -63,5 +75,17 @@ export function nachMission(kampagne, zustand, reserve, mission) {
     benannt: zustand.benannt[kampagne.seite], technik, forschung: (kampagne.forschung ?? 0) + labore,
     ...(zustand.verloren || kampagne.verloren ? { verloren: [...new Set([...(kampagne.verloren ?? []), ...(zustand.verloren ?? []).filter(v => v.seite === kampagne.seite).map(v => v.typ)])] } : {}),
     funde: [...new Set([...(kampagne.funde ?? []), ...(zustand.fund?.gesichert ? [zustand.karte] : [])])],
+  };
+}
+
+/** Der Sprengkopf hat im eigenen Lager gezündet: Alles auf der Karte ist verloren, nur die Reserve bleibt.
+ *  Veteranen, die der Umkreis nicht mehr erfasst hat, stehen ebenfalls auf der Tafel. */
+export function nachVerlust(kampagne, zustand, reserve, mission) {
+  if (zustand.grund !== 'lager') throw new Error('Im Lager hat nichts gezündet');
+  const rest = zustand.einheiten.filter(u => u.seite === kampagne.seite && !u.freund && rang(u) >= VETERAN).map(u => ({ typ: u.typ, seite: u.seite, ep: u.ep, name: u.name, abschuesse: u.abschuesse ?? 0, runde: zustand.runde }));
+  return {
+    ...kampagne, kader: [...reserve],
+    tafel: [...kampagne.tafel, ...[...zustand.gefallene.filter(g => g.seite === kampagne.seite), ...rest].map(g => ({ ...g, mission }))],
+    benannt: zustand.benannt[kampagne.seite],
   };
 }

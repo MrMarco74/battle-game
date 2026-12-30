@@ -12,5 +12,6 @@
   "P": {"name": "Straße", "kosten": {"fuss": 1, "rad": 1, "kette": 1, "beine": 1, "wurzel": 2, "luft": 1, "schiff": null, "boot": null}, "deckung": 0},
   "T": {"name": "Trümmer", "kosten": {"fuss": 1, "rad": 3, "kette": 3, "beine": 2, "wurzel": 1, "luft": 1, "schiff": null, "boot": null}, "deckung": 20},
   "H": {"name": "Gebäude", "kosten": {"fuss": 1, "rad": 1, "kette": 1, "beine": 1, "wurzel": 1, "luft": 1, "schiff": null, "boot": null}, "deckung": 30},
-  "B": {"name": "Bunker", "kosten": {"fuss": 1, "rad": 1, "kette": 1, "beine": 1, "wurzel": 1, "luft": 1, "schiff": null, "boot": null}, "deckung": 60}
+  "B": {"name": "Bunker", "kosten": {"fuss": 1, "rad": 1, "kette": 1, "beine": 1, "wurzel": 1, "luft": 1, "schiff": null, "boot": null}, "deckung": 60},
+  "K": {"name": "Krater", "kosten": {"fuss": 2, "rad": null, "kette": 2, "beine": 2, "wurzel": 3, "luft": 1, "schiff": null, "boot": null}, "deckung": 20}
 }

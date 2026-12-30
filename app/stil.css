@@ -78,16 +78,23 @@ div.terminal{display:grid;gap:12px;padding:14px;border:1px solid #2f5a35;border-
 @keyframes treffer{0%{background:#ff6a4a70}100%{background:#ff6a4a00}}
 @media(prefers-reduced-motion:reduce){.gegner.treffer{animation:none}}
 #blatt .code{display:block;margin:8px 0;font:600 21px ui-monospace,monospace;letter-spacing:.04em;color:var(--hell);user-select:all}
+/* Zündung: heller Schirm, dahinter wird die Karte neu gebaut */
+.blitz{position:fixed;inset:0;z-index:40;pointer-events:none;background:#fff3d6;opacity:0;transition:opacity .5s}.blitz.an{opacity:1}.blitz.aus{transition:opacity 2.2s}
+@media(prefers-reduced-motion:reduce){.blitz{background:#5b4a36;transition:opacity 1.2s}}
+.ansage{border:1px solid #ff9a7a;border-radius:8px;padding:10px 12px;background:#3a1a1060}
 /* Weltkarte der Kampagne */
 .welt{position:relative;aspect-ratio:100/122;border:1px solid #6a5a43;border-radius:12px;overflow:hidden;background:#11222c}
 .welt canvas,.welt svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .gebiet{fill-opacity:.4;transition:fill 1.4s,fill-opacity 1.4s;cursor:pointer}.gebiet.A{fill:#2f7fe6}.gebiet.B{fill:#c22d17}.gebiet.P{fill:#3fae3a}
 .gebiet.gesperrt{fill-opacity:.58;filter:brightness(.55)}.gebiet.gewaehlt{fill-opacity:.66}.gebiet.frisch{animation:erobert 1.8s ease-out}
+.gebiet.krater{fill:#2a211b;fill-opacity:.62}.gebiet.verstrahlt{fill:#8d8412;fill-opacity:.62}
+.narbe{pointer-events:none}.narbe .fleck{fill:#14100c;fill-opacity:.55}.narbe.lager .fleck{fill:#f0dc3a;fill-opacity:.5}
+.narbe .wall{fill:#8a7660}.narbe .grund{fill:#1a1410}.narbe .strahl{stroke:#c9b79a;stroke-opacity:.6;stroke-width:.5;stroke-linecap:round}.narbe .ring{fill:none;stroke:#f7e24a;stroke-width:.5;stroke-dasharray:1.6 1.1}
 @keyframes erobert{30%{fill-opacity:.95}}
 .grenzen{pointer-events:none;fill:none;stroke-linecap:round}.grenzen .duenn{stroke:#14110d;stroke-opacity:.55;stroke-width:.35}.grenzen .front{stroke:#fff4e0;stroke-width:.8}
 .fluss,.bett,.see,.lichter{pointer-events:none}.fluss,.bett{fill:none;stroke:#4fa3c4;stroke-width:1;stroke-linecap:round}.bett{stroke:#d9c79c;stroke-opacity:.65;stroke-width:.8;stroke-dasharray:1.4 1}.see{fill:#3d93b8;stroke:#bfe3ee;stroke-width:.35}
 .lichter{fill:#ffb347;transition:opacity 1.6s}.lichter.aus{opacity:0}
-.ort{cursor:pointer;outline:none}.ort .griff{fill:transparent}.ort .knopf{fill:#14110d;stroke:#fff4e0;stroke-width:.5}.ort.erledigt .knopf{fill:#1d5fb8}.ort.offen .knopf{fill:#ffc25a}.ort.gesperrt .knopf{stroke-opacity:.45}
+.ort{cursor:pointer;outline:none}.ort .griff{fill:transparent}.ort .knopf{fill:#14110d;stroke:#fff4e0;stroke-width:.5}.ort.erledigt .knopf{fill:#1d5fb8}.ort.offen .knopf{fill:#ffc25a}.ort.gesperrt .knopf{stroke-opacity:.45}.ort.verloren .knopf{fill:#5a1a0e}
 .ort:focus-visible .knopf{stroke-width:1.1}.ort text{text-anchor:middle;fill:#fff4e0}.ort .zeichen{font-size:3.7px;font-weight:700}.ort.offen .zeichen{fill:#14110d}.ort.gesperrt .zeichen{fill-opacity:.6}
 .ort:not(.gewaehlt):not(:hover):not(:focus-visible) .name{display:none}
 .ort .name{pointer-events:none;font-size:3.9px;font-weight:600;paint-order:stroke;stroke:#14110d;stroke-width:.9;stroke-linejoin:round}

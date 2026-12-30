@@ -233,6 +233,20 @@ export const MISSIONEN = [
       'Der Ingenieur rechnet auf der Rückseite eines Kartenblatts. „Der Damm ist unserer“, sagt er. „Wir haben ihn gebaut. Vor sehr langer Zeit.“',
       'Die Pflanzen tragen die Kisten. Niemand hat sie darum gebeten.'],
     niederlage: 'Das Depot ist in die Luft geflogen, mit allem, was wir gebraucht hätten. Im Flussbett sammeln sie sich weiter.' },
+  { akt: 2, datei: 'p5', neben: true, ab: 'm8', filmSieg: 'bombe_festung', filmLager: 'bombe_lager', name: 'Der letzte Sprengkopf', auftrag: 'Hol den Sprengkopf aus dem alten Bunker im Nordwesten, bring ihn vor die Festung (FS) im Südwesten, mach ihn scharf und halte den Zünder, bis er zündet. Du hast 36 Runden.',
+    lohn: 'Ein Forschungsprojekt. Und den Maschinen fehlt später ein Teil ihrer Verstärkung.', preis: { forschung: 1 },
+    warnung: '<b>Nur ein Versuch.</b> Geht der Sprengkopf in deinem Lager hoch, sind alle Einheiten auf dieser Karte verloren, und die Mission lässt sich nicht wiederholen. Die Kampagne geht dann ohne sie weiter. Jede andere Niederlage kannst du wie sonst wiederholen.',
+    neu: ['<b>Bergen.</b> Ein leeres Depotfahrzeug direkt daneben nimmt den Sprengkopf auf und setzt ihn wieder ab. Beladen fährt es nur halb so weit. Wird es zerstört, bleibt er liegen. Beschuss zündet ihn nicht.', '<b>Zünden.</b> Liegt er höchstens fünf Felder vor der Festung, braucht ein Pioniertrupp direkt daneben zwei Runden. Dann läuft der Zünder drei Runden, und alle sehen ihn. Wer am Ende im Umkreis von fünf Feldern steht, ist weg. Auch deine.', '<b>Sie wollen ihn auch.</b> In Runde 6 trifft im Westen ein zweiter Trupp ein. Die Maschinen entschärfen ihn, tragen ihn fort und können ihn in deinem Lager zünden. Deine Trupps können ihn dort genauso entschärfen.'],
+    vor: ['Zwischen den Kisten im Depot lag ein Frachtbrief. Eine Zahl, durchgestrichen, darunter eine kleinere, bis hinunter zur Eins. Die hat niemand mehr durchgestrichen.',
+      '„Davon habt ihr nie erzählt“, sagt der Wecker. Wir wussten es nicht. Gefragt hatte allerdings auch keiner von uns.',
+      'Die Festung im Südwesten hält allem stand, was wir haben. Der Ingenieur faltet den Brief zweimal zusammen. „Den Zünder bekomme ich hin“, sagt er. „Ich weiß nur nicht, ob ich es soll.“'],
+    sieg: ['Wir hatten uns umgedreht. Den eigenen Schatten haben wir trotzdem gesehen, ganz scharf, vor uns auf der Erde.',
+      'Wo die Festung stand, ist jetzt ein Loch. Der Wecker hat ausgerechnet, wie lange dort nichts wachsen wird. Die Zahl hat er für sich behalten.',
+      'Es war der letzte. Ich hatte gedacht, dass sich das besser anfühlt.'],
+    lager: ['Wir hatten ihn aus der Erde geholt. Sie haben ihn uns zurückgebracht.',
+      'Von denen, die dort waren, meldet sich niemand. Wir haben zwei Nächte am Funkgerät gesessen, ohne zu sprechen.',
+      'Der Ingenieur hat den Frachtbrief hervorgeholt und die Eins durchgestrichen.'],
+    niederlage: 'Die Festung steht noch. Irgendwo davor liegt der Sprengkopf, und wir hoffen, dass ihn niemand aufhebt.' },
   { akt: 2, datei: 'c2', name: 'Der Stausee', auftrag: 'Nimm mit einem Einnehmer das feindliche HQ am Nordufer ein. Du hast 32 Runden.',
     neu: ['<b>Störsignal.</b> Das Kontrollzentrum (K) gehört den Maschinen. Damit stören sie eure Sicht: Im Gebiet seht ihr nur noch ein Feld weit. Nimm es ein, dann stört niemand mehr, und die Satelliten gehören dir.', '<b>Der See</b> trennt die Ufer. In der Mitte führt ein Streifen Land hinüber, außen zwei schmale Wege. Rechne mit Minen.'],
     vor: ['Der Ingenieur will den See sehen, bevor er ihn loslässt. Er sagt, er müsse wissen, wie viel es ist.',
@@ -241,6 +255,8 @@ export const MISSIONEN = [
     sieg: ['Als das Rauschen aufhörte, hörten wir zum ersten Mal das Wasser.',
       'Der Ingenieur hat einen Stein hineingeworfen und die Ringe gezählt. „Es reicht“, sagt er.',
       'Vom Ufer aus sieht man den Damm. Dahinter fällt das Land ab.'],
+    folge: { festung: { vor: 'Im Osten bleibt der Himmel gelb, auch nachts. Keiner setzt sich mit dem Gesicht dorthin.' },
+      lager: { vor: 'Im Osten, wo unser Lager stand, steigt noch Rauch auf. Beim Zählen am Abend sind wir jetzt früher fertig.' } },
     niederlage: 'Das Rauschen ist geblieben. Wir hören uns selbst nicht mehr, und den See haben sie behalten.' },
   { akt: 2, datei: 'p4', neben: true, ab: 'c2', name: 'Die Funkstille', auftrag: 'Bring drei deiner Bodeneinheiten zur Sendestation ★ im Nordwesten, auf das Feld oder direkt daneben. Du hast 28 Runden.',
     lohn: 'Bahnrechner: Satelliten sind eine Runde früher wieder bereit. Hast du ihn schon, bekommst du ein Forschungsprojekt.', preis: { technik: 'bahn' },
@@ -259,6 +275,8 @@ export const MISSIONEN = [
     sieg: ['Das Wasser hat drei Tage gebraucht, bis es still war. Jetzt ist dort ein See, und niemand hat ihm bisher einen Namen gegeben.',
       'Wir standen am Ufer, der Wecker, eine der Blüten und ich. Keiner von uns wusste, was man in so einem Moment sagt.',
       'Im Norden brennt noch Licht. Die Steuermaschine hat ihre Armee verloren. Den Befehl hat sie noch.'],
+    folge: { festung: { vor: 'Ich habe einer der Blüten vom Krater erzählt. Sie hat sich weggedreht und kam erst am Abend zurück.' },
+      lager: { vor: 'Auf der Liste für heute fehlt eine ganze Seite. Der Ingenieur hat trotzdem ein leeres Blatt dazwischengelegt.' } },
     niederlage: 'Der Damm steht. Unter ihm ziehen sie vorbei, Reihe um Reihe, und keiner sieht zu uns hinauf.' },
   { akt: 3, datei: 'd1', name: 'Der Marsch nach Norden', auftrag: 'Bring vier deiner Bodeneinheiten durch die Sperrlinie zum Wegpunkt ★ im Norden, auf das Feld oder direkt daneben. Du hast 36 Runden.',
     neu: ['<b>Orbitalschlag.</b> Wer das Kontrollzentrum (K) hält, kann ihn ein einziges Mal rufen. Er schlägt eine Runde nach dem Befehl ein und trifft in zwei Feldern Umkreis alles am Boden, auch deine Einheiten und auch in Bunkern.', '<b>Die Sperrlinie.</b> Im Pass stehen Bunker und schwere Geschütze. Die Maschinen sehen den Schlag kommen. Wer ausweicht, gibt aber seine Stellung auf.', '<b>Nachschub.</b> In Runde 10 schickt die Steuermaschine Verstärkung.'],
@@ -268,6 +286,8 @@ export const MISSIONEN = [
     sieg: ['Der Himmel wurde kurz weiß, ganz ohne Geräusch. Das kam später.',
       'Im Pass ist der Stein zu Glas geworden. Wir sind langsam darübergefahren, und keiner hat etwas gesagt.',
       'Der Wecker hat die Bahn der Waffe aus seinem Heft gestrichen. Dann hat er die Seite herausgerissen.'],
+    folge: { festung: { vor: 'Der Staub vom Krater hat die Straße vor uns erreicht. Das Messgerät tickt, und wir reden lauter, damit man es nicht hört.', neu: '<b>Strahlung.</b> Auf den gelb umrandeten Feldern verlieren Menschen und Pflanzen am Ende jeder Runde 10 Stärke. Maschinen macht sie nichts aus.' },
+      lager: { vor: 'Der Staub aus unserem alten Lager ist mitgekommen. Er liegt auf der Straße, auf den Planen, auf dem Brot.', neu: '<b>Strahlung.</b> Auf den gelb umrandeten Feldern verlieren Menschen und Pflanzen am Ende jeder Runde 10 Stärke. Maschinen macht sie nichts aus.' } },
     niederlage: 'Der Pass hält. Über uns zieht ein Punkt vorbei, der einzige, der sich noch bewegt.' },
   { akt: 3, datei: 'm10', filmSieg: 'sieg', name: 'Die Steuermaschine', auftrag: 'Durchbrich die Außenlinie und nimm mit einem Kundschaftertrupp den Kern (HQ) im Norden ein. Du hast 44 Runden.',
     neu: ['<b>Außenlinie.</b> Sechs Abwehrtürme sperren die Lücken zwischen den Bergen. Oben siehst du, wie viele noch stehen.', '<b>Gegenschlag.</b> Fallen alle sechs Türme, wirft die Steuermaschine ihre Reserve in die Schlacht. Spätestens in Runde 12 kommt sie von selbst.', '<b>Verbündete an beiden Flanken.</b> Im Westen die Pflanzen, im Osten der Wecker und die Seinen. Den Kern müssen Menschen einnehmen.'],
@@ -277,8 +297,12 @@ export const MISSIONEN = [
     sieg: ['Das Summen hört auf. Erst da merke ich, dass es die ganze Zeit da war.',
       'Draußen bleiben die Maschinen stehen, mitten im Schritt. Eine Ranke tastet nach einer von ihnen und lässt sie wieder los.',
       'Wir lesen die Namen vor, bis es hell wird.'],
+    folge: { festung: { vor: 'Der Wecker zählt die Lichter und dann noch einmal. „Es fehlen welche“, sagt er. „Die aus der Festung.“ Niemand hat sich gefreut.', neu: '<b>Weniger Reserve.</b> Vier Maschinen des Gegenschlags hätten aus der Festung kommen sollen. Es gibt sie nicht mehr.' },
+      lager: { vor: 'Drei Wagen fahren leer mit, für die aus dem Lager. Niemand hat das vorgeschlagen. Sie fuhren einfach los.' } },
     niederlage: 'Die Lichter im Norden brennen weiter. Die Reihe schließt sich, und der Befehl läuft.' },
 ];
+/** Was in einer Besprechung dazukommt, wenn der letzte Sprengkopf schon gezündet hat. */
+export const folgeVon = (m, k) => m.folge?.[k?.sprengkopf] ?? null;
 /** Funde je Karte. Mit allen dreien trauen uns die Pflanzen in Akt 3 vom ersten Tag an. */
 export const FUNDTEXT = {
   m4: '<b>Verlustliste.</b> Ganze Kolonnen der Maschinen fehlen. Alle im selben Tal.',
@@ -309,6 +333,13 @@ export const FILME = {
   ] },
   flut: { name: 'Die Flut', text: [
     [0.4, 'Der Damm war älter als ihr Befehl.'], [5.4, 'Er hielt länger, als wir dachten. Dann nicht mehr.'], [10.4, 'Sie hatten nie gelernt, vor Wasser wegzulaufen.'], [15.5, 'Tausend Augen. Dann keins.'], [20.5, 'Zum ersten Mal standen wir zu dritt.'],
+  ] },
+  // Nebenkampf p5: je nachdem, wo der Sprengkopf zündet
+  bombe_festung: { name: 'Der letzte Sprengkopf', text: [
+    [0.4, 'Es war unserer. Der letzte.'], [3.4, 'Drei Runden, sagte der Ingenieur.'], [5.5, 'Wer konnte, lief.'], [7.9, 'Sie liefen auch. In die andere Richtung.'], [12.2, ''], [15.4, 'Wir haben nicht gejubelt.'], [21.4, 'Hier wächst lange nichts mehr.'],
+  ] },
+  bombe_lager: { name: 'Der letzte Sprengkopf', text: [
+    [0.4, 'Wir dachten, er liegt noch dort draußen.'], [3.4, 'Sie hatten ihn aufgehoben.'], [6.4, 'Jemand rief. Dann riefen alle.'], [9, 'Es war unserer. Sie haben ihn nur gebracht.'], [13.4, ''], [16, 'Wir sahen es vom Pass aus.'], [22.2, 'Niemand hat sich gemeldet.'],
   ] },
   // Akt 4: „Stille“ folgt auf den Sieg in Mission 10 (filmSieg), „Rückfallebene“ erst nach Gedenktafel und Abspann.
   sieg: { name: 'Stille', text: [

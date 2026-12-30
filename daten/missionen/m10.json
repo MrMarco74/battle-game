@@ -1,5 +1,6 @@
 {
   "name": "Die Steuermaschine",
+  "nachSprengkopf": {"festung": {"ohne": {"roboter": 2, "geschuetz": 1, "jaeger": 1}}},
   "breite": 18,
   "hoehe": 24,
  "nebel": true,

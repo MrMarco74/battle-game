@@ -1,0 +1,87 @@
+{
+  "name": "Der letzte Sprengkopf",
+  "breite": 19,
+  "hoehe": 16,
+  "nebel": true,
+  "ausbau": true,
+  "technik": {"B": ["zielrechner", "haertung"]},
+  "material": {"A": 450, "B": 150},
+  "minen": [
+    {"x": 5, "y": 6, "seite": "B"},
+    {"x": 4, "y": 8, "seite": "B"},
+    {"x": 13, "y": 10, "seite": "B"}
+  ],
+  "sperren": [
+    {"x": 4, "y": 7},
+    {"x": 5, "y": 7}
+  ],
+  "bunker": [
+    {"x": 7, "y": 0, "seite": null},
+    {"x": 2, "y": 8, "seite": "B"}
+  ],
+  "sprengkopf": {"x": 7, "y": 0},
+  "ziel": {"art": "sprengkopf", "seite": "A", "runde": 36},
+  "gelaende": [
+    "GGGGEEEEEEEEEGGGGGG",
+    "WWEEEEEEEEWEEEEEEEG",
+    "WEEWEEEEEPPPPPPPEEE",
+    "GEEEEEPPPEEEEEEEEEE",
+    "GEEEPPEEEEEEGGEEEEE",
+    "GGWEPEEEEEWGGGEEEEG",
+    "GGGGPEGGWWWGGEEEEEG",
+    "GGGGPEGGGWGGEEEEEGG",
+    "GGEEPEEGGGGGEEEEEGG",
+    "GEEEPEEEGGGGEEEEWGG",
+    "GEEEPEEEEEEEEEEEEGG",
+    "GEEEEPPPPPPPPPPEEEG",
+    "GEEEEEEEEEGEEEWEEEG",
+    "GEEEEEEEGGGGEEEEEGG",
+    "GGEEEEEGGGGGGGEEGGG",
+    "GGGGGGGGGGGGGGGGGGG"
+  ],
+  "gebaeude": [
+    {"art": "hq", "seite": "A", "x": 16, "y": 2},
+    {"art": "fabrik", "seite": "A", "x": 14, "y": 3},
+    {"art": "mine", "seite": "A", "x": 17, "y": 4},
+    {"art": "festung", "seite": "B", "x": 3, "y": 13},
+    {"art": "fabrik", "seite": "B", "x": 5, "y": 12},
+    {"art": "mine", "seite": null, "x": 14, "y": 8}
+  ],
+  "einheiten": [
+    {"typ": "kundschafter", "seite": "A", "x": 14, "y": 2},
+    {"typ": "sturm", "seite": "A", "x": 13, "y": 1},
+    {"typ": "pionier", "seite": "A", "x": 13, "y": 3},
+    {"typ": "pionier", "seite": "A", "x": 15, "y": 1},
+    {"typ": "panzer", "seite": "A", "x": 12, "y": 1},
+    {"typ": "panzer", "seite": "A", "x": 12, "y": 2},
+    {"typ": "panzer", "seite": "A", "x": 12, "y": 3},
+    {"typ": "panzer", "seite": "A", "x": 15, "y": 4},
+    {"typ": "gelaende", "seite": "A", "x": 11, "y": 1},
+    {"typ": "gelaende", "seite": "A", "x": 15, "y": 5},
+    {"typ": "raketen", "seite": "A", "x": 13, "y": 2},
+    {"typ": "flak", "seite": "A", "x": 14, "y": 1},
+    {"typ": "depot", "seite": "A", "x": 12, "y": 0},
+    {"typ": "panzer", "seite": "A", "x": 16, "y": 3},
+    {"typ": "sturm", "seite": "A", "x": 17, "y": 2},
+    {"typ": "spinne", "seite": "B", "x": 6, "y": 4},
+    {"typ": "spinne", "seite": "B", "x": 13, "y": 7},
+    {"typ": "jaeger", "seite": "B", "x": 5, "y": 9},
+    {"typ": "jaeger", "seite": "B", "x": 12, "y": 11},
+    {"typ": "roboter", "seite": "B", "x": 4, "y": 9},
+    {"typ": "roboter", "seite": "B", "x": 6, "y": 10},
+    {"typ": "roboter", "seite": "B", "x": 8, "y": 11},
+    {"typ": "geschuetz", "seite": "B", "x": 3, "y": 10},
+    {"typ": "abwehr", "seite": "B", "x": 5, "y": 11},
+    {"typ": "berger", "seite": "B", "x": 4, "y": 12},
+    {"typ": "greifer", "seite": "B", "x": 3, "y": 9},
+    {"typ": "jaeger", "seite": "B", "x": 7, "y": 5},
+    {"typ": "jaeger", "seite": "B", "x": 8, "y": 3},
+    {"typ": "roboter", "seite": "B", "x": 6, "y": 3},
+    {"typ": "berger", "seite": "B", "x": 6, "y": 5},
+    {"typ": "berger", "seite": "B", "x": 5, "y": 4},
+    {"typ": "panzer", "seite": "A", "x": 11, "y": 3}
+  ],
+  "wellen": [
+    {"runde": 6, "seite": "B", "einheiten": [{"typ": "jaeger", "x": 0, "y": 3}, {"typ": "jaeger", "x": 1, "y": 3}, {"typ": "roboter", "x": 2, "y": 4}]}
+  ]
+}

@@ -18,12 +18,19 @@ export function naechste(k, M) {
   const letzte = M.reduce((n, m, i) => (!m.neben && erledigt(k, m.datei) ? i : n), -1);
   return M.find((m, i) => i > letzte && !m.neben) ?? null;
 }
-/** erledigt, offen oder gesperrt. Nebenkämpfe öffnen sich nach der Mission in „ab“ und bleiben offen. */
+/** Der Nebenkampf um den letzten Sprengkopf. k.sprengkopf sagt, wo er gezündet hat: 'festung' oder 'lager'. Ältere Stände kennen das Feld nicht. */
+export const SPRENGKOPF = 'p5';
+/** Im eigenen Lager gezündet: Der Kampf ist vorbei, ohne gewonnen zu sein, und kommt nicht wieder. */
+export const verloren = (k, name) => name === SPRENGKOPF && k.sprengkopf === 'lager' && !erledigt(k, name);
+/** Wo er gezündet hat. Steht der Ausgang fest, ändert ihn kein späterer Kampf mehr. */
+export const nachZuendung = (k, ort) => ({ ...k, sprengkopf: k.sprengkopf ?? ort });
+/** erledigt, offen, gesperrt oder verloren. Nebenkämpfe öffnen sich nach der Mission in „ab“ und bleiben offen. */
 export function lage(k, m, M) {
   if (erledigt(k, m.datei)) return 'erledigt';
+  if (verloren(k, m.datei)) return 'verloren';
   if (m.neben) return erledigt(k, m.ab) ? 'offen' : 'gesperrt';
   const n = naechste(k, M); return !n || M.indexOf(m) <= M.indexOf(n) ? 'offen' : 'gesperrt';
 }
 /** Was von einem gewonnenen Kampf in Erinnerung bleibt. */
 export const bilanzVon = (z, seite) => ({ runde: z.runde, verluste: z.gefallene.filter(g => g.seite === seite).length, abschuesse: z.gefallene.filter(g => g.seite !== seite).length });
-export const nachSieg = (k, name, stand, bilanz) => ({ erledigt: [...new Set([...k.erledigt, name])], stufe: k.stufe, stand, bilanz: { ...k.bilanz, [name]: bilanz } });
+export const nachSieg = (k, name, stand, bilanz) => ({ erledigt: [...new Set([...k.erledigt, name])], stufe: k.stufe, stand, bilanz: { ...k.bilanz, [name]: bilanz }, ...(k.sprengkopf ? { sprengkopf: k.sprengkopf } : {}) });

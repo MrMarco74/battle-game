@@ -5,7 +5,7 @@ import { rang, bonus, EP, VETERAN } from './erfahrung.js';
 
 export const RUNDEN_MAX = 30;
 export const FORMAT = 1;
-const ERTRAG = { hq: 100, fabrik: 100, mine: 150, labor: 0, damm: 0, bunker: 0, zentrum: 0, hafen: 50, ruestungswerk: 100, kernschmiede: 100, mutterbaum: 100 };
+const ERTRAG = { hq: 100, fabrik: 100, mine: 150, labor: 0, damm: 0, bunker: 0, zentrum: 0, festung: 0, hafen: 50, ruestungswerk: 100, kernschmiede: 100, mutterbaum: 100 };
 const TREIBSTOFF = 3; // Runden, die ein Flieger über tiefem Meer durchhält
 const START = 3; // So weit kommt ein Flieger beim Start vom Träger
 const TAG = 6; // Runden je Tag, davon die letzten zwei Nacht
@@ -24,6 +24,9 @@ const SCHOCK = { radius: 2, abzug: 30, dauer: 2 }; // Moralschock: Abzug in Proz
 const WERKSTATT = 15; // Reparatur neben dem eigenen Rüstungswerk
 const NACHTWACHE = 2; // So weit hält der Mutterbaum Pflanzen nachts wach
 const WUCHS = 100; // Erfahrung, die eine Pflanze bei jedem Sonnenaufgang gewinnt
+// Sprengkopf: Umkreis der Zündung, Runden zum Scharfmachen, Runden bis zur Zündung
+const SPRENGKOPF = { radius: 5, arbeit: 2, zuender: 3 };
+const STRAHLUNG = 10; // So viel Stärke kostet eine Runde auf einem verstrahlten Feld
 const kopie = o => JSON.parse(JSON.stringify(o));
 const gegner = s => (s === 'A' ? 'B' : 'A');
 
@@ -103,6 +106,7 @@ export function macheRegeln(D) {
   function schrittkosten(z, typ, x, y) {
     const t = D.einheiten[typ], k = t.steigt && z.gelaende[y][x] === 'G' ? 1 : gelaendeAuf(z, x, y).kosten[t.antrieb]; // Der Schreiter steigt über Gebirge und Sperren
     if (k === null || t.antrieb === 'luft') return k;
+    if (gebaeudeAuf(z, x, y)?.art === 'festung') return null; // Durch diese Mauern kommt niemand
     if (gebaeudeAuf(z, x, y)?.art === 'bunker' && !t.einnehmen) return null;
     if (!sperreAuf(z, x, y) || t.antrieb === 'fuss' || t.steigt) return k;
     return ['rad', 'kette'].includes(t.antrieb) ? null : Math.max(k, Math.min(3, t.bewegung)); // Wer langsamer ist, braucht den ganzen Zug
@@ -133,6 +137,27 @@ export function macheRegeln(D) {
     return { ...(z.orbital?.[s] ? { orbital: true } : {}), aufklaerung: true, stoerung: Boolean(z.nebel), material: true, kapsel: z.einheiten.filter(u => u.seite === s && u.in === null && !fliegt(u) && u.lp < 100).map(u => u.id) };
   }
 
+  // ---- Sprengkopf: nur auf Karten, die einen haben (z.sprengkopf). Beschuss lässt ihn nie hochgehen. ----
+  // { x, y, traeger, stand, seite, rest, gesehen }: stand zählt die Runden Arbeit am Zünder, rest die Runden bis zur Zündung (null: nicht scharf),
+  // seite nennt, wer ihn scharf macht. gesehen merkt sich je Seite, wo sie ihn zuletzt wusste.
+
+  const strahlt = (z, x, y) => z.strahlung?.[y]?.[x] === '#';
+  /** Was diese Seite mit dem Sprengkopf treffen will: die Festung des Gegners, ohne eine sein Hauptquartier. */
+  const sprengziel = (z, seite) => { const L = z.gebaeude.filter(g => g.seite === gegner(seite)); return L.find(g => g.art === 'festung') ?? L.find(g => g.art === 'hq') ?? null; };
+  /** Reicht die Zündung von diesem Feld bis zum Ziel dieser Seite? */
+  const zuendplatz = (z, seite, x, y) => { const g = sprengziel(z, seite); return Boolean(g) && abstand(x, y, g.x, g.y) <= SPRENGKOPF.radius; };
+  const traegtKopf = (z, u) => Boolean(z.sprengkopf) && z.sprengkopf.traeger === u.id;
+  /** Liegt der Sprengkopf offen neben oder unter dieser Einheit? */
+  const amKopf = (z, u) => { const q = z.sprengkopf; return Boolean(q && u && u.in === null && !q.verborgen && !q.gezuendet && q.traeger === null && abstand(u.x, u.y, q.x, q.y) <= 1); };
+  const kannAufnehmen = (z, id) => { const u = einheit(z, id); return amKopf(z, u) && Boolean(T(u).schleppt) && z.sprengkopf.rest === null && !anBord(z, u).length; };
+  const kannAbsetzen = (z, id) => { const u = einheit(z, id); return Boolean(u && traegtKopf(z, u)); };
+  const kannSchaerfen = (z, id) => { const u = einheit(z, id); return amKopf(z, u) && Boolean(T(u).schaerft) && z.sprengkopf.rest === null && zuendplatz(z, u.seite, z.sprengkopf.x, z.sprengkopf.y); };
+  const kannEntschaerfen = (z, id) => { const u = einheit(z, id); return amKopf(z, u) && Boolean(T(u).pionier || T(u).einnehmen) && z.sprengkopf.stand > 0 && z.sprengkopf.seite !== u.seite; };
+  /** Liegt das Feld im Umkreis der Zündung? Nur wenn der Zünder läuft. */
+  const imZuender = (z, x, y) => { const q = z.sprengkopf; return Boolean(q && q.rest !== null && !q.gezuendet && abstand(q.x, q.y, x, y) <= SPRENGKOPF.radius); };
+  /** Sieht diese Seite den Sprengkopf? Wer ihn trägt, wird gesehen wie jede Einheit. Einen laufenden Zünder hört jeder. */
+  const siehtKopf = (z, seite) => { const q = z.sprengkopf, u = q.traeger !== null && einheit(z, q.traeger); return !z.nebel || q.rest !== null || Boolean(q.gezuendet) || (u ? sieht(z, seite, u) : siehtFeld(z, seite, q.x, q.y, false)); };
+
   // ---- Sicht und Nebel. Ohne z.nebel sieht jede Seite alles. ----
 
   const weitblick = (z, u) => gestoert(z, u.seite, u.x, u.y) ? 1 : Math.max(1, (T(u).sicht ?? 3) - (istNacht(z) ? 1 : 0));
@@ -162,6 +187,11 @@ export function macheRegeln(D) {
       z.satellit[gegner(seite)] = 0; if (z.orbital) z.orbital[gegner(seite)] = 0;
     }
     if (!z.nebel) { z.blick = seite; return z; }
+    if (z.sprengkopf) {
+      const da = z.sprengkopf.gesehen[seite];
+      if (!siehtKopf(zustand, seite)) z.sprengkopf = { x: da?.x ?? null, y: da?.y ?? null, traeger: null, stand: 0, seite: null, rest: null, verborgen: true, ...(da?.weg ? { weg: true } : {}) };
+      z.sprengkopf.gesehen = { [seite]: da };
+    }
     z.einheiten = z.einheiten.filter(v => sieht(zustand, seite, v));
     z.spuren = { ...z.spuren, [gegner(seite)]: [] };
     z.blick = seite;
@@ -185,6 +215,14 @@ export function macheRegeln(D) {
       }).sort((a, b) => a.id - b.id);
     }
     z.spuren = neu;
+  }
+  /** Jede Seite merkt sich, wo der Sprengkopf zuletzt war, und ob er dort nicht mehr liegt. */
+  function merkeKopf(z) {
+    const q = z.sprengkopf;
+    for (const s of ['A', 'B']) {
+      if (siehtKopf(z, s)) q.gesehen[s] = { x: q.x, y: q.y };
+      else if (q.gesehen[s] && siehtFeld(z, s, q.gesehen[s].x, q.gesehen[s].y, false)) q.gesehen[s].weg = true;
+    }
   }
 
   /** Karten mit Aufstellungen je Partei (karte.aufstellung) lassen sich mit jeder Paarung spielen: Die Plätze bleiben, Truppen und Sondergebäude wechseln. */
@@ -223,6 +261,8 @@ export function macheRegeln(D) {
     for (const g of z.gebaeude) if (g.art in SONDERBAU && g.seite) g.seit = 1; // Runde, seit der es am Stück gehalten wird
     if (karte.flut) z.flut = [...karte.flut]; // Zeilen wie im Gelände, '#' wird überflutet
     if (z.gelaende.some(r => r.includes('M'))) z.meer = true;
+    if (karte.strahlung) z.strahlung = [...karte.strahlung]; // Zeilen wie im Gelände, '#' ist verstrahlt
+    if (karte.sprengkopf) { const { x, y } = karte.sprengkopf; z.sprengkopf = { x, y, traeger: null, stand: 0, seite: null, rest: null, gesehen: { A: { x, y }, B: null } }; } // Die Maschinen wissen nicht, was im Bunker liegt
     if (karte.fund) z.fund = { ...karte.fund, gesichert: false };
     // Verstärkung: { seite, runde, linie?, einheiten: [{ typ, x, y }] }. Kommt in dieser Runde, mit linie schon früher,
     // sobald keine Einheit mit dem Merkmal linie mehr steht.
@@ -259,13 +299,13 @@ export function macheRegeln(D) {
     if (was === 'boden') return !fliegt(u) && !schwimmt(u) && !anBord(z, u).length;
     return (was ?? '-') === (T(u).alsTrupp ?? u.typ);
   };
-  const kannEinsteigen = (z, u, v) => v.seite === u.seite && passt(z, u, v) && anBord(z, v).length < (T(v).plaetze ?? 1);
+  const kannEinsteigen = (z, u, v) => v.seite === u.seite && !traegtKopf(z, u) && !traegtKopf(z, v) && passt(z, u, v) && anBord(z, v).length < (T(v).plaetze ?? 1);
 
   /** Erreichbare Felder: [{ x, y, kosten, weg, einsteigen }]. */
   function erreichbar(z, id) {
     const u = einheit(z, id);
     if (!u || u.in !== null || u.wurzelt || schlaeft(z, u)) return [];
-    const max = T(u).bewegung, start = u.y * z.breite + u.x;
+    const max = traegtKopf(z, u) ? Math.ceil(T(u).bewegung / 2) : T(u).bewegung, start = u.y * z.breite + u.x;
     const beste = new Map([[start, { k: 0, von: null }]]), offen = [start], fertig = new Set();
     // Einmal eintragen statt für jedes Feld alle Einheiten durchzusehen
     const besetzt = new Map();
@@ -454,6 +494,18 @@ export function macheRegeln(D) {
       const sperre = b.art === 'sperren' || (b.art === 'raeumen' && z.sperren.some(hier));
       if (b.art === 'raeumen') { z.minen = z.minen.filter(q => !hier(q)); z.sperren = z.sperren.filter(q => !hier(q)); }
       ereignisse.push({ art: b.art === 'legen' ? 'vermint' : b.art === 'sperren' ? 'gesperrt' : 'geraeumt', id: u.id, x: b.x, y: b.y, seite: s, sperre });
+    } else if (KOPFARBEIT[b.art]) {
+      if ((b.art === 'schaerfen' && lauf.schaerfer !== undefined) || (b.art === 'entschaerfen' && lauf.entschaerfer !== undefined)) falsch('daran arbeitet schon jemand');
+      if (!KOPFARBEIT[b.art](z, u.id)) {
+        if (!geplant) falsch('am Sprengkopf nicht möglich');
+        ereignisse.push({ art: 'verhindert', id: u.id }); // Im Nebel kam jemand nicht so weit wie geplant
+        lauf.bewegt.add(u.id);
+        return;
+      }
+      const q = z.sprengkopf;
+      if (b.art === 'aufnehmen') { Object.assign(q, { traeger: u.id, x: u.x, y: u.y, stand: 0, seite: null }); ereignisse.push({ art: 'aufgenommen', id: u.id, x: q.x, y: q.y }); }
+      else if (b.art === 'absetzen') { q.traeger = null; ereignisse.push({ art: 'abgesetzt', id: u.id, x: q.x, y: q.y }); }
+      else lauf[b.art === 'schaerfen' ? 'schaerfer' : 'entschaerfer'] = u.id; // Zählt erst nach dem Kampf, wenn er dann noch steht
     } else if (b.art === 'zug') {
       const ziel = geplant ? folge(z, u, geplant) : erreichbar(z, u.id).find(f => f.x === b.x && f.y === b.y);
       if (!ziel) falsch('Feld nicht erreichbar');
@@ -467,6 +519,7 @@ export function macheRegeln(D) {
       } else {
         if (geplant?.landet) lauf.verfehlt.add(u.id); // Der Träger wurde im Nebel aufgehalten: Diese Runde zählt nicht gegen den Flieger
         for (const m of z.einheiten) if (m.in === u.id) { m.x = u.x; m.y = u.y; }
+        if (traegtKopf(z, u)) { z.sprengkopf.x = u.x; z.sprengkopf.y = u.y; }
         const w = T(u).birgt ? z.wracks.findIndex(q => q.x === u.x && q.y === u.y) : -1;
         if (w >= 0) {
           const wert = Math.floor(D.einheiten[z.wracks[w].typ].kosten / (z.gebaeude.some(g => g.seite === s && wirkt(z, g, 'kernschmiede')) ? 2 : 4)); // Die Kernschmiede holt doppelt so viel heraus
@@ -479,6 +532,8 @@ export function macheRegeln(D) {
     } else falsch('unbekannte Art');
     lauf.bewegt.add(u.id);
   }
+
+  const KOPFARBEIT = { aufnehmen: kannAufnehmen, absetzen: kannAbsetzen, schaerfen: kannSchaerfen, entschaerfen: kannEntschaerfen };
 
   const neuerLauf = () => {
     const ep = new Map();
@@ -563,6 +618,7 @@ export function macheRegeln(D) {
     const moral = v => { if (T(v).sonder) { erschuettert.push({ seite: v.seite, x: v.x, y: v.y, typ: v.typ }); if (z.einmalig) { ((z.gesperrt ??= {})[v.seite] ??= []).push(v.typ); (z.verloren ??= []).push({ typ: v.typ, seite: v.seite }); } } };
     /** Nimmt v aus der Partie, samt Mitfahrer, Wrack und Eintrag auf der Gedenktafel. */
     const faellt = v => {
+      if (traegtKopf(z, v)) { Object.assign(z.sprengkopf, { traeger: null, x: v.x, y: v.y }); E.push({ art: 'abgesetzt', id: v.id, x: v.x, y: v.y, liegt: true }); } // Er bleibt liegen, hoch geht er davon nicht
       if (v.flieht) { // Asse geben auf, bevor sie fallen, und kommen in einer späteren Mission wieder
         z.einheiten = z.einheiten.filter(w => w !== v);
         E.push({ art: 'entkommen', id: v.id, x: v.x, y: v.y });
@@ -638,6 +694,13 @@ export function macheRegeln(D) {
       const vorher = u.lp;
       u.lp = Math.max(1, u.lp - 5);
       E.push({ art: 'verseucht', id: u.id, schaden: vorher - u.lp, lp: u.lp });
+    }
+    // Verstrahltes Land schadet allem, was lebt
+    if (z.strahlung) for (const u of eigene()) {
+      if (fliegt(u) || T(u).partei === 'maschinen' || !strahlt(z, u.x, u.y) || u.lp <= 1) continue;
+      const vorher = u.lp;
+      u.lp = Math.max(1, u.lp - STRAHLUNG);
+      E.push({ art: 'verstrahlt', id: u.id, schaden: vorher - u.lp, lp: u.lp });
     }
 
     // 4. Reparatur, nur die höchste zählt
@@ -717,7 +780,7 @@ export function macheRegeln(D) {
     let hq = false;
     for (const u of eigene()) {
       const g = gebaeudeAuf(z, u.x, u.y);
-      if (!g || g.seite === zs || !T(u).einnehmen || (u.freund && g.art === 'hq')) continue; // Das HQ gehört dem Spieler
+      if (!g || g.seite === zs || !T(u).einnehmen || g.art === 'festung' || (u.freund && g.art === 'hq')) continue; // Das HQ gehört dem Spieler
       g.seite = zs;
       hq ||= g.art === 'hq';
       if (g.bau) { E.push({ art: 'bau_verloren', x: g.x, y: g.y, typ: g.bau.typ, seite: g.bau.seite }); delete g.bau; } // Das Material ist weg
@@ -743,6 +806,25 @@ export function macheRegeln(D) {
       z.wracks = z.wracks.filter(w => !inFlut(z, w.x, w.y));
       z.geflutet = true;
       E.push({ art: 'flut', id: lauf.zuender, x: g.x, y: g.y, ids: [...ids], maschinen: weg.filter(u => u.seite !== zs).length });
+    }
+
+    // Sprengkopf: Arbeit am Zünder zählt nur, wenn der Trupp den Beschuss überlebt hat. Der Zünder läuft in den Zügen dessen, der ihn gestellt hat.
+    const Q = z.sprengkopf;
+    let gezuendet = false;
+    if (Q && !Q.gezuendet) {
+      const lebt = id => id !== undefined && einheit(z, id);
+      if (lebt(lauf.entschaerfer)) {
+        Object.assign(Q, { stand: 0, seite: null, rest: null });
+        E.push({ art: 'entschaerft', id: lauf.entschaerfer, x: Q.x, y: Q.y, seite: zs });
+      } else if (Q.rest !== null && Q.seite === zs) {
+        Q.rest--;
+        if (Q.rest > 0) E.push({ art: 'zuender', x: Q.x, y: Q.y, seite: zs, rest: Q.rest });
+        else { gezuendet = true; zuende(z, E, moral); }
+      } else if (lebt(lauf.schaerfer)) {
+        Q.stand = (Q.seite === zs ? Q.stand : 0) + 1; Q.seite = zs;
+        if (Q.stand >= SPRENGKOPF.arbeit) Q.rest = SPRENGKOPF.zuender;
+        E.push({ art: 'geschaerft', id: lauf.schaerfer, x: Q.x, y: Q.y, seite: zs, stand: Q.stand, rest: Q.rest });
+      }
     }
 
     // Erfahrung zählt erst nach dem Kampf, damit angezeigter und echter Schaden gleich bleiben.
@@ -790,11 +872,12 @@ export function macheRegeln(D) {
     }
 
     // 7. Sieg
-    const erledigt = s => (!z.nebel || (z.blick ?? s) === s) && !z.einheiten.some(u => u.seite === s && !u.freund) && !z.gebaeude.some(g => istWerk(g) && g.seite === s) && !z.wellen?.some(w => w.seite === s);
+    const erledigt = s => (!z.nebel || (z.blick ?? s) === s) && !z.einheiten.some(u => u.seite === s && !u.freund) && !z.gebaeude.some(g => (istWerk(g) || g.art === 'festung') && g.seite === s) && !z.wellen?.some(w => w.seite === s);
     const siegt = (s, grund) => { z.sieger = s; z.grund = grund; E.push({ art: 'sieg', seite: s, grund }); };
-    const Z = z.ziel, amEnde = z.phase === 2 && z.runde >= (Z?.runde ?? RUNDEN_MAX);
+    const Z = z.ziel, amEnde = z.phase === 2 && z.runde >= (Z?.runde ?? RUNDEN_MAX) && !(Q?.rest && Q.seite === Z?.seite); // Ein laufender Zünder darf noch ablaufen
     const erreicht = Z?.art === 'erreichen' && amZiel(z) >= (Z.anzahl ?? 1);
-    if (hq) siegt(zs, 'hauptquartier');
+    if (gezuendet) siegt(zs, zs === 'A' ? 'festung' : 'lager');
+    else if (hq) siegt(zs, 'hauptquartier');
     else if (Z?.retten && gerettet(z) < Z.retten) siegt(gegner(Z.seite), 'herzen');
     else if (flut) siegt(Z.seite, 'flut');
     else if (erreicht) siegt(Z.seite, 'erreicht');
@@ -818,9 +901,31 @@ export function macheRegeln(D) {
     if (z.nebel) {
       for (const u of z.einheiten) if (feuer.has(u.id)) u.blitz = true; else delete u.blitz;
       merkeSpuren(zustand, z);
+      if (Q) merkeKopf(z);
     }
     return { zustand: z, ereignisse: E };
   }
+
+  /** Die Zündung: Im Umkreis bleibt nichts, auch nichts Eigenes. Einheiten, Gebäude und Stellungen sind weg, das Land ist verwüstet. */
+  function zuende(z, E, moral) {
+    const q = z.sprengkopf, nah = o => abstand(o.x, o.y, q.x, q.y) <= SPRENGKOPF.radius, ids = new Set(z.einheiten.filter(nah).map(u => u.id));
+    const weg = z.einheiten.filter(u => ids.has(u.id));
+    for (const w of weg) if (rang(w) >= VETERAN && !w.freund) (z.gefallene ??= []).push({ typ: w.typ, seite: w.seite, ep: w.ep, name: w.name, abschuesse: w.abschuesse ?? 0, runde: z.runde });
+    weg.forEach(moral);
+    const haus = z.gebaeude.filter(nah);
+    z.gelaende = verwuestet(z.gelaende, q.x, q.y, haus);
+    z.einheiten = z.einheiten.filter(w => !ids.has(w.id));
+    for (const f of ['gebaeude', 'wracks', 'minen', 'sperren']) if (z[f]) z[f] = z[f].filter(o => !nah(o));
+    Object.assign(q, { gezuendet: true, rest: 0 });
+    E.push({ art: 'zuendung', x: q.x, y: q.y, seite: q.seite, ids: [...ids], menschen: weg.filter(u => u.seite === 'A').length, maschinen: weg.filter(u => u.seite === 'B').length, gebaeude: haus.length });
+  }
+  /** Gelände nach der Zündung: in der Mitte der Krater, ringsum Trümmer und verseuchtes Land. Fels und Wasser bleiben. */
+  const verwuestet = (gelaende, x0, y0, haus = []) => gelaende.map((r, y) => [...r].map((c, x) => {
+    const d = abstand(x, y, x0, y0);
+    if (d > SPRENGKOPF.radius || '~MN'.includes(c)) return c;
+    if (d <= 1) return 'K';
+    return c === 'G' ? c : 'WRH'.includes(c) || haus.some(g => g.x === x && g.y === y) ? 'T' : 'V';
+  }).join(''));
 
   /** So viele Einheiten der Außenlinie stehen noch. */
   const linie = z => z.einheiten.filter(u => u.linie).length;
@@ -896,13 +1001,16 @@ export function macheRegeln(D) {
         if (von < bis) E.push(e.art === 'bewegt' ? { ...e, weg: e.weg.slice(von, bis + 1) } : e);
         if (!da.has(e.id)) L.push({ ...am.get(e.id), in: null, x: e.weg[von][0], y: e.weg[von][1] });
         if (!zeigt.has(e.id)) E.push({ art: 'verschwunden', id: e.id });
-      } else if (['eingestiegen', 'geborgen', 'verseucht', 'repariert', 'befoerdert', 'gebaut', 'gewachsen', 'getrieben', 'bau_blockiert', 'verhindert', 'abgestuerzt'].includes(e.art)) {
+      } else if (['eingestiegen', 'geborgen', 'verseucht', 'verstrahlt', 'repariert', 'befoerdert', 'gebaut', 'gewachsen', 'getrieben', 'bau_blockiert', 'verhindert', 'abgestuerzt'].includes(e.art)) {
         const s = e.art === 'bau_blockiert' ? vorher.gebaeude.find(g => g.x === e.x && g.y === e.y)?.seite : null;
         if (e.art === 'bau_blockiert' ? s === seite : !fremd(e.id) || zeigt.has(e.id)) E.push(e);
       } else if (['vermint', 'gesperrt', 'geraeumt'].includes(e.art) && fremd(e.id) && !zeigt.has(e.id)) {
         const { id, ...rest } = e; E.push(rest); // Die Sperre ist zu sehen, der Pionier nicht
       } else if (e.art === 'eingewurzelt' && fremd(e.id) && !zeigt.has(e.id)) {
         const { id, ...rest } = e; E.push(rest); // Den neuen Wald sieht jeder
+      } else if (['aufgenommen', 'abgesetzt', 'geschaerft', 'entschaerft'].includes(e.art) && fremd(e.id) && !zeigt.has(e.id)) {
+        const { id, ...rest } = e; // Den laufenden Zünder bemerkt jeder, alles andere nur, wer hinsieht
+        if (e.rest || (e.art === 'entschaerft' && vorher.sprengkopf.rest !== null) || siehtFeld(vorher, seite, e.x, e.y, false)) E.push(rest);
       } else if (e.art === 'moralschock') {
         E.push({ ...e, ids: e.ids.filter(id => !fremd(id) || zeigt.has(id)) });
       } else if (e.art === 'verstaerkung' && e.seite !== seite) {
@@ -924,6 +1032,7 @@ export function macheRegeln(D) {
     schrittkosten, sperreAuf, imBunker, weite, kenntMine, pionierarbeit, STELLUNG, MINE,
     einsaetze, satellitAb, satellitPause, imSchlag, SCHLAG, unterAuge, gestoert, SATELLIT,
     partei, istWerk, wirkt, gesperrt, sonderbau, kannWurzeln, waldfelder, behuetet, SONDERBAU, HALTEN, BAUZEIT, SCHOCK, WERKSTATT, NACHTWACHE,
+    SPRENGKOPF, STRAHLUNG, strahlt, sprengziel, zuendplatz, traegtKopf, kannAufnehmen, kannAbsetzen, kannSchaerfen, kannEntschaerfen, imZuender, verwuestet,
     schwimmt, anBord, amUfer, ueberMeer, treibstoff, treibstoffNach, TREIBSTOFF, START,
   };
 }
