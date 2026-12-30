@@ -959,8 +959,8 @@ function vorbereitung(k, name) {
   const u = k.stand.kader[i];
   return waehle(`<h2>${u.kann?.length ? 'Eine Legende wählt ihre zweite Spezialität' : 'Eine Elite wählt ihre Spezialität'}</h2><p><b>${voll({ ...u, seite: 'A' })}</b>, ${abschuesse(u)}. Die Wahl gilt für immer.</p>`, spezialitaeten(u, D.technik), n => spezialisiere(k.stand, i, n));
 }
-/** Spielt einen Film, der in dieser Kampagne noch nicht lief. Liefert true, wenn er läuft. */
-const einmal = (name, danach) => { if (!name || gesehen().includes(name)) return false; speichereGesehen([...gesehen(), name]); film(name, danach); return true; };
+/** Spielt einen Film, der in dieser Kampagne noch nicht lief, beim allerersten Mal in der Kinofassung. Liefert true, wenn er läuft. */
+const einmal = (name, danach) => { if (!name || gesehen().includes(name)) return false; const f = jetzt(name); speichereGesehen([...gesehen(), name]); if (f !== name) speichereListe(JE, [...liste(JE), f]); film(f, danach); return true; };
 const fundliste = stand => (stand.funde?.length ? `<h3>Funde: ${stand.funde.length} von ${FUNDE}</h3><ul>${stand.funde.filter(n => FUNDTEXT[n]).map(n => `<li>${FUNDTEXT[n]}</li>`).join('')}</ul>` : '');
 function besprechung(k, name) {
   if (vorbereitung(k, name)) return;
