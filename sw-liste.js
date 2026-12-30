@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29-see-probe",
- "stand": "c2b633cca5",
+ "stand": "730a06ed46",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -229,7 +229,7 @@ self.BATTLE = {
   ],
   [
    "app/app.js",
-   "e3bf07a4aaa2fadc8df5e4fe1a6a6bc9768f5a91c70ea98a1551447da92324f8"
+   "0c9afd1932a770432a84177a856d0d8f2328e32547bf7b0db1101cf3a91cc0c5"
   ],
   [
    "app/clips.js",
@@ -465,7 +465,7 @@ self.BATTLE = {
   ],
   [
    "daten/missionen/p5.json",
-   "507766d3f3e3436c89b04adb530f72239ef23c134a28d94cbea46557d047300e"
+   "c7b1e77d8c72db80729867856c586a66665c34cd51ed7f080b586416ba2705fa"
   ],
   [
    "daten/technik.json",
@@ -1001,7 +1001,7 @@ self.BATTLE = {
   ],
   [
    "regeln/bot.js",
-   "02b4794a214294013cb668adaa64cfb850f564a278b3b1a5448c44c437767361"
+   "e86ce052c8d9bcdfc265022374c60d157b56792d859949e961aa242b967bab33"
   ],
   [
    "regeln/erfahrung.js",
@@ -1013,7 +1013,7 @@ self.BATTLE = {
   ],
   [
    "regeln/kampagne.js",
-   "2533271347919b5009b4ccafc974acb21778c5d8f83ffa3310c517d7e89e2d41"
+   "39191b4e8837698aef802700e0340cac94db63047d3e9bbc6c2f3ee1ee3b7352"
   ],
   [
    "regeln/regeln.js",

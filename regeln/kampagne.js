@@ -25,6 +25,18 @@ export const spezialitaeten = (u, technik) => ((u.kann?.length ?? 0) > rang(u) -
 /** Gibt einer Elite oder Legende im Kader ihre Spezialität. */
 export const spezialisiere = (k, i, name) => ({ ...k, kader: k.kader.map((u, j) => (j === i ? { ...u, kann: [...(u.kann ?? []), name] } : u)) });
 
+/** Karte für diese Spielstärke. karte.stufen nennt je Stufe, was dazukommt: einheiten und wellen werden angehängt (die Nummern der
+ *  übrigen Einheiten bleiben), material ersetzt den Startbetrag der genannten Seite. Ohne Eintrag bleibt die Karte, wie sie ist. */
+export function fuerStufe(karte, stufe) {
+  const f = karte.stufen?.[stufe]; if (!f) return karte;
+  return {
+    ...karte,
+    ...(f.einheiten ? { einheiten: [...karte.einheiten, ...f.einheiten] } : {}),
+    ...(f.wellen ? { wellen: [...(karte.wellen ?? []), ...f.wellen] } : {}),
+    ...(f.material ? { material: { A: karte.material?.A ?? karte.material, B: karte.material?.B ?? karte.material, ...f.material } } : {}),
+  };
+}
+
 /** Karte, nachdem der letzte Sprengkopf gezündet hat. karte.nachSprengkopf nennt je Ausgang ('festung' oder 'lager'):
  *  strahlung (Zeilen mit '#') und ohne (so viele Einheiten je Art fehlen der ersten Welle der Maschinen). */
 export function nachSprengkopf(karte, ausgang) {

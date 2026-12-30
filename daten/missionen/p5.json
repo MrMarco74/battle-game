@@ -81,6 +81,9 @@
     {"typ": "berger", "seite": "B", "x": 5, "y": 4},
     {"typ": "panzer", "seite": "A", "x": 11, "y": 3}
   ],
+  "stufen": {
+    "schwer": {"einheiten": [{"typ": "roboter", "seite": "B", "x": 7, "y": 3}, {"typ": "berger", "seite": "B", "x": 4, "y": 3}]}
+  },
   "wellen": [
     {"runde": 6, "seite": "B", "einheiten": [{"typ": "jaeger", "x": 0, "y": 3}, {"typ": "jaeger", "x": 1, "y": 3}, {"typ": "roboter", "x": 2, "y": 4}]}
   ]
