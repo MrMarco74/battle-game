@@ -898,7 +898,7 @@ function kampagne(frisch = null) {
     knopf('Zurück', start),
   ]);
   const zeige = name => {
-    const m = mission(name), wie = m ? lage(k, m, MISSIONEN) : null, q = k.bilanz[name], hier = laeuft?.kampagne.mission === name, tot = tafel(k.stand.tafel.filter(g => g.mission === name)).replace('Gedenktafel', 'Hier gefallen');
+    const m = mission(name), wie = m ? lage(k, m, MISSIONEN, laeuft?.kampagne.mission) : null, q = k.bilanz[name], hier = laeuft?.kampagne.mission === name, tot = tafel(k.stand.tafel.filter(g => g.mission === name)).replace('Gedenktafel', 'Hier gefallen');
     const ziel = laeuft ? mission(laeuft.kampagne.mission) : n, weiter = () => { if (ziel) $('ort').append(knopf(`Weiter: ${ziel.name}`, () => zeige(ziel.datei), { haupt: true })); }; // wo nichts zu tun ist, geht es hier zum laufenden Kampf oder zur nächsten Mission
     welt.waehle(name);
     if (!m) { $('ort').innerHTML = `<h3>${ORTE[name].name}</h3><p>Hier sind wir aufgewacht. Von hier geht es nach Norden.</p>`; return weiter(); }
@@ -912,7 +912,7 @@ function kampagne(frisch = null) {
     const los = () => besprechung(k, name);
     $('ort').append(knopf(hier ? 'Mission von vorn' : 'Mission beginnen', laeuft && !hier ? () => blatt(`<h2>Laufenden Kampf abbrechen?</h2><p>„${mission(laeuft.kampagne.mission).name}“ ist noch nicht entschieden. Beginnst du hier, musst du dort von vorn anfangen.</p>`, [knopf('Hier beginnen', los), zurueck]) : los, { haupt: !hier }));
   };
-  const welt = weltkarte(k, MISSIONEN, { frisch, tippe: zeige }); $('blatt').firstChild.prepend(welt);
+  const welt = weltkarte(k, MISSIONEN, { frisch, laeuft: laeuft?.kampagne.mission, tippe: zeige }); $('blatt').firstChild.prepend(welt);
   zeige(frisch ?? laeuft?.kampagne.mission ?? n?.datei ?? 'bunker');
 }
 /** Filme zu Missionen laufen je Kampagne einmal von selbst, danach nur auf Wunsch. */
