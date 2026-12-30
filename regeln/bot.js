@@ -288,7 +288,7 @@ export function macheBot(D, R) {
       const ort = landeplatz(f, p); if (!ort) return;
       if (ort.w.o && ort.w.o.art !== 'hq') vergeben.add(ort.w.o);
       const da = fahre(f, ort, 1.5);
-      if (R.einheit(z, p.id).in === null || da.x !== ort.x || da.y !== ort.y) return; // Eben erst eingestiegen oder noch unterwegs
+      if (R.einheit(z, p.id).in === null || abstand(da.x, da.y, ort.x, ort.y) > 1) return; // Eben erst eingestiegen oder noch unterwegs. Vom flachen Wasser geht es auch auf den Strand daneben
       const raus = R.aussteigen(jetzt, p.id).map(q => ({ ...q, n: wege(p, q.x, q.y, ort.w) * 20 + gefahr(jetzt, p, q.x, q.y, feinde) * S.gefahr - (T(p).einnehmen && offen.some(o => o.x === q.x && o.y === q.y) ? 500 : 0) }))
         .sort((a, b) => a.n - b.n || a.y - b.y || a.x - b.x)[0];
       if (raus) befiehl({ art: 'aussteigen', id: p.id, x: raus.x, y: raus.y });

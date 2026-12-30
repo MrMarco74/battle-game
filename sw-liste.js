@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29-see-probe",
- "stand": "ccad1d3541",
+ "stand": "09f7b1e8e1",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -29,7 +29,7 @@ self.BATTLE = {
   ],
   [
    "app/app.js",
-   "28abef2f4afa236dac80f7ab4dfd719e2a1e3be72574197691266976bdece352"
+   "c1fe5012b8e502621ca4d4a4288e4bfd17ee0ce5c80c913b85c7a7801f30984e"
   ],
   [
    "app/denker.js",
@@ -97,7 +97,7 @@ self.BATTLE = {
   ],
   [
    "daten/einheiten.json",
-   "f30d0a60d77b956fdfd525b2da549b533f1dd287ed54aa6fad0d1cb69e739525"
+   "2b6b053cb54d8f69ca87a6a1390ec5ea7b2ef960e7e23602fffe94a17801bd26"
   ],
   [
    "daten/gelaende.json",
@@ -725,7 +725,7 @@ self.BATTLE = {
   ],
   [
    "regeln/bot.js",
-   "7080e91cc03d2f074f325dd9ebb357c84438e8f043c56325b2e5e6dfefbb9147"
+   "3d6e7d7461baa252c1bf8f32f362abbeba2ccd590987750f213d9932abc97b4c"
   ],
   [
    "regeln/erfahrung.js",
@@ -741,7 +741,7 @@ self.BATTLE = {
   ],
   [
    "regeln/regeln.js",
-   "d3e9dc23e5c008e9dbd15bbd63ae6096b1c0b10276383a60476d3346bcc56962"
+   "46511d7311030d24b9f7db5334b4060037767b15d5af4558d509205ab621bf13"
   ],
   [
    "symbole/symbol-180.png",
