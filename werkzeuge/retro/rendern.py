@@ -18,7 +18,7 @@ EIN = dict(kundschafter=31, gelaende=33, panzer=37, raketen=35, flak=35, hubschr
 HOEHE = dict(urbaum=62, schreiter=58, traeger=52, herz=48)
 FLIEGER = 'hubschrauber drohne samen abfangjaeger abfangdrohne bomber bombendrohne'.split()
 # Ab welcher Höhe (Anteil) Flächen nach oben Parteilack tragen
-LACK = dict(gelaende=.5, raketen=.72, flak=.56, panzer=.5, depot=.6, hubschrauber=.55, kundschafter=.6, sturm=.66, pionier=.66, haubitze=.5,
+LACK = dict(gelaende=.5, raketen=.72, flak=.56, panzer=.5, depot=.3, hubschrauber=.55, kundschafter=.3, sturm=.66, pionier=.66, haubitze=.5,
   spinne=.7, jaeger=.74, roboter=.76, geschuetz=.62, berger=.62, drohne=.45, leger=.55, greifer=.6, belagerer=.55, abwehr=.6,
   traeger=.2, zerstoerer=.28, landungsboot=.5, kanonenboot=.35, uboot=.5, abfangjaeger=.4, bomber=.4, schwarmtraeger=.3, kreuzer=.32, ponton=.4, schwimmdrohne=.4,
   tauchdrohne=.5, abfangdrohne=.4, bombendrohne=.4, landkreuzer=.55, schreiter=.7, urbaum=.7)

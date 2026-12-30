@@ -1,6 +1,6 @@
 // Malt den Boden einer Karte Punkt für Punkt in Farbnummern: Landarten mit ausgefransten Grenzen, Ufer, Straßen, Felder,
 // Krater, dazu die Liste der Bäume, Felsen und Ruinen. Reine Rechnung ohne Browser; gleiche Karte, gleiches Bild.
-import { NR, B, RH, RAND, mitte, kante, NACHBARN, RICHTUNG, SECHSECK, GLANZ, LUT } from './bild.js';
+import { NR, B, RH, RAND, mitte, kante, NACHBARN, RICHTUNG, SECHSECK, GLANZ, LUT, ton } from './bild.js';
 
 const N = 256, M = N - 1; // Kantenlänge der kachelbaren Rauschtafeln
 const wuerfel = s => () => { s = Math.imul(s ^ (s >>> 15), 2246822519) + 1831565813 | 0; let t = s ^ (s >>> 13); t = Math.imul(t, 3266489917); return ((t ^ (t >>> 16)) >>> 0) / 4294967296; };
@@ -35,7 +35,7 @@ function weite(maske, w, h) {
 }
 
 /** karte: { W, H, gelaende: [Zeile …], gruen, gebaeude: [{x, y, art}], fest: Map „x,y“ → Bildname } → { w, h, p, dinge: [{ name, x, y, tief, feld, mitte }], wasser } */
-export function maleBoden({ W, H, gelaende, gruen = false, gebaeude = [], sperren = [] }) {
+export function maleBoden({ W, H, gelaende, gruen = false, gebaeude = [], sperren = [], nullpunkt = null, flut = null }) {
   const { n1, n2, n3, fein, k: rk } = tafeln(), G = gewichte(), [w, h] = kante(W, H), o = new Uint8Array(w * h), kl = new Uint8Array(w * h), bau = new Set(gebaeude.map(g => g.x + ',' + g.y));
   const art = (x, y) => gelaende[y < 0 ? 0 : y >= H ? H - 1 : y][x < 0 ? 0 : x >= W ? W - 1 : x];
   const um = (x, y) => NACHBARN[y & 1].map(([a, b]) => [x + a, y + b]);
@@ -95,7 +95,7 @@ export function maleBoden({ W, H, gelaende, gruen = false, gebaeude = [], sperre
     if (z < .06 && gruen) { o[i] = v < .5 ? R_.gelb[1] : v < .8 ? R_.hell[0] : R_.rot[3]; o[i + w] = GRAS[1]; o[i - 1] = o[i + 1] = GRAS[2]; continue; }
     const c = GRAS[v < .45 ? 0 : v < .75 ? 1 : 5]; for (const [a, b] of [[0, 0], [-1, -1], [1, -1], [0, -1], [2, -2]].slice(0, 3 + (z * 3 | 0))) o[i + b * w + a] = c;
   }
-  strassen(); krater();
+  strassen(); krater(); if (nullpunkt) verbrenne();
   // Feldgrenzen: feine Punktlinie
   for (let y = -RAND; y < H + RAND; y++) for (let x = -RAND; x < W + RAND; x++) { const [a, b] = mitte(x, y); for (const [dy, von, bis] of SECHSECK) { const Y = b + dy; if (Y < 0 || Y >= h) continue; for (const X of dy < -9 ? [a + von, a + von + 1, a + bis] : [a + von]) if (X >= 0 && X < w && (X + Y) % 3 < 2) { const i = Y * w + X; o[i] = LUT.raster[o[i]]; } } }
   return { w, h, p: o, klasse: kl, dinge: dinge(), wasser: hatWasser };
@@ -121,32 +121,53 @@ export function maleBoden({ W, H, gelaende, gruen = false, gebaeude = [], sperre
     }
   }
   function krater() {
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (art(x, y) !== 'K') continue; const [a, b] = mitte(x, y);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (art(x, y) !== 'K') continue; const [a, b] = mitte(x, y); if (nullpunkt && hitze(a, b).m < 1.7) continue;
       for (let Y = b - 19; Y < b + 19; Y++) for (let X = a - 27; X < a + 27; X++) { if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const q = (Y & M) * N + (X & M), i = Y * w + X, dx = (X - a) / 22, dy = (Y - b) / 14, r = Math.hypot(dx, dy) + n2[q] * .05; if (r > 1.22) continue;
         const licht = (-dx - dy) / Math.max(r, .2); // innen liegt die lichtzugewandte Wand im Schatten
         o[i] = r > 1 ? (fein[q] > (r - 1) * 4.4 ? st(R_.erde, 3 + licht * 1.1 + n3[q] * .4) : o[i]) : r > .82 ? st(R_.erde, 4 + licht * 1.6) : r > .45 ? st(R_.erde, 1.4 - licht * 1.3 + n3[q] * .4) : st(R_.stahl, .9 + n2[q] * .6); }
     }
   }
-  /** Was auf dem Boden steht. mitte: verdeckt eine Einheit im Feld und entfällt, sobald dort eine steht. */
+  /** Lage zum Nullpunkt: m = Abstand in Halbmessern des großen Kraters, glut = wie stark der Boden verbrannt ist (0 bis 1), in Strahlen ausgefranst */
+  function hitze(X, Y) {
+    const [a, b] = mitte(nullpunkt.x, nullpunkt.y), dx = X - a, dy = (Y - b) * 1.4846, d = Math.hypot(dx, dy) || 1, q = (Y & M) * N + (X & M), strahl = n2[((dy / d * 40 + 90 | 0) & M) * N + ((dx / d * 40 + 90 | 0) & M)];
+    return { dx, dy, d, q, m: d / 76 + n2[q] * .05 + n1[q] * .04, glut: Math.min(1, Math.max(0, 1.6 - d / 195 + strahl * .2 + n1[q] * .07)) };
+  }
+  /** Hier hat der Sprengkopf gezündet: ein breiter Krater mit aufgeworfenem Rand, ringsum verbranntes Land. Wasser bleibt. */
+  function verbrenne() {
+    const stufen = [.3, .52, .7].map(s => ton('#1a1614', s)), asche = [R_.schwarz[0], R_.stahl[0], R_.erde[0], R_.stahl[1], R_.erde[1]];
+    for (let Y = 0, i = 0; Y < h; Y++) for (let X = 0; X < w; X++, i++) {
+      if (kl[i] === 5) continue; const { dx, dy, d, q, m, glut } = hitze(X, Y), c = n3[q], f = fein[q], licht = (-dx - dy) / d;
+      if (m < .3) o[i] = st(asche, .6 + n2[q] * .5 + c * .4);
+      else if (m < .95) { const t = (m - .3) / .65; o[i] = st(R_.erde, .5 + t * 2.1 - licht * (.5 + t * .9) + (Math.sin(m * 26 + n2[q]) > .75 ? .7 : 0) + c * .35); }
+      else if (m < 1.1) o[i] = st(R_.erde, 3.7 + licht * 1.5 + c * .3);
+      else if (m < 1.6 && f > (m - 1.1) * 1.7) o[i] = st(R_.erde, 2.1 - (m - 1.1) * 2 + licht * .9 + c * .5);
+      else if (glut > 0) { const v = glut * 3 + f * .9 - .45; o[i] = v < .5 ? o[i] : (stufen[v < 1.4 ? 0 : v < 2.3 ? 1 : 2])[o[i]]; }
+    }
+  }
+  /** Was auf dem Boden steht. mitte: verdeckt eine Einheit im Feld und entfällt, sobald dort eine steht. vor: ebenso für die Einheit im Feld dahinter. */
   function dinge() {
+    const zufallBei = (x, y) => fein[(y * 7 & M) * N + (x * 5 & M)];
     const L = [], r = wuerfel(W * 31 + H * 17 + 5), wahl = l => l[r() * l.length | 0], j = n => Math.round((r() * 2 - 1) * n), nadel = ['kiefer_0', 'kiefer_1', 'kiefer2_0', 'kiefer2_1'], laub = ['laubbaum_0', 'laubbaum_1', 'laubbaum_2', 'laubbaum_0', 'laubbaum2_0', 'laubbaum2_1'];
     const klasseBei = (x, y) => kl[Math.min(h - 1, Math.max(0, y)) * w + Math.min(w - 1, Math.max(0, x))], sperre = new Set(sperren.map(s => s.x + ',' + s.y));
     for (let y = -RAND; y < H + RAND; y++) for (let x = -RAND; x < W + RAND; x++) {
       const [a, b] = mitte(x, y), t = art(x, y), feld = x + ',' + y, stell = (name, dx, dy, weitere = {}) => L.push({ name, x: a + dx, y: b + dy, feld, ...weitere }), zufall = r(); if (bau.has(feld)) continue;
       if (t === 'W') { // je Gegend mehr Nadel- oder Laubwald, in grünen Tälern überwiegt Laub
         const p = (n1[((b >> 1) & M) * N + ((a >> 1) & M)] > (gruen ? .5 : -.4)) ? .88 : .16;
-        for (const [dx, dy, m] of [[-15, -9], [0, -12], [14, -8], [-20, 1], [-7, -3, 1], [7, -2, 1], [20, 2], [-13, 9, 1], [1, 7, 1], [12, 10, 1], [-3, 15, 1]]) { const X = dx + j(3), Y = dy + j(2) + 3; if (klasseBei(a + X, b + Y) === 1 || klasseBei(a + X, b + Y) === 0) stell(wahl(r() < p ? nadel : laub), X, Y, { mitte: !!m }); }
+        for (const [dx, dy, m] of [[-15, -9], [0, -12], [14, -8], [-20, 1], [-7, -3, 1], [7, -2, 1], [20, 2], [-13, 9, 1], [1, 7, 1], [12, 10, 1], [-3, 15, 1]]) { const X = dx + j(3), Y = dy + j(2) + 3; if (klasseBei(a + X, b + Y) === 1 || klasseBei(a + X, b + Y) === 0) stell(wahl(r() < p ? nadel : laub), X, Y, { mitte: !!m, vor: dy < -7 && dx ? um(x, y)[dx < 0 ? 2 : 1].join() : null }); }
         if (r() < .5) stell(wahl(['busch_0', 'busch_1', 'stamm_0']), j(20), 17);
       } else if (t === 'G') {
         // Ketten: ein Gipfel je Feld, dazwischen Grate. Wo eine Einheit steht, bleibt nur Geröll am Rand
         stell(`berg_${zufall * 5 | 0}`, j(2), 11, { mitte: true }); stell('felsnadel_0', -17, -5, { nurBesetzt: true }); stell('fels_3', 17, -4, { nurBesetzt: true });
         for (const [k, i] of [[0, 0], [5, 1], [4, 2]]) { const [p, q] = um(x, y)[k]; if (art(p, q) === 'G' && !bau.has(p + ',' + q)) stell(`grat_${i}`, RICHTUNG[k][0] / 2, RICHTUNG[k][1] / 2 + 6, { mitte: true, auch: p + ',' + q }); }
-      } else if (t === 'V') { stell('pilze', -13, 1); stell(wahl(['totbaum_0', 'totbaum_1']), 14, -2); if (zufall > .5) stell('pilze', 12, 15); }
+      } else if (t === 'V') { stell('pilze', -13, 1, { mitte: true, matt: true }); stell(wahl(['totbaum_0', 'totbaum_1']), 14, -2, { hinten: true }); if (zufall > .5) stell('pilze', 12, 15, { mitte: true, matt: true, vor: um(x, y)[5].join() }); }
       else if (t === 'R') { stell(`ruinen_${zufall * 8 | 0}`, j(1), 6, { hinten: true }); if (r() < .4) stell('trockenbusch', wahl([-19, 19]), 14); }
       else if (t === 'T') stell(`schutt_${zufall * 4 | 0}`, j(2), 3, { hinten: true });
       else if ((t === 'E' || t === 'H') && zufall < (gruen ? .5 : .34)) { stell(wahl(gruen ? ['busch_0', 'busch_1', 'busch_0', 'stamm_1', 'laubbaum_1'] : ['trockenbusch', 'busch_1', 'stamm_0', 'totbaum_1', 'trockenbusch']), wahl([-17, 17]), wahl([-8, -11, 10]), { klein: true }); if (zufall < .16) stell(wahl(['busch_1', 'trockenbusch', 'busch_0']), wahl([-14, 13]), wahl([-9, 12]), { klein: true }); }
       else if (t === 'S' && zufall < .2) stell(wahl(['trockenbusch', 'stamm_1', 'totbaum_0']), wahl([-17, 17]), wahl([-6, 10]), { klein: true });
-      else if (t === '~' && zufall < .05 && um(x, y).every(([p, q]) => '~M'.includes(art(p, q)))) stell(`riff_${zufall * 40 & 1}`, wahl([-14, 13]), wahl([-8, 9]));
+      else if (t === '~' && zufall < .05 && flut?.[y]?.[x] !== '#' && um(x, y).every(([p, q]) => '~M'.includes(art(p, q)))) stell(`riff_${zufall * 40 & 1}`, wahl([-14, 13]), wahl([-8, 9]));
+    }
+    if (nullpunkt) for (let i = L.length - 1; i >= 0; i--) { // Verbrannt: Fels bleibt, von Bäumen und Pilzen nur Stümpfe, im Krater nichts
+      const q = L[i], { m, glut } = hitze(q.x, q.y), fels = /^(berg|grat|fels)/.test(q.name); if (m < (fels ? 1 : 1.45)) L.splice(i, 1); else if (!fels && glut > .35 && !/^(ruinen|schutt|riff)/.test(q.name)) { const v = zufallBei(q.x, q.y); if (v < .45) L.splice(i, 1); else q.name = v < .75 ? 'totbaum_' + (v < .6 ? 0 : 1) : 'stamm_' + (v < .88 ? 0 : 1); }
     }
     return L.filter(q => !(sperre.has(q.feld) && q.klein)).sort((a, b) => a.y - b.y);
   }

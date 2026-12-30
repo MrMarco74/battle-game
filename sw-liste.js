@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29-see-probe",
- "stand": "c5ef15f92d",
+ "stand": "10fa330287",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -201,7 +201,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/retro/ansicht.js",
-   "3be2c96155330df4e736a0a2dcf148b39b998c535dfc532f005ee84c6d656e7e"
+   "c6a9f122ccbad69ca202171ce757afd626f97101feb573d2d42c77d33e2df8ee"
   ],
   [
    "ansicht/stile/retro/bild.js",
@@ -209,15 +209,15 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/retro/boden.js",
-   "7502023cc58802766af7364f7c6ecd6fca60ddb337273fecedbea898ad4bf66d"
+   "9dc891ec32c548c7f1e496d2ae8f92b5958fd00d133346f5bfe1624202b4e8d9"
   ],
   [
    "ansicht/stile/retro/duell.js",
-   "d86b45186f437a1d1478745674d97f4500bd1a9022350d0d3e4b8f2a22161f6d"
+   "d58979c1fc94bf9bc79172d965a69e328b39b0c8248a49dc30c864762e0c5062"
   ],
   [
    "ansicht/stile/retro/duell.png",
-   "15ccdce9e8aadb5b29b68b7897e7cf896dc717a8a2c36613da6cd6e6c29e0be9"
+   "2c3486c55b76e00034590568ec56e200b6c35a73a94f7a60c25ead00d96edeac"
   ],
   [
    "ansicht/stile/retro/farben.js",
@@ -225,11 +225,11 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/retro/gang.png",
-   "a552fa18a3e03a8fefebc7b2a0ca267abbb7722c7a6d69ad306782cc54925dc4"
+   "bfe7e7750b10d3fe3b15b0b1c3aa4c1f33b6e87a54483b9dee92352a2a29dd50"
   ],
   [
    "ansicht/stile/retro/gross.png",
-   "d56ed9e892337f9ba473f328814a3f164d28007ae44b4d3d58506aa4a8f37383"
+   "f1a56500f5e63ffc9cc5b752a308fef58b3250e9ce55e6a6a0dd8b3bac05ec2f"
   ],
   [
    "ansicht/stile/retro/pult.js",
@@ -241,7 +241,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/retro/tafel.png",
-   "a68aa77986e66e3af3b0a6c312dcc9b37e0679b278764c19bd30ba3a41eefdc1"
+   "6cfaf58172a4fe1908a175bdde8364e0691eb6ca2163b96d6de062e5af95c39a"
   ],
   [
    "ansicht/stile/retro/vitrine.js",

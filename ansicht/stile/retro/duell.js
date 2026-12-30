@@ -97,8 +97,13 @@ export function macheDuell({ eltern, pal, dauer, ton, lack, flug, gruen, raender
     if (f.brand) { verkohlt(F, T, o, x, y, f.i); for (let i = 0; i < 2; i++) feuer(F, x + (zu(f.i, i) - .5) * o[2] * .5, y - o[3] * .3 - i * 2, 6 + Math.sin(uhr / 70 + i * 2 + f.i) * 1.6, .16 + .12 * zu(uhr / 90 | 0, i), f.i + i + (uhr / 110 | 0)); const t = (uhr / 1500 + f.i * .37) % 1; for (const q of [t, (t + .5) % 1]) rauch(F, x + q * 14, y - o[3] * .4 - q * 46, 5 + q * 9, q, undefined, f.i + (q === t ? 0 : 7)); return; }
     if (u.tief) { const s = Math.round(o[3] * .5); F.setze(T, u.typ, x, y + s - 4, { ...m, bis: s }); gischt(F, x, y - 4, o[2] * .3, uhr); return; }
     if (k.nass && !hoch) { const s = Math.round(o[3] * f.sink) + 3; F.setze(T, u.typ, x, y + s, { ...m, bis: o[5] - s + 2 }); gischt(F, x, y + 1, o[2] * .5, uhr); return; }
-    F.setze(T, u.typ, x, y - hoch, m);
+    F.setze(T, u.typ, x, y - hoch, m); const weg = q.schub + f.dx; if (!hoch && Math.abs(weg) > .6 && ROLLT[u.typ]) rolle(F, T, o, x, y, weg * dir, ROLLT[u.typ]);
     if (hoch && ROTOR[u.typ]) { const [n, b, dy] = ROTOR[u.typ], s = Math.sin(uhr / 26 + f.i); for (let i = -b; i <= b; i++) if ((i + (uhr >> 5)) % n) F.punkt(x + Math.round(i * (.55 + .45 * Math.abs(s))), y - hoch - o[5] + dy, S[5]); }
+  }
+  /** Laufende Ketten und Räder. Kette: helle Glieder auf den dunklen Punkten des Fahrwerks, unten stehen sie zum Boden still, oben laufen sie vor. Räder: umlaufendes Speichenkreuz. */
+  function rolle(F, T, [sx, sy, w, h, ax, ay], x, y, weg, lauf) {
+    if (Array.isArray(lauf)) { for (const [a, b, r] of lauf) for (let s = 0; s < 3; s++) { const v = weg / r + s * Math.PI / 3, X = x - ax + (T === TT[0] ? a : w - 1 - a), Y = y - ay + b; for (let k = 2 - r; k <= r - 2; k++) F.punkt(Math.round(X + Math.cos(v) * k), Math.round(Y + Math.sin(v) * k), S[Math.abs(k) < 2 ? 5 : 1]); } return; }
+    for (let j = h * lauf | 0; j < h; j++) for (let i = 0; i < w; i++) { const c = T.p[(sy + j) * T.w + sx + i], k = i + (j / h > (lauf + 1) / 2 ? weg : -weg); if (DUNKEL.has(c) && ((Math.round(k) % 6) + 6) % 6 < 2) F.punkt(x - ax + i, y - ay + j, S[c === SCHWARZ ? 3 : 5]); }
   }
   /** Ausgebranntes Wrack: dasselbe Bild auf halbe Höhe zusammengesackt, zackig und rußig */
   function verkohlt(F, T, [sx, sy, w, h, ax, ay], x, y, k) { for (let i = 0; i < w; i++) { const weg = h * (.12 + .3 * rausch(i / 5 + k * 9, k)); for (let j = Math.ceil(weg); j < h; j++) { const c = T.p[(sy + j) * T.w + sx + i], Y = Math.round(y - (ay - j) * .55); if (c < LEER - 2) F.punkt(x - ax + i, Y, zu(i >> 1, j + k) > .93 ? E[2] : BRAND[c]); } } }
@@ -151,4 +156,6 @@ export function macheDuell({ eltern, pal, dauer, ton, lack, flug, gruen, raender
   return { zeige, schluss, male, lade: () => holeDuell().catch(() => {}), neu() { art = ''; }, get an() { return an; }, weg() { schluss(); canvas.remove(); } };
 }
 const BRAND = LUT.schatten.map((_, i) => { const c = LUT.schatten[LUT.geist[i & 127]]; return c === undefined ? SCHWARZ : c; });
+// Fahrwerk: Zahl = Kette, ab welcher Höhe des Bildes; Liste = Räder als [x, y, Halbmesser] im Bild
+const ROLLT = { panzer: .55, berger: .55, raketen: .69, flak: .67, haubitze: .61, landkreuzer: .7, gelaende: [[15, 37, 8], [57, 41, 8]], depot: [[10, 33, 7], [25, 34, 7], [56, 38, 7]] }, DUNKEL = new Set([...S.slice(0, 3), SCHWARZ]);
 const ROTOR = { hubschrauber: [5, 40, 4], samen: [4, 34, 6] };

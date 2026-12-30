@@ -26,6 +26,7 @@ const SEITE = L => L.map(([x, y]) => { let k = 0, d = -1e9; RICHTUNG.forEach(([a
 const KANTE1 = SEITE(RAND1), KANTE2 = SEITE(RAND2);
 const fuerRaster = f => Math.max(0, Math.min(255, f));
 const GRUND = tonung('#1c2016', .34); // dunkler Stand unter Einheiten an Land: hebt sie von Sand und Schutt ab
+const GRUND_P = tonung('#12140e', .56); // Pflanzen brauchen im Wald und auf verseuchtem Boden mehr Abstand
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16);
 const KETTE = new Set(['panzer', 'raketen', 'flak', 'haubitze', 'depot', 'gelaende', 'berger', 'landkreuzer']), ROTOR = new Set(['hubschrauber', 'drohne', 'samen']), PENDEL = [1, 0, 2, 0], KETTENTEIL = new Set([...NR.stahl.slice(0, 4), SCHWARZ]);
 let tafel = null, gangTafel = null; const holeTafel = () => (tafel ??= ladeTafel('tafel').catch(e => { tafel = null; throw e; }));
@@ -59,8 +60,8 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende
   function legeBoden() {
     const flut = stand.geflutet && stand.flut, g = stand.gelaende.map((r, y) => { let s = [...r]; if (flut) s = s.map((c, x) => (stand.flut[y][x] === '#' ? '~' : c)); return s; });
     for (const b of stand.gebaeude) if (b.art === 'hafen') g[b.y][b.x] = 'N';
-    const zeilen = g.map(z => z.join('')), q = stand.sprengkopf?.gezuendet ? stand.sprengkopf : null, art = zeilen.join() + (q ? '!' : ''); if (art === bodenArt) return; bodenArt = art;
-    boden = maleBoden({ W, H, gelaende: zeilen, gruen, gebaeude: stand.gebaeude, sperren: stand.sperren ?? [] }); karteAlt = true;
+    const zeilen = g.map(z => z.join('')), q = stand.sprengkopf?.gezuendet ? stand.sprengkopf : null, art = zeilen.join() + (q ? `!${q.x},${q.y}` : ''); if (art === bodenArt) return; bodenArt = art;
+    boden = maleBoden({ W, H, gelaende: zeilen, gruen, gebaeude: stand.gebaeude, sperren: stand.sperren ?? [], nullpunkt: q, flut: flut || null }); karteAlt = true;
   }
   const besetzt = () => { const s = new Set(); for (const e of einheiten.values()) if (!e.blass) { const f = feldVon(e.x, e.y); if (f) s.add(f[0] + ',' + f[1]); } for (const q of nebelBild?.spuren ?? []) s.add(q.x + ',' + q.y); return s; };
   const flagge = (F, x, y, reihe) => { F.kasten(x, y - 17, 1, 18, NR.stahl[7]); F.kasten(x + 1, y - 17, 9, 6, SCHWARZ); F.kasten(x + 1, y - 17, 8, 5, reihe[2]); F.kasten(x + 1, y - 17, 8, 1, reihe[3]); F.kasten(x + 1, y - 13, 8, 1, reihe[1]); };
@@ -71,7 +72,7 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende
     if (z.strahlung) z.strahlung.forEach((r, y) => [...r].forEach((c, x) => { if (c === '#') { faerbe(F, x, y, tonung('#b8c020', .16)); randUm(F, x, y, NR.gelb[1], 6); } }));
     if (z.flut && !z.geflutet) z.flut.forEach((r, y) => [...r].forEach((c, x) => { if (c === '#') randUm(F, x, y, NR.wasser[5], 4); }));
     const L = []; // alles Stehende, von hinten nach vorn
-    for (const d of boden.dinge) if (voll.has(d.feld) || voll.has(d.auch) ? !d.mitte : !d.nurBesetzt) L.push([d.name, d.x, d.y + (d.hinten && voll.has(d.feld) ? -7 : 0)]);
+    for (const d of boden.dinge) if (!voll.has(d.vor) && (voll.has(d.feld) || voll.has(d.auch) ? !d.mitte : !d.nurBesetzt)) L.push([d.name, d.x, d.y + (d.hinten && voll.has(d.feld) ? -7 : 0), d.matt ? LUT.matt : null]);
     for (const g of z.gebaeude) {
       const [x, y] = mitte(g.x, g.y); if (g.art === 'damm') { if (!z.geflutet) for (const i of damm(g)) { const [a, b] = mitte(i, g.y); L.push(['damm_0', a, b - 9]); } continue; }
       const b = BAUBILD[g.art]; randUm(F, g.x, g.y, g.seite ? REIHE[g.seite][3] : NR.beton[4], 0, [RAND1]); randUm(F, g.x, g.y, g.seite ? REIHE[g.seite][1] : NR.beton[1], 0, [RAND2]);
@@ -81,7 +82,7 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende
     for (const s of z.sperren ?? []) { const [x, y] = mitte(s.x, s.y); L.push(['sperre_0', x, y + 6]); }
     L.sort((a, b) => a[2] - b[2]);
     for (const [n, x, y] of L) if (n) F.setze(T, n, x, y, { koerper: false });
-    for (const [n, x, y, r] of L) if (n) F.setze(T, n, x, y, { schatten: false, schreib: tiefe, grenze: y }); else flagge(F, x, y, r);
+    for (const [n, x, y, r] of L) if (n) F.setze(T, n, x, y, { schatten: false, schreib: tiefe, grenze: y, lut: r ?? null }); else flagge(F, x, y, r);
     for (const s of z.minen ?? []) { const [x, y] = mitte(s.x, s.y); for (const [a, b] of [[-14, 5], [13, 6], [0, -11]]) F.stempel(x + a, y + b, ['.kkkk.', 'khmmdk', 'kmrrdk', 'kddddk', '.kkkk.'], { k: SCHWARZ, h: NR.stahl[6], m: NR.stahl[4], d: NR.stahl[2], r: NR.rot[3] }); }
     if (z.ziel?.art === 'erreichen') { for (const [a, b] of [[z.ziel.x, z.ziel.y], ...(z.ziel.anzahl ? nachbarn(z.ziel.x, z.ziel.y) : [])]) if (drin(a, b)) randUm(F, a, b, NR.gelb[1], a === z.ziel.x && b === z.ziel.y ? 0 : 6, a === z.ziel.x && b === z.ziel.y ? [RAND1, RAND2] : [RAND1]); }
     if (z.fund && !z.fund.gesichert) randUm(F, z.fund.x, z.fund.y, NR.wasser[6], 4, [RAND1, RAND2]);
@@ -183,7 +184,7 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende
   function maleEinheit(F, e) {
     const auf = e.flug ? e.flug + (Math.sin(uhr / 420 + e.x) > 0 ? 1 : 0) : 0, x = Math.round(e.x + e.vx), y = Math.round(e.y + e.vy) + 7, [A, name] = bildVon(e), farbe = lack(e.u), m = { tiefe, tw: KW, grenze: y + 7 };
     const l = LACK_RING[lager(e.u)] ?? NR.beton; if (!e.blass) for (let i = 0; i < 40; i++) { const w = i / 40 * 6.2832, a = Math.round(Math.cos(w) * 19), b = Math.round(Math.sin(w) * 11); if (i % 4 < 3) F.punkt(x + a, y - 4 + b, (e.matt ? l[1] : l[3])); }
-    if (!e.blass && !e.flug && boden?.klasse[Math.round(e.y) * KW + Math.round(e.x)] !== 5) for (let b = -10; b <= 10; b++) { const r = Math.floor(18 * Math.sqrt(1 - (b / 10.5) ** 2)), Y = y - 4 + b - F.oy; if (Y >= 0 && Y < F.h) for (let a = -r; a <= r; a++) { const X = x + a - F.ox; if (X >= 0 && X < F.w && (Math.abs(a) < r - 3 || a + b & 1)) { const i = Y * F.w + X; F.p[i] = GRUND[F.p[i]]; } } }
+    const stand = PFLANZEN.has(e.typ) ? GRUND_P : GRUND; if (!e.blass && !e.flug && boden?.klasse[Math.round(e.y) * KW + Math.round(e.x)] !== 5) for (let b = -10; b <= 10; b++) { const r = Math.floor(18 * Math.sqrt(1 - (b / 10.5) ** 2)), Y = y - 4 + b - F.oy; if (Y >= 0 && Y < F.h) for (let a = -r; a <= r; a++) { const X = x + a - F.ox; if (X >= 0 && X < F.w && (Math.abs(a) < r - 3 || a + b & 1)) { const i = Y * F.w + X; F.p[i] = stand[F.p[i]]; } } }
     if (e.blass > .3) m.punkte = 2; if (e.blass > .7) m.punkte = 0, m.koerper = false; if (e.flug && !e.blass) F.setze(T, bildName(e.typ, e.r) + 's', x, y);
     if (e.tief) { m.lut = tonung('#1c3a50', .45); m.schatten = false; const h = A.orte[name][5]; F.setze(A, name, x, y + 3, { ...m, lack: farbe, bis: h + 1 }); F.linie(x - 13, y + 1, x + 13, y + 1, (a, b, i) => { if ((i + Math.floor(uhr / 250)) % 5 < 3) F.punkt(a, b + (i % 7 < 3 ? 1 : 0), NR.wasser[5]); }); }
     else { const wipp = e.weit && !e.flug && A === T ? Math.floor(e.weit * 6) & 1 : 0; F.setze(A, name, x, y - auf - wipp, { ...m, lack: farbe, lut: e.matt ? LUT.matt : null }); if (e.weit && KETTE.has(e.typ)) kette(F, e, x, y - wipp, m.grenze); }
@@ -211,7 +212,7 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende
   /** Kleine Tafel mit Text, etwa der Buchstabe am Gebäude */
   function tafelchen(F, x, y, t, grund, schrift = hell(NR.hell[0])) { const s = cl(Math.round(10 * dpr / (7 * z)), 1, 2), f = new Flaeche(1, 1), b = f.text(-999, -999, t, 0, { s, umriss: null }) + 4 * s; x = Math.round(x - b / 2); F.kasten(x - 1, y - 1, b + 2, 9 * s + 2, SCHWARZ); F.kasten(x, y, b, 9 * s, grund); F.kasten(x, y, b, 1, grund + 1); F.text(x + 2 * s, y + s, t, schrift, { s, umriss: null, links: true }); }
   function maleSchilder(F) {
-    for (const g of stand.gebaeude) { const [x, y] = mitte(g.x, g.y); tafelchen(F, x, y - 25, BAUZEICHEN[g.art] ?? '?', g.seite ? hell(REIHE[g.seite][1]) : hell(NR.stahl[2])); if (g.bau) tafelchen(F, x, y - 33, `Bau ${Math.max(0, g.bau.fertig - stand.runde)}`, hell(NR.erde[1]), hell(NR.gelb[1])); }
+    for (const g of stand.gebaeude) { if (g.art === 'damm' && stand.geflutet) continue; const [x, y] = mitte(g.x, g.y); tafelchen(F, x, y - 25, BAUZEICHEN[g.art] ?? '?', g.seite ? hell(REIHE[g.seite][1]) : hell(NR.stahl[2])); if (g.bau) tafelchen(F, x, y - 33, `Bau ${Math.max(0, g.bau.fertig - stand.runde)}`, hell(NR.erde[1]), hell(NR.gelb[1])); }
     const q = stand.ziel; if (q?.art === 'erreichen') { const [x, y] = mitte(q.x, q.y); tafelchen(F, x, y - 22, '★', hell(NR.erde[1]), hell(NR.gelb[1])); }
     if (stand.fund && !stand.fund.gesichert) { const [x, y] = mitte(stand.fund.x, stand.fund.y); tafelchen(F, x, y - 22, '?', hell(NR.wasser[2])); }
     const k = stand.sprengkopf; if (k && !k.gezuendet && !(k.verborgen && k.weg) && k.x != null) { const t = !k.verborgen && k.traeger !== null ? einheiten.get(k.traeger) : null, s = k.rest !== null && k.rest !== undefined ? `Zünder ${k.rest}` : k.verborgen ? 'Zuletzt hier' : k.stand > 0 ? 'Halb scharf' : t ? '' : 'Sprengkopf', [x, y] = t ? [t.x, t.y] : mitte(k.x, k.y); if (s) tafelchen(F, x, y - 32, s, hell(NR.erde[1]), hell(NR.gelb[1])); }
