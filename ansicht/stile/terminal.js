@@ -43,7 +43,7 @@ const BUCHSTABEN = {
   K: [[[0, 0], [0, 1]], [[.9, 0], [.08, .55], [.95, 1.05]]], R: [[[0, 1.02], [0, .02], [.7, .02], [.92, .28], [.66, .54], [.06, .54]], [[.45, .54], [.95, 1.04]]], A: [[[0, 1.04], [.5, 0], [1, 1.04]], [[.24, .68], [.76, .68]]],
   T: [[[-.02, .02], [1.02, .02]], [[.5, .02], [.5, 1.04]]], Z: [[[0, .02], [.95, .02], [.04, 1], [1, 1]]], C: [[[1, .14], [.68, 0], [.2, .08], [0, .5], [.2, .92], [.68, 1], [1, .86]]], P: [[[0, 1.04], [0, .02], [.72, .02], [.94, .3], [.7, .58], [.05, .58]]], F: [[[.98, .02], [0, .02], [0, 1.04]], [[.05, .5], [.75, .5]]],
 };
-const LAUTE = { kanone: 'WUMM', mg: 'RATATA', rakete: 'KRAWUMM', strahl: 'ZAPP', dorn: 'ZACK', sporen: 'PUFF', haubitze: 'KRAWUMM', schiffsgeschuetz: 'KRAWUMM' };
+const LAUTE = { kanone: 'WUMM', mg: 'RATATA', rakete: 'KRAWUMM', strahl: 'ZAPP', dorn: 'ZACK', sporen: 'PUFF', haubitze: 'KRAWUMM', schiffsgeschuetz: 'KRAWUMM', torpedo: 'KRAWUMM' };
 const LAUTFARBE = { kanone: ['#fff04a', '#ff8a1c', '#e8342a'], strahl: ['#ffffff', '#ffd0f0', '#d82a78'], dorn: ['#f4ff70', '#9be02c', '#2c8a3a'], sporen: ['#ffd8ff', '#e078f0', '#7a30b0'] };
 function lautbild(waffe) {
   const wort = LAUTE[waffe] ?? 'WUMM', [f1, f2, f3] = LAUTFARBE[waffe] ?? LAUTFARBE.kanone, B = 1024, H = 640, rn = zufall(wort.length * 977 + 5), tinte = '#140b22';

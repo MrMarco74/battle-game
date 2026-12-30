@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29-see-probe",
- "stand": "995c1e802a",
+ "stand": "3fb57097f6",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -21,11 +21,11 @@ self.BATTLE = {
   ],
   [
    "ansicht/karte.js",
-   "43a2865ab462584d5490fb9d4175248b7b909c3363aa026808d134649a759b7d"
+   "8bb0e8800ce9eae9d099101b38b22da6e51e2994278cb457adfb3aee272daeba"
   ],
   [
    "ansicht/klang.js",
-   "8e379b6762d1f4890394687f01b14274765533c70b26882f4ab3206ec5f3492a"
+   "13bab8f8298886389c93981275b754740f8e681b5d4f03cf9257a5de3ee424a8"
   ],
   [
    "ansicht/modelle.js",
@@ -73,7 +73,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/comic/bilder.js",
-   "a82c4fe413d9096131a6a4384a22c0e18e8843d85c254c3922dbbe0766c795d1"
+   "59410c99f2307d25058b324a0bd3cc03b9f1e28730f9a54cc2c7596c36f58d8c"
   ],
   [
    "ansicht/stile/comic/boden.js",
@@ -197,7 +197,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/terminal.js",
-   "666bbdae84bd386a27b34dcca95778e03cdfcf162d035a569c6f5c1e4be58730"
+   "fcdfa3c9d0927cffc89123f7755b5ec36cacc9af6faaed429e415d684bdfbb72"
   ],
   [
    "ansicht/stile/tusche.js",
@@ -289,7 +289,7 @@ self.BATTLE = {
   ],
   [
    "app/ton.js",
-   "ab0ded86618fe25bfc240235d1433d15c8efb49c4fb2013e8809035c1fed1155"
+   "eee29388198d4dc6faee8a368dda54b46114f5ba0e2cb3fef6414808bb46cf66"
   ],
   [
    "app/version.js",
@@ -1113,7 +1113,7 @@ self.BATTLE = {
   ],
   [
    "toene/toene.bin",
-   "72cbcaebb0277138a4cc610afe52b98b80f81f97bdaf9a3336161dea73a89206"
+   "9b73aff25f86148b2c9b7c8cc5c1ce46f23f3eec759c63dc437fabac82aa685c"
   ]
  ]
 };

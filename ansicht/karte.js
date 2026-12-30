@@ -447,7 +447,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, getaucht = () =
       if (u.in !== null) continue; da.add(u.id);
       const e = einheiten.get(u.id) ?? neu(u), [x, zz] = pos(u.x, u.y);
       if (e.g.position.x !== x || e.g.position.z !== zz) { setze(e, x, zz); schatten(); }
-      const tief = getaucht(z, u); tauche(e, tief);
+      const tief = getaucht(z, u), auf = e.tief === false; if (tauche(e, tief) && auf) ton('tauchen', 1); // nach einem Schuss geht es wieder hinab
       e.schild.material.map = schildBild(lager(u), u.lp, zeichen[u.id] ?? (voll.has(u.id) ? '+' : tief ? '≈' : undefined), matt.has(u.id), rang(u)); e.schild.material.needsUpdate = true;
     }
     for (const id of [...einheiten.keys()]) if (!da.has(id)) weg(id);

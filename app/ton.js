@@ -32,7 +32,7 @@ export function macheKlang(ctx, aus) {
       if (art === 'mg') for (let i = 0; i < 5; i++) { krach(t + i * .08, .07, .55, 3200, 500); ton(t + i * .08, .05, .3, 220, 70); }
       else if (art === 'strahl') { ton(t, .3, .28, 1500, 180, 'sawtooth'); krach(t, .2, .2, 5000, 900, 'bandpass', 3); }
       else if (art === 'dorn' || art === 'sporen') { for (let i = 0; i < 3; i++) krach(t + i * .1, .16, .4, 2200, 600, 'bandpass', 2); ton(t, .3, .25, 160, 60); }
-      else if (art === 'rakete') { krach(t, .75, .6, 500, 2600, 'bandpass', 1, .06); ton(t, .25, .4, 90, 45); }
+      else if (art === 'rakete' || art === 'torpedo') { krach(t, .75, .6, 500, 2600, 'bandpass', 1, .06); ton(t, .25, .4, 90, 45); }
       else { krach(t, .38, .9, 2600, 120); ton(t, .32, .8, 130, 36); }
     },
     treffer() { const t = jetzt(); krach(t, .4, .75, 1700, 90); ton(t, .28, .5, 95, 34); krach(t, .12, .3, 4200, 2200, 'bandpass', 4); },
@@ -44,8 +44,8 @@ export function macheKlang(ctx, aus) {
 
 const ABLAGE = `${VORSATZ}.ton`;
 let ctx = null, klang = null, an = true, ausgang = null;
-const VARIANTEN = 2, DATEIEN = ['mg', 'kanone', 'rakete', 'strahl', 'treffer', 'explosion', 'kette', 'rad', 'fuss', 'beine', 'hubschrauber', 'drohne', 'repariert', 'dran', 'befehl', 'sieg', 'haubitze', 'dorn', 'sporen', 'wurzel', 'mine', 'bauen', 'satellit', 'orbital', 'boot', 'schiff', 'schiffsturbine', 'schiffsgeschuetz', 'schiffstreffer', 'untergang'];
-const LAUT = { kette: .5, rad: .5, fuss: .6, beine: .55, hubschrauber: .55, drohne: .5, befehl: .4, dran: .5, mg: .8, treffer: .8, wurzel: .55, satellit: .4, bauen: .8, boot: .5, schiff: .5, schiffsturbine: .5 };
+const VARIANTEN = 2, DATEIEN = ['mg', 'kanone', 'rakete', 'strahl', 'treffer', 'explosion', 'kette', 'rad', 'fuss', 'beine', 'hubschrauber', 'drohne', 'repariert', 'dran', 'befehl', 'sieg', 'haubitze', 'dorn', 'sporen', 'wurzel', 'mine', 'bauen', 'satellit', 'orbital', 'boot', 'schiff', 'schiffsturbine', 'schiffsgeschuetz', 'schiffstreffer', 'untergang', 'duese', 'torpedo', 'tauchen'];
+const LAUT = { kette: .5, rad: .5, fuss: .6, beine: .55, hubschrauber: .55, drohne: .5, befehl: .4, dran: .5, mg: .8, treffer: .8, wurzel: .55, satellit: .4, bauen: .8, boot: .5, schiff: .5, schiffsturbine: .5, duese: .3, tauchen: .75 };
 const puffer = {};
 /** Alle Aufnahmen stecken in einer Datei, gepackt von werkzeuge/toene.mjs. */
 async function ladeToene() {
@@ -66,7 +66,7 @@ function aufnahme(name, dauer) {
   return true;
 }
 /** Ohne Aufnahme springt das nächstliegende erzeugte Geräusch ein. */
-const ERSATZ = { mine: 'explosion', orbital: 'explosion', bauen: 'repariert', satellit: 'befehl', schiffstreffer: 'treffer', untergang: 'explosion' };
+const ERSATZ = { mine: 'explosion', orbital: 'explosion', bauen: 'repariert', satellit: 'befehl', schiffstreffer: 'treffer', untergang: 'explosion', tauchen: 'schwimmen' };
 try { an = localStorage.getItem(ABLAGE) !== 'aus'; } catch { /* ohne Speicher bleibt der Ton an */ }
 /**
  * iOS schaltet Webton mit dem Stummschalter stumm, solange die Seite nicht als Medienwiedergabe gilt.

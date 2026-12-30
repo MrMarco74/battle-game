@@ -58,5 +58,5 @@ bekämpft. Ein Träger je Seite geht fast in jeder Partie unter.
 
 ## Töne
 
-Neu erzeugt ist nichts. Kanonenboote klingen wie Boote, U-Boote und Tauchdrohnen wie Schiffe, Flugzeuge wie die Kampfdrohne, Torpedos wie Raketen.
-Es fehlen eigene Töne für Düsenflugzeuge, Torpedo und Tauchen.
+Eigene Aufnahmen haben Düsenflugzeuge (`duese`), Torpedos (`torpedo`) und die Tauchfahrt von U-Boot und Tauchdrohne (`tauchen`). Der Tauchton
+kommt auch, wenn ein entdecktes Boot wieder abtaucht. Kanonenboot und Schwimmdrohne klingen wie Boote.
