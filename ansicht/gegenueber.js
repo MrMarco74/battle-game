@@ -11,6 +11,15 @@ export const figuren = (lp, einzeln = false) => (einzeln ? Math.min(1, Math.ceil
 const PLATZ = [[1, .1], [-.15, 1.75], [-.3, -1.65], [-1.75, .55], [-2.1, -1.3]]; // vorn zuerst, Blick nach +x
 const BODEN = { E: 'gras', W: 'gras', H: 'erde', G: 'fels', S: 'sand', V: 'seuche', R: 'fels', P: 'fels', T: 'fels', '~': 'erde', M: 'erde', A: 'sand', N: 'sand', K: 'erde' };
 const GEBAEUDE = { hq: ['bunker', .42], labor: ['ruine', .45], fabrik: ['fabrik', .5], mine: ['mine', .5], bunker: ['stellung', .5], zentrum: ['zentrum', .5], ruestungswerk: ['ruestungswerk', .5], kernschmiede: ['kernschmiede', .5], mutterbaum: ['mutterbaum', .5], festung: ['festung', .5] };
+/** Wasser im Stil „Heute“: Wellen mit hellen Kämmen, nahtlos. Die Erdtextur der Karte war dafür zu dunkel, das Meer sah schwarz aus */
+function wellenbild(n = 256) {
+  const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), B = g.createImageData(n, n), w = Math.PI * 2 / n, cl = v => Math.max(0, Math.min(1, v));
+  for (let y = 0, i = 0; y < n; y++) for (let x = 0; x < n; x++, i += 4) {
+    const u = x * w, v = y * w, h = Math.sin(v * 5 + 1.1 * Math.sin(u * 2) + .6 * Math.sin(u * 5 + 1)) * .5 + Math.sin(v * 9 - u * 2 + 1.3 * Math.sin(u * 3 + 2)) * .3 + Math.sin(v * 14 + u * 5 + Math.sin(u * 7)) * .2, k = cl((h - .6) * 3), t = .66 + .11 * h;
+    B.data[i] = 255 * cl(t + k * .2); B.data[i + 1] = 255 * cl(t + k * .18); B.data[i + 2] = 255 * cl(t + .03 + k * .15); B.data[i + 3] = 255;
+  }
+  g.putImageData(B, 0, 0); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t;
+}
 const EINZELN = new Set(['herz', 'landkreuzer', 'schreiter', 'urbaum']); // stehen allein statt als Trupp
 
 export function macheGegenueber({ R, eltern, umgebung, texturen, lader, dauer, wolke, blitz, truemmer, ton, groesse, schwebt, gruen, leicht, stil = null }) {
@@ -40,8 +49,8 @@ export function macheGegenueber({ R, eltern, umgebung, texturen, lader, dauer, w
   function kulisse(h, feld, bau) {
     const art = feld + (bau ?? ''); if (h.art === art) return; h.art = art; if (h.kulisse) h.sc.remove(h.kulisse);
     const k = h.kulisse = new T.Group(); h.sc.add(k);
-    const t = texturen['t_' + BODEN[feld]].value.clone(); t.repeat.set(24, 16); t.needsUpdate = true; h.boden.material.map?.dispose(); h.boden.material.map = t; h.boden.material.needsUpdate = true;
-    h.boden.material.color.set(feld === 'M' ? 0x1f4a62 : feld === '~' ? 0x4a6a62 : gruen && BODEN[feld] === 'gras' ? 0x86c070 : feld === 'V' ? 0xffffff : 0xe0d6c4); if (stil) h.boden.material = stil.duellBoden(stilland(feld), h.boden);
+    const nass = !stil && (feld === 'M' || feld === '~'), t = nass ? wellenbild() : texturen['t_' + BODEN[feld]].value.clone(); if (nass) t.repeat.set(11, 13); else t.repeat.set(24, 16); t.needsUpdate = true; h.boden.material.map?.dispose(); h.boden.material.map = t; h.boden.material.needsUpdate = true;
+    h.boden.material.color.set(feld === 'M' ? 0x3a7694 : feld === '~' ? 0x64948c : gruen && BODEN[feld] === 'gras' ? 0x86c070 : feld === 'V' ? 0xffffff : 0xe0d6c4); if (stil) h.boden.material = stil.duellBoden(stilland(feld), h.boden);
     let sd = 11 + art.charCodeAt(0) * 7 + h.dir; const rn = () => (sd = sd * 16807 % 2147483647) / 2147483647;
     // Der Stamm liegt quer: Mit dem Ende zur Kamera sieht er aus wie ein stacheliges Tier.
     const stelle = (n, x, z, s) => lader(n, true).then(q => { const o = q.scene.clone(); o.position.set(x, -.05, z); o.rotation.y = n === 'stamm' ? (rn() - .5) * .7 : rn() * 6.3; o.scale.setScalar(s); o.traverse(m => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; m.material = eigen(h, m.material); } }); k.add(o); return o; }).catch(() => {});
