@@ -287,7 +287,7 @@ export const FUNDTEXT = {
 };
 /** Filme: Untertitel mit Beginn in Sekunden. Die Videos liegen als intro/<name>.mp4 und intro/<name>_hoch.mp4. */
 export const FILME = {
-  intro: { name: 'Intro', text: [
+  intro: { ohneCursor: true, name: 'Intro', text: [
     [2.5, 'Wir waren alle verbunden.'], [7.6, ''],
     [8.6, 'Und keiner sah mehr aus dem Fenster.'], [13.6, ''],
     [14.5, 'Wir bauten Wesen, die uns das Kämpfen abnahmen.'], [20, ''],

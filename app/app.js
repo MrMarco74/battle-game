@@ -661,6 +661,7 @@ function kampagne(frisch = null) {
   if (roh) return blatt('<h2>Fortschritt nicht lesbar</h2><p>Der gespeicherte Stand der Kampagne ist beschädigt oder stammt aus einer neueren Fassung. Eine aktuelle App kann ihn vielleicht öffnen. Beginnst du neu, bleibt er als Sicherung im Browser liegen.</p>', [
     knopf('Als Datei sichern', () => gibDatei(roh, 'Kampagne')), knopf('Neu beginnen', () => { try { localStorage.setItem(KAMPAGNE + '.defekt', roh); localStorage.removeItem(KAMPAGNE); } catch { return meldung('Nicht gespeichert', 'Der Browser hat keinen Platz mehr. Sichere den Stand zuerst als Datei.', () => kampagne()); } kampagne(); }), knopf('Zurück', start, { haupt: true })]);
   if (!k) {
+    if (!navigator.connection?.saveData) bereite('intro'); // langer Film: lädt schon, während der Spieler die Stärke wählt
     blatt(`<h2>Kampagne</h2><p>Vier Akte, von der ersten Erkundung bis zur letzten Schlacht. Wer überlebt, sammelt Erfahrung und kommt in die nächste mit. Wer fällt, ist verloren.</p><p>Wie stark soll der Gegner sein?</p><div class="karten" id="wahlen"></div>`, [...(alleFilme || liste(JE).length ? [knopf('Filme ansehen', filmliste)] : []), knopf('Zurück', start, { haupt: true })]);
     return auswahl('wahlen', [['Leicht', 'Für die Geschichte.', 'leicht'], ['Mittel', 'Verzeiht wenige Fehler.', 'mittel'], ['Schwer', 'Denkt voraus.', 'schwer']].map(([t, x, stufe]) => [t, x, () => {
       const n = { erledigt: [], stufe, stand: neueKampagne('A'), bilanz: {} }; try { localStorage.removeItem(EINSATZ); } catch { /* dann gibt es auch keinen */ } merke(n); speichereGesehen([]); film('intro', () => kampagne());
@@ -783,15 +784,17 @@ async function film(name, danach, { daten: vorab = null, text = null } = {}) {
   const zeilen = text ? [[.4, text]] : FILME[name].text;
   const schluss = () => { if (fertig) return; fertig = true; hoch.onchange = null; lauscheAus(); clearTimeout(wache); v.pause(); d.remove(); if (url) URL.revokeObjectURL(url); danach(); };
   d.className = 'intro'; v.playsInline = true; v.muted = !tonAn(); v.onended = v.onerror = schluss;
-  t.className = 'terminal';
-  v.ontimeupdate = () => { const neu = [...zeilen].reverse().find(([s]) => v.currentTime >= s)?.[1] ?? ''; if (neu !== zeile) { zeile = t.textContent = neu; blendeEin([t]); } };
+  const ohneCursor = Boolean(FILME[name]?.ohneCursor); t.className = 'terminal'; t.hidden = ohneCursor;
+  v.ontimeupdate = () => { const neu = [...zeilen].reverse().find(([s]) => v.currentTime >= s)?.[1] ?? ''; if (neu !== zeile) { zeile = t.textContent = neu; t.hidden = !neu && ohneCursor; if (!t.hidden) blendeEin([t]); } };
   const los = knopf('▶ Abspielen', () => { los.hidden = true; v.play().catch(schluss); }); los.hidden = true;
   const weg = knopf('Überspringen', schluss); weg.className = 'weg'; d.append(v, t, los, weg);
   const druck = () => { if (los.hidden) schluss(); else los.click(); }, lauscheAus = beiDruck(druck); // Taste oder Gamepad
   let wache = 0; if (vorab) { d.onclick = schluss; wache = setTimeout(schluss, 15000); v.onloadedmetadata = () => { clearTimeout(wache); wache = setTimeout(schluss, (v.duration || 5) * 1000 + 10000); }; } // hängt das Abspielen, geht das Spiel trotzdem weiter
   const lade = async () => {
     const meine = ++nr; let daten = vorab; vorab = null;
-    if (!daten) { const a = await fetch(filmPfad(name)); if (!a.ok) throw new Error(a.status); daten = new Blob([await a.arrayBuffer()], { type: 'video/mp4' }); } // Safari braucht den Typ, auch wenn der Server ihn nicht nennt
+    const pfad = filmPfad(name);
+    if (!daten && vorrat[pfad]) { daten = await vorrat[pfad]; delete vorrat[pfad]; } // schon vorab geladen
+    if (!daten) { const a = await fetch(pfad); if (!a.ok) throw new Error(a.status); daten = new Blob([await a.arrayBuffer()], { type: 'video/mp4' }); } // Safari braucht den Typ, auch wenn der Server ihn nicht nennt
     if (fertig || meine !== nr) return;
     const stelle = v.currentTime || 0, alt = url;
     v.src = url = URL.createObjectURL(daten); if (stelle) v.currentTime = stelle; if (alt) URL.revokeObjectURL(alt);
