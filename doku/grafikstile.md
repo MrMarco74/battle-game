@@ -242,6 +242,8 @@ Szenen für Sondereinheiten, Meer und Sprengkopf: `kronwerk`, `sonder`, `sonder_
 und die Zweikämpfe `zweikampf_sonder`, `zweikampf_urbaum`, `zweikampf_schiff`, `zweikampf_traeger`.
 Szenen für U-Boote, Kanonenboote und Flugzeuge: `meeresakt`, `meeresakt_nacht`, `torpedo`, `zweikampf_uboot`, `zweikampf_flieger`, `zweikampf_drohnen`.
 Ein getauchtes Boot liegt tiefer, hat einen blassen Ring und das Zeichen ≈ am Schild. Stile mit eigener Schrift brauchen dafür das Zeichen in `gemeinsam/schrift.js`.
+Stile mit `ohne3d: true` zeigen dieselben Szenen mit ihrer eigenen Ansicht: gleiche Mitte, Vergrößerung in der ganzzahligen Stufe, die der Feldbreite
+der 3D-Ansicht am nächsten kommt, bei Bedarf ein eigener Augenblick (`bis2d`). Lädt oder zeichnet dabei doch die 3D-Ansicht, steht die Szene mit Fehler im Bericht.
 Für Zeitmessungen taugt das Werkzeug nicht, die gehören auf ein echtes Gerät.
 
 ## Fertig heisst
