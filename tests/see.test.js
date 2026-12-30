@@ -37,8 +37,8 @@ test('Ein Hafen nimmt Schiffe und Landeinheiten auf', () => {
 
 test('Schiffe entstehen nur im Hafen, alles andere nur in der Fabrik', () => {
   const z = stand([['panzer', 'A', 0, 0], ['berger', 'B', 8, 0]], { material: 2000, gebaeude: [{ art: 'hafen', seite: 'A', x: 4, y: 1 }, { art: 'fabrik', seite: 'A', x: 2, y: 0 }] });
-  assert.deepEqual(R.baubar('A', z, 'hafen').sort(), ['landungsboot', 'traeger', 'zerstoerer']);
-  assert.deepEqual(R.baubar('B', z, 'hafen').sort(), ['kreuzer', 'ponton', 'schwarmtraeger']);
+  assert.deepEqual(R.baubar('A', z, 'hafen').sort(), ['kanonenboot', 'landungsboot', 'traeger', 'uboot', 'zerstoerer']);
+  assert.deepEqual(R.baubar('B', z, 'hafen').sort(), ['kreuzer', 'ponton', 'schwarmtraeger', 'schwimmdrohne', 'tauchdrohne']);
   assert.ok(!R.baubar('A', z).some(t => ['landungsboot', 'traeger', 'zerstoerer'].includes(t)));
   const gut = R.loeseAuf(z, [{ art: 'bauen', x: 4, y: 1, typ: 'zerstoerer' }], []).zustand;
   assert.ok(gut.einheiten.some(u => u.typ === 'zerstoerer' && u.x === 4 && u.y === 1));

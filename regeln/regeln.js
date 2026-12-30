@@ -8,6 +8,7 @@ export const FORMAT = 1;
 const ERTRAG = { hq: 100, fabrik: 100, mine: 150, labor: 0, damm: 0, bunker: 0, zentrum: 0, festung: 0, hafen: 50, ruestungswerk: 100, kernschmiede: 100, mutterbaum: 100 };
 const TREIBSTOFF = 3; // Runden, die ein Flieger über tiefem Meer durchhält
 const START = 3; // So weit kommt ein Flieger beim Start vom Träger
+const TIEFE = 2; // Durch diese Zahl teilt sich der Schaden an Tauchern, wenn der Schütze kein U-Boot-Jäger ist (ortet)
 const TAG = 6; // Runden je Tag, davon die letzten zwei Nacht
 const SICHT_BAU = 2; // So weit sehen eigene Gebäude
 const GEDAECHTNIS = 3; // Runden, nach denen eine alte Sichtung verfällt
@@ -61,7 +62,7 @@ export function macheRegeln(D) {
   }
   const fliegt = u => T(u).antrieb === 'luft';
   const schwimmt = u => ['schiff', 'boot'].includes(T(u).antrieb);
-  const bewaffnet = u => T(u).boden > 0 || T(u).luft > 0;
+  const bewaffnet = u => T(u).boden > 0 || T(u).luft > 0 || T(u).see > 0;
 
   /** Partei einer Seite. Nur Karten mit Sondergebäuden legen sie fest, sonst A Menschen und B Maschinen. */
   const partei = (z, s) => z?.partei?.[s] ?? (s === 'A' ? 'menschen' : 'maschinen');
@@ -101,6 +102,13 @@ export function macheRegeln(D) {
   const treibstoff = (z, u) => (z.meer && fliegt(u) ? u.sprit ?? TREIBSTOFF : null);
   /** Stand nach dieser Runde, wenn der Flieger auf (x, y) bleibt. -1 heißt: Er geht verloren. */
   const treibstoffNach = (z, u, x = u.x, y = u.y) => (treibstoff(z, u) === null ? null : u.in === null && ueberMeer(z, x, y) ? treibstoff(z, u) - 1 : TREIBSTOFF);
+
+  /** Tauchfahrt: Ein U-Boot (taucht) ist für den Gegner unsichtbar. Er bemerkt es nur direkt neben eigenen Einheiten und Häfen und
+   *  in der Nähe eines eigenen Zerstörers (ortet nennt die Weite). Wer geschossen hat, ist verraten (blitz), siehe sieht(). */
+  const geortet = (z, seite, x, y) => z.einheiten.some(u => u.seite === seite && u.in === null && abstand(u.x, u.y, x, y) <= (T(u).ortet ?? 1))
+    || z.gebaeude.some(g => g.art === 'hafen' && g.seite === seite && abstand(g.x, g.y, x, y) <= 1);
+  /** Fährt diese Einheit gerade unbemerkt? Nur für die Anzeige beim Besitzer. */
+  const getaucht = (z, u) => Boolean(T(u).taucht) && !u.blitz && !geortet(z, gegner(u.seite), u.x, u.y);
 
   // ---- Stellungen: Bunker stehen auf der Karte, Minen und Sperren gibt es nur mit z.ausbau. ----
 
@@ -178,19 +186,27 @@ export function macheRegeln(D) {
       || z.gebaeude.some(g => g.seite === seite && g.art !== 'bunker' && abstand(g.x, g.y, x, y) <= (dicht || gestoert(z, seite, g.x, g.y) ? 1 : SICHT_BAU) && frei(g));
   }
   /** Sieht diese Seite die Einheit? Wer zuletzt geschossen hat (blitz), hat sich verraten. */
-  const sieht = (z, seite, v) => !z.nebel || v.seite === seite || Boolean(v.blitz) || siehtFeld(z, seite, v.x, v.y, !fliegt(v));
+  const sieht = (z, seite, v) => v.seite === seite || Boolean(v.blitz) || siehtBei(z, seite, v, v.x, v.y);
+  /** Wäre diese Einheit auf (x, y) zu sehen? Taucher verrät kein freier Blick, nur die Ortung. */
+  const siehtBei = (z, seite, v, x, y) => (T(v).taucht ? geortet(z, seite, x, y) : !z.nebel || siehtFeld(z, seite, x, y, !fliegt(v)));
+  /** Gibt es auf dieser Karte etwas, das eine Seite vor der anderen verbirgt: Nebel, Minen oder U-Boote? */
+  const heimlich = z => Boolean(z.nebel || z.minen || z.meer);
   /** Die Stellung, wie diese Seite sie kennt: ohne ungesehene Gegner. blick merkt, für wen sie gilt. */
   function sicht(zustand, seite) {
     const z = kopie(zustand);
     for (const v of z.einheiten) delete v.wechselt; // Niemand weiß es vorher, auch nicht die eigene Seite
     if (z.nebel && !z.blick) for (const v of z.einheiten) if (v.seite !== seite) delete v.sprit; // Wie viel Treibstoff der Gegner noch hat, sieht man ihm nicht an
-    if (z.blick || (!z.nebel && !z.minen)) return z;
+    if (z.blick || !heimlich(z)) return z;
     if (z.minen) z.minen = z.minen.filter(m => kenntMine(zustand, seite, m));
     if (z.satellit) { // Störungen spürt man, die Aufklärung des Gegners nicht
       z.signale = z.signale.filter(q => q.seite === seite || q.art !== 'aufklaerung'); // Den Orbitalschlag sieht jeder kommen
       z.satellit[gegner(seite)] = 0; if (z.orbital) z.orbital[gegner(seite)] = 0;
     }
-    if (!z.nebel) { z.blick = seite; return z; }
+    if (!z.nebel) {
+      z.blick = seite;
+      if (z.meer) { z.einheiten = z.einheiten.filter(v => sieht(zustand, seite, v)); z.naechsteId = 1 + Math.max(0, ...z.einheiten.map(u => u.id)); }
+      return z;
+    }
     if (z.sprengkopf) {
       const da = z.sprengkopf.gesehen[seite];
       if (!siehtKopf(zustand, seite)) z.sprengkopf = { x: da?.x ?? null, y: da?.y ?? null, traeger: null, stand: 0, seite: null, rest: null, verborgen: true, ...(da?.weg ? { weg: true } : {}) };
@@ -318,7 +334,7 @@ export function macheRegeln(D) {
     const besetzt = new Map();
     // Bekannte fremde Minen umgeht jede Bodeneinheit von selbst.
     const gemieden = new Set(fliegt(u) || T(u).steigt || !z.minen ? [] : z.minen.filter(m => m.seite !== u.seite && kenntMine(z, u.seite, m)).map(m => m.y * z.breite + m.x));
-    const kennt = v => !z.nebel || z.blick || sieht(z, u.seite, v); // Ungesehene Gegner dürfen sich hier nicht verraten
+    const kennt = v => z.blick || sieht(z, u.seite, v); // Ungesehene Gegner dürfen sich hier nicht verraten
     for (const v of z.einheiten) { const n = v.y * z.breite + v.x; if (v.in === null && !besetzt.has(n) && kennt(v)) besetzt.set(n, v); }
     const wer = (x, y) => (imFeld(z, x, y) ? besetzt.get(y * z.breite + x) : undefined);
     const schritt = (x, y) => {
@@ -391,9 +407,9 @@ export function macheRegeln(D) {
 
   /** In der Kampagne muss manches erst erforscht werden: z.gesperrt nennt Einheiten und Arbeiten. */
   const gesperrt = (z, seite, was) => Boolean(z?.gesperrt?.[seite]?.includes(was));
-  /** Pioniere gibt es nur, wenn die Partie sie erlaubt, Schiffe nur im Hafen (art). */
+  /** Pioniere gibt es nur, wenn die Partie sie erlaubt, Schiffe nur im Hafen (art), Jäger und Bomber (meer) nur auf Seekarten. */
   const baubar = (seite, z = null, art = 'fabrik') => Object.keys(D.einheiten)
-    .filter(t => schwimmt({ typ: t }) === (art === 'hafen') && (!D.einheiten[t].ausbau || z?.ausbau) && !D.einheiten[t].sonder && !gesperrt(z, seite, t) && D.einheiten[t].partei === partei(z, seite));
+    .filter(t => schwimmt({ typ: t }) === (art === 'hafen') && (!D.einheiten[t].ausbau || z?.ausbau) && (!D.einheiten[t].meer || z?.meer) && !D.einheiten[t].sonder && !gesperrt(z, seite, t) && D.einheiten[t].partei === partei(z, seite));
 
   /** Was an diesem Sondergebäude möglich ist: { typ, preis, ab, fertig, grund }. null, wenn es für seinen Besitzer nur eine Fabrik ist.
    *  ab: Runde, ab der gebaut werden darf. fertig: Runde, in der ein laufender Bau fertig wird. grund: warum es jetzt nicht geht. */
@@ -521,7 +537,7 @@ export function macheRegeln(D) {
     } else if (b.art === 'zug') {
       const ziel = geplant ? folge(z, u, geplant) : erreichbar(z, u.id).find(f => f.x === b.x && f.y === b.y);
       if (!ziel) falsch('Feld nicht erreichbar');
-      if (ziel.weg.length > 1) { ereignisse.push({ art: 'bewegt', id: u.id, weg: ziel.weg }); delete u.blitz; }
+      if (ziel.weg.length > 1) { ereignisse.push({ art: 'bewegt', id: u.id, weg: ziel.weg }); if (!T(u).taucht) delete u.blitz; } // Ein U-Boot, das geschossen hat, schüttelt den Gegner nicht mit der nächsten Fahrt ab
       if (ziel.feind) ereignisse.push({ art: 'hinterhalt', id: u.id, gegner: ziel.feind.id, x: ziel.feind.x, y: ziel.feind.y });
       if (ziel.weg.length === 1) { lauf.bewegt.add(u.id); return; }
       u.x = ziel.x; u.y = ziel.y;
@@ -586,6 +602,7 @@ export function macheRegeln(D) {
       * (100 + bonus(u)) * (100 - bonus(v)) * (karg(z, u) ? 6 : 10);
     if (imBunker(z, u)) roh = roh / 2 * 3;
     if (T(u).nahschwach && abstand(u.x, u.y, v.x, v.y) <= 1) roh /= 2;
+    if (T(v).taucht && !T(u).ortet) roh /= TIEFE;
     if (u.schock) roh = roh / 100 * (100 - SCHOCK.abzug);
     return Math.max(1, Math.floor(roh / 100000000000) - T(v).panzerung);
   }
@@ -619,7 +636,7 @@ export function macheRegeln(D) {
     }
 
     // 1. Bewegungen
-    if (z.nebel || z.minen) {
+    if (heimlich(z)) {
       // Erst prüfen, ob der Plan nach dem Wissen der ziehenden Seite erlaubt ist, dann mit den wirklichen Gegnern ausführen
       const plan = sicht(z, zs), probe = neuerLauf(), wege = zuege.map(b => { const e = []; fuehreAus(plan, b, probe, e); const weg = e.find(q => q.art === 'bewegt')?.weg ?? []; if (e.some(q => q.art === 'eingestiegen')) weg.landet = true; return weg; });
       zuege.forEach((b, i) => fuehreAus(z, b, lauf, E, wege[i]));
@@ -885,7 +902,7 @@ export function macheRegeln(D) {
     }
 
     // 7. Sieg
-    const erledigt = s => (!z.nebel || (z.blick ?? s) === s) && !z.einheiten.some(u => u.seite === s && !u.freund) && !z.gebaeude.some(g => (istWerk(g) || g.art === 'festung') && g.seite === s) && !z.wellen?.some(w => w.seite === s);
+    const erledigt = s => (!(z.nebel || z.meer) || (z.blick ?? s) === s) && !z.einheiten.some(u => u.seite === s && !u.freund) && !z.gebaeude.some(g => (istWerk(g) || g.art === 'festung') && g.seite === s) && !z.wellen?.some(w => w.seite === s);
     const siegt = (s, grund) => { z.sieger = s; z.grund = grund; E.push({ art: 'sieg', seite: s, grund }); };
     const Z = z.ziel, amEnde = z.phase === 2 && z.runde >= (Z?.runde ?? RUNDEN_MAX) && !(Q?.rest && Q.seite === Z?.seite); // Ein laufender Zünder darf noch ablaufen
     const erreicht = Z?.art === 'erreichen' && amZiel(z) >= (Z.anzahl ?? 1);
@@ -912,9 +929,9 @@ export function macheRegeln(D) {
       const b = lauf.satellit;
       if (b && ['aufklaerung', 'stoerung', 'orbital'].includes(b.einsatz)) z.signale.push({ art: b.einsatz, seite: zs, x: b.x, y: b.y, rest: SATELLIT.dauer });
     }
-    if (z.nebel) {
-      for (const u of z.einheiten) if (feuer.has(u.id)) u.blitz = true; else if (!wieder(zustand) || u.seite !== as) delete u.blitz; // Wer schoss, bleibt sichtbar, bis der Gegner einmal angreifen konnte
-      merkeSpuren(zustand, z);
+    if (z.nebel || z.meer) {
+      for (const u of z.einheiten) if (feuer.has(u.id)) { if (z.nebel || T(u).taucht) u.blitz = true; } else if (!wieder(zustand) || u.seite !== as) delete u.blitz; // Wer schoss, bleibt sichtbar, bis der Gegner einmal angreifen konnte
+      if (z.nebel) merkeSpuren(zustand, z);
       if (Q) merkeKopf(z);
     }
     return { zustand: z, ereignisse: E };
@@ -998,17 +1015,18 @@ export function macheRegeln(D) {
       ereignisse = ereignisse.filter(e => e.art !== 'satellit' || e.seite === seite || ['stoerung', 'orbital'].includes(e.einsatz)
         || (e.einsatz === 'kapsel' && nachher.einheiten.some(u => u.id === e.id && sieht(nachher, seite, u))));
     }
-    if (!vorher.nebel) return { vorher: sicht(vorher, seite), ereignisse };
+    if (!vorher.nebel && !vorher.meer) return { vorher: sicht(vorher, seite), ereignisse };
     const v = sicht(vorher, seite), da = new Set(v.einheiten.map(u => u.id)), typ = new Map();
     for (const u of [...nachher.einheiten, ...vorher.einheiten]) typ.set(u.id, u); // Überläufer zählen in dieser Phase noch zur alten Seite
     const fremd = id => typ.get(id)?.seite !== seite, am = new Map(vorher.einheiten.map(u => [u.id, u]));
     const zeigt = new Set(nachher.einheiten.filter(u => sieht(nachher, seite, u)).map(u => u.id)), L = [];
+    if (!vorher.nebel) for (const u of [...vorher.einheiten, ...nachher.einheiten]) if (!T(u).taucht) zeigt.add(u.id); // Ohne Nebel bleiben nur Taucher verborgen
     for (const e of ereignisse) if (e.art === 'angriff') { zeigt.add(e.id); zeigt.add(e.ziel); } else if (e.art === 'mine') zeigt.add(e.id); else if (e.art === 'einschlag') for (const q of e.treffer) zeigt.add(q.id);
     for (const e of ereignisse) if (e.art === 'abgestuerzt' && siehtFeld(vorher, seite, e.x, e.y, false)) zeigt.add(e.id);
     const E = [];
     for (const e of ereignisse) {
       if ((e.art === 'bewegt' || e.art === 'ausgestiegen') && fremd(e.id)) {
-        const offen = e.weg.map(([x, y]) => siehtFeld(vorher, seite, x, y, !fliegt(typ.get(e.id)))), a = offen.indexOf(true), b = offen.lastIndexOf(true);
+        const offen = e.weg.map(([x, y]) => siehtBei(vorher, seite, typ.get(e.id), x, y)), a = offen.indexOf(true), b = offen.lastIndexOf(true);
         const n = e.weg.length - 1, bis = zeigt.has(e.id) ? n : b, erstes = a < 0 ? n : a;
         const von = erstes === bis ? Math.max(0, bis - 1) : erstes; // Sonst stünde er ohne Bewegung plötzlich da
         if (bis < 0 || (a < 0 && !zeigt.has(e.id))) { if (da.has(e.id)) E.push({ art: 'verschwunden', id: e.id }); continue; }
@@ -1047,6 +1065,6 @@ export function macheRegeln(D) {
     einsaetze, satellitAb, satellitPause, imSchlag, SCHLAG, unterAuge, gestoert, SATELLIT,
     partei, istWerk, wirkt, gesperrt, sonderbau, kannWurzeln, waldfelder, behuetet, SONDERBAU, HALTEN, BAUZEIT, SCHOCK, WERKSTATT, NACHTWACHE,
     SPRENGKOPF, STRAHLUNG, strahlt, sprengziel, zuendplatz, traegtKopf, kannAufnehmen, kannAbsetzen, kannSchaerfen, kannEntschaerfen, imZuender, verwuestet,
-    schwimmt, anBord, amUfer, liegtAn, passt, abstand, ueberMeer, treibstoff, treibstoffNach, TREIBSTOFF, START,
+    schwimmt, anBord, amUfer, liegtAn, passt, abstand, ueberMeer, geortet, getaucht, heimlich, treibstoff, treibstoffNach, TREIBSTOFF, START,
   };
 }

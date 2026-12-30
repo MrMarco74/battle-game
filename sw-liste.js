@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29-see-probe",
- "stand": "b2a5b05e71",
+ "stand": "a71acf3679",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -25,7 +25,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/klang.js",
-   "de203bfab34314ec7ca6152f39076b97986996ea6f61c7391096a55505ad4a80"
+   "8e379b6762d1f4890394687f01b14274765533c70b26882f4ab3206ec5f3492a"
   ],
   [
    "ansicht/modelle.js",
@@ -257,7 +257,7 @@ self.BATTLE = {
   ],
   [
    "app/fern.js",
-   "7b30133c279d23e5f6a926ca7fbadffc80bc9e7a6f11a8cbd95124ca088cf9a2"
+   "4889d37e843e806cb71325dd2d28e9d15b345440e6ec41093fd52975f810a844"
   ],
   [
    "app/fernspiel.js",
@@ -321,7 +321,7 @@ self.BATTLE = {
   ],
   [
    "daten/einheiten.json",
-   "6bd77c11dd45a4ea2309b03284fb4469065915edccc2b2bd0ee71309b7c53562"
+   "6f65e60b1a3dbf2c067b3dd5b0def5b5a5c7649a04468b8e288404a0d2ba5ad9"
   ],
   [
    "daten/gelaende.json",
@@ -333,7 +333,7 @@ self.BATTLE = {
   ],
   [
    "daten/karten/inselmeer.json",
-   "046eb50ebe18fdbb65a00ed7396f29bba5b76b81149fa362a898143cd840fce1"
+   "b4d28855bb18acd4727a1bd15cccc7382bc4127fb174cd3262d245c6b1540aac"
   ],
   [
    "daten/karten/kronwerk.json",
@@ -1017,7 +1017,7 @@ self.BATTLE = {
   ],
   [
    "regeln/bot.js",
-   "e86ce052c8d9bcdfc265022374c60d157b56792d859949e961aa242b967bab33"
+   "368579c4e528a3f765f8e1d69cec1f9900bdd9c0653aa477e1f99053c6f9b6b7"
   ],
   [
    "regeln/erfahrung.js",
@@ -1033,7 +1033,7 @@ self.BATTLE = {
   ],
   [
    "regeln/regeln.js",
-   "29349c6c5226ba0b8f2dd087ec0bbc3f59d32b16b35ca0ecae4f4e9ce9689ec1"
+   "1eae7dd9c356db060d0d707a2f7b8a083a654785755acae03e9cbf67b620d52f"
   ],
   [
    "symbole/symbol-180.png",

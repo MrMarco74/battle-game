@@ -68,17 +68,25 @@ export function macheBot(D, R) {
     };
   }
 
+  /** Kampfwert gegen dieses Ziel: Flieger, Schiff oder Bodeneinheit */
+  const kraft = (u, v) => (R.fliegt(v) ? T(u).luft : R.schwimmt(v) ? T(u).see ?? T(u).boden : T(u).boden);
   const trifft = (z, u, v, x, y) => {
     const a = abstand(u.x, u.y, x, y), [min, max] = R.weite(z, u);
-    return a >= min && a <= max && (R.fliegt(v) ? T(u).luft : T(u).boden) > 0;
+    return a >= min && a <= max && kraft(u, v) > 0;
   };
+  const jagt = t => t.antrieb === 'luft' && t.luft > t.boden; // Jäger
+  const bombt = t => t.antrieb === 'luft' && t.see > t.boden / 2 && !t.luft; // Bomber
   const nutzen = (d, v) => Math.min(d, v.lp) * wert(v) / 100 + (d >= v.lp ? wert(v) * 0.4 + (T(v).einnehmen ? 80 : 0) : 0);
+
+  /** Leichte Kampfschiffe fahren auch Ziele am Ufer an, statt nur anderen Schiffen nach. */
+  const kueste = u => R.schwimmt(u) && T(u).boden >= 30 && !T(u).ortet;
 
   /** Versenkt man ein beladenes Schiff, zählt die Ladung mit. Was genau an Bord ist, sieht niemand. */
   const ladung = (z, d, v) => (z.meer && d >= v.lp ? 250 * R.anBord(z, v).length : 0);
 
   /** Erwarteter Verlust, wenn u in dieser Phase auf (x, y) steht. */
   function gefahr(z, u, x, y, feinde) {
+    if (T(u).taucht && !u.blitz && !R.geortet(z, gegner(u.seite), x, y)) return 0; // Auf ein U-Boot, das niemand bemerkt, schießt keiner
     let summe = 0;
     const da = { ...u, x, y };
     for (const e of feinde) {
@@ -297,10 +305,12 @@ export function macheBot(D, R) {
       } else if (u === hueter) zielort = eigenes;
       else if (R.bewaffnet(u)) {
         const f = vermutet.map(e => {
-          const k = R.fliegt(e) ? t.luft : t.boden;
+          const k = kraft(u, e);
           if (!k) return null;
+          const meide = t.taucht && T(e).ortet ? 8 : 0; // U-Boote suchen Träger und Boote, nicht ihre Jäger
           const druck = S.hqSchutz && T(e).einnehmen && eigenes ? Math.max(0, 14 - wege(e, e.x, e.y, eigenes)) : 0;
-          return [e, wege(u, u.x, u.y, e) - Math.max(1, k - T(e).panzerung) * wert(e) / 4000 - druck];
+          const weit = kueste(u) && !R.schwimmt(e) ? abstand(u.x, u.y, e.x, e.y) : wege(u, u.x, u.y, e);
+          return [e, weit - Math.max(1, k - T(e).panzerung) * wert(e) / 4000 - druck + meide];
         }).filter(Boolean).sort((a, b) => a[1] - b[1] || a[0].id - b[0].id)[0];
         if (f && f[1] < wege(u, u.x, u.y, fremdes)) zielort = f[0];
       }
@@ -322,6 +332,7 @@ export function macheBot(D, R) {
         if (g && g.seite === s && werk(g) && !(g.bau && z.runde < g.bau.fertig)) p -= g.bau ? 400 : 90; // Wer die fertige Sondereinheit aufhält, muss weg
         if (see) {
           const bord = f.einsteigen != null || (f.bleibt && u.in !== null);
+          if (t.taucht && !u.blitz && R.geortet(jetzt, gegner(s), f.x, f.y)) p -= 90; // Unbemerkt bleiben, solange es geht
           if (R.fliegt(u)) p += see.flieger(u, f, bord);
           else if (!g && !R.schwimmt(u) && R.amUfer(jetzt, f.x, f.y)) p -= 60; // Den Strand für Boote frei halten
           if (bord) { if (!beste || p > beste.p) beste = { ...f, p }; continue; }
@@ -374,6 +385,7 @@ export function macheBot(D, R) {
     for (let y = 0; y < z.hoehe; y++) for (let x = 0; x < z.breite; x++) felder.push({ x, y });
     const ufer = reihe(felder.filter(q => R.amUfer(z, q.x, q.y))), sicher = felder.filter(q => !R.ueberMeer(z, q.x, q.y));
     const land = u => !R.fliegt(u) && !R.schwimmt(u);
+    const meineJaeger = z.einheiten.filter(u => u.seite === s && jagt(T(u)));
     const imNu = u => jetzt.einheiten.find(v => v.id === u.id);
     const frei_ = (q, ...ausser) => { const v = R.aufFeld(jetzt, q.x, q.y); return !v || ausser.includes(v.id); };
 
@@ -456,8 +468,8 @@ export function macheBot(D, R) {
         if (!beste || p > beste.p) beste = { ...q, p };
       }
       if (!beste.bleibt) befiehl({ art: 'zug', id: t.id, x: beste.x, y: beste.y });
-      // Das nächste Kriegsschiff deckt ihn
-      const g = frei.filter(u => R.schwimmt(u) && T(u).see && !ziel.has(u.id) && !fertig.has(u.id)).sort((a, b) => abstand(a.x, a.y, t.x, t.y) - abstand(b.x, b.y, t.x, t.y) || a.id - b.id)[0];
+      // Ein Zerstörer deckt ihn, sonst das nächste Kriegsschiff
+      const g = frei.filter(u => R.schwimmt(u) && T(u).see && !T(u).taucht && !ziel.has(u.id) && !fertig.has(u.id)).sort((a, b) => Boolean(T(b).ortet) - Boolean(T(a).ortet) || abstand(a.x, a.y, t.x, t.y) - abstand(b.x, b.y, t.x, t.y) || a.id - b.id)[0];
       const droht = vermutet.filter(e => !land(e) && R.bewaffnet(e) && abstand(e.x, e.y, beste.x, beste.y) <= 9).sort((a, b) => abstand(a.x, a.y, beste.x, beste.y) - abstand(b.x, b.y, beste.x, beste.y) || a.id - b.id)[0];
       if (g) ziel.set(g.id, droht ? { x: droht.x, y: droht.y, lp: droht.lp } : { x: beste.x, y: beste.y, lp: 100 });
     }
@@ -467,6 +479,10 @@ export function macheBot(D, R) {
       const t = traeger.map(imNu).filter(v => v && R.anBord(jetzt, v).length < T(v).plaetze).sort((a, b) => abstand(a.x, a.y, u.x, u.y) - abstand(b.x, b.y, u.x, u.y) || a.id - b.id)[0];
       if (t) ziel.set(u.id, { x: t.x, y: t.y });
     }
+
+    // Jäger ohne Gegner in der Luft bleiben als Deckung beim Träger oder über dem Ufer
+    const deckt = traeger.map(imNu)[0] ?? eigenes;
+    if (deckt && !vermutet.some(e => R.fliegt(e))) for (const u of meineJaeger) if (!ziel.has(u.id)) ziel.set(u.id, { x: deckt.x, y: deckt.y, halt: 2 });
 
     /** Zuschlag für ein Feld: nie so weit hinaus, dass der Rückweg nicht mehr reicht. */
     const flieger = (u, f, bord) => {
@@ -562,6 +578,7 @@ export function macheBot(D, R) {
       const panzermasse = !z.ziel && !z.meer && schwer > 0 && schwer * 2 >= kampf.length && panzer + luft < schwer * 1.5 + 2;
       // Keine Sondereinheit trifft Flieger, und ein eingewurzelter Urbaum kann der Artillerie nicht ausweichen. Der Bau ist öffentlich, der Rest gesehen.
       const riese = feinde.some(e => T(e).sonder) || z.gebaeude.some(b => b.bau && b.bau.seite !== s), baum = feinde.some(e => e.wurzelt);
+      const kueste_ = e => nachbarn(e.x, e.y).some(([a, b]) => nachbarn(a, b).concat([[a, b]]).some(([c, d]) => 'M~'.includes(z.gelaende[d]?.[c] ?? '?')));
       const note = n => {
         const t = D.einheiten[n];
         if (riese && t.antrieb === 'luft' && luft < 2 && feinde.filter(e => T(e).luft >= 50).length <= luft) return 125;
@@ -571,11 +588,28 @@ export function macheBot(D, R) {
           if (t.sturm || t.pionier || t.artillerie || (t.reparatur && !t.einnehmen)) return -20;
           if (t.einnehmen && zahl(q => q.einnehmen && !q.sturm)) return -50;
         }
+        if (z.meer && jagt(t)) { const n = zahl(jagt), ziele = feinde.filter(e => R.fliegt(e) && !jagt(T(e))).length; return ziele > n * 2 ? 116 : n || luft >= 6 ? -30 : 40; } // Gegen das, was fliegt
+        if (z.meer && bombt(t)) { // Gegen Schiffe und feste Stellungen, wenn nicht zu viel Flugabwehr da ist
+          const n = zahl(bombt), ziele = feinde.filter(e => !R.fliegt(e) && (R.schwimmt(e) || T(e).panzerung >= 15)).length, abwehr = feinde.filter(e => T(e).luft >= 50).length;
+          return n < 2 && luft < 6 && ziele >= 2 + n * 2 && abwehr <= 2 + n ? 112 : -30;
+        }
         if (z.meer && t.antrieb === 'luft') return zahl(q => q.antrieb === 'luft') > 3 ? -30 : feinde.some(e => T(e).luft >= 50) && zahl(q => q.antrieb === 'luft') > 2 ? 50 : 108;
         if (z.meer && t.artillerie) return -30;
         if (z.meer && !t.einnehmen && !t.see && !['schiff', 'boot'].includes(t.antrieb) && amLand >= 7) return -30;
         if (t.antrieb === 'boot') return zahl(q => q.antrieb === 'boot') < 2 ? 150 : zahl(q => q.antrieb === 'boot') < (reich ? 5 : 4) && amLand >= 3 ? 105 : -40;
         if (t.traegt === 'flieger') return zahl(q => q.antrieb === 'luft') >= 2 && !zahl(q => q.traegt === 'flieger') ? 70 : -60;
+        if (t.taucht) { // Lohnt sich gegen Träger und Boote, gegen viele Zerstörer nicht
+          const n = zahl(q => q.taucht), beute_ = feinde.filter(e => T(e).traegt).length, jaeger = feinde.filter(e => T(e).ortet).length;
+          return n < 2 && n < beute_ && jaeger <= 2 ? 104 : n < (reich ? 2 : 1) ? 62 : -20;
+        }
+        if (t.see && !t.ortet) { // Kanonenboote für die Küste und gegen Landungsboote
+          const n = zahl(q => q.see && q.boden >= 30 && !q.ortet), ziele = feinde.filter(e => T(e).antrieb === 'boot' || (!R.fliegt(e) && !R.schwimmt(e) && kueste_(e))).length;
+          return n < 3 && n < ziele ? 103 : n < (reich ? 3 : 1) ? 64 : -20;
+        }
+        if (t.ortet && z.meer) { // Zerstörer: einer je Träger, dazu gegen entdeckte U-Boote
+          const n = zahl(q => q.ortet);
+          return n < Math.min(2, zahl(q => q.traegt === 'flieger') + feinde.filter(e => T(e).taucht).length) ? 114 : n <= feinde.filter(e => T(e).see).length / 2 ? 98 : n < (reich ? 3 : 1) ? 60 : -20;
+        }
         if (t.see) return zahl(q => q.see) <= feinde.filter(e => T(e).see).length ? 100 : zahl(q => q.see) < (reich ? 6 : 3) ? 60 : -20;
         if (t.pionier) return kaempfer >= 3 && !zahl(q => q.pionier) ? 130 : -50;
         if (t.sturm && zahl(q => q.einnehmen)) return kaempfer >= 1 && zahl(q => q.sturm) < 2 ? 105 : 20;
@@ -741,8 +775,8 @@ export function macheBot(D, R) {
   }
 
   const stufe = n => { const S = STUFEN[n]; if (!S) throw new Error('Unbekannte Spielstärke: ' + n); return S; };
-  // Im Nebel plant er mit dem, was seine Seite sieht. Das gilt hier und nicht erst beim Aufrufer, damit niemand es vergisst.
-  const zieht = z => (z.nebel || z.minen ? R.sicht(z, R.ziehende(z)) : z), schiesst = z => (z.nebel || z.minen ? R.sicht(z, R.angreifende(z)) : z);
+  // Im Nebel, bei Minen und auf See (U-Boote) plant er mit dem, was seine Seite sieht. Das gilt hier und nicht erst beim Aufrufer, damit niemand es vergisst.
+  const zieht = z => (R.heimlich(z) ? R.sicht(z, R.ziehende(z)) : z), schiesst = z => (R.heimlich(z) ? R.sicht(z, R.angreifende(z)) : z);
   return {
     // Verbündete des Spielers plant immer die mittlere Stufe, und nur ihre eigenen Einheiten.
     freundZug: (z, n, saat = 1) => planeZugEinfach(zieht(z), { ...M, freund: true }, saat),

@@ -48,6 +48,10 @@
     {"typ": "landungsboot", "seite": "A", "x": 9, "y": 15},
     {"typ": "zerstoerer", "seite": "A", "x": 6, "y": 14},
     {"typ": "traeger", "seite": "A", "x": 7, "y": 15},
+    {"typ": "kanonenboot", "seite": "A", "x": 4, "y": 15},
+    {"typ": "uboot", "seite": "A", "x": 8, "y": 14},
+    {"typ": "abfangjaeger", "seite": "A", "x": 7, "y": 17},
+    {"typ": "bomber", "seite": "A", "x": 5, "y": 18},
     {"typ": "berger", "seite": "B", "x": 9, "y": 2},
     {"typ": "berger", "seite": "B", "x": 4, "y": 2},
     {"typ": "roboter", "seite": "B", "x": 7, "y": 1},
@@ -56,6 +60,10 @@
     {"typ": "ponton", "seite": "B", "x": 10, "y": 4},
     {"typ": "ponton", "seite": "B", "x": 4, "y": 4},
     {"typ": "kreuzer", "seite": "B", "x": 7, "y": 5},
-    {"typ": "schwarmtraeger", "seite": "B", "x": 6, "y": 4}
+    {"typ": "schwarmtraeger", "seite": "B", "x": 6, "y": 4},
+    {"typ": "schwimmdrohne", "seite": "B", "x": 9, "y": 4},
+    {"typ": "tauchdrohne", "seite": "B", "x": 5, "y": 5},
+    {"typ": "abfangdrohne", "seite": "B", "x": 6, "y": 2},
+    {"typ": "bombendrohne", "seite": "B", "x": 8, "y": 1}
   ]
 }
