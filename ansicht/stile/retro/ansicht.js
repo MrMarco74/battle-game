@@ -11,6 +11,7 @@ import { machePult, blech } from './pult.js';
 import { macheDuell } from './duell.js';
 
 export const WAFFE = { kundschafter: 'mg', gelaende: 'mg', flak: 'mg', panzer: 'kanone', roboter: 'kanone', raketen: 'rakete', hubschrauber: 'rakete', geschuetz: 'rakete', sturm: 'mg', haubitze: 'kanone', belagerer: 'kanone', ranke: 'dorn', roller: 'dorn', pflanze: 'dorn', peitsche: 'dorn', samen: 'dorn', sporen: 'sporen', zerstoerer: 'kanone', kreuzer: 'kanone', traeger: 'mg', schwarmtraeger: 'mg', kanonenboot: 'kanone', schwimmdrohne: 'kanone', uboot: 'torpedo', tauchdrohne: 'torpedo', abfangjaeger: 'mg', abfangdrohne: 'mg', bomber: 'rakete', bombendrohne: 'rakete', landkreuzer: 'kanone', schreiter: 'strahl', urbaum: 'dorn' };
+const MASSIG = new Set(['landkreuzer', 'schreiter', 'urbaum', 'herz', 'traeger', 'schwarmtraeger', 'kreuzer', 'zerstoerer']);
 const LEICHT = new Set(['kundschafter', 'pionier', 'sturm', 'gelaende', 'spinne', 'jaeger', 'drohne', 'leger', 'greifer', 'hubschrauber', 'samen', 'ranke', 'roller', 'peitsche', 'abfangjaeger', 'abfangdrohne', 'bomber', 'bombendrohne']);
 export const FLUG = { hubschrauber: 15, drohne: 14, samen: 12, abfangjaeger: 17, abfangdrohne: 17, bomber: 16, bombendrohne: 16 };
 const PFLANZEN = new Set(['ranke', 'roller', 'pflanze', 'sporen', 'peitsche', 'samen', 'herz', 'urbaum']), SONDER = new Set(['landkreuzer', 'schreiter', 'urbaum']);
@@ -26,7 +27,8 @@ const KANTE1 = SEITE(RAND1), KANTE2 = SEITE(RAND2);
 const fuerRaster = f => Math.max(0, Math.min(255, f));
 const GRUND = tonung('#1c2016', .34); // dunkler Stand unter Einheiten an Land: hebt sie von Sand und Schutt ab
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16);
-let tafel = null; const holeTafel = () => (tafel ??= ladeTafel('tafel').catch(e => { tafel = null; throw e; }));
+const KETTE = new Set(['panzer', 'raketen', 'flak', 'haubitze', 'depot', 'gelaende', 'berger', 'landkreuzer']), ROTOR = new Set(['hubschrauber', 'drohne', 'samen']), PENDEL = [1, 0, 2, 0], KETTENTEIL = new Set([...NR.stahl.slice(0, 4), SCHWARZ]);
+let tafel = null, gangTafel = null; const holeTafel = () => (tafel ??= ladeTafel('tafel').catch(e => { tafel = null; throw e; }));
 
 export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende = z => (z.phase === 1 ? 'A' : 'B'), ton = () => {}, titel = u => u.typ, gelaende = {}, raender = () => ({ oben: 0, unten: 0 }) }) {
   const W = zustand.breite, H = zustand.hoehe, [KW, KH] = kante(W, H), eltern = canvas.parentElement, gruen = !!(zustand.gruen ?? (zustand.partei && Object.values(zustand.partei).includes('P')));
@@ -42,6 +44,16 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende
   const richte = (e, dx, dy) => { if (dx || dy) e.r = richtungNach(dx, dy); };
   const bildName = (typ, r) => (T.orte[`${typ}_${r}`] ? `${typ}_${r}` : `${typ}_0`);
   const lack = u => (PFLANZEN.has(u.typ) ? (u.freund ? LACK.F : LACK.P) : LACK[lager(u)] ?? LACK.N);
+
+  // Schrittbilder laden erst, wenn die Karte steht; bis dahin gleiten die Einheiten
+  let Gang = null; const holeGang = () => (gangTafel ??= ladeTafel('gang').catch(() => null)).then(t => { Gang = t; });
+  /** Tafel und Name des passenden Bildes: Schritt nach zurückgelegtem Weg, Rotoren immer */
+  const bildVon = e => { const k = ROTOR.has(e.typ) ? 1 + (Math.floor(uhr / 130) & 1) : e.weit ? PENDEL[Math.floor(e.weit * 5) & 3] : 0, n = `${e.typ}_${e.r}_${k}`; return k && Gang?.orte[n] ? [Gang, n] : [T, bildName(e.typ, e.r)]; };
+  /** Laufende Kette: jeder dritte Punkt im dunklen Fahrwerk wird hell und wandert mit dem Weg */
+  function kette(F, e, x, y, grenze) {
+    const o = T.orte[bildName(e.typ, e.r)]; if (!o) return; const [sx, sy, w, h, ax, ay] = o, s = Math.floor(e.weit * 24), flach = e.r === 0 || e.r === 3;
+    for (let j = h * .5 | 0; j < h; j++) for (let i = 0; i < w; i++) { const c = T.p[(sy + j) * T.w + sx + i]; if (!KETTENTEIL.has(c)) continue; const X = x - ax + i, Y = y - ay + j; if ((((flach || i & 1 ? i : j) + (e.r > 1 && e.r < 5 ? s : -s)) % 4 + 4) % 4 || tiefe[Y * KW + X] > grenze) continue; if (T.p[(sy + Math.min(h - 1, j + 1)) * T.w + sx + i] === c || c !== SCHWARZ) F.punkt(X, Y, NR.stahl[c === SCHWARZ ? 2 : 5]); }
+  }
 
   // ---- Boden, Dinge, Bauten ----
   function legeBoden() {
@@ -169,13 +181,22 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende
   // ---- Einheiten und Schilder ----
   let uhr = 0; const wirkungen = new Set();
   function maleEinheit(F, e) {
-    const auf = e.flug ? e.flug + (Math.sin(uhr / 420 + e.x) > 0 ? 1 : 0) : 0, x = Math.round(e.x + e.vx), y = Math.round(e.y + e.vy) + 7, name = bildName(e.typ, e.r), farbe = lack(e.u), m = { tiefe, tw: KW, grenze: y + 7 };
+    const auf = e.flug ? e.flug + (Math.sin(uhr / 420 + e.x) > 0 ? 1 : 0) : 0, x = Math.round(e.x + e.vx), y = Math.round(e.y + e.vy) + 7, [A, name] = bildVon(e), farbe = lack(e.u), m = { tiefe, tw: KW, grenze: y + 7 };
     const l = LACK_RING[lager(e.u)] ?? NR.beton; if (!e.blass) for (let i = 0; i < 40; i++) { const w = i / 40 * 6.2832, a = Math.round(Math.cos(w) * 19), b = Math.round(Math.sin(w) * 11); if (i % 4 < 3) F.punkt(x + a, y - 4 + b, (e.matt ? l[1] : l[3])); }
     if (!e.blass && !e.flug && boden?.klasse[Math.round(e.y) * KW + Math.round(e.x)] !== 5) for (let b = -10; b <= 10; b++) { const r = Math.floor(18 * Math.sqrt(1 - (b / 10.5) ** 2)), Y = y - 4 + b - F.oy; if (Y >= 0 && Y < F.h) for (let a = -r; a <= r; a++) { const X = x + a - F.ox; if (X >= 0 && X < F.w && (Math.abs(a) < r - 3 || a + b & 1)) { const i = Y * F.w + X; F.p[i] = GRUND[F.p[i]]; } } }
-    if (e.blass > .3) m.punkte = 2; if (e.blass > .7) m.punkte = 0, m.koerper = false; if (e.flug && !e.blass) F.setze(T, name + 's', x, y);
-    if (e.tief) { m.lut = tonung('#1c3a50', .45); m.schatten = false; const h = T.orte[name][5]; F.setze(T, name, x, y + 3, { ...m, lack: farbe, bis: h + 1 }); F.linie(x - 13, y + 1, x + 13, y + 1, (a, b, i) => { if ((i + Math.floor(uhr / 250)) % 5 < 3) F.punkt(a, b + (i % 7 < 3 ? 1 : 0), NR.wasser[5]); }); }
-    else F.setze(T, name, x, y - auf, { ...m, lack: farbe, lut: e.matt ? LUT.matt : null, ...(e.kipp ? { bis: 99 } : {}) });
+    if (e.blass > .3) m.punkte = 2; if (e.blass > .7) m.punkte = 0, m.koerper = false; if (e.flug && !e.blass) F.setze(T, bildName(e.typ, e.r) + 's', x, y);
+    if (e.tief) { m.lut = tonung('#1c3a50', .45); m.schatten = false; const h = A.orte[name][5]; F.setze(A, name, x, y + 3, { ...m, lack: farbe, bis: h + 1 }); F.linie(x - 13, y + 1, x + 13, y + 1, (a, b, i) => { if ((i + Math.floor(uhr / 250)) % 5 < 3) F.punkt(a, b + (i % 7 < 3 ? 1 : 0), NR.wasser[5]); }); }
+    else { const wipp = e.weit && !e.flug && A === T ? Math.floor(e.weit * 6) & 1 : 0; F.setze(A, name, x, y - auf - wipp, { ...m, lack: farbe, lut: e.matt ? LUT.matt : null }); if (e.weit && KETTE.has(e.typ)) kette(F, e, x, y - wipp, m.grenze); }
     if (e.traegtKopf) F.setze(T, 'sprengkopf', x, y - auf - 9, { schatten: false });
+  }
+  const brand = new Map(); // Feld und Zeit, bis zu der ein frisches Wrack noch brennt
+  /** Wracks auf sichtbaren Feldern qualmen, frische brennen */
+  function maleQualm(F) {
+    for (const w of stand.wracks ?? []) {
+      const [x, y] = mitte(w.x, w.y); if (x < F.ox - 30 || y < F.oy - 10 || x > F.ox + F.w + 30 || y > F.oy + F.h + 40 || schleier?.[y * KW + x]) continue; const k = w.x * 7 + w.y * 3, frisch = (brand.get(w.x + ',' + w.y) ?? 0) > uhr;
+      if (frisch) for (let i = 0; i < 2; i++) feuer(F, x - 4 + i * 8, y - 3 - i * 2, 5 + Math.sin(uhr / 70 + i * 2), .2, k + i + Math.floor(uhr / 110)); if (nass(w.x, w.y)) continue;
+      for (let i = 0; i < (frisch ? 4 : 2); i++) { const t = (uhr / (frisch ? 1700 : 2600) + i / (frisch ? 4 : 2) + k * .13) % 1; rauch(F, x + t * 9, y - 6 - t * 24, (frisch ? 4 : 2.5) + t * 4, .3 + t * .6, undefined, k + i); }
+    }
   }
   const LACK_RING = { A: NR.blau, B: NR.rot, F: NR.freund };
   const WINKEL = (F, x, y, r, s) => { const c = hell(NR.gelb[1]); if (r > 3) return F.text(x + 2 * s, y - 2 * s, '★', c, { s }); for (let i = 0; i < r; i++) for (const [a, b] of [[0, 2], [1, 1], [2, 0], [3, 1], [4, 2]]) { F.kasten(x + a * s, y + (b + i * 2) * s, s, 2 * s, SCHWARZ); F.kasten(x + a * s, y + (b + i * 2) * s, s, s, c); } };
@@ -206,13 +227,13 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende
     if (karteAlt) legeKarte(); if (markenAlt) legeMarken();
     const x0 = vx - breit * dpr / z / 2, y0 = vy - hoch * dpr / z / 2; F.ox = Math.floor(x0); F.oy = Math.floor(y0); canvas.style.transform = `translate(${-Math.round((x0 - F.ox) * z) / dpr}px,${-Math.round((y0 - F.oy) * z) / dpr}px)`;
     const P = F.p, Q = marken.p; for (let y = 0; y < F.h; y++) { const Y = y + F.oy, i = y * F.w, a = Math.max(0, -F.ox), b = Math.min(F.w, KW - F.ox); if (Y >= 0 && Y < KH && b > a) P.set(Q.subarray(Y * KW + F.ox + a, Y * KW + F.ox + b), i + a); if (a > 0 || b < F.w || Y < 0 || Y >= KH) tisch(P, i, Y); }
-    maleGeister(F); const E = [...einheiten.values()].sort((a, b) => (a.flug ? 1e4 : 0) + a.y - (b.flug ? 1e4 : 0) - b.y); for (const e of E) maleEinheit(F, e);
+    maleGeister(F); maleQualm(F); const E = [...einheiten.values()].sort((a, b) => (a.flug ? 1e4 : 0) + a.y - (b.flug ? 1e4 : 0) - b.y); for (const e of E) maleEinheit(F, e);
     malePfeile(F); maleSchilder(F); for (const e of E) maleSchild(F, e); for (const w of wirkungen) w(F);
     for (let i = 0; i < P.length; i++) bits[i] = pal[P[i]]; g.putImageData(bild, 0, 0);
   }
 
   // ---- Bild für Bild ----
-  let lt = 0, fc = 0, ft = 0, bps = 0, steht = false, tot = false, takt = 0, tempo = 1, abbruch = false, last = 0; const laufend = new Set();
+  let lt = 0, fc = 0, ft = 0, bps = 0, steht = false, tot = false, takt = 0, rotorTakt = 0, tempo = 1, abbruch = false, last = 0; const laufend = new Set();
   function schritt(ms) {
     if (tot) return; requestAnimationFrame(schritt); const d = Math.min(100, ms - lt); lt = ms; uhr += d; fc++; if (ms - ft > 1000) { bps = Math.round(fc * 1000 / (ms - ft)); fc = 0; ft = ms; }
     for (const l of [...laufend]) { l.t = abbruch ? 1 : Math.min(1, l.t + d * tempo / l.ms); l.f(l.t); bildAlt = true; if (l.t >= 1) { laufend.delete(l); l.r(); } }
@@ -220,6 +241,7 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende
     if (ziel) { const k = Math.min(1, d * .007); vx += (ziel[0] - vx) * k; vy += (ziel[1] - vy) * k; if (Math.hypot(ziel[0] - vx, ziel[1] - vy) < .6) { [vx, vy] = ziel; ziel = null; } bildAlt = true; }
     const tk = Math.floor(uhr / 260); if (tk !== takt) { takt = tk; if (folgt && !ps.size) { const u = frei.u, o = frei.o; raenderNeu(); if (frei.u > u || frei.o > o) mitteEigene(); } // Leisten öffnen sich erst nach der Übersicht
       if (boden?.wasser) { glanz = tk % 4; palette(); bildAlt = true; } if (linien.length || gruppen.length || [...einheiten.values()].some(e => e.flug || e.tief)) bildAlt = true; }
+    const rt = Math.floor(uhr / 130); if (rt !== rotorTakt) { rotorTakt = rt; if (stand.wracks?.length || (Gang && [...einheiten.values()].some(e => ROTOR.has(e.typ)))) bildAlt = true; }
     if (steht || !T || !bildAlt) return; bildAlt = false; const t0 = performance.now(); if (duell.an) { duell.male(uhr); last = last * .9 + (performance.now() - t0) * .1; return; } male(); last = last * .9 + (performance.now() - t0) * .1; pult.zeichne({ vx, vy, w: breit * dpr / z, h: hoch * dpr / z });
   }
 
@@ -242,7 +264,7 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende
   /** Eine Wirkung über ms Millisekunden: tu(F, t) malt */
   const wirke = async (ms, tu) => { let t = 0; const w = q => tu(q, t); wirkungen.add(w); await dauer(ms, v => { t = v; }); wirkungen.delete(w); };
   const text = (x, y, s, farbe, gr = 1) => { const [a, b] = mitte(x, y), n = nummer(farbe), k = Math.max(1, Math.round((gr > 1.2 ? 24 : 18) * dpr / (7 * z))); return wirke(950, (q, t) => { if (t < .8 || Math.floor(t * 40) & 1) q.text(cl(a, q.ox + 40, q.ox + q.w - 40), Math.round(b - 26 - 14 * Math.min(1, t * 1.6)) - 7 * k, s, n, { s: k }); }); };
-  let keim = 1; const wolke = (x, y, r, ms, farben, steig = 10) => { const k = keim++; return wirke(ms, (q, t) => rauch(q, x + t * 4, y - t * steig, r * (.5 + t * .6), t, farben, k)); };
+  let keim = 1; const wolke = (x, y, r, ms, farben, steig = 10) => { const k = keim++; return wirke(ms, (q, t) => (farben || t > .12) && rauch(q, x + t * 4, y - t * steig, r * (.5 + t * .6), t, farben, k)); };
   const knall = (x, y, r, ms = 420) => { const k = keim++; wirke(ms, (q, t) => feuer(q, x, y, r, t, k)); }, schrott = (x, y, m = 16) => { const k = keim++; wirke(800, (q, t) => truemmer(q, x, y, t, k, m)); };
   const spritzer = (x, y) => { for (let i = 0; i < 4; i++) wolke(x + (i - 1.5) * 4, y - i * 3, 7 - i, 700 + i * 90, WEISS, 14); };
   const nass = (x, y) => '~M'.includes(stand.gelaende[y]?.[x] ?? 'E');
@@ -251,15 +273,15 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende
     const L = Math.hypot(b.x - e.x, b.y - e.y) || 1; ziel = halteDrin([(e.x + b.x) / 2, (e.y + b.y) / 2]); nah(); if (L * z / dpr > Math.min(breit, hoch) * .8) { z = Math.max(kleinst(), z - 1); masse(); } richte(e, b.x - e.x, b.y - e.y);
     const zeig = wirke(620, q => { for (const [w, f] of [[e, '#ffe08a'], [b, '#ff6a4a']]) { const l = feldVon(w.x, w.y); if (l) kreuz(q, l[0], l[1], nummer(f)); } }); await zeig; ton('schuss', laut);
     const x0 = e.x, y0 = e.y - 2 - e.flug, x1 = b.x, y1 = b.y - 2 - b.flug, dx = (x1 - x0) / L, dy = (y1 - y0) / L, bogen = waffe === 'rakete' || waffe === 'sporen' ? L * .22 + 8 : 0, torpedo = waffe === 'torpedo', zahlS = waffe === 'mg' ? 6 : torpedo ? 2 : waffe === 'dorn' || bogen ? 3 : 1, flug = bogen ? 380 + L * 2.2 : torpedo ? 480 + L * 5 : waffe === 'strahl' ? 160 : 120 + L * 1.4;
-    dauer(260, t => { const r = Math.sin(t * Math.PI) * (waffe === 'mg' ? 1 : 3); e.vx = -dx * r; e.vy = -dy * r; });
+    const stoss = waffe === 'mg' ? 1 : waffe === 'strahl' ? 2 : 5; dauer(380, t => { const r = stoss * (t < .15 ? t / .15 : (1 - (t - .15) / .85) ** 2); e.vx = -dx * r; e.vy = -dy * r; });
     const schuss = async i => {
       await dauer(1 + i * (bogen ? 130 : torpedo ? 220 : 85)); const sx = x0 + dx * 17, sy = y0 + dy * 15, s = waffe === 'mg' ? (i % 3 - 1) * 3 : bogen ? (i - 1) * 5 : 0; if (waffe !== 'dorn' && waffe !== 'sporen' && !torpedo) { wirke(waffe === 'mg' ? 70 : 150, q => blitz(q, sx, sy, dx, dy, waffe === 'mg' ? 3 : 6)); if (waffe !== 'mg' && waffe !== 'strahl') wolke(sx, sy, 6, 700, HELLRAUCH, 8); }
       const ort = t => [sx + (x1 + s - sx) * t, sy + (y1 + s / 2 - sy) * t - Math.sin(t * Math.PI) * bogen]; let puff = 0;
       if (waffe === 'strahl') await wirke(flug * 1.6, (q, t) => { q.linie(Math.round(sx), Math.round(sy), Math.round(x1), Math.round(y1), (a, c) => { q.kasten(a - 1, c - 1, 3, 3, hell(NR.rot[t < .5 ? 3 : 1])); }); q.linie(Math.round(sx), Math.round(sy), Math.round(x1), Math.round(y1), (a, c) => q.punkt(a, c, hell(t < .6 ? NR.hell[0] : NR.rot[4]))); });
       else await wirke(flug, (q, t) => { const [a, c] = ort(t), [p, r] = ort(Math.min(1, t + .04)), [u, v] = ort(Math.max(0, t - .04)), l = Math.hypot(p - u, r - v) || 1; if (t > puff && (bogen || torpedo)) { puff += .1; wolke(a, c, torpedo ? 3 : 4, 500, torpedo ? WEISS : waffe === 'sporen' ? GIFT : HELLRAUCH, 4); } (GESCHOSS[waffe] ?? GESCHOSS.kanone)(q, a, c, (p - u) / l, (r - v) / l); });
-      knall(x1 + s, y1 + s / 2, waffe === 'mg' ? 5 : 13, waffe === 'mg' ? 200 : 480);
+      knall(x1 + s, y1 + s / 2, waffe === 'mg' ? 5 : 16, waffe === 'mg' ? 200 : 520);
     };
-    await Promise.all(Array.from({ length: zahlS }, (_, i) => schuss(i))); ton(aufschlag); getroffen(); if (torpedo) spritzer(x1, y1); if (waffe !== 'mg') schrott(x1, y1, 9); wolke(x1 + 3, y1 - 6, 9, 1000);
+    await Promise.all(Array.from({ length: zahlS }, (_, i) => schuss(i))); ton(aufschlag); getroffen(); if (torpedo) spritzer(x1, y1); if (waffe !== 'mg') schrott(x1, y1, 9); for (let k = 0; k < (waffe === 'mg' ? 1 : 3); k++) wolke(x1 + 3 + (k - 1) * 6, y1 - 6 - k * 3, 9 + k, 1000 + k * 260, undefined, 18);
     await dauer(420, t => { b.vx = Math.round(Math.sin(t * 40) * 3 * (1 - t)); b.vy = Math.round(Math.cos(t * 33) * 2 * (1 - t)); }); e.vx = e.vy = b.vx = b.vy = 0; await dauer(700);
   }
 
@@ -282,7 +304,8 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende
       switch (v.art) {
         case 'bewegt': case 'ausgestiegen': {
           const a = e ?? neuDa(u); if (!e) { [a.x, a.y] = mitte(...v.weg[0]); innen.delete(v.id); lp(v.aus); lp(v.id); } melde?.(v); blicke(...v.weg.at(-1)); nah(); await dauer(250); ton('fahren', v.weg.length * .24 / tempo, u.seite, !LEICHT.has(u.typ), u.typ);
-          for (let j = 1; j < v.weg.length; j++) { const [x, y] = mitte(...v.weg[j - 1]), [p, q] = mitte(...v.weg[j]); richte(a, p - x, q - y); karteAlt = true; if (!a.flug) wolke(x, y + 6, 4, 450, nass(...v.weg[j - 1]) ? WEISS : STAUB, 3); await dauer(230, t => { a.x = x + (p - x) * t; a.y = y + (q - y) * t; }); }
+          for (let j = 1; j < v.weg.length; j++) { const [x, y] = mitte(...v.weg[j - 1]), [p, q] = mitte(...v.weg[j]); richte(a, p - x, q - y); karteAlt = true; if (!a.flug) wolke(x, y + 6, 4, 450, nass(...v.weg[j - 1]) ? WEISS : STAUB, 3); const schwer = KETTE.has(a.typ) && !nass(...v.weg[j - 1]); let puff = .3; await dauer(230, t => { a.x = x + (p - x) * t; a.y = y + (q - y) * t; a.weit = j - 1 + t || .01; if (t > puff && !a.flug && !LEICHT.has(a.typ)) { puff += .35; wolke(a.x - (p - x) * .3, a.y + 7 - (q - y) * .3, schwer ? 5 : 4, 520, nass(...v.weg[j - 1]) ? WEISS : STAUB, 5); } }); }
+          a.weit = 0;
           [u.x, u.y] = v.weg.at(-1); a.u = u; karteAlt = true; break;
         }
         case 'verschwunden': melde?.(v); if (!e) break; blicke(u.x, u.y); await dauer(450, t => { e.blass = t; }); weg(v.id); break;
@@ -295,8 +318,8 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende
           }
           e.tief = false; await kampf(e, b, w, () => { lp(v.ziel, v.lp); text(q.x, q.y, '−' + v.schaden, '#ffb070', 1.5); }, schussKlang(u.typ, w), trefferKlang(q.typ)); break; }
         case 'zerstoert': {
-          schau(v); nah(); const [x, y] = mitte(v.x, v.y), hoehe = e?.flug ?? 0; ton(endeKlang(u?.typ ?? v.typ)); knall(x, y - hoehe, 24, 750); schrott(x, y - hoehe, 26); await dauer(140); weg(v.id); if (v.wrack) stand.wracks = [...stand.wracks, { x: v.x, y: v.y, typ: v.typ ?? u?.typ, wert: v.wrack }];
-          for (let k = 0; k < 7; k++) { const a = x + Math.random() * 26 - 13, b = y - Math.random() * 16; k < 4 ? knall(a, b, 11, 420) : 0; wolke(a, b, 8 + Math.random() * 5, 1000 + k * 130, undefined, 26); await dauer(80); } if (nass(v.x, v.y)) spritzer(x, y); text(v.x, v.y, 'Zerstört', rotT, 1.5); await dauer(900); break;
+          schau(v); nah(); const [x, y] = mitte(v.x, v.y), hoehe = e?.flug ?? 0; ton(endeKlang(u?.typ ?? v.typ)); const wucht = MASSIG.has(u?.typ ?? v.typ) ? 1.35 : 1; wirke(90, q => q.kasten(x - 60, y - hoehe - 1, 120, 2, hell(NR.hell[0]))); knall(x, y - hoehe, 32 * wucht, 850); schrott(x, y - hoehe, 34); await dauer(140); weg(v.id); if (v.wrack) stand.wracks = [...stand.wracks, { x: v.x, y: v.y, typ: v.typ ?? u?.typ, wert: v.wrack }];
+          if (v.wrack && !nass(v.x, v.y)) brand.set(v.x + ',' + v.y, uhr + 9000); for (let k = 0; k < 9; k++) { const a = x + (Math.random() * 36 - 18) * wucht, b = y - Math.random() * 20; k < 6 ? knall(a, b, 10 + Math.random() * 7, 460) : 0; wolke(a, b, 10 + Math.random() * 6, 1200 + k * 150, undefined, 34); await dauer(80); } if (nass(v.x, v.y)) spritzer(x, y); text(v.x, v.y, 'Zerstört', rotT, 1.5); await dauer(900); break;
         }
         case 'abgestuerzt': { schau(v); nah(); const [x, y] = mitte(v.x, v.y); if (e) { ton('fahren', 1, u.seite, false, u.typ); const h = e.flug; await dauer(900, t => { e.flug = h * (1 - t * t) || .01; }); } weg(v.id); ton('treffer'); spritzer(x, y); await text(v.x, v.y, 'Kein Treibstoff', rotT, 1.3); break; }
         case 'verstrahlt': lp(v.id, v.lp); melde?.(v); await text(u.x, u.y, '−' + v.schaden, '#f0e050'); break;
@@ -354,7 +377,7 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende
   }
 
   const pult = machePult({ eltern, W, H, holeTafel, titel, blicke: (x, y) => { ziel = halteDrin([x, y]); bildAlt = true; }, stand: () => ({ z: stand, nebel: nebelBild, einheiten: [...einheiten.values()], boden }), lack });
-  palette(); const beo = new ResizeObserver(groesse); beo.observe(eltern); groesse(); uebersicht(); const bereit = holeTafel().then(t => { T = t; karteAlt = bildAlt = true; if (!tot) male(); }); requestAnimationFrame(schritt);
+  palette(); const beo = new ResizeObserver(groesse); beo.observe(eltern); groesse(); uebersicht(); const bereit = holeTafel().then(t => { T = t; karteAlt = bildAlt = true; if (!tot) male(); setTimeout(() => { if (!tot) holeGang(); }, 400); }); requestAnimationFrame(schritt);
 
   return {
     zeige, nebel, markiere, spiele, uebersicht, blicke, nacht(an, sofort) { nt = an ? 1 : 0; if (sofort) n = nt; palette(); bildAlt = true; },

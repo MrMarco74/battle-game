@@ -113,7 +113,7 @@ export function macheDuell({ eltern, pal, dauer, ton, lack, flug, gruen, raender
   // ---- Wirkungen in einer Hälfte ----
   const wirke = async (q, ms, tu) => { let t = 0; const w = f => tu(f, t); q.wirkungen.add(w); await dauer(ms, v => { t = v; }); q.wirkungen.delete(w); };
   let keim = 1; const knall = (q, x, y, r, ms = 420) => { const k = keim++; return wirke(q, ms, (f, t) => feuer(f, x, y, r, t, k)); }, schrott = (q, x, y, m, weit = 44) => { const k = keim++; return wirke(q, 900, (f, t) => truemmer(f, x, y, t, k, m, weit)); };
-  const wolke = (q, x, y, r, ms, farben, steig = 24) => { const k = keim++; return wirke(q, ms, (f, t) => rauch(f, x + t * 8, y - t * steig, r * (.5 + t * .7), t, farben, k)); };
+  const wolke = (q, x, y, r, ms, farben, steig = 24) => { const k = keim++; return wirke(q, ms, (f, t) => (farben || t > .12) && rauch(f, x + t * 8, y - t * steig, r * (.5 + t * .7), t, farben, k)); };
   const schlaf = ms => dauer(ms, () => {}), koerper = (q, f) => { const o = TT[0].orte[q.u.typ] ?? [0, 0, 40, 40], h = flug[q.u.typ] ? q.k.hor * .3 + 22 : 0; return [f.x, f.y - h - (q.u.tief ? 6 : o[3] * .45), o[2], o[3]]; };
   async function stirb(q, f) {
     q.L.splice(q.L.indexOf(f), 1); const [x, y, w, h] = koerper(q, f), klein = FUSS.has(q.u.typ) || PFLANZEN.has(q.u.typ), luft = !!flug[q.u.typ]; knall(q, x, y, klein ? 18 : w * .42, 700); schrott(q, x, y, klein ? 12 : 26); for (let i = 0; i < 4; i++) { knall(q, x + (Math.random() - .5) * w * .6, y + (Math.random() - .5) * h * .5, 12, 380 + i * 90); wolke(q, x + (Math.random() - .5) * w * .6, y - 4, 12 + Math.random() * 7, 1100 + i * 260, PFLANZEN.has(q.u.typ) ? GIFT : undefined, 46); }

@@ -8,7 +8,7 @@ const zu = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; r
 export function feuer(F, x, y, r, t, keim = 1) {
   const p = zu(keim, 1) * 6, q = zu(keim, 2) * 6, R = r * (t < .25 ? .45 + t * 2.4 : 1.05 - (t - .25) * .25), kalt = t * 1.05, n = Math.ceil(R * 1.35); x = Math.round(x); y = Math.round(y);
   for (let b = -n; b <= n; b++) for (let a = -n; a <= n; a++) {
-    const w = Math.atan2(b, a), d = Math.hypot(a, b * 1.1) / (R * (1 + .2 * Math.sin(4 * w + p + t * 3) + .13 * Math.sin(9 * w + q))) + Math.sin(a * 1.1 + p) * Math.sin(b * .9 + q) * .16; if (d > 1.1) continue;
+    const w = Math.atan2(b, a), d = Math.hypot(a, b * 1.1) / (R * (1 + .12 * Math.sin(3 * w + p + t * 3) + .1 * Math.sin(5 * w + q * 2 - t * 2) + .1 * Math.sin(9 * w + q) + .07 * Math.sin(17 * w + p * 3))) + Math.sin(a * 1.1 + p) * Math.sin(b * .9 + q) * .16; if (d > 1.1) continue;
     const h = d + kalt; if (t > .55 && ((a + b) & 1) && d > 1.25 - t) continue; F.punkt(x + a, y + b, h < .38 ? HE : h < .62 ? GE[1] : h < .84 ? GE[0] : h < 1 ? RO[3] : h < 1.2 ? RO[1] : h < 1.45 ? E[0] : S[1]);
   }
 }

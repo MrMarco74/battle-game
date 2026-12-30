@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29-see-probe",
- "stand": "372bf0cf43",
+ "stand": "b86152f7c6",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -201,7 +201,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/retro/ansicht.js",
-   "36f0cbfd7098a8cc8daef3c6eb251ccdfa8e740d3470df162a6509bb1b0787ce"
+   "3be2c96155330df4e736a0a2dcf148b39b998c535dfc532f005ee84c6d656e7e"
   ],
   [
    "ansicht/stile/retro/bild.js",
@@ -213,7 +213,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/retro/duell.js",
-   "360ea458a0b631e8ed302e5e84de3e6ac58731467f81ce36a793dbc17d517430"
+   "d86b45186f437a1d1478745674d97f4500bd1a9022350d0d3e4b8f2a22161f6d"
   ],
   [
    "ansicht/stile/retro/duell.png",
@@ -249,7 +249,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/retro/wirkung.js",
-   "272a8e96db90170e1f601619755378f1104d2a65f128fe05cfadd88260f79ebb"
+   "9f03dd6b7ff3917697601f905b66d520dde0f120f303b97bf1ce5a8f0540e879"
   ],
   [
    "ansicht/stile/terminal.js",
