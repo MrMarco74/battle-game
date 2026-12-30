@@ -66,7 +66,7 @@ test('Orbitallaser: 100, 100, 50 und verbranntes Land bis einen Ring, Wald wird 
   const { z: n } = feuer(z, schlag(6, 6));
   assert.deepEqual(n.einheiten.filter(u => u.typ === 'panzer').map(u => [u.x, u.lp]), [[8, 50], [9, 100]]);
   assert.equal(n.gelaende[6], 'EEEEEPEEWEEEEE'); assert.equal(n.gelaende[5].slice(5, 7), 'G~'); assert.ok(n.gebaeude.some(g => g.art === 'bunker'));
-  assert.equal(satz(n.brand), '5,5 5,6 5,7 6,6 7,6'); // Wasser und Gebäude brennen nicht
+  assert.equal(satz(n.narben), '5,5 5,6 5,7 6,6 6,7 7,6'); assert.ok(n.narben.every(f => f.waffe === 'laser')); // Wasser brennt nicht
 });
 test('Saatkomet: 60 im Ziel, 30 daneben, getroffene Felder verseucht, Wasser, Strand und Fels bleiben', () => {
   const boden = [[6, 6, 'W'], [7, 6, 'P'], [5, 6, '~'], [6, 5, 'A'], [5, 5, 'G'], [5, 7, 'M']], z = feld('pflanzen', reihe('panzer', [[6, 6], [7, 6], [8, 6]]), { boden });
@@ -92,11 +92,11 @@ test('Beide Seiten sehen Waffe und Richtung der Ankündigung, imSchlag meldet ge
   for (const s of ['A', 'B']) { const q = R.sicht(n, s).signale.find(v => v.art === 'orbital'); assert.equal(q.waffe, 'staebe'); assert.equal(q.richtung, 1); const c = R.wahrnehmung(z, n, a.ereignisse, s).ereignisse.find(v => v.einsatz === 'orbital'); assert.equal(c.waffe, 'staebe'); assert.equal(c.richtung, 1); }
   assert.equal(R.imSchlag(n, 7, 4), 100); assert.equal(R.imSchlag(n, 7, 6), 0);
 });
-test('Spielstände prüfen Waffe, Richtung und Brandspur', () => {
+test('Spielstände prüfen Waffe, Richtung und Narben', () => {
   const p = (q, mehr = {}) => { const z = feld('menschen', []); z.signale.push({ art: 'orbital', seite: 'A', x: 6, y: 6, rest: 2, ...q }); return mangel({ zustand: { ...z, ...mehr }, schritt: 'zug', zuege: [], angriffe: [], bot: null }, D, ['taeler']); };
   for (const q of [{}, { waffe: 'staebe', richtung: 2 }, { waffe: 'laser' }, { waffe: 'komet' }]) assert.equal(p(q), null, JSON.stringify(q));
   for (const q of [{ waffe: 'blitz' }, { waffe: 'staebe' }, { waffe: 'staebe', richtung: 3 }, { waffe: 'laser', richtung: 0 }, { art: 'stoerung', waffe: 'laser' }]) assert.ok(p(q), JSON.stringify(q));
-  assert.equal(p({}, { brand: [{ x: 1, y: 1 }] }), null); assert.ok(p({}, { brand: [{ x: 99, y: 1 }] })); assert.ok(p({}, { brand: 3 }));
+  assert.equal(p({}, { narben: [{ x: 1, y: 1, waffe: 'laser' }] }), null); for (const narben of [[{ x: 99, y: 1, waffe: 'laser' }], [{ x: 1, y: 1 }], 3]) assert.ok(p({}, { narben }));
 });
 const mitHq = z => { z.gebaeude.push({ art: 'hq', seite: 'A', x: 0, y: 11 }, { art: 'hq', seite: 'B', x: 13, y: 2 }); return z; };
 const plan = z => bot.planeZug(z, 'mittel', 1).find(b => b.einsatz === 'orbital');

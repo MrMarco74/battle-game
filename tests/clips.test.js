@@ -16,7 +16,7 @@ test('Clips folgen nur eigenen Erfolgen', () => {
   assert.equal(zu({ ...nimm, x: 1, y: 1 }, 'A'), null);
   const auge = { art: 'satellit', einsatz: 'aufklaerung', seite: 'A', x: 1, y: 1 };
   assert.equal(zu(auge, 'A'), 'satellit_all'); assert.equal(zu(auge, 'B'), null); assert.equal(zu({ ...auge, einsatz: 'orbital' }, 'A'), null);
-  for (const s of ['A', 'B', null]) assert.equal(zu({ art: 'einschlag', seite: 'B', x: 1, y: 1, treffer: [] }, s), 'orbitalschlag');
+  for (const s of ['A', 'B', null]) for (const [waffe, film] of [[undefined, 'orbitalschlag'], ['staebe', 'orbital_staebe'], ['laser', 'orbital_laser'], ['komet', 'orbital_saat']]) { assert.equal(zu({ art: 'einschlag', seite: 'B', x: 1, y: 1, treffer: [], waffe }, s), film); assert.ok(FILME[film].kurz); }
 });
 test('Legende: nur eigene Menschen und nur der höchste Rang', () => {
   const auf = (id, rang) => ({ art: 'befoerdert', id, rang });
@@ -34,10 +34,10 @@ test('Schalter und Gedächtnis', () => {
   assert.equal(mussSpielen('legende', { an: false, gesehen: [] }), false);
   assert.equal(mussSpielen('legende', { an: true, gesehen: ['legende'] }), false);
 });
-test('Zu jedem Film gibt es beide Fassungen, Clips bleiben klein (der Orbitalschlag ist eine Filmsequenz von rund 24 s)', () => {
+test('Zu jedem Film gibt es beide Fassungen, Clips bleiben klein (die Weltraumwaffen sind Filmsequenzen von rund 25 s)', () => {
   for (const [n, f] of Object.entries(FILME)) for (const e of ['', '_hoch']) {
     const u = new URL(`../intro/${n}${e}.mp4`, import.meta.url); assert.ok(existsSync(u), `${n}${e}.mp4 fehlt`);
-    if (f.kurz) assert.ok(statSync(u).size < (n === 'orbitalschlag' ? 4e6 : n.endsWith('_lang') ? 3.5e6 : 1.6e6), `${n}${e}.mp4 ist zu groß`);
+    if (f.kurz) assert.ok(statSync(u).size < (n.startsWith('orbital') ? 4e6 : n.endsWith('_lang') ? 3.5e6 : 1.6e6), `${n}${e}.mp4 ist zu groß`);
   }
 });
 test('Lange Fassung nur beim allerersten Mal, danach der kurze Clip', () => {

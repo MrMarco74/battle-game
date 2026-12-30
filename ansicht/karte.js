@@ -13,6 +13,7 @@ import { macheStadt } from './stadtbau.js';
 import { DUNKEL, lagetisch, SAUM } from './rand.js';
 import { fassungen } from './modelle.js';
 import { stilland } from './stilland.js';
+import { macheWeltraum, SCHLAGFARBE } from './weltraum.js';
 
 const S3 = Math.sqrt(3), HP = Math.PI / 2;
 const cl = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -38,7 +39,7 @@ const lager = u => (u.freund ? 'F' : u.seite);
 /** Buchstabe am Gebäude und an Marken */
 const BAUZEICHEN = { hq: 'HQ', fabrik: 'F', mine: 'M', labor: 'L', damm: 'D', bunker: 'B', zentrum: 'K', fund: '?', ziel: '★', hafen: 'S', ruestungswerk: 'R', kernschmiede: 'KS', mutterbaum: 'U', festung: 'FS' };
 
-export function macheAnsicht(canvas, zustand, { leicht, modelle, getaucht = () => false, ziehende = z => (z.phase === 1 ? 'A' : 'B'), ton = () => {}, titel = u => u.typ, gelaende = {}, raender = () => ({ oben: 0, unten: 0 }), macheStil = null, spar = false }) {
+export function macheAnsicht(canvas, zustand, { leicht, modelle, getaucht = () => false, schlagfelder = () => [], ziehende = z => (z.phase === 1 ? 'A' : 'B'), ton = () => {}, titel = u => u.typ, gelaende = {}, raender = () => ({ oben: 0, unten: 0 }), macheStil = null, spar = false }) {
   const W = zustand.breite, H = zustand.hoehe;
   const schuesseln = []; let besitz = zustand.gebaeude;
   // Auf grossen Karten ebenso nah heranfahren wie auf der kleinsten
@@ -69,6 +70,10 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, getaucht = () =
     return d >= 1.6 ? h : d < 1 ? .18 + .97 * d ** 2.6 : h + (1.15 - h) * ((1.6 - d) / .6) ** 2;
   };
 
+  // Was die Weltraumwaffen hinterlassen haben: kleine Krater der Stäbe, verbrannter Boden des Lasers. Verseuchtes Land und Trümmer stehen schon im Gelände.
+  const narben = zustand.narben ?? [], verbrannt = new Set(narben.filter(f => f.waffe === 'laser' && zustand.gelaende[f.y][f.x] !== 'W').map(f => f.x + ',' + f.y)), brandorte = [...verbrannt].map(k => pos(...k.split(',').map(Number)));
+  for (const f of narben) if (f.waffe === 'staebe') { const [x, z] = pos(f.x, f.y); krater.push([x, z, .62]); }
+
   function at(x, z, klick = false) {
     const X = x + (fb(x * 1.3 + 9, z * 1.3) - .47) * 1.1, Z = z + (fb(x * 1.3, z * 1.3 + 40) - .47) * 1.1, r0 = Math.round(Z / 1.5 + mz);
     let w = 0, h = 0; const q = {};
@@ -93,7 +98,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, getaucht = () =
   R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.toneMapping = T.ACESFilmicToneMapping;
   // Straßen zeichnet der Stil als Band in den Boden (strasse), darunter kennt er nur das Land daneben: in der Stadt Ruinen, sonst Ebene
   const land = (c, r) => { const t = cell(c, r); return t !== 'P' || !asphalt ? stilland(t) : stadt.has(cl(c, 0, W - 1) + ',' + cl(r, 0, H - 1)) ? 'R' : 'E'; };
-  const stil = macheStil?.({ R, W, H, S3, zelle: land, strasse: asphalt, gruen: Boolean(zustand.gruen), leicht, spar, zonen: zustand.meer || nullpunkt ? { breite: BX, tiefe: BZ, wert: (x, z) => [meerTiefe(at(x, z)), brand(x, z)] } : null }) ?? null; // null: gewohntes Aussehen
+  const stil = macheStil?.({ R, W, H, S3, zelle: land, strasse: asphalt, gruen: Boolean(zustand.gruen), leicht, spar, zonen: zustand.meer || nullpunkt || brandorte.length ? { breite: BX, tiefe: BZ, wert: (x, z) => [meerTiefe(at(x, z)), brand(x, z)] } : null }) ?? null; // null: gewohntes Aussehen
   // Einhängepunkte für Stoffe und Formen, die im gewohnten Aussehen aus dem Code kommen. Liefert der Stil nichts, bleibt alles, wie es ist.
   const stoff = (was, normal, wert) => stil?.stoff?.(was, normal, wert) ?? normal;
   const duenner = L => (spar ? L.filter((_, i) => i % 2 === 0) : L); // Sparstufe: halber Bewuchs
@@ -128,6 +133,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, getaucht = () =
   const meerTiefe = a => cl(((a.q.M || 0) / a.W - .5) * 2.6 + .5, 0, 1);
   // Nach der Zündung ist der Boden ringsum verbrannt, in Strahlen nach außen ausgefranst
   const brand = (x, z) => {
+    if (brandorte.length) { const d = Math.min(...brandorte.map(([a, b]) => Math.hypot(x - a, z - b))), w = cl(2.1 - d * 1.35 + (fb(x * 1.7 + 11, z * 1.7) - .47) * 1.6, 0, .92); if (w || !nullpunkt) return w; }
     if (!nullpunkt) return 0;
     const a = x - nullpunkt[0], b = z - nullpunkt[1], d = Math.hypot(a, b), t = fb(a / (d + .1) * 5 + 30, b / (d + .1) * 5 + 30) - .47;
     return cl(1.65 - d / 7 + t * 1.6 + (fb(x * .8 + 3, z * .8) - .47) * .6, 0, 1);
@@ -282,6 +288,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, getaucht = () =
       }
       if (t === 'V' && nullpunkt) { if (rn() < .4) rand(rn() < .5 ? 'totbaum' : 'stamm', .07 + rn() * .05, .7, .35, .3); if (rn() < .5) rand('fels', .05 + rn() * .06, .8, .3, .4); } // Verbrannt: Stümpfe und Brocken, kein Bewuchs
       else if (t === 'V') { for (let i = 0; i < 3; i++) rand('pilze', .07 + rn() ** 2 * .15, .8 + rn() * .5); if (rn() < .2) rand(rn() < .6 ? 'totbaum' : 'stamm', .1 + rn() * .04, 1, .2, .6); }
+      if (innen && verbrannt.has(c + ',' + r)) { for (let i = 0; i < 2; i++) rand(i ? 'stamm' : 'totbaum', .07 + rn() * .05, .7, .35, .3); continue; } // Verbrannt: nur Stümpfe
       // Freies Land: Büsche in Gruppen, dazwischen einzelne Steine
       if (t === 'E' || t === 'S' || (t === 'P' && !stadt.has(c + ',' + r))) {
         const dicht = gebiet(x, z, 120); if (rn() < (t === 'S' ? .12 : .1 + dicht * .35)) for (let i = 0; i <= (rn() < dicht * .6 ? 1 : 0); i++) rand(t === 'S' ? 'trockenbusch' : strauch, .08 + rn() * .1, .8 + rn() * .4, .1, .8 + rn() * .35);
@@ -629,6 +636,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, getaucht = () =
     e.h.position.x = e.h.position.z = b.h.position.x = b.h.position.z = 0;
     await dauer(850, () => {}); kreis.forEach(m => { sc.remove(m); m.geometry.dispose(); m.material.dispose(); });
   }
+  const weltraum = macheWeltraum({ sc, stil, pos, bodenY, dauer, ton, blitz, truemmer, wolke });
   const richte = (e, dx, dz) => { e.h.rotation.y = Math.atan2(-dz, dx); };
 
   // ---- Gegenüberstellung, auf Wunsch statt der Nahansicht auf der Karte ----
@@ -643,7 +651,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, getaucht = () =
   async function spiele(vorher, ereignisse, melde, davor) {
     abbruch = false; tempo = 1; markiere(); zeige(vorher);
     let minen = vorher.minen ?? [], sperren = vorher.sperren ?? []; const hierNicht = v => q => q.x !== v.x || q.y !== v.y;
-    const bauten = vorher.gebaeude.map(g => ({ ...g })), besetzt = new Map(vorher.einheiten.filter(u => u.in !== null).map(u => [u.id, u.in]));
+    let bauten = vorher.gebaeude.map(g => ({ ...g })), besetzt = new Map(vorher.einheiten.filter(u => u.in !== null).map(u => [u.id, u.in]));
     const plus = id => { const u = U.get(id), e = einheiten.get(id); if (!e) return; e.schild.material.map = schildBild(lager(u), u.lp, [...besetzt.values()].includes(id) ? '+' : undefined, false, rang(u)); e.schild.material.needsUpdate = true; };
     const U = new Map(vorher.einheiten.map(u => [u.id, { ...u }]));
     const lpNeu = (id, lp) => { const u = U.get(id), e = einheiten.get(id); u.lp = lp; if (e) { e.schild.material.map = schildBild(lager(u), lp, [...besetzt.values()].includes(id) ? '+' : undefined, false, u.rang ?? rang(u)); e.schild.material.needsUpdate = true; } };
@@ -696,12 +704,12 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, getaucht = () =
       }
       else if (v.art === 'entkommen') { melde?.(v); blicke(v.x, v.y); zoomZiel = NAH; const [x, z] = pos(v.x, v.y); for (let i = 0; i < 5; i++) { wolke(new T.Vector3(x + Math.random() - .5, .6, z + Math.random() - .5), 0x8a8074, 2.2, 1100); await dauer(90, () => {}); } weg(v.id); await text(v.x, v.y, 'Entkommen', '#ffc25a', 1.4); }
       else if (v.art === 'satellit') {
-        const k = bauten.find(g => g.art === 'zentrum' && g.seite === v.seite), [fx, fy] = v.x !== undefined ? [v.x, v.y] : k ? [k.x, k.y] : [W >> 1, H >> 1], farbe = v.einsatz === 'orbital' ? '#ff7050' : v.einsatz === 'stoerung' ? '#d890e0' : v.einsatz === 'aufklaerung' ? '#8fe0ff' : '#a8e07a';
+        const k = bauten.find(g => g.art === 'zentrum' && g.seite === v.seite), [fx, fy] = v.x !== undefined ? [v.x, v.y] : k ? [k.x, k.y] : [W >> 1, H >> 1], farbe = v.einsatz === 'orbital' ? SCHLAGFARBE[v.waffe] ?? '#ff7050' : v.einsatz === 'stoerung' ? '#d890e0' : v.einsatz === 'aufklaerung' ? '#8fe0ff' : '#a8e07a';
         melde?.(v); ton('satellit'); blicke(fx, fy); const [x, z] = pos(fx, fy); stil?.satellit?.(sc, new T.Vector3(x, bodenY(x, z), z), { einsatz: v.einsatz, farbe, dauer });
-        if (v.x !== undefined && v.id === undefined) for (const r of v.einsatz === 'orbital' ? [2, 1, 0] : [1, 2, 3]) { const F = []; for (let b = 0; b < H; b++) for (let a = 0; a < W; a++) if (abstand(fx, fy, a, b) === r) F.push({ x: a, y: b }); markiere([{ felder: F, farbe, staerke: .4, rand: .6 }]); await dauer(260, () => {}); }
+        if (v.x !== undefined && v.id === undefined) for (const r of v.einsatz === 'orbital' ? [2, 1, 0] : [1, 2, 3]) { const F = v.einsatz === 'orbital' ? schlagfelder(v).filter(f => abstand(fx, fy, f.x, f.y) >= r) : []; if (v.einsatz !== 'orbital') for (let b = 0; b < H; b++) for (let a = 0; a < W; a++) if (abstand(fx, fy, a, b) === r) F.push({ x: a, y: b }); markiere([{ felder: F, farbe, staerke: .4, rand: .6 }]); await dauer(260, () => {}); }
         else if (v.plus !== 0) wolke(new T.Vector3(x, .5, z), 0xb8b0a4, 2, 900);
         if (v.id !== undefined && u) lpNeu(v.id, v.lp);
-        await text(fx, fy, v.einsatz === 'orbital' ? 'Ziel erfasst' : v.einsatz === 'aufklaerung' ? 'Aufklärung' : v.einsatz === 'stoerung' ? 'Gestört' : v.einsatz === 'material' ? `+${v.wert} M` : v.plus ? `+${v.plus}` : 'Kapsel verloren', farbe, 1.4); markiere();
+        await text(fx, fy, v.einsatz === 'orbital' ? (v.waffe === 'komet' ? 'Ein Komet kommt' : 'Ziel erfasst') : v.einsatz === 'aufklaerung' ? 'Aufklärung' : v.einsatz === 'stoerung' ? 'Gestört' : v.einsatz === 'material' ? `+${v.wert} M` : v.plus ? `+${v.plus}` : 'Kapsel verloren', farbe, 1.4); markiere();
       }
       else if (v.art === 'geborgen') { wrackWeg(v.x + ',' + v.y); melde?.(v); await text(v.x, v.y, '+' + v.wert + ' M', '#ffe08a'); }
       else if (v.art === 'gebaut') { const w = { id: v.id, typ: v.typ, seite: ziehende(vorher), x: v.x, y: v.y, lp: 100, in: null }; U.set(v.id, w); melde?.(v); const a = neu(w); setze(a, ...pos(v.x, v.y)); lpNeu(v.id, 100); blicke(v.x, v.y); zoomZiel = .6 * MASS; ton('befehl'); schatten(); await text(v.x, v.y, 'Fertiggestellt', '#a8e07a'); }
@@ -721,12 +729,10 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, getaucht = () =
       }
       else if (v.art === 'fund') { melde?.(v); blicke(v.x, v.y); ton('repariert'); zeigeBauten({ ...vorher, gebaeude: bauten, fund: null }); await text(v.x, v.y, 'Fund!', '#8fe0ff', 1.5); }
       else if (v.art === 'einschlag') {
-        melde?.(v); blicke(v.x, v.y); zoomZiel = NAH; const [x, z] = pos(v.x, v.y); await dauer(700, () => {});
-        const eigen = stil?.orbital?.(sc, new T.Vector3(x, bodenY(x, z), z)), strahl = new T.Group(), lagen = eigen ? [] : [[.18, 0xffffff, .9], [.42, 0xffc070, .35], [.8, 0xff7038, .18]].map(([radius, color, opacity]) => { const m = new T.Mesh(new T.CylinderGeometry(radius, radius, 40, 24, 1, true), new T.MeshBasicMaterial({ color, transparent: true, opacity, blending: T.AdditiveBlending, depthWrite: false })); m.userData.voll = opacity; strahl.add(m); return m; }); strahl.position.set(x, 20, z); sc.add(strahl);
-        ton('orbital'); await dauer(500, t => { strahl.scale.set(.2 + t * 1.6, 1, .2 + t * 1.6); eigen?.auf(t); });
-        for (const r of [0, 1, 2]) { if (!r) ton('explosion'); for (let b = 0; b < H; b++) for (let a = 0; a < W; a++) if (abstand(v.x, v.y, a, b) === r) { const [p, q] = pos(a, b), o = new T.Vector3(p, .5, q); if (r < 2) { blitz(o, 4, 300); truemmer(o); } wolke(o, 0x3a342e, 2.8, 1600); } await dauer(180, () => {}); }
-        await dauer(350, t => { for (const m of lagen) m.material.opacity = m.userData.voll * (1 - t); eigen?.ab(t); }); sc.remove(strahl); eigen?.weg(); for (const m of lagen) { m.geometry.dispose(); m.material.dispose(); }
-        const heil = q => abstand(v.x, v.y, q.x, q.y) > 2; minen = minen.filter(heil); sperren = sperren.filter(heil); zeigeStellungen({ minen, sperren });
+        melde?.(v); blicke(v.x, v.y); zoomZiel = NAH; const felder = schlagfelder(v); await dauer(700, () => {});
+        if (v.waffe === 'staebe') await weltraum.staebe(felder); else if (v.waffe === 'komet') await weltraum.komet(v, felder); else await weltraum.laser(v, felder, abstand);
+        const heil = q => !felder.some(f => f.x === q.x && f.y === q.y); minen = minen.filter(heil); sperren = sperren.filter(heil); zeigeStellungen({ minen, sperren });
+        if (v.bunker) { bauten = bauten.filter(g => !v.bunker.some(f => f.x === g.x && f.y === g.y)); zeigeBauten({ ...vorher, gebaeude: bauten }); }
         for (const q of v.treffer) if (U.has(q.id)) lpNeu(q.id, q.lp); await text(v.x, v.y, v.treffer.length ? v.treffer.length + ' getroffen' : 'Niemand getroffen', '#ff8a70', 1.5);
       }
       else if (['aufgenommen', 'abgesetzt', 'geschaerft', 'entschaerft', 'zuender'].includes(v.art)) {

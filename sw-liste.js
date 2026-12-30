@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29-see-probe",
- "stand": "ae7350e9d4",
+ "stand": "d420bc670c",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -21,7 +21,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/karte.js",
-   "6b4d6e78540a469f05229f6fea1807ac652b0a49e00036ef47aa8cc5976bf86d"
+   "e776368c34691c09c64f81ff85038e349641a3b8f2be95c11b334052c60cd3db"
   ],
   [
    "ansicht/klang.js",
@@ -244,12 +244,16 @@ self.BATTLE = {
    "4d3b92b05bcac9afdba129b797fdf6d03790ef1e00de49c2d568b36e14a0d6f0"
   ],
   [
+   "ansicht/weltraum.js",
+   "f44ae4030e63cf80047e7ba24728750f67039e83faa6d50a28aaf1d70146803e"
+  ],
+  [
    "app/app.js",
-   "597873a822bafed2f17ea9b0ddbeaf5fe6937149eaf14f4d319851013ff61ac1"
+   "a5c1894119b412f035a7c33f1401ff9aa47315e5367562578b3297ef04483798"
   ],
   [
    "app/clips.js",
-   "d65bf47923d8b5f724dbf6f4c6ac5503662a7501989ef21e172da9d33fbf945c"
+   "380a94f5a439f5f2934c37cf3e0d5c063ea389353911b496e03b4883c7e48468"
   ],
   [
    "app/denker.js",
@@ -273,15 +277,19 @@ self.BATTLE = {
   ],
   [
    "app/missionen.js",
-   "5e48bd7aa86bb90c2ab04990db1e2643b82b61fb26fbf3d03ddb6e4ac6f5c6cf"
+   "2a0db87c5f2ae31c42dfa6d1020ee4e1d1cc528c1f69d05a20e5d1ba80b22223"
   ],
   [
    "app/pwa.js",
    "057e2eff0e2506924abe28f67299484eecd7f7be91fd5e0100f7ff9d1e29586d"
   ],
   [
+   "app/schlagwahl.js",
+   "2bf59b9d9d713d2a0929d7030a1e1c94ee11ae7967afe0b3c031b23cc0261f74"
+  ],
+  [
    "app/staende.js",
-   "16fe19c4dbf5a62e04a1985d58532e8ae77bcd7a6ee5f0e1cc90a8565d87fa79"
+   "85a29d9886d0aff842a1b78b072fd14ea064cdb1efae8d5a0f4184b1f548298e"
   ],
   [
    "app/stil.css",
@@ -337,7 +345,7 @@ self.BATTLE = {
   ],
   [
    "daten/karten/kronwerk.json",
-   "3e3f23f71e6218e1d28db0d1ca31803eeecea8db4b8d2604d93f8506ffbffa18"
+   "4e1936681784a83d620455320734d8e18e7ff433c0061e5a77ddfda4a7d90a23"
   ],
   [
    "daten/karten/senke.json",
@@ -1117,7 +1125,7 @@ self.BATTLE = {
   ],
   [
    "regeln/bot.js",
-   "c19d6e390926ca16ed9b3f04f0d64470c1fe26d8e468e68c2e762548b3db843a"
+   "aab373d09e021673e16ca628ea85f5896ef66fe07c0f08b756036669e2dc8d7f"
   ],
   [
    "regeln/erfahrung.js",
@@ -1133,7 +1141,7 @@ self.BATTLE = {
   ],
   [
    "regeln/regeln.js",
-   "6ee9b8e4f00e3a6167098bd4be66cdc519b7effb4833194e1da331fdff5010e6"
+   "5c6326b5ce0e9cb0e3344b7309db3c9a7e777a9d677f2ad045db37fe2c527d7e"
   ],
   [
    "symbole/symbol-180.png",

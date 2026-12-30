@@ -2,8 +2,9 @@
 import { macheRegeln, RUNDEN_MAX } from '../regeln/regeln.js';
 import { rang, bonus, RAENGE, SCHWELLEN, JE_RANG, nameVon, VETERAN } from '../regeln/erfahrung.js';
 import { macheBot } from '../regeln/bot.js';
-import { abstand } from '../regeln/hex.js';
+import { abstand, nachbarn } from '../regeln/hex.js';
 import { macheAnsicht } from '../ansicht/karte.js';
+import { SCHLAGFARBE } from '../ansicht/weltraum.js';
 import { macheVitrine } from '../ansicht/vitrine.js';
 import { STILE, ladeStil } from '../ansicht/stile/verzeichnis.js';
 import { macheAuswahl, ZURUECK } from './grafikstil.js';
@@ -15,7 +16,8 @@ import { PLAETZE, mangel, kampagneGut, packe, entpacke } from './staende.js';
 import { belohne, erforschbar, spezialitaeten, FUNDE, neueKampagne, stelleAuf, nachMission, fuerStufe, nachSprengkopf, nachVerlust, forsche, spezialisiere } from '../regeln/kampagne.js';
 import { macheFernspiel } from './fernspiel.js';
 import { AKTE, STUECKE, MISSIONEN, FILME, FUNDTEXT, folgeVon } from './missionen.js';
-import { clipZu, clipNachMission, fassung, mussSpielen } from './clips.js';
+import { clipZu, clipNachMission, fassung, mussSpielen, WAFFENFILM } from './clips.js';
+import { WAFFEN, richtungZu } from './schlagwahl.js';
 import { hebeAn, erledigt, naechste, lage, bilanzVon, nachSieg, nachZuendung, SPRENGKOPF } from './fortschritt.js';
 import { ORTE, weltkarte, besitz } from './welt.js';
 const mission = n => MISSIONEN.find(m => m.datei === n), NAMEN = MISSIONEN.map(m => m.datei);
@@ -32,7 +34,7 @@ const KARTEN = [
   { datei: 'taeler', name: 'Zwei Täler', text: 'Mittel. Je eine Fabrik, zwei freie Bergwerke, Gebirge in der Mitte. Der Rundenbeginn wechselt.' },
   { datei: 'senke', name: 'Verseuchte Senke', text: 'Lang. Je eine Fabrik, dazu zwei freie Fabriken und zwei Bergwerke im verseuchten Land. Der Rundenbeginn wechselt.' },
   { datei: 'inselmeer', name: 'Probekarte: Inselmeer', text: 'Zum Ausprobieren. Zwei Ufer, vier Inseln, dazu Schiffe, U-Boote, Abfangjäger und Bomber. Über tiefem Meer zählt der Treibstoff. Der Rundenbeginn wechselt.' },
-  { datei: 'kronwerk', name: 'Probekarte: Kronwerk', text: 'Zum Ausprobieren. Jede Partei hat ein Sondergebäude und kann dort ihre Sondereinheit bauen. Auch die Pflanzen sind spielbar.', parteien: true },
+  { datei: 'kronwerk', name: 'Probekarte: Kronwerk', text: 'Zum Ausprobieren. Jede Partei hat ein Sondergebäude und kann dort ihre Sondereinheit bauen. Wer ein Kontrollzentrum hält, ruft einmal seine Weltraumwaffe. Auch die Pflanzen sind spielbar.', parteien: true },
 ];
 if (new URLSearchParams(location.search).has('bildrate')) KARTEN.push({ datei: '../messung/bildrate', name: 'Bildratentest', text: '18×24 Felder, 96 Einheiten. Nur zum Messen, B/s steht oben im Bild.' });
 const STAERKE = { leicht: 'Leicht', mittel: 'Mittel', schwer: 'Schwer' };
@@ -173,16 +175,19 @@ let sat = null;
 const satWahl = () => (sat && sat.p === p && p.schritt === 'zug' ? sat : null);
 const satBefehl = () => (p.schritt === 'zug' ? p.zuege.find(b => b.art === 'satellit') : null);
 const SAT = {
-  orbital: ['Orbitalschlag', () => 'Nur einmal. Trifft am Ende deines nächsten Zuges alles am Boden, auch deine Einheiten: im Ziel und daneben tödlich, zwei Felder weiter 50 LP. Auch Minen und Sperren sind dann weg. Alle sehen vorher, wo er einschlägt.', '#ff7050'],
+  orbital: ['Weltraumwaffe', w => `Nur einmal. ${WAFFEN[w].wahl} Trifft am Ende deines nächsten Zuges, auch deine Einheiten. Minen und Sperren sind dann weg. Alle sehen vorher, wo es einschlägt.`],
   aufklaerung: ['Aufklärung', () => `Deckt ein Gebiet auf, ${R.SATELLIT.radius} Felder um den Punkt, auch Minen und Wald. Gilt ab dem Ende des Kampfes für deine nächste Zielwahl und deinen nächsten Zug.`, '#8fe0ff'],
   stoerung: ['Störsignal', () => `Gegner im Gebiet sehen nur noch ein Feld weit, ${R.SATELLIT.radius} Felder um den Punkt. Der Gegner bemerkt die Störung.`, '#d890e0'],
   kapsel: ['Reparaturkapsel', () => `Bis zu ${R.SATELLIT.heilt} LP für eine Einheit am Boden, nach dem Kampf. Fällt sie vorher, ist die Kapsel verloren.`, GRUEN],
   material: ['Materialkapsel', () => `${R.SATELLIT.material} Material, nach dem Kampf.`],
 };
-const satName = b => SAT[b.einsatz][0];
-const umkreis = (z, m) => { const L = []; for (let y = 0; y < z.hoehe; y++) for (let x = 0; x < z.breite; x++) if (abstand(m.x, m.y, x, y) <= ((m.einsatz ?? m.art) === 'orbital' ? R.SCHLAG.length - 1 : R.SATELLIT.radius)) L.push({ x, y }); return L; };
+const satWaffe = z => R.weltraumwaffe(z, R.ziehende(z));
+const satName = b => (b.einsatz === 'orbital' ? WAFFEN[satWaffe(p.zustand)].name : SAT[b.einsatz][0]);
+/** Felder einer Weltraumwaffe: was am meisten Schaden nimmt, leuchtet kräftiger. q ist ein Signal oder ein Befehl der ziehenden Seite. */
+const schlaggebiet = (z, q, staerke, rand) => { const v = q.art === 'orbital' ? q : { ...q, waffe: satWaffe(z) }, L = R.schlagfelder(z, v), farbe = SCHLAGFARBE[v.waffe], voll = Math.max(...L.map(f => f.w)); return [{ felder: L.filter(f => f.w === voll), farbe, staerke, rand }, { felder: L.filter(f => f.w < voll), farbe, staerke: staerke * .55, rand: rand * .8 }].filter(g => g.felder.length); };
+const umkreis = (z, m) => { const L = []; for (let y = 0; y < z.hoehe; y++) for (let x = 0; x < z.breite; x++) if (abstand(m.x, m.y, x, y) <= R.SATELLIT.radius) L.push({ x, y }); return L; };
 /** Gebiete auf der Karte: laufende Einsätze, soweit diese Seite sie kennt, und der eigene Befehl für diese Phase. */
-const satGebiete = z => [...(offen().signale ?? []).map(q => ({ felder: umkreis(z, q), farbe: SAT[q.art][2], staerke: q.art === 'orbital' ? .3 : q.ruht ? .03 : .1, rand: q.art === 'orbital' ? .8 : q.ruht ? .12 : .3 })), ...[satBefehl()].filter(b => b?.x !== undefined).map(b => ({ felder: umkreis(z, b), farbe: SAT[b.einsatz][2], staerke: .18, rand: .5 }))];
+const satGebiete = z => [...(offen().signale ?? []).flatMap(q => (q.art === 'orbital' ? schlaggebiet(z, q, .5, 1) : { felder: umkreis(z, q), farbe: SAT[q.art][2], staerke: q.ruht ? .03 : .1, rand: q.ruht ? .12 : .3 })), ...[satBefehl()].filter(b => b?.x !== undefined).flatMap(b => (b.einsatz === 'orbital' ? schlaggebiet(z, b, .45, .9) : { felder: umkreis(z, b), farbe: SAT[b.einsatz][2], staerke: .18, rand: .5 }))];
 /** Einsätze der Satelliten: auswählen, zurücknehmen oder nachsehen, wann sie wieder bereit sind. */
 function satellitenblatt() {
   const s = amZug(), z = plan().zustand, ab = R.satellitAb(z, s), da = satBefehl(), L = da ? null : R.einsaetze(z), schluss = knopf('Zurück zur Karte', () => { zu(); zeichne(); }, { haupt: true });
@@ -193,7 +198,7 @@ function satellitenblatt() {
     if (n === 'orbital' && !L.orbital) continue;
     const geht = n === 'kapsel' ? L.kapsel.length : L[n]; if (n === 'stoerung' && !z.nebel) continue;
     const b = knopf('', () => { wahl = ziel = fremd = werk = null; sat = { p, einsatz: n }; zu(); if (n === 'material') satBestaetige(); else { ton('tipp'); zeichne(); } }, { aus: !geht });
-    b.innerHTML = `<b>${SAT[n][0]}</b><br><span>${geht ? SAT[n][1]() : 'Keine deiner Bodeneinheiten ist beschädigt.'}</span>`; $('einsaetze').append(b);
+    b.innerHTML = `<b>${satName({ einsatz: n })}</b><br><span>${geht ? SAT[n][1](satWaffe(z)) : 'Keine deiner Bodeneinheiten ist beschädigt.'}</span>`; $('einsaetze').append(b);
   }
 }
 function satBestaetige() {
@@ -302,11 +307,13 @@ function zeichne() {
   if (mitte && (Q.rest !== null || umkreisAn || (u && R.traegtKopf(z, u)))) gruppen.push({ felder: imKreis(z, mitte), farbe: Q.rest !== null ? ROT : GOLD, staerke: Q.rest !== null ? .26 : .14, rand: Q.rest !== null ? .85 : .5 });
   const w = satWahl(); gruppen.push(...satGebiete(z), ...baustellen(z).map(g => ({ felder: [g], farbe: g.seite === s ? GOLD : ROT, staerke: .55, rand: .9 })));
   if (w) {
-    const [name, was, farbe] = SAT[w.einsatz], kapsel = w.einsatz === 'kapsel', L = kapsel ? R.einsaetze(z).kapsel.map(id => R.einheit(z, id)) : [], fertig = kapsel ? w.id !== undefined : w.x !== undefined;
+    const name = satName(w), [, was, farbe] = SAT[w.einsatz], schlag = w.einsatz === 'orbital', linie = schlag && satWaffe(z) === 'staebe', kapsel = w.einsatz === 'kapsel', L = kapsel ? R.einsaetze(z).kapsel.map(id => R.einheit(z, id)) : [], fertig = kapsel ? w.id !== undefined : w.x !== undefined && (!linie || w.richtung !== undefined);
     if (kapsel) gruppen.push({ felder: L.filter(v => v.id !== w.id), farbe, staerke: .4 }, { felder: L.filter(v => v.id === w.id), farbe: HELL, staerke: .6 });
+    else if (linie && w.x !== undefined && !fertig) gruppen.push({ felder: nachbarn(w.x, w.y).map(([x, y]) => ({ x, y })).filter(q => q.x >= 0 && q.y >= 0 && q.x < z.breite && q.y < z.hoehe), farbe: SCHLAGFARBE.staebe, staerke: .35, rand: .8 }, { felder: [w], farbe: HELL, staerke: .6 });
+    else if (fertig && schlag) gruppen.push(...schlaggebiet(z, w, .55, 1), { felder: [w], farbe: HELL, staerke: .45 });
     else if (fertig) gruppen.push({ felder: umkreis(z, w), farbe, staerke: .3, rand: .5 }, { felder: [w], farbe: HELL, staerke: .5 });
     const v = fertig && kapsel && R.einheit(z, w.id);
-    fuss(`<b>${name}</b><br>${v ? `${voll(v)}: ${v.lp} LP, nach der Kapsel ${Math.min(100, v.lp + R.SATELLIT.heilt)}, falls sie im Kampf nichts abbekommt.` : fertig ? was() : kapsel ? 'Tippe eine grün leuchtende Einheit an.' : 'Tippe auf die Mitte des Gebiets.'}`, [zurueck, knopf('Bestätigen', satBestaetige, { haupt: true, aus: !fertig })]);
+    fuss(`<b>${name}</b><br>${v ? `${voll(v)}: ${v.lp} LP, nach der Kapsel ${Math.min(100, v.lp + R.SATELLIT.heilt)}, falls sie im Kampf nichts abbekommt.` : fertig ? (linie ? 'Alles auf der Linie wird getroffen. Tippe woandershin, um sie zu drehen.' : was(satWaffe(z))) : kapsel ? 'Tippe eine grün leuchtende Einheit an.' : w.x !== undefined ? 'Jetzt die Richtung: Tippe ein Feld neben dem Ziel an.' : `Tippe auf die Mitte ${linie ? 'der Linie' : 'des Gebiets'}.`}`, [zurueck, ...(linie && w.x !== undefined ? [knopf('Drehen', () => { w.richtung = ((w.richtung ?? -1) + 1) % 3; ton('tipp'); zeichne(); })] : []), knopf('Bestätigen', satBestaetige, { haupt: true, aus: !fertig })]);
     zurueck.disabled = false;
   } else if (f?.freund) {
     gruppen.push({ felder: [f], farbe: GRUEN }, { felder: schussfelder(f), farbe: GRUEN, staerke: .15 });
@@ -375,7 +382,9 @@ function tippe(feld) {
   if (!feld) { wahl = ziel = fremd = null; return zeichne(); }
   const [x, y] = feld, s = amZug(), zugPhase = p.schritt === 'zug', z = zugPhase ? plan().zustand : offen(), u = R.aufFeld(z, x, y);
   if (w) {
-    if (w.einsatz !== 'kapsel') { if (w.x === x && w.y === y) return satBestaetige(); Object.assign(w, { x, y }); } else if (u && R.einsaetze(z).kapsel.includes(u.id)) { if (w.id === u.id) return satBestaetige(); w.id = u.id; } else return;
+    if (w.einsatz !== 'kapsel') { const linie = w.einsatz === 'orbital' && satWaffe(z) === 'staebe';
+      if (w.x === x && w.y === y) { if (!linie || w.richtung !== undefined) return satBestaetige(); return; }
+      if (linie && w.x !== undefined) w.richtung = richtungZu(w, { x, y }); else Object.assign(w, { x, y }); } else if (u && R.einsaetze(z).kapsel.includes(u.id)) { if (w.id === u.id) return satBestaetige(); w.id = u.id; } else return;
     ton('tipp'); return zeichne();
   }
   if (zugPhase && wahl && (!u || (arbeit(wahl) && u.id !== wahl) || (u.seite === s && u.id !== wahl))) {
@@ -450,7 +459,7 @@ function fabrikblatt(x, y) {
   }
 }
 function nimmZurueck() {
-  const w = satWahl(); if (w) { if (w.x === undefined && w.id === undefined) sat = null; else delete w.x, delete w.y, delete w.id; }
+  const w = satWahl(); if (w) { if (w.richtung !== undefined) delete w.richtung; else if (w.x === undefined && w.id === undefined) sat = null; else delete w.x, delete w.y, delete w.id; }
   else if (ziel !== null) ziel = null; else if (wahl && arbeit(wahl)) werk = null; else if (wahl || fremd) wahl = fremd = null; else { (p.schritt === 'zug' ? p.zuege : p.angriffe).pop(); sichere(); }
   zeichne();
 }
@@ -489,7 +498,7 @@ async function loese() {
   p = { ...p, zustand, zuege: [], angriffe: [], freunde: null, letzte: ich ? R.wahrnehmung(vorher, zustand, ereignisse, ich) : { vorher, ereignisse }, schritt: zustand.sieger ? 'ende' : !p.bot && !p.fern && R.wieder(zustand) ? 'weitergabe' : 'zug' }; if (p.fern) fern.naechstePhase(p); sichere();
   await wiederhole(true); if (p.schritt === 'ende') { ton('sieg'); siegerblatt(); } else bericht();
 }
-const satSatz = (e, n) => (e.einsatz === 'orbital' ? 'Orbitalschlag angekündigt. Er kommt in einer Runde, das Gebiet ist auf der Karte rot' : e.einsatz === 'aufklaerung' ? 'Satelliten klären ein Gebiet auf' : e.einsatz === 'stoerung' ? 'Störsignal: Im Gebiet sieht man nur noch ein Feld weit' : e.einsatz === 'material' ? `Materialkapsel: +${e.wert} Material` : e.id !== undefined ? `Reparaturkapsel für ${n(e.id)}: +${e.plus} LP` : 'Die Reparaturkapsel ist verloren, die Einheit gibt es nicht mehr');
+const satSatz = (e, n) => (e.einsatz === 'orbital' ? WAFFEN[e.waffe].gemeldet : e.einsatz === 'aufklaerung' ? 'Satelliten klären ein Gebiet auf' : e.einsatz === 'stoerung' ? 'Störsignal: Im Gebiet sieht man nur noch ein Feld weit' : e.einsatz === 'material' ? `Materialkapsel: +${e.wert} Material` : e.id !== undefined ? `Reparaturkapsel für ${n(e.id)}: +${e.plus} LP` : 'Die Reparaturkapsel ist verloren, die Einheit gibt es nicht mehr');
 /** Wer mit dem Fahrzeug oder Schiff untergegangen ist. */
 const ladung = (e, vorher) => { if (!e.mit?.length) return ''; const L = e.mit.map(id => R.einheit(vorher, id)), schiff = R.schwimmt(R.einheit(vorher, e.id) ?? { typ: e.typ }); return schiff ? `, mit ihm ${L.every(Boolean) ? L.map(voll).join(', ') : 'alles an Bord'}` : ', samt Trupp an Bord'; };
 const SONDERSATZ = {
@@ -528,7 +537,7 @@ function bericht() {
     else if (e.art === 'bemannt') L.push(`<b>${D.einheiten[e.typ].name} bemannt</b>: Das Schiff gehört jetzt dir`);
     else if (e.art === 'uebergelaufen') L.push(`<b>${n(e.id)} läuft zu ${e.seite === augen() ? 'uns' : 'den Menschen'} über</b>`);
     else if (e.art === 'fund') L.push(`<b>${n(e.id)} sichert einen Fund</b>`);
-    else if (e.art === 'einschlag') L.push(`<b>Orbitalschlag: ${e.treffer.length ? `${e.treffer.length} ${e.treffer.length === 1 ? 'Einheit' : 'Einheiten'} getroffen` : 'niemand getroffen'}</b>`);
+    else if (e.art === 'einschlag') L.push(`<b>${WAFFEN[e.waffe].name}: ${e.treffer.length ? `${e.treffer.length} ${e.treffer.length === 1 ? 'Einheit' : 'Einheiten'} getroffen` : 'niemand getroffen'}${e.bunker ? `, ${e.bunker.length === 1 ? 'ein Bunker' : `${e.bunker.length} Bunker`} zerstört` : ''}</b>`);
     else if (e.art === 'flut') L.push(`<b>Der Damm bricht: ${e.maschinen} Maschinen fortgespült</b>`);
     else if (e.art === 'geborgen') L.push(`${n(e.id)} birgt ${e.wert} Material`);
     else if (e.art === 'gebaut') L.push(`${SEITE[R.ziehende(vorher)].zeichen} ${D.einheiten[e.typ].name} gebaut`);
@@ -548,7 +557,7 @@ async function wiederhole(live = false) {
   const { vorher, ereignisse } = letzter(), bekannt = [...vorher.einheiten];
   for (const e of ereignisse) if (['gebaut', 'getrieben'].includes(e.art) || (e.art === 'uebergelaufen' && !bekannt.some(u => u.id === e.id))) bekannt.push({ id: e.id, typ: e.typ }); else if (e.art === 'verstaerkung') bekannt.push(...e.einheiten);
   const zeuge = p.bot ? (p.bot.seite === 'A' ? 'B' : 'A') : null, film = live && !p.fern ? e => clipZu(e, vorher, zeuge, D.einheiten) : () => null; // Beim erneuten Ansehen und in Fernpartien läuft kein Clip
-  for (const e of ereignisse) { const c = film(e) ?? (e.art === 'satellit' && e.einsatz === 'orbital' && !p.fern ? 'orbitalschlag' : null); if (c && faellig(c)) bereite(jetzt(c)); }
+  for (const e of ereignisse) { const c = film(e) ?? (e.art === 'satellit' && e.einsatz === 'orbital' && !p.fern ? WAFFENFILM[e.waffe] : null); if (c && faellig(c)) bereite(jetzt(c)); }
   spielt = true; ansicht.nebel(nebelbild(vorher, vorher.blick)); ansicht.nacht(R.istNacht(vorher)); kopf(vorher, 'Beide Pläne laufen ab', null); if (live) schritte(vorher, 'kampf'); else $('schritte').hidden = true;
   const weg = knopf('Überspringen', () => ansicht.ueberspringe(), { aus: true }); setTimeout(() => { weg.disabled = false; }, 1500);
   const k = [weg], n = id => NAME(id, bekannt);
@@ -557,7 +566,7 @@ async function wiederhole(live = false) {
     bewegt: () => `${n(e.id)} bewegt sich`, hinterhalt: () => `${n(e.id)} stößt ${vorher.nebel ? 'im Nebel auf einen Gegner' : 'auf ein getauchtes Boot'}`, verhindert: () => `${n(e.id)} kommt nicht zu ihrem Befehl`, mine: () => `${n(e.id)} gerät auf eine Mine: −${e.schaden} LP`, vermint: () => `${n(e.id)} legt eine Mine`, gesperrt: () => `${n(e.id)} baut eine Panzersperre`, geraeumt: () => `${n(e.id)} räumt eine ${e.sperre ? 'Panzersperre' : 'Mine'}`, verschwunden: () => `${n(e.id)} ${D.einheiten[bekannt.find(u => u.id === e.id)?.typ]?.taucht ? 'taucht ab' : 'verschwindet im Nebel'}`, angriff: () => `${n(e.id)} ${e.gezielt ? 'trifft' : 'schießt aus der Lauer auf'} ${n(e.ziel)}: −${e.schaden} LP`,
     ...Object.fromEntries(Object.entries(SONDERSATZ).map(([a, f]) => [a, () => f(e, n)])),
     satellit: () => satSatz(e, n), zerstoert: () => `${D.einheiten[e.typ].name} zerstört${ladung(e, vorher)}`, abgestuerzt: () => `${n(e.id)} stürzt ab: kein Treibstoff mehr`, repariert: () => `${n(e.id)} ${e.auf === undefined ? 'repariert' : 'an Deck repariert'}: +${e.plus} LP`, verseucht: () => `${n(e.id)} leidet im verseuchten Land: −${e.schaden} LP`,
-    befoerdert: () => `${n(e.id)} steigt auf: ${RAENGE[e.rang]}`, eingenommen: () => 'Gebäude eingenommen', fund: () => `${n(e.id)} sichert einen Fund`, flut: () => 'Der Damm bricht!', einschlag: () => 'Orbitalschlag!', entkommen: () => `${n(e.id)} entkommt`, gewachsen: () => `${n(e.id)} wächst mit der Sonne`, verstaerkung: () => `${SEITE[e.seite].name}: Verstärkung trifft ein`, uebergelaufen: () => `${n(e.id)} läuft über`, bemannt: () => (e.von ? `${n(e.von)} geht an Bord` : 'Ein Schiff ist bemannt'), getrieben: () => `Ein neuer Trieb: ${D.einheiten[e.typ].name}`, geborgen: () => `${n(e.id)} birgt ${e.wert} Material`, gebaut: () => `${D.einheiten[e.typ].name} gebaut`, eingestiegen: () => `${n(e.id)} steigt ein`, bau_blockiert: () => R.gebaeudeAuf(vorher, e.x, e.y)?.bau ? 'Die Sondereinheit wartet, bis das Feld frei ist' : `${R.gebaeudeAuf(vorher, e.x, e.y)?.art === 'hafen' ? 'Der Hafen' : 'Die Fabrik'} ist besetzt, es wird nichts gebaut`, ausgestiegen: () => `${n(e.id)} steigt aus`,
+    befoerdert: () => `${n(e.id)} steigt auf: ${RAENGE[e.rang]}`, eingenommen: () => 'Gebäude eingenommen', fund: () => `${n(e.id)} sichert einen Fund`, flut: () => 'Der Damm bricht!', einschlag: () => WAFFEN[e.waffe].ruf, entkommen: () => `${n(e.id)} entkommt`, gewachsen: () => `${n(e.id)} wächst mit der Sonne`, verstaerkung: () => `${SEITE[e.seite].name}: Verstärkung trifft ein`, uebergelaufen: () => `${n(e.id)} läuft über`, bemannt: () => (e.von ? `${n(e.von)} geht an Bord` : 'Ein Schiff ist bemannt'), getrieben: () => `Ein neuer Trieb: ${D.einheiten[e.typ].name}`, geborgen: () => `${n(e.id)} birgt ${e.wert} Material`, gebaut: () => `${D.einheiten[e.typ].name} gebaut`, eingestiegen: () => `${n(e.id)} steigt ein`, bau_blockiert: () => R.gebaeudeAuf(vorher, e.x, e.y)?.bau ? 'Die Sondereinheit wartet, bis das Feld frei ist' : `${R.gebaeudeAuf(vorher, e.x, e.y)?.art === 'hafen' ? 'Der Hafen' : 'Die Fabrik'} ist besetzt, es wird nichts gebaut`, ausgestiegen: () => `${n(e.id)} steigt aus`,
   })[e.art]?.();
   let blitz = null; await stelle(vorher); // nach einer Zündung steht sonst schon der Krater da
   if (!ereignisse.length) { $('info').innerHTML = '<b>Zuschauen</b><br>In dieser Phase ist nichts passiert.'; await new Promise(r => setTimeout(r, 1200)); }
@@ -618,7 +627,7 @@ const hilfetext = () => `<h2>So geht Battle</h2><ul>
 <li><b>Bunker (B).</b> Nur Einheiten, die Gebäude einnehmen, passen hinein. Sie haben dort 60 % Deckung, schießen stärker und ein Feld weiter. Artillerie und Sturmtrupps halbieren die Deckung.</li>
 <li><b>Minen und Sperren.</b> Pioniertrupp und Minenleger legen Minen und bauen Panzersperren auf Nachbarfeldern, je ${R.STELLUNG} Material statt einer Fahrt. Fremde Minen siehst du nicht, außer ein eigener Pionier steht direkt daneben. Eine Mine kostet ${R.MINE} LP. An Sperren kommen Räder und Ketten nicht vorbei, Beine nur langsam.</li>
 <li><b>Kontrollzentrum (K).</b> Wer es hält, steuert die alten Satelliten: alle ${R.SATELLIT.pause} Runden ein Einsatz beim Bewegen. Aufklärung deckt ein Gebiet auf, das Störsignal nimmt Gegnern im Nebel die Sicht, Kapseln bringen ${R.SATELLIT.material} Material oder bis zu ${R.SATELLIT.heilt} LP. Nach dem Einnehmen dauert es eine Runde, bis sie antworten.</li>
-<li><b>Orbitalschlag.</b> Nur in der Kampagne und nur einmal. Er schlägt eine Runde nach dem Befehl ein und trifft in zwei Feldern Umkreis alles am Boden, auch Eigene und auch in Bunkern. Beide Seiten sehen vorher, wo.</li>
+<li><b>Weltraumwaffen.</b> Nur in einer Mission und auf der Probekarte „Kronwerk“, einmal je Partei. Du rufst sie im Kontrollzentrum. Sie schlagen eine Runde nach dem Befehl ein und treffen alles am Boden, auch Eigene und auch in Bunkern. Beide Seiten sehen vorher, wo. Menschen: Wolframstäbe, fünf Felder in einer Linie, Straßen und Bunker darauf werden zu Trümmern. Maschinen: Orbitallaser, im Ziel und daneben tödlich, zwei Felder weiter 50 LP, Wald brennt ab. Pflanzen: Saatkomet, 60 LP im Ziel und 30 daneben, das Land ist danach verseucht, und im Ziel wächst ein Ableger.</li>
 <li><b>Sturmtrupp und Sturmgreifer</b> sind für den Nahkampf gebaut und nehmen Gebäude ein.</li>
 <li><b>Gelände</b> gibt Deckung und kostet Bewegung. Neben bewaffneten Gegnern kommt man langsamer voran. Verseuchtes Land schadet den Menschen.</li>
 <li><b>Bauen.</b> Tippe deine Fabrik (F) an und wähle eine Einheit. Sie erscheint nach dem Kampf, wenn das Feld dann frei ist.</li>
@@ -784,14 +793,14 @@ async function buehne() {
   await stelle(p.zustand); ansicht.nebel(nebelbild(p.zustand, blick())); ansicht.zeige(offen());
   await weiter();
 }
-/** Dieselbe Karte hat mit und ohne Stellungen andere Bauwerke, nach einer Zündung auch ein anderes Gelände. */
-const kartenart = z => z.karte + (z.ausbau ? '+' : '') + (z.partei ? z.partei.A + z.partei.B : '') + (z.sprengkopf?.gezuendet ? '!' : '') + (z.strahlung ? z.strahlung.join('') : '');
+/** Dieselbe Karte hat mit und ohne Stellungen andere Bauwerke, nach einer Zündung oder einer Weltraumwaffe auch ein anderes Gelände. */
+const kartenart = z => z.karte + (z.ausbau ? '+' : '') + (z.partei ? z.partei.A + z.partei.B : '') + (z.sprengkopf?.gezuendet ? '!' : '') + (z.strahlung ? z.strahlung.join('') : '') + (z.narben ? `*${z.narben.length}` : '');
 /** Baut die Ansicht für diesen Zustand, falls gerade eine andere steht. */
 async function stelle(z) {
   const art = kartenart(z); if (ansicht && ansichtKarte === art) return;
   ansicht?.weg(); const c = document.createElement('canvas'); $('feld').replaceChildren(c);
   const leicht = istLeicht() || spar;
-  ansicht = macheAnsicht(c, z, { leicht, macheStil, spar, modelle: 'modelle/', ziehende: v => R.ziehende(v), getaucht: (v, u) => R.getaucht(v, u), ton, titel: voll, gelaende: D.gelaende, raender: () => ({ oben: $('kopf').hidden ? 0 : $('kopf').offsetHeight, unten: $('fuss').hidden ? 0 : $('fuss').offsetHeight }) }); ansicht.gross = grossAn(); ansichtKarte = art; ansicht.aufTipp = tippe;
+  ansicht = macheAnsicht(c, z, { leicht, macheStil, spar, modelle: 'modelle/', ziehende: v => R.ziehende(v), getaucht: (v, u) => R.getaucht(v, u), schlagfelder: q => R.schlagfelder(z, q), ton, titel: voll, gelaende: D.gelaende, raender: () => ({ oben: $('kopf').hidden ? 0 : $('kopf').offsetHeight, unten: $('fuss').hidden ? 0 : $('fuss').offsetHeight }) }); ansicht.gross = grossAn(); ansichtKarte = art; ansicht.aufTipp = tippe;
   ansicht.nebel(z.blick ? null : nebelbild(z, blick())); ansicht.zeige(z === p.zustand ? offen() : z); ansicht.nacht(R.istNacht(z), true); await ansicht.bereit();
 }
 const auswahl = (id, L) => { for (const [titel, text, tu] of L) { const b = knopf('', tu); b.innerHTML = `<b>${titel}</b><br>${text}`; $(id).append(b); } };

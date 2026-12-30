@@ -48,7 +48,7 @@ export function mangel(p, D, karten) {
     && (z.gesperrt == null || (typeof z.gesperrt === 'object' && Object.entries(z.gesperrt).every(([s, L]) => seite(s) && liste(L) && L.every(n => typeof n === 'string'))))
     && (z.orbital == null || (z.satellit != null && ganz(z.orbital.A) && ganz(z.orbital.B)))
     && (z.satellit == null ? z.signale == null && !z.gebaeude.some(g => g.art === 'zentrum') : z.ausbau === true && ganz(z.satellit.A) && ganz(z.satellit.B) && liste(z.signale) && z.signale.every(q => q && ['aufklaerung', 'stoerung', 'orbital'].includes(q.art) && seite(q.seite) && im(z)(q) && ganz(q.rest) && (q.ruht === undefined || (q.ruht === true && z.beginn === 'wechsel')) && schlagGut(q)))
-    && (z.brand == null || (liste(z.brand) && z.brand.every(im(z))))
+    && (z.narben == null || (liste(z.narben) && z.narben.every(f => im(z)(f) && Object.values(WELTRAUMWAFFE).includes(f.waffe))))
     && (z.flut == null || maske(z.flut, z))
     && (z.wellen == null || (liste(z.wellen) && z.wellen.every(w => w && seite(w.seite) && ganz(w.runde) && liste(w.einheiten) && w.einheiten.every(u => u && Object.hasOwn(D.einheiten, u.typ) && ganz(u.x) && ganz(u.y)))))
     && (z.partei == null || [z.partei.A, z.partei.B].every(n => Object.values(SONDERBAU).includes(n)))

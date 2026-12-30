@@ -998,18 +998,20 @@ export function macheRegeln(D) {
     return c === 'G' ? c : 'WRH'.includes(c) || haus.some(g => g.x === x && g.y === y) ? 'T' : 'V';
   }).join(''));
 
-  /** Was ein Schlag am Gelände ändert: { felder: [[x, y, Gelände]], bunker? }. Der frühere Orbitalschlag alter Spielstände ändert nichts. */
+  /**
+   * Was ein Schlag am Gelände ändert: { felder: [[x, y, Gelände]], bunker? }. Der frühere Orbitalschlag alter Spielstände ändert nichts.
+   * z.narben merkt sich für die Darstellung, welche Waffe welches Land getroffen hat. Auf die Regeln wirken nur die geänderten Felder.
+   */
   function nachSchlag(z, q) {
     if (!q.waffe) return {};
     const felder = [], weg = [];
     for (const { x, y } of schlagfelder(z, q)) {
       const g = gebaeudeAuf(z, x, y), c = z.gelaende[y][x];
+      if (abstand(q.x, q.y, x, y) > 1 && q.waffe === 'laser') continue; // Im zweiten Ring gibt es Schaden, aber kein Feuer
+      if ((!g || g.art === 'bunker') && !'~MN'.includes(c) && !(z.narben ??= []).some(f => f.x === x && f.y === y && f.waffe === q.waffe)) z.narben.push({ x, y, waffe: q.waffe });
       if (q.waffe === 'staebe') { if (g?.art === 'bunker') weg.push(g); if (g ? g.art === 'bunker' : c === 'P') felder.push([x, y, 'T']); }
-      else if (q.waffe === 'laser') {
-        if (abstand(q.x, q.y, x, y) > 1 || g || '~MN'.includes(c)) continue;
-        if (c === 'W') felder.push([x, y, 'E']);
-        if (!(z.brand ??= []).some(f => f.x === x && f.y === y)) z.brand.push({ x, y }); // Nur zum Ansehen, die Spur kostet nichts
-      } else if (!g && !'~MNAGKV'.includes(c)) felder.push([x, y, 'V']); // Wasser, Strand, Fels und Krater bleiben, was sie sind
+      else if (q.waffe === 'laser') { if (!g && c === 'W') felder.push([x, y, 'E']); }
+      else if (!g && !'~MNAGKV'.includes(c)) felder.push([x, y, 'V']); // Wasser, Strand, Fels und Krater bleiben, was sie sind
     }
     if (weg.length) z.gebaeude = z.gebaeude.filter(g => !weg.includes(g));
     if (felder.length) z.gelaende = z.gelaende.map((r, y) => [...r].map((c, x) => felder.find(f => f[0] === x && f[1] === y)?.[2] ?? c).join(''));

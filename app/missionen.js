@@ -478,6 +478,10 @@ export const FILME = {
   satelliten: { kurz: true, name: 'Das Kontrollzentrum', text: [[0.4, 'Die alte Station antwortet.']] },
   satellit_all: { kurz: true, name: 'Der erste Blick von oben', text: [[0.4, 'Da oben hört uns noch etwas.']] },
   orbitalschlag: { kurz: true, name: 'Orbitalschlag', text: [] },
+  // Weltraumwaffen: es läuft der Film der Seite, die feuert.
+  orbital_staebe: { kurz: true, ohneCursor: true, name: 'Wolframstäbe', text: [[0.4, 'Ziel bestätigt.'], [2.8, ''], [6.2, 'Kein Sprengstoff. Nur Gewicht.'], [10.4, ''], [21.4, 'Danach war es still.'], [24.4, '']] },
+  orbital_laser: { kurz: true, ohneCursor: true, name: 'Orbitallaser', text: [[0.4, 'ZIEL ERFASST'], [3.6, ''], [8, 'LADUNG: 100 %'], [11.4, ''], [20.2, 'ZIEL ENTFERNT'], [23.8, '']] },
+  orbital_saat: { kurz: true, ohneCursor: true, name: 'Saatkomet', text: [[0.6, 'Etwas hat gerufen.'], [3.2, ''], [6.6, 'Es hat lange gewartet.'], [9.8, ''], [16.4, 'Jetzt wächst es hier.'], [20.4, '']] },
   forschung_pioniere: { kurz: true, name: 'Forschung: Pioniere', text: [[0.4, 'Neues aus den Laboren: Pioniere']] },
   forschung_waffen: { kurz: true, name: 'Forschung: Waffen', text: [[0.4, 'Neues aus den Laboren: Waffen']] },
   forschung_buendnis: { kurz: true, name: 'Forschung: Bündnis', text: [[0.4, 'Neues aus den Laboren: Bündnis']] },

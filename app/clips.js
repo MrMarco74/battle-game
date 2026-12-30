@@ -1,13 +1,15 @@
 // Wann welcher kurze Clip läuft. Ohne Oberfläche, damit es sich prüfen lässt. Regeln und Spielstände bleiben unberührt.
 const LEGENDE = 4;
+/** Film der Seite, die feuert. Ohne Waffe: angekündigter Schlag aus einem älteren Spielstand. */
+export const WAFFENFILM = { staebe: 'orbital_staebe', laser: 'orbital_laser', komet: 'orbital_saat', undefined: 'orbitalschlag' };
 
 /**
  * Clip zu einem Ereignis der Wiedergabe oder null. seite ist, wer zuschaut (A oder B), null heißt: beide an einem Gerät.
- * Gezeigt wird nur, was diese Seite selbst erreicht hat. Den Orbitalschlag sehen ohnehin alle.
+ * Gezeigt wird nur, was diese Seite selbst erreicht hat. Eine Weltraumwaffe sehen ohnehin alle.
  */
 export function clipZu(e, vorher, seite, einheiten) {
   const unser = s => seite === null || s === seite;
-  if (e.art === 'einschlag') return 'orbitalschlag';
+  if (e.art === 'einschlag') return WAFFENFILM[e.waffe];
   if (e.art === 'satellit' && e.einsatz === 'aufklaerung' && unser(e.seite)) return 'satellit_all';
   if (e.art === 'eingenommen') return unser(e.seite) && vorher.gebaeude.some(g => g.x === e.x && g.y === e.y && g.art === 'zentrum') ? 'satelliten' : null;
   if (e.art === 'befoerdert' && e.rang === LEGENDE) { // Das Bild zeigt einen Panzer der Menschen

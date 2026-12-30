@@ -367,7 +367,7 @@ export function macheBot(D, R) {
     }
 
     if (!S.freund) {
-      const einsatz = satellitenplan(z, S, s, zuege, feinde);
+      const einsatz = satellitenplan(z, S, s, zuege, feinde, reihe);
       if (einsatz) zuege.push(einsatz);
       if (kopf) for (const k of kopf.brauche) besorge(z, s, zuege, k);
       baue(z, S, s, w, zuege, vermutet, offen, reihe);
@@ -537,7 +537,7 @@ export function macheBot(D, R) {
   // weit: So weit neben einem Gegner darf das Ziel liegen. ab: Ab diesem erwarteten Wert feuert er. Die Linie und der schwache Komet treffen weniger als der Laser.
   const SCHLAGWAHL = { staebe: { weit: 2, ab: 350 }, laser: { weit: 1, ab: 600 }, komet: { weit: 1, ab: 200 } };
   /** Einsatz der Satelliten: der mit dem größten geschätzten Nutzen in Material. Kennt nur, was z zeigt. */
-  function satellitenplan(z, S, s, zuege, feinde) {
+  function satellitenplan(z, S, s, zuege, feinde, reihe) {
     const L = R.einsaetze(z);
     if (!L) return null;
     const befehl = b => ({ art: 'satellit', ...b });
@@ -550,7 +550,7 @@ export function macheBot(D, R) {
       if (waffe === 'staebe') for (const g of z.gebaeude) if (g.art === 'bunker') plus(g.x, g.y, g.seite === s ? -GEBAEUDEWERT.bunker : g.seite ? GEBAEUDEWERT.bunker : 0);
       const orte = new Map(); // Felder, von denen aus der Schlag einen bekannten Gegner trifft
       for (const q of [...feinde, ...(z.spuren?.[s] ?? [])]) for (let y = Math.max(0, q.y - weit); y <= Math.min(z.hoehe - 1, q.y + weit); y++) for (let x = Math.max(0, q.x - weit); x <= Math.min(z.breite - 1, q.x + weit); x++) if (abstand(q.x, q.y, x, y) <= weit) orte.set(x + ',' + y, { x, y });
-      for (const { x, y } of orte.values()) for (const richtung of waffe === 'staebe' ? [0, 1, 2] : [undefined]) {
+      for (const { x, y } of reihe([...orte.values()])) for (const richtung of waffe === 'staebe' ? [0, 1, 2] : [undefined]) {
         const p = R.schlagfelder(z, { x, y, waffe, richtung }).reduce((n, f) => n + (last.get(f.x + ',' + f.y) ?? 0) * f.w / 100, 0);
         if (p >= ab) nimm(p, { einsatz: 'orbital', x, y, ...(richtung === undefined ? {} : { richtung }) });
       }
