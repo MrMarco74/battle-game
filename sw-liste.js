@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29-see-probe",
- "stand": "763aa8fe3d",
+ "stand": "f21a9edabd",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -249,7 +249,7 @@ self.BATTLE = {
   ],
   [
    "app/app.js",
-   "1c1a09d781dd91e49c55c9c8799621d932edba1a07dc845a82fb670ef120c0f9"
+   "ba528536b201f0be21da93e858d544dd2283e699a747974f0f4c4adcc2088d9e"
   ],
   [
    "app/clips.js",
@@ -269,7 +269,7 @@ self.BATTLE = {
   ],
   [
    "app/fortschritt.js",
-   "070a6c842eab8d74fee2a269073dad4cdc0bc8ed891abc852a0ac41591ea4f06"
+   "5eea62445982e739deed074dff5c37ebf30b854ff89d27f270acf0d6dad0badd"
   ],
   [
    "app/grafikstil.js",
@@ -277,7 +277,7 @@ self.BATTLE = {
   ],
   [
    "app/missionen.js",
-   "c6a389ace6b3e5b4009b55d3b3e7039de62834e2417a0e334ef95ddbba98312e"
+   "9d27da0754ba9d024786ceeae92072bab6d58366814e468536d04524923b8500"
   ],
   [
    "app/pwa.js",
@@ -313,7 +313,7 @@ self.BATTLE = {
   ],
   [
    "app/welt.js",
-   "5ad78b00db026b27628a4a7f5561e67696e0c66fd98daf75b2926b7ba398322c"
+   "63a0393c8c5b17ba6956d95852dfdbf774afcbf30a655fda114a10e2316189fb"
   ],
   [
    "bilder/schriftzug.webp",

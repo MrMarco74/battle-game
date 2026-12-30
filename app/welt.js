@@ -105,12 +105,12 @@ export function namensplatz(n, text, namen) {
   return { x: 0, y: 6.9 };
 }
 /** Baut die Karte. frisch ist ein gerade erobertes Gebiet, das sichtbar die Farbe wechselt. */
-export function weltkarte(k, M, { frisch = null, gewaehlt = null, tippe }) {
+export function weltkarte(k, M, { frisch = null, gewaehlt = null, laeuft = null, tippe }) {
   const da = M.filter(m => ORTE[m.datei]), namen = ['bunker', ...da.map(m => m.datei)], { wem, felder } = gebiete(namen), jetzt = besitz(k, M), vor = { ...jetzt };
   if (frisch && ORTE[frisch]) vor[frisch] = ORTE[frisch].vorher ?? 'B';
   const d = document.createElement('div'); d.className = 'welt'; const c = document.createElement('canvas'), q = maleRelief(); c.width = q.width; c.height = q.height; c.getContext('2d').drawImage(q, 0, 0);
   const s = neu('svg', { viewBox: `0 ${-NORD} ${BREITE} ${HOEHE + NORD}`, role: 'group', 'aria-label': 'Weltkarte' }); d.append(c, s);
-  const zustand = n => (n === 'bunker' ? 'erledigt' : lage(k, M.find(m => m.datei === n), M)), P = {};
+  const zustand = n => (n === 'bunker' ? 'erledigt' : lage(k, M.find(m => m.datei === n), M, laeuft)), P = {};
   for (const n of namen) {
     const zug = felder[n].map(([a, b]) => { const [x, y] = mitte(a, b); return 'M' + ECKEN.map(([u, v]) => `${(x + u * 1.02).toFixed(2)} ${(y + v * 1.02).toFixed(2)}`).join('L') + 'Z'; }).join('');
     P[n] = neu('path', { d: zug, class: `gebiet ${vor[n]} ${zustand(n)}${n === gewaehlt ? ' gewaehlt' : ''}`, 'data-ort': n }, s); P[n].onclick = () => tippe(n);

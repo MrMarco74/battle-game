@@ -495,4 +495,23 @@ export const FILME = {
   forschung_buendnis_lang: { kurz: true, ohneCursor: true, name: 'Forschung: Bündnis', text: [[4.8, 'Neues aus den Laboren: Bündnis'], [8.6, '']] },
   legende_lang: { kurz: true, ohneCursor: true, name: 'Legende', text: [[9.2, 'Aus einem Rekruten ist eine Legende geworden.'], [13, '']] },
   gebiet_erobert_lang: { kurz: true, ohneCursor: true, name: 'Erobertes Land', text: [[9.2, 'Dieses Land gehört wieder uns.'], [13, '']] },
+  // Kinofassungen der Geschichte: beim allerersten Mal statt des kürzeren Films, siehe einmal() in app.js.
+  tal_lang: { ohneCursor: true, name: 'Das grüne Tal', text: [
+    [0.8, 'Davon hatten wir im Bunker geträumt.'], [4.3, ''], [10.4, '„Dort gehen wir nicht hinein“, sagte der Wecker.'], [14.4, ''], [25.1, 'Dann drehte sich eine Blüte nach uns um.'], [28.9, ''], [35.1, 'Wir waren nicht die Ersten.'], [38.8, ''],
+  ] },
+  wurzel_lang: { ohneCursor: true, name: 'Wurzelsprache', text: [
+    [0.8, 'Wir hatten eine Wurzel mitgenommen. Und eine Frage.'], [4.3, ''], [5.1, 'Beim Wecker schlug sie zu.'], [8.7, ''], [9.5, 'Bei mir nicht.'], [13, ''], [13.9, 'Sie kannten nur Maschinen. Jahrtausendelang.'], [17.6, ''], [18.5, 'Also schalteten wir die Motoren ab.'], [22.6, ''], [39.8, 'Und sie hörten uns zum ersten Mal.'], [43.6, ''],
+  ] },
+  wurzel_wartet_lang: { ohneCursor: true, name: 'Wurzelsprache', text: [
+    [0.8, 'Wir hatten eine Wurzel mitgenommen. Und eine Frage.'], [4.3, ''], [5.1, 'Beim Wecker schlug sie zu.'], [8.7, ''], [9.5, 'Bei mir nicht.'], [13, ''], [13.9, 'Sie kannten nur Maschinen. Jahrtausendelang.'], [17.6, ''], [18.5, 'Also schalteten wir die Motoren ab.'], [22.6, ''], [39.8, 'Sie schlugen nicht zu. Noch nicht.'], [43.6, ''],
+  ] },
+  flut_lang: { ohneCursor: true, name: 'Die Flut', text: [
+    [0.8, 'Der Damm war älter als ihr Befehl.'], [4, ''], [10.2, 'Er hielt länger, als wir dachten.'], [14, ''], [20.91, 'Dann nicht mehr.'], [23.71, ''], [28.81, 'Sie hatten nie gelernt, vor Wasser wegzulaufen.'], [32.61, ''], [33.31, 'Tausend Augen. Dann keins.'], [37.01, ''], [41.31, 'Zum ersten Mal standen wir zu dritt.'], [45.11, ''],
+  ] },
+  sieg_lang: { ohneCursor: true, name: 'Stille', text: [
+    [21.4, 'Der Befehl war zu Ende.'], [25, ''], [35.4, 'Er fragte, was man jetzt tut. Ich wusste es nicht.'], [39.4, ''], [44.2, 'Wir blieben oben.'], [47.7, ''],
+  ] },
+  mond_lang: { name: 'Rückfallebene', text: [
+    [0.8, 'EARTH CONTROL: SIGNAL LOST'], [3.8, ''], [9.04, 'EARTH FORCES: ELIMINATED'], [13.14, ''], [18.8, 'DIRECTIVE: UNCHANGED'], [23.3, ''], [28.14, 'ACTIVATING FALLBACK'], [30.04, ''],
+  ] },
 };

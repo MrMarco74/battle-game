@@ -73,3 +73,9 @@ test('Weltkarte: Im Norden verdeckt kein Name die Marke eines Nachbarn', () => {
     for (const n of NAMEN) if (n !== m.datei) assert.ok(Math.abs(ORTE[n].x - o.x - p.x) > halb + 2.9 || Math.abs(ORTE[n].y - o.y - p.y + 1.3) > 4.4, `${m.name} über ${n}`);
   }
 });
+test('Ein angefangener Kampf bleibt offen, auch wenn das Meer nun davor liegt', () => {
+  const vor = NAMEN.slice(0, NAMEN.indexOf('d1')).filter(n => !MEER.some(m => m.datei === n)), k = { erledigt: vor, bilanz: {} }, d1 = MISSIONEN.find(m => m.datei === 'd1');
+  assert.equal(lage(k, d1, MISSIONEN), 'gesperrt'); assert.equal(lage(k, d1, MISSIONEN, 'd1'), 'offen');
+  assert.equal(lage(k, MISSIONEN.find(m => m.datei === 'd2') ?? MISSIONEN.at(-1), MISSIONEN, 'd1'), 'gesperrt');
+  assert.equal(lage({ ...k, erledigt: [...vor, 'd1'] }, d1, MISSIONEN, 'd1'), 'erledigt');
+});

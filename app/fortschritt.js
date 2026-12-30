@@ -24,10 +24,12 @@ export const SPRENGKOPF = 'p5';
 export const verloren = (k, name) => name === SPRENGKOPF && k.sprengkopf === 'lager' && !erledigt(k, name);
 /** Wo er gezündet hat. Steht der Ausgang fest, ändert ihn kein späterer Kampf mehr. */
 export const nachZuendung = (k, ort) => ({ ...k, sprengkopf: k.sprengkopf ?? ort });
-/** erledigt, offen, gesperrt oder verloren. Nebenkämpfe öffnen sich nach der Mission in „ab“ und bleiben offen. */
-export function lage(k, m, M) {
+/** erledigt, offen, gesperrt oder verloren. Nebenkämpfe öffnen sich nach der Mission in „ab“ und bleiben offen.
+    laeuft ist die Mission eines angefangenen Kampfes: Er bleibt offen, auch wenn ein Update neue Missionen davor gesetzt hat. */
+export function lage(k, m, M, laeuft = null) {
   if (erledigt(k, m.datei)) return 'erledigt';
   if (verloren(k, m.datei)) return 'verloren';
+  if (m.datei === laeuft) return 'offen';
   if (m.neben) return erledigt(k, m.ab) ? 'offen' : 'gesperrt';
   const n = naechste(k, M); return !n || M.indexOf(m) <= M.indexOf(n) ? 'offen' : 'gesperrt';
 }

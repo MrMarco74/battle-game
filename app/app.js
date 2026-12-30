@@ -898,7 +898,7 @@ function kampagne(frisch = null) {
     knopf('Zurück', start),
   ]);
   const zeige = name => {
-    const m = mission(name), wie = m ? lage(k, m, MISSIONEN) : null, q = k.bilanz[name], hier = laeuft?.kampagne.mission === name, tot = tafel(k.stand.tafel.filter(g => g.mission === name)).replace('Gedenktafel', 'Hier gefallen');
+    const m = mission(name), wie = m ? lage(k, m, MISSIONEN, laeuft?.kampagne.mission) : null, q = k.bilanz[name], hier = laeuft?.kampagne.mission === name, tot = tafel(k.stand.tafel.filter(g => g.mission === name)).replace('Gedenktafel', 'Hier gefallen');
     const ziel = laeuft ? mission(laeuft.kampagne.mission) : n, weiter = () => { if (ziel) $('ort').append(knopf(`Weiter: ${ziel.name}`, () => zeige(ziel.datei), { haupt: true })); }; // wo nichts zu tun ist, geht es hier zum laufenden Kampf oder zur nächsten Mission
     welt.waehle(name);
     if (!m) { $('ort').innerHTML = `<h3>${ORTE[name].name}</h3><p>Hier sind wir aufgewacht. Von hier geht es nach Norden.</p>`; return weiter(); }
@@ -912,7 +912,7 @@ function kampagne(frisch = null) {
     const los = () => besprechung(k, name);
     $('ort').append(knopf(hier ? 'Mission von vorn' : 'Mission beginnen', laeuft && !hier ? () => blatt(`<h2>Laufenden Kampf abbrechen?</h2><p>„${mission(laeuft.kampagne.mission).name}“ ist noch nicht entschieden. Beginnst du hier, musst du dort von vorn anfangen.</p>`, [knopf('Hier beginnen', los), zurueck]) : los, { haupt: !hier }));
   };
-  const welt = weltkarte(k, MISSIONEN, { frisch, tippe: zeige }); $('blatt').firstChild.prepend(welt);
+  const welt = weltkarte(k, MISSIONEN, { frisch, laeuft: laeuft?.kampagne.mission, tippe: zeige }); $('blatt').firstChild.prepend(welt);
   zeige(frisch ?? laeuft?.kampagne.mission ?? n?.datei ?? 'bunker');
 }
 /** Filme zu Missionen laufen je Kampagne einmal von selbst, danach nur auf Wunsch. */
@@ -959,8 +959,8 @@ function vorbereitung(k, name) {
   const u = k.stand.kader[i];
   return waehle(`<h2>${u.kann?.length ? 'Eine Legende wählt ihre zweite Spezialität' : 'Eine Elite wählt ihre Spezialität'}</h2><p><b>${voll({ ...u, seite: 'A' })}</b>, ${abschuesse(u)}. Die Wahl gilt für immer.</p>`, spezialitaeten(u, D.technik), n => spezialisiere(k.stand, i, n));
 }
-/** Spielt einen Film, der in dieser Kampagne noch nicht lief. Liefert true, wenn er läuft. */
-const einmal = (name, danach) => { if (!name || gesehen().includes(name)) return false; speichereGesehen([...gesehen(), name]); film(name, danach); return true; };
+/** Spielt einen Film, der in dieser Kampagne noch nicht lief, beim allerersten Mal in der Kinofassung. Liefert true, wenn er läuft. */
+const einmal = (name, danach) => { if (!name || gesehen().includes(name)) return false; const f = jetzt(name); speichereGesehen([...gesehen(), name]); if (f !== name) speichereListe(JE, [...liste(JE), f]); film(f, danach); return true; };
 const fundliste = stand => (stand.funde?.length ? `<h3>Funde: ${stand.funde.length} von ${FUNDE}</h3><ul>${stand.funde.filter(n => FUNDTEXT[n]).map(n => `<li>${FUNDTEXT[n]}</li>`).join('')}</ul>` : '');
 function besprechung(k, name) {
   if (vorbereitung(k, name)) return;

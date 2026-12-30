@@ -41,7 +41,7 @@ test('Zu jedem Film gibt es beide Fassungen, Clips bleiben klein (die Weltraumwa
   }
 });
 test('Lange Fassung nur beim allerersten Mal, danach der kurze Clip', () => {
-  const lang = Object.keys(FILME).filter(n => n.endsWith('_lang')); assert.equal(lang.length, 7);
+  const lang = Object.keys(FILME).filter(n => n.endsWith('_lang') && FILME[n].kurz); assert.equal(lang.length, 7);
   for (const l of lang) {
     const n = l.slice(0, -5), je = []; assert.ok(FILME[n]?.kurz && FILME[l].kurz, n); assert.equal(FILME[l].name, FILME[n].name); assert.equal(FILME[l].text[0][1], FILME[n].text[0][1]);
     je.push(fassung(n, { filme: FILME, je })); assert.deepEqual(je, [l]);
@@ -51,6 +51,15 @@ test('Lange Fassung nur beim allerersten Mal, danach der kurze Clip', () => {
     assert.equal(fassung(n, { filme: FILME, je: lang.filter(x => x !== l) }), l, 'andere Filme zählen nicht');
   }
   assert.equal(fassung('orbitalschlag', { filme: FILME, je: [] }), 'orbitalschlag');
+});
+test('Kinofassungen der Geschichte: einmal lang, danach der kürzere Film, gleicher Schlusssatz', () => {
+  const kino = Object.keys(FILME).filter(n => n.endsWith('_lang') && !FILME[n].kurz).map(n => n.slice(0, -5)); assert.deepEqual(kino.sort(), ['flut', 'mond', 'sieg', 'tal', 'wurzel', 'wurzel_wartet']);
+  for (const n of kino) {
+    const l = `${n}_lang`, T = FILME[l].text, schluss = L => L.map(([, z]) => z).filter(Boolean).at(-1);
+    assert.equal(fassung(n, { filme: FILME, je: [] }), l); assert.equal(fassung(n, { filme: FILME, je: [l] }), n); assert.equal(FILME[l].name, FILME[n].name); assert.equal(schluss(T), schluss(FILME[n].text));
+    T.forEach(([s], i) => assert.ok(i === 0 || s > T[i - 1][0], `${l} Zeile ${i}`));
+    for (const e of ['', '_hoch']) assert.ok(statSync(new URL(`../intro/${l}${e}.mp4`, import.meta.url)).size < 11e6, `${l}${e}.mp4 ist zu groß`);
+  }
 });
 test('Archiv-Film: nach dem Sieg in Mission 5, vor dem grünen Tal, Untertitel in der Reihenfolge des Drehbuchs', () => {
   assert.deepEqual(MISSIONEN.filter(m => m.filmSieg === 'archiv' || m.film === 'archiv').map(m => m.datei), ['m5']);
