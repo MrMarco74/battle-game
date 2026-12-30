@@ -425,8 +425,17 @@ export function macheBot(D, R) {
       const flieger = feinde.filter(e => R.fliegt(e)).length, kaempfer = zahl(t => t.boden >= 30);
       const amLand = z.meer ? zahl(t => !['luft', 'schiff', 'boot'].includes(t.antrieb) && !t.einnehmen) : 0; // Mehr als die Boote tragen, steht nur herum
       const reich = z.meer && p.frei >= 700; // Volle Kasse: lieber noch ein Schiff als Geld liegen lassen
+      // Gegen eine Panzermasse, soweit er sie gesehen hat: erst mit Panzern gleichziehen, dazu je drei ein Flieger. Alles andere wartet.
+      const kampf = feinde.filter(e => T(e).boden >= 30 && !T(e).einnehmen), schwer = kampf.filter(e => T(e).panzerung >= 15 && !T(e).luft).length;
+      const panzer = zahl(t => t.panzerung >= 15 && t.boden > 0 && !t.see), luft = zahl(t => t.antrieb === 'luft');
+      const panzermasse = !z.meer && schwer > 0 && schwer * 2 >= kampf.length && panzer + luft < schwer * 1.5 + 2;
       const note = n => {
         const t = D.einheiten[n];
+        if (panzermasse) {
+          if (t.antrieb === 'luft') return (luft + 1) * 3 <= panzer && feinde.filter(e => T(e).luft >= 50).length <= luft + 1 ? 130 : 0;
+          if (t.sturm || t.pionier || t.artillerie || (t.reparatur && !t.einnehmen)) return -20;
+          if (t.einnehmen && zahl(q => q.einnehmen && !q.sturm)) return -50;
+        }
         if (z.meer && t.antrieb === 'luft') return zahl(q => q.antrieb === 'luft') > 3 ? -30 : feinde.some(e => T(e).luft >= 50) && zahl(q => q.antrieb === 'luft') > 2 ? 50 : 108;
         if (z.meer && t.artillerie) return -30;
         if (z.meer && !t.einnehmen && !t.see && !['schiff', 'boot'].includes(t.antrieb) && amLand >= 7) return -30;

@@ -46,3 +46,20 @@ for (const [karte, stufe, phasen, ausbau = false] of [['senke', 'leicht', 24], [
     assert.ok(geprueft > (phasen > 8 ? 50 : 20), 'Es gab genug Verborgenes zu prüfen: ' + geprueft);
   });
 }
+
+// Die Bauwahl richtet sich nach gesehenen Panzern. Was im Nebel steht, darf sie auch dann nicht verraten, wenn es eine ganze Panzermasse ist.
+test('Bauwahl: verborgene Panzer und Flieger ändern seinen Einkauf nicht, gesehene schon', () => {
+  let z = R.neuePartie(lies('karten/taeler.json'), 'taeler', { nebel: true, ausbau: true }), geprueft = 0, anders = 0;
+  for (let n = 0; n < 24 && !z.sieger; n++) {
+    const s = R.ziehende(z), g = gegner(s), kauf = q => B.planeZug(q, 'mittel', 7).filter(b => b.art === 'bauen'), zug = B.planeZug(z, 'mittel', 7);
+    const frei = []; for (let y = 0; y < z.hoehe; y++) for (let x = 0; x < z.breite; x++) if (z.gelaende[y][x] === 'E' && !R.aufFeld(z, x, y) && !R.gebaeudeAuf(z, x, y)) frei.push([x, y]);
+    const dunkel = frei.filter(([x, y]) => !R.siehtFeld(z, s, x, y, false)), hell = frei.filter(([x, y]) => R.siehtFeld(z, s, x, y));
+    const dazu = (felder, typ) => { const f = kopie(z); felder.slice(0, 6).forEach(([x, y], i) => f.einheiten.push({ ...kopie(z.einheiten.find(u => u.seite === g)), id: 900 + i, typ, x, y, in: null, blitz: false })); return f; };
+    for (const typ of g === 'A' ? ['panzer', 'hubschrauber'] : ['roboter', 'drohne']) if (dunkel.length >= 6) {
+      assert.deepEqual(kauf(dazu(dunkel, typ)), zug.filter(b => b.art === 'bauen'), `${typ}, Runde ${z.runde}`); geprueft++;
+    }
+    if (hell.length >= 6 && JSON.stringify(kauf(dazu(hell, g === 'A' ? 'panzer' : 'roboter'))) !== JSON.stringify(zug.filter(b => b.art === 'bauen'))) anders++;
+    z = R.loeseAuf(z, zug, B.planeAngriff(z, 'mittel', 7)).zustand;
+  }
+  assert.ok(geprueft >= 20, 'geprüft: ' + geprueft); assert.ok(anders >= 3, 'Gesehene Panzer wirken: ' + anders);
+});
