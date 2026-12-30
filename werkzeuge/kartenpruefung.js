@@ -74,14 +74,19 @@ export function pruefe(karte, D) {
       const hq = zeiten.find(z => z.art === 'hq' && z.seite === g);
       if (!hq) fehler.push('Ziel „hq“, aber der Gegner hat kein Hauptquartier'); else if (hq[s] === null) fehler.push('Das gegnerische Hauptquartier ist nicht erreichbar'); else if (hq[s] * 1.5 > ziel.runde) hinweise.push(`Schon ohne Gegenwehr ${hq[s]} Züge bis zum Hauptquartier, Grenze ist Runde ${ziel.runde}`);
     }
+    if (ziel.art === 'sprengkopf') {
+      const Q = karte.sprengkopf, F = bauten.find(b => b.art === 'festung' && b.seite === g), hq = bauten.find(b => b.art === 'hq' && b.seite === s);
+      if (!Q) fehler.push('Ziel „sprengkopf“, aber es gibt keinen Sprengkopf'); else if (!da(Q.x, Q.y)) fehler.push(`Sprengkopf ${ort(Q)} ist am Boden nicht erreichbar`);
+      if (!F) fehler.push('Ziel „sprengkopf“, aber es gibt keine Festung des Gegners'); if (!hq) fehler.push('Ziel „sprengkopf“, aber es gibt kein eigenes Hauptquartier');
+    }
     if (ziel.art === 'halten' && !bauten.some(b => b.art === 'hq' && b.seite === s)) fehler.push('Ziel „halten“, aber es gibt kein eigenes Hauptquartier');
   }
   if (karte.fund && !(imFeld(karte.fund) && Q.A.concat(karte.einheiten.filter(u => u.seite === 'A').map(u => ({ felder: wege(alle, D, [[u.x, u.y]], D.einheiten[u.typ].antrieb) }))).some(w => w.felder.has(karte.fund.x + ',' + karte.fund.y)))) fehler.push('Der Fund ist nicht erreichbar');
   return { fehler, hinweise, zeiten };
 }
 
-const FARBE = { E: '#c9a368', W: '#5d7a3c', G: '#8d8780', S: '#e3c98a', '~': '#33697c', V: '#8a5f8f', M: '#1d4356', A: '#efdfae' };
-const BAU = { hq: 'HQ', fabrik: 'F', mine: 'M', labor: 'L', damm: 'D', bunker: 'B', zentrum: 'K', hafen: 'S', ruestungswerk: 'R', kernschmiede: 'KS', mutterbaum: 'U' };
+const FARBE = { E: '#c9a368', W: '#5d7a3c', G: '#8d8780', S: '#e3c98a', '~': '#33697c', V: '#8a5f8f', M: '#1d4356', A: '#efdfae', N: '#9fb3b8', P: '#d9d2c0', R: '#7a736a', T: '#a4927c', K: '#3b3632' };
+const BAU = { hq: 'HQ', fabrik: 'F', mine: 'M', labor: 'L', damm: 'D', bunker: 'B', festung: 'FEST', zentrum: 'K', hafen: 'S', ruestungswerk: 'R', kernschmiede: 'KS', mutterbaum: 'U' };
 /** Draufsicht mit Koordinaten, Gebäuden, Einheiten, Ziel, Fund und Flut. */
 export function zeichne(karte, D) {
   const s = 26, w = s * Math.sqrt(3), X = (x, y) => 30 + w / 2 + x * w + (y & 1 ? w / 2 : 0), Y = y => 34 + s + y * s * 1.5, T = [];

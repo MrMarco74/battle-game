@@ -28,9 +28,9 @@ export function macheBot(D, R) {
   }
 
   /** Wegkosten von jedem Feld zum Ziel, ohne Einheiten. */
-  function wegfeld(z, typ, x, y) {
-    const d = new Array(z.breite * z.hoehe).fill(Infinity), offen = [[x, y]];
-    d[y * z.breite + x] = 0;
+  function wegfeld(z, typ, x, y, quellen = null) {
+    const d = new Array(z.breite * z.hoehe).fill(Infinity), offen = quellen ?? [[x, y]];
+    for (const [a, b] of offen) d[b * z.breite + a] = 0;
     for (let i = 0; i < offen.length; i++) {
       const [a, b] = offen[i], k = R.schrittkosten(z, typ, a, b) ?? (a === x && b === y ? 1 : null);
       if (k === null) continue;
@@ -77,6 +77,80 @@ export function macheBot(D, R) {
     return Math.min(summe, u.lp) * wert(u) / 100 + (summe >= u.lp ? wert(u) * 0.4 : 0);
   }
 
+  // ---- Sprengkopf. Nur auf Karten, die einen haben. Er plant mit dem, was seine Seite von ihm weiß. ----
+
+  /**
+   * Aufträge am Sprengkopf. Führt aus, was sofort geht, und gibt zurück, wer wohin soll:
+   * { ziel: Map id → { x, y, halt }, abzug(u, f): was es kostet, dort zu stehen, fremd, brauche }
+   */
+  function kopfplan({ z, S, s, jetzt, befiehl, wege, frei, fertig, vermutet, w }) {
+    const q = z.sprengkopf, g = gegner(s), ziel = new Map(), radius = R.SPRENGKOPF.radius, brauche = [];
+    const festung = R.sprengziel(z, s), kann = u => !fertig.has(u.id) && !(S.auslassen && w(100) < S.auslassen);
+    const mach = (u, art) => { befiehl({ art, id: u.id }); fertig.add(u.id); };
+    const nahe = (L, o) => L.slice().sort((a, b) => wege(a, a.x, a.y, o) - wege(b, b.x, b.y, o) || a.id - b.id);
+    const boden = frei.filter(u => !R.fliegt(u) && !fertig.has(u.id)), kampf = boden.filter(u => R.bewaffnet(u) && !T(u).artillerie);
+    const wagen = boden.filter(u => T(u).schleppt), techniker = boden.filter(u => T(u).schaerft), entschaerfer = boden.filter(u => T(u).pionier || T(u).einnehmen);
+    const da = q.x !== null && !q.weg, hier = da ? { x: q.x, y: q.y } : null, wache = { x: q.x, y: q.y, halt: 1 };
+
+    if (q.rest !== null) {
+      const meins = q.seite === s, offen = [], felder = new Map(); // Wie viele Schritte sind es von jedem Feld bis hinaus?
+      for (let y = 0; y < z.hoehe; y++) for (let x = 0; x < z.breite; x++) if (abstand(x, y, q.x, q.y) > radius) offen.push([x, y]);
+      const raus = (u, x, y) => {
+        const n = `${T(u).antrieb},${Boolean(T(u).einnehmen)},${Boolean(T(u).steigt)}`;
+        if (!felder.has(n)) felder.set(n, wegfeld(z, u.typ, -1, -1, offen.filter(([a, b]) => R.schrittkosten(z, u.typ, a, b) !== null)));
+        const d = felder.get(n)[y * z.breite + x]; return d === Infinity ? FERN : d;
+      };
+      if (!meins) { // Entschärfen, was das Zeug hält
+        const L = nahe(entschaerfer, hier), eins = L.find(u => R.kannEntschaerfen(jetzt, u.id) && kann(u));
+        if (eins) mach(eins, 'entschaerfen');
+        for (const u of L) ziel.set(u.id, wache);
+        for (const u of kampf) if (wege(u, u.x, u.y, hier) <= T(u).bewegung * q.rest + 3) ziel.set(u.id, { ...wache, halt: 2 });
+        const schafft = eins || L.some(u => Math.ceil((wege(u, u.x, u.y, hier) - 1) / T(u).bewegung) < q.rest);
+        if (schafft) return { ziel, brauche, abzug: () => 0 };
+      } else for (const u of kampf) if (abstand(u.x, u.y, q.x, q.y) > 3 && abstand(u.x, u.y, q.x, q.y) <= radius + 2) ziel.set(u.id, wache); // Wer in der Nähe ist, deckt den Zünder
+      // Nach diesem Zug bleiben noch rest - 1: Wer von dort nicht mehr hinauskommt, soll jetzt gehen.
+      return { ziel, brauche, abzug: (u, f) => { const d = raus(u, f.x, f.y), zuege = q.rest - 1; return d && Math.ceil((d + (meins && zuege ? 1 : 0)) / T(u).bewegung) > zuege ? 300 + 3 * wert(u) + 90 * d : 0; } };
+    }
+
+    const traeger = q.traeger !== null ? jetzt.einheiten.find(u => u.id === q.traeger) : null;
+    if (traeger?.seite === s) {
+      if (!festung) return { ziel, brauche, abzug: () => 0 };
+      const am = R.zuendplatz(z, s, traeger.x, traeger.y), helfer = nahe(techniker.filter(u => u !== traeger), traeger);
+      if (am && !fertig.has(traeger.id)) { if (kann(traeger)) mach(traeger, 'absetzen'); } else ziel.set(traeger.id, { ...festung, halt: radius, traegt: true });
+      if (helfer[0]) ziel.set(helfer[0].id, { x: traeger.x, y: traeger.y, halt: 1 });
+      if (!techniker.length) brauche.push('schaerft');
+      const vorn = nahe(kampf, traeger).slice(0, 3); // Geleit: Drei bleiben beim Wagen, der Rest macht vorn den Weg frei
+      for (const u of vorn) if (wege(u, u.x, u.y, traeger) > 3) ziel.set(u.id, { x: traeger.x, y: traeger.y, halt: 2 });
+      const front = kampf.map(u => wege(u, u.x, u.y, festung)).sort((a, b) => a - b)[Math.min(2, kampf.length - 1)] ?? 0;
+      // Der Wagen fährt nicht vor den eigenen Panzern her
+      return { ziel, brauche, fremd: festung, abzug: (u, f) => (u.id === traeger.id && kampf.length ? 60 * Math.max(0, front + 1 - wege(u, f.x, f.y, festung)) : 0) };
+    }
+    if (traeger) { // Der Gegner fährt ihn weg: hinterher
+      for (const u of kampf) if (wege(u, u.x, u.y, traeger) <= 12) ziel.set(u.id, { x: traeger.x, y: traeger.y, halt: Math.max(1, T(u).reichweite[1]), lp: traeger.lp });
+      return { ziel, brauche, fremd: null, abzug: () => 0 };
+    }
+    if (!hier) return { ziel, brauche, fremd: festung, abzug: () => 0 };
+    const steht = R.zuendplatz(z, s, q.x, q.y), stoert = q.stand > 0 && q.seite === g && nahe(entschaerfer, hier).find(u => R.kannEntschaerfen(jetzt, u.id) && kann(u));
+    if (stoert) mach(stoert, 'entschaerfen');
+    if (steht) {
+      const L = nahe(techniker, hier), eins = L.find(u => R.kannSchaerfen(jetzt, u.id) && kann(u));
+      if (eins) mach(eins, 'schaerfen');
+      for (const u of L.slice(0, 2)) ziel.set(u.id, wache);
+      if (!L.length) brauche.push('schaerft');
+      for (const u of nahe(kampf, hier).slice(0, 5)) if (abstand(u.x, u.y, q.x, q.y) > 3) ziel.set(u.id, { ...wache, halt: 2 });
+    } else if (festung) {
+      const L = nahe(wagen, hier), eins = !stoert && L.find(u => R.kannAufnehmen(jetzt, u.id) && kann(u));
+      if (eins) mach(eins, 'aufnehmen');
+      else if (L[0]) ziel.set(L[0].id, wache);
+      if (!L.length) brauche.push('schleppt');
+      const t = nahe(techniker.filter(u => u !== L[0]), hier)[0]; if (t) ziel.set(t.id, { ...wache, halt: 2 });
+      if (!techniker.length) brauche.push('schaerft');
+      // Liegt er in Feindesnähe, muss erst jemand hin, der schießen kann
+      for (const u of nahe(kampf, hier).slice(0, 4)) if (wege(u, u.x, u.y, hier) > 4) ziel.set(u.id, { ...wache, halt: 3 });
+    }
+    return { ziel, brauche, fremd: s === 'A' ? festung : null, abzug: () => 0 };
+  }
+
   // ---- Bewegen und Bauen ----
 
   function planeZugEinfach(z, S, saat) {
@@ -94,8 +168,8 @@ export function macheBot(D, R) {
       ort = { ...vorn, seite: s, geleit: true };
     }
     const eigenes = z.gebaeude.find(g => g.art === 'hq' && g.seite === s) ?? (ort && ort.seite !== s ? ort : null);
-    const fremdes = z.gebaeude.find(g => g.art === 'hq' && g.seite !== s) ?? (ort?.seite === s ? ort : eigenes);
-    const offen = z.gebaeude.filter(g => g.seite !== s && !(S.freund && ['hq', 'damm'].includes(g.art)) && (g.art !== 'damm' || z.ziel?.seite === s)); // Den Maschinen ist der Damm egal
+    let fremdes = z.gebaeude.find(g => g.art === 'hq' && g.seite !== s) ?? (ort?.seite === s ? ort : eigenes);
+    const offen = z.gebaeude.filter(g => g.seite !== s && !(S.freund && ['hq', 'damm'].includes(g.art)) && (g.art !== 'damm' || z.ziel?.seite === s) && g.art !== 'festung'); // Den Maschinen ist der Damm egal
     const vergeben = new Set();
     const lauf = R.planung(z), jetzt = lauf.zustand;
     const befiehl = b => { zuege.push(b); lauf.befiehl(b); };
@@ -143,6 +217,11 @@ export function macheBot(D, R) {
         .sort((a, b) => T(b).panzerung * b.lp - T(a).panzerung * a.lp || a.id - b.id)[0];
       if (wer) { if (wer !== da) befiehl({ art: 'zug', id: wer.id, x: baustelle.x, y: baustelle.y }); fertig.add(wer.id); }
     }
+    // Der Sprengkopf geht vor. Eine Festung ohne ihn anzulaufen, bringt nichts.
+    const kopf = z.sprengkopf && !z.sprengkopf.gezuendet && !S.freund ? kopfplan({ z, S, s, jetzt, befiehl, wege, frei, fertig, vermutet, w }) : null;
+    // Wer an eine Uhr gebunden ist, darf gegen Ende nicht mehr zaudern: Weg, Absetzen, Arbeit und Zünder brauchen ihre Runden.
+    const eile = kopf && z.ziel?.seite === s && z.sprengkopf.rest === null ? Math.min(1, Math.max(0.35, (z.ziel.runde - z.runde - 8) / 16)) : 1;
+    if (kopf && !z.gebaeude.some(g => g.art === 'hq' && g.seite !== s)) fremdes = kopf.fremd ?? eigenes ?? R.sprengziel(z, s);
     // Wie weit ist es von hier auf trockenen Boden? Nur Verbündete achten darauf.
     const nass = (x, y) => {
       let d = 99;
@@ -170,10 +249,11 @@ export function macheBot(D, R) {
         if (f && nass(f.x, f.y) < nass(u.x, u.y)) befiehl({ art: 'zug', id: u.id, x: f.x, y: f.y });
         continue;
       }
+      const amt = kopf?.ziel.get(u.id);
       if (T(u).pionier) {
         const imTor = z.gebaeude.some(g => werk(g) && g.x === u.x && g.y === u.y); // Erst die Ausfahrt räumen, sonst baut das Werk nichts mehr
-        const arbeit = S.klugBauen && !imTor && pionierplan(z, jetzt, u, s, feinde.length ? feinde : vermutet, eigenes, fremdes, wege);
-        if (arbeit && R.plane(z, zuege).frei >= R.STELLUNG) { befiehl({ art: arbeit.art, id: u.id, x: arbeit.x, y: arbeit.y }); continue; }
+        const arbeit = S.klugBauen && !imTor && !(kopf && z.sprengkopf.rest !== null) && pionierplan(z, jetzt, u, s, feinde.length ? feinde : vermutet, eigenes, fremdes, wege);
+        if (arbeit && !(amt && arbeit.art !== 'raeumen') && R.plane(z, zuege).frei >= R.STELLUNG) { befiehl({ art: arbeit.art, id: u.id, x: arbeit.x, y: arbeit.y }); continue; }
       }
       if (S.klugBauen && !S.freund && R.kannWurzeln(jetzt, u.id) && lohntWurzeln(jetzt, u, s, vermutet)) { befiehl({ art: 'einwurzeln', id: u.id }); continue; }
       const t = T(u), helfer = frei.filter(v => v !== u && T(v).reparatur);
@@ -181,8 +261,9 @@ export function macheBot(D, R) {
       const kaputt = S.rueckzug && u.lp < (t.sonder ? 35 : 45) && helfer.length > 0 && !R.fliegt(u);
 
       // Wohin auf lange Sicht?
-      let zielort = fremdes;
-      if (t.einnehmen && offen.length) {
+      let zielort = fremdes ?? eigenes ?? u;
+      if (amt) zielort = amt;
+      else if (t.einnehmen && offen.length) {
         const g = see?.ziel.get(u.id) ? [see.ziel.get(u.id)] : offen.filter(o => !vergeben.has(o)).map(o => {
           const besetzt = jetzt.einheiten.some(v => v.seite !== s && v.in === null && v.x === o.x && v.y === o.y);
           return [o, wege(u, u.x, u.y, o) - (o.art === 'hq' ? 0 : o.art === 'bunker' ? -6 : 6) - zug_(z, s, o) + (besetzt ? 5 : 0)];
@@ -210,13 +291,14 @@ export function macheBot(D, R) {
         if (f && f[1] < wege(u, u.x, u.y, fremdes)) zielort = f[0];
       }
 
+      if (kopf && !amt && R.gebaeudeAuf(z, zielort.x, zielort.y)?.art === 'festung') zielort = { ...zielort, halt: t.artillerie ? t.reichweite[0] + 1 : 4 }; // In Schussweite sammeln, hinein kommt niemand
       const felder = [{ x: u.x, y: u.y, bleibt: true }, ...(u.in !== null ? R.aussteigen(jetzt, u.id) : R.erreichbar(jetzt, u.id)).filter(f => f.einsteigen == null || (see && R.fliegt(u)))];
       let beste = null;
       for (const f of felder) {
         let p = w(S.rauschen + 1);
         const weg = wege(u, f.x, f.y, zielort), g = R.gebaeudeAuf(jetzt, f.x, f.y);
         // Artillerie hält Abstand, alle anderen rücken bis auf Schussweite heran.
-        const halt = t.artillerie ? t.reichweite[0] + 1 : t.pionier ? 2 : zielort.lp && !t.einnehmen ? Math.max(1, t.reichweite[1]) : 0;
+        const halt = zielort.halt !== undefined ? zielort.halt : t.artillerie ? t.reichweite[0] + 1 : t.pionier ? 2 : zielort.lp && !t.einnehmen ? Math.max(1, t.reichweite[1]) : 0;
         p -= Math.abs(Math.max(weg, halt) - halt) * (t.einnehmen ? 22 : 14);
         if (g && g.seite !== s && t.einnehmen) p += g.art === 'hq' ? 100000 : beute(g);
         if (ort?.seite === s && !ort.geleit && !S.freund && !R.fliegt(u)) {
@@ -236,7 +318,9 @@ export function macheBot(D, R) {
           for (const e of feinde) if (trifft(jetzt, da, e, e.x, e.y)) { const d = R.schaden(jetzt, da, e); const n = nutzen(d, e) + ladung(jetzt, d, e); if (n > schuss) { zweiter = schuss; schuss = n; } else zweiter = Math.max(zweiter, n); }
           p += (schuss + (t.salve > 1 ? zweiter : 0)) * 0.6;
         }
-        p -= gefahr(jetzt, u, f.x, f.y, feinde) * S.gefahr * (kaputt || t.reparatur ? 1.6 : t.sonder ? 0.6 : 1);
+        if (kopf) p -= kopf.abzug(u, f);
+        if (z.strahlung && S.gefahr > 0.5 && t.partei !== 'maschinen' && !R.fliegt(u) && R.strahlt(z, f.x, f.y)) p -= 10 * wert(u) / 100;
+        p -= gefahr(jetzt, u, f.x, f.y, feinde) * S.gefahr * eile * (amt?.traegt ? 1.3 : kaputt || t.reparatur ? 1.6 : t.sonder ? 0.6 : 1);
         if (!R.fliegt(u)) {
           p += R.gelaendeAuf(jetzt, f.x, f.y).deckung * S.deckung;
           if (S.gefahr > 0.5 && t.partei === 'menschen' && !g && jetzt.gelaende[f.y][f.x] === 'V') p -= 5 * wert(u) / 100;
@@ -252,6 +336,7 @@ export function macheBot(D, R) {
     if (!S.freund) {
       const einsatz = satellitenplan(z, S, s, zuege, feinde);
       if (einsatz) zuege.push(einsatz);
+      if (kopf) for (const k of kopf.brauche) besorge(z, s, zuege, k);
       baue(z, S, s, w, zuege, vermutet, offen);
     }
     return zuege;
@@ -432,6 +517,13 @@ export function macheBot(D, R) {
     return beste.b;
   }
 
+  /** Ohne Wagen oder Techniker bleibt der Sprengkopf liegen: Das kauft er vor allem anderen. */
+  function besorge(z, s, zuege, was) {
+    const typ = R.baubar(s, z).filter(n => D.einheiten[n][was]).sort((a, b) => D.einheiten[a].kosten - D.einheiten[b].kosten)[0], p = R.plane(z, zuege);
+    const g = typ && p.frei >= D.einheiten[typ].kosten && z.gebaeude.find(b => b.art === 'fabrik' && b.seite === s && !R.aufFeld(p.zustand, b.x, b.y) && !zuege.some(q => q.art === 'bauen' && q.x === b.x && q.y === b.y));
+    if (g) zuege.push({ art: 'bauen', x: g.x, y: g.y, typ });
+  }
+
   function baue(z, S, s, w, zuege, feinde, offen) {
     const preis = n => D.einheiten[n].kosten;
     const alle = () => [...z.einheiten.filter(u => u.seite === s).map(u => u.typ), ...zuege.filter(b => b.art === 'bauen').map(b => b.typ)];
@@ -524,6 +616,8 @@ export function macheBot(D, R) {
     };
     // Im Nebel sitzt fast immer jemand im Hauptquartier. Solange er dort steht, kann es niemand einnehmen: Er muss zuerst weg.
     const riegel = v => (z.nebel || z.meer) && S.klugBauen && z.gebaeude.some(g => g.art === 'hq' && g.seite === v.seite && g.x === v.x && g.y === v.y);
+    // Wer den Sprengkopf fährt oder gleich an ihm arbeitet, ist das wichtigste Ziel
+    const q = z.sprengkopf, amKopf = v => Boolean(q && !q.verborgen && (q.traeger === v.id || (q.traeger === null && abstand(v.x, v.y, q.x, q.y) <= 1 + (q.rest !== null ? T(v).bewegung : 0) && (T(v).schaerft || T(v).pionier || (q.rest !== null && T(v).einnehmen)))));
     for (const u of schuetzen) {
       if (S.auslassen && w(100) < S.auslassen) continue;
       const gewaehlt = [];
@@ -534,7 +628,7 @@ export function macheBot(D, R) {
           const v = R.einheit(z, id), rest = v.lp - (schon.get(id) ?? 0);
           if (S.klugBauen && rest <= 0) continue;
           const c = S.klugBauen ? chance(u, v) : 1;
-          const p = (nutzen(schaden, { ...v, lp: Math.max(1, rest) }) + ladung(z, schaden, { ...v, lp: Math.max(1, rest) })) * c * (riegel(v) ? 2.5 : 1) + w(S.rauschen + 1);
+          const p = (nutzen(schaden, { ...v, lp: Math.max(1, rest) }) + ladung(z, schaden, { ...v, lp: Math.max(1, rest) })) * c * (riegel(v) ? 2.5 : amKopf(v) ? 3 : 1) + w(S.rauschen + 1);
           lauer = Math.max(lauer, schaden * wert(v) / 200 * 0.8);
           if (!beste || p > beste.p) beste = { id, p, schaden };
         }
@@ -549,12 +643,28 @@ export function macheBot(D, R) {
 
   // ---- Vorausschau für „Schwer“ ----
 
+  /** Wie weit ist jede Seite mit dem Sprengkopf? */
+  function kopfwert(z, s, wege) {
+    const q = z.sprengkopf;
+    if (q.verborgen || q.gezuendet) return 0;
+    if (q.rest !== null) return (q.seite === s ? 1 : -1) * (2600 + 500 * (R.SPRENGKOPF.zuender - q.rest));
+    const u = q.traeger !== null ? R.einheit(z, q.traeger) : null, wer = u?.seite ?? (q.stand ? q.seite : null);
+    if (!wer) { // Er liegt: Es zählt, wie nah er schon am Ziel ist und wer ihn zuerst hat
+      let p = 0;
+      for (const seite of ['A', 'B']) { const L = z.einheiten.filter(v => v.seite === seite && v.in === null && (R.zuendplatz(z, seite, q.x, q.y) ? T(v).schaerft : T(v).schleppt)).map(v => wege(v, v.x, v.y, q)); if (L.length) p += (seite === s ? 1 : -1) * (Math.max(0, 300 - 15 * Math.min(...L)) + (R.zuendplatz(z, seite, q.x, q.y) ? 700 : 0)); }
+      return p;
+    }
+    const g = R.sprengziel(z, wer);
+    return (wer === s ? 1 : -1) * ((q.stand ? 1600 : 500) + (u && g ? Math.max(0, 40 - wege(u, u.x, u.y, g)) * 15 : 0));
+  }
+
   function bewerte(z, s) {
-    if (z.sieger) return z.sieger === s ? 1e6 : -1e6;
-    let p = 0;
+    if (z.sieger && !z.sprengkopf) return z.sieger === s ? 1e6 : -1e6;
+    let p = z.sieger ? (z.sieger === s ? 1e6 : -1e6) : 0; // Mit Sprengkopf zählt auch beim Sieg, wer noch lebt
     const wege = macheWege(z);
     for (const u of z.einheiten) p += (u.seite === s ? 1 : -1) * wert(u) * (30 + u.lp * 0.7) / 100;
-    for (const g of z.gebaeude) if (g.seite && g.art !== 'hq') p += (g.seite === s ? 1 : -1) * (GEBAEUDEWERT[g.art] + (g.bau ? D.einheiten[g.bau.typ].kosten * .8 : 0));
+    if (z.sprengkopf && !z.sieger) p += kopfwert(z, s, wege);
+    for (const g of z.gebaeude) if (g.seite && !['hq', 'festung'].includes(g.art)) p += (g.seite === s ? 1 : -1) * (GEBAEUDEWERT[g.art] + (g.bau ? D.einheiten[g.bau.typ].kosten * .8 : 0));
     p += (z.material[s] - z.material[gegner(s)]) * 0.6;
     for (const seite of ['A', 'B']) {
       const hq = z.gebaeude.find(g => g.art === 'hq' && g.seite !== seite) ?? (z.ziel?.art === 'erreichen' && z.ziel.seite === seite ? z.ziel : null), v = seite === s ? 1 : -1;
