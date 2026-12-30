@@ -2,7 +2,7 @@
 // Ein Ordner ist hier { lies(name) → Text oder '', schreib(name, text) }. Umschlag: IV (16) + AES-256-CBC + HMAC-SHA256 (32).
 const ZEICHEN = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'; // ohne I, L, O, U: Verwechslungsgefahr
 export const LAENGE = 16, HOECHSTENS = 12000;
-const REGELN = 4; // erhöhen, sobald sich an den Regeln etwas ändert, in beiden Fassungen
+const REGELN = 5; // erhöhen, sobald sich an den Regeln etwas ändert, in beiden Fassungen
 const STUPS_SPERRE = 43200; // Sekunden
 export const SPRUECHE = [ // Reihenfolge ist Teil des Protokolls, es reist nur die Nummer
   'Willst du deinen Zug nicht endlich mal machen?', 'Meine Truppen setzen schon Rost an.',

@@ -534,6 +534,8 @@ export function macheBot(D, R) {
     return beste;
   }
 
+  // weit: So weit neben einem Gegner darf das Ziel liegen. ab: Ab diesem erwarteten Wert feuert er. Die Linie und der schwache Komet treffen weniger als der Laser.
+  const SCHLAGWAHL = { staebe: { weit: 2, ab: 350 }, laser: { weit: 1, ab: 600 }, komet: { weit: 1, ab: 200 } };
   /** Einsatz der Satelliten: der mit dem größten geschätzten Nutzen in Material. Kennt nur, was z zeigt. */
   function satellitenplan(z, S, s, zuege, feinde) {
     const L = R.einsaetze(z);
@@ -542,9 +544,16 @@ export function macheBot(D, R) {
     let beste = { p: R.SATELLIT.material, b: befehl({ einsatz: 'material' }) };
     const nimm = (p, b) => { if (p > beste.p) beste = { p, b: befehl(b) }; };
     for (const id of L.kapsel) { const u = R.einheit(z, id); nimm(Math.min(R.SATELLIT.heilt, 100 - u.lp) * wert(u) / 100, { einsatz: 'kapsel', id }); }
-    if (L.orbital) { // Der Gegner kann ausweichen, deshalb zählt nur ein Teil. Es gibt ihn nur einmal, also muss es sich lohnen.
-      const trifftWas = q => z.einheiten.filter(u => u.in === null && !R.fliegt(u)).reduce((n, u) => n + (R.SCHLAG[abstand(q.x, q.y, u.x, u.y)] ?? 0) / 100 * wert(u) * (u.seite === s ? -1 : .5), 0);
-      for (const q of [...feinde, ...(z.spuren?.[s] ?? [])]) { const p = trifftWas(q); if (p >= 600) nimm(p, { einsatz: 'orbital', x: q.x, y: q.y }); }
+    if (L.orbital) { // Der Gegner kann ausweichen, deshalb zählt nur ein Teil. Es gibt den Schlag nur einmal, also muss er sich lohnen.
+      const waffe = R.weltraumwaffe(z, s), { weit, ab } = SCHLAGWAHL[waffe], last = new Map(), plus = (x, y, n) => last.set(x + ',' + y, (last.get(x + ',' + y) ?? 0) + n);
+      for (const u of z.einheiten) if (u.in === null && !R.fliegt(u)) plus(u.x, u.y, wert(u) * (u.seite === s ? -1 : .5));
+      if (waffe === 'staebe') for (const g of z.gebaeude) if (g.art === 'bunker') plus(g.x, g.y, g.seite === s ? -GEBAEUDEWERT.bunker : g.seite ? GEBAEUDEWERT.bunker : 0);
+      const orte = new Map(); // Felder, von denen aus der Schlag einen bekannten Gegner trifft
+      for (const q of [...feinde, ...(z.spuren?.[s] ?? [])]) for (let y = Math.max(0, q.y - weit); y <= Math.min(z.hoehe - 1, q.y + weit); y++) for (let x = Math.max(0, q.x - weit); x <= Math.min(z.breite - 1, q.x + weit); x++) if (abstand(q.x, q.y, x, y) <= weit) orte.set(x + ',' + y, { x, y });
+      for (const { x, y } of orte.values()) for (const richtung of waffe === 'staebe' ? [0, 1, 2] : [undefined]) {
+        const p = R.schlagfelder(z, { x, y, waffe, richtung }).reduce((n, f) => n + (last.get(f.x + ',' + f.y) ?? 0) * f.w / 100, 0);
+        if (p >= ab) nimm(p, { einsatz: 'orbital', x, y, ...(richtung === undefined ? {} : { richtung }) });
+      }
     }
     if (z.nebel && S.klugBauen) {
       const nah = (M, q) => M.filter(v => abstand(v.x, v.y, q.x, q.y) <= R.SATELLIT.radius), spuren = z.spuren?.[s] ?? [];

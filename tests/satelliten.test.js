@@ -100,7 +100,7 @@ test('Wer in ein Fahrzeug steigt, bekommt die Kapsel nicht mehr', () => {
   const n = R.loeseAuf(z, [sat('kapsel', { id: 1 }), { art: 'zug', id: 1, x: 6, y: 12 }], []);
   assert.equal(R.einheit(n.zustand, 1).in, 2); assert.equal(n.ereignisse.find(q => q.art === 'satellit').plus, 0);
 });
-test('Orbitalschlag: einmal, für beide angekündigt, trifft nach dem nächsten eigenen Kampf auch Eigene und Bunker', () => {
+test('Orbitalschlag aus einem älteren Spielstand (ohne waffe): einmal, für beide angekündigt, trifft nach dem nächsten eigenen Kampf auch Eigene und Bunker', () => {
   const karte = JSON.parse(readFileSync(new URL('../daten/missionen/d1.json', import.meta.url)));
   karte.ziel = undefined; karte.wellen = undefined; karte.zentrum = karte.zentrum.map(g => ({ ...g, seite: 'A' }));
   const setz = (typ, seite, x, y) => ({ typ, seite, x, y });
@@ -108,12 +108,12 @@ test('Orbitalschlag: einmal, für beide angekündigt, trifft nach dem nächsten 
   let z = R.neuePartie(karte, 'd1'); z.satellit.A = 1; const ziel = { x: 6, y: 6 };
   const befehl = { art: 'satellit', einsatz: 'orbital', ...ziel };
   assert.ok(R.einsaetze(z).orbital); assert.throws(() => R.loeseAuf(z, [{ art: 'satellit', einsatz: 'orbital', x: 99, y: 0 }], []));
-  const a = R.loeseAuf(z, [befehl], []); z = a.zustand;
+  const a = R.loeseAuf(z, [befehl], []); z = a.zustand; { const q = z.signale.find(v => v.art === 'orbital'); delete q.waffe; delete q.richtung; } // So stand es bis Dezember 2026 im Spielstand
   assert.equal(z.orbital.A, 0); assert.ok(!a.ereignisse.some(e => e.art === 'einschlag')); assert.equal(R.imSchlag(z, 6, 6), 100); assert.equal(R.imSchlag(z, 6, 4), 50); assert.equal(R.imSchlag(z, 6, 3), 0);
   assert.ok(R.sicht(z, 'B').signale.some(q => q.art === 'orbital')); assert.ok(R.wahrnehmung(R.neuePartie(karte, 'd1'), z, a.ereignisse, 'B').ereignisse.some(e => e.einsatz === 'orbital'));
   const b = R.loeseAuf(z, [], []); z = b.zustand; assert.ok(!b.ereignisse.some(e => e.art === 'einschlag')); assert.equal(R.einsaetze(z)?.orbital, undefined);
   const eigener = z.einheiten.find(u => u.typ === 'panzer'); Object.assign(eigener, { x: 6, y: 8 }); z.sperren = z.sperren.filter(q => q.x !== 6 || q.y !== 8); assert.ok(z.minen.length && z.sperren.length);
-  const vor = z, c = R.loeseAuf(z, [], []); z = c.zustand; const e = c.ereignisse.find(q => q.art === 'einschlag'); assert.ok(e);
+  const vor = z, c = R.loeseAuf(z, [], []); z = c.zustand; const e = c.ereignisse.find(q => q.art === 'einschlag'); assert.ok(e); assert.deepEqual(Object.keys(e), ['art', 'seite', 'x', 'y', 'treffer']); assert.deepEqual(z.gelaende, vor.gelaende); assert.equal(z.brand, undefined);
   const typen = z.einheiten.map(u => u.typ); for (const t of ['greifer', 'roboter']) assert.ok(!typen.includes(t), t); for (const t of ['geschuetz', 'drohne', 'jaeger', 'panzer']) assert.ok(typen.includes(t), t);
   assert.ok(z.einheiten.find(u => u.typ === 'drohne').lp === 100 && z.einheiten.find(u => u.typ === 'geschuetz').lp <= 50); assert.ok(z.einheiten.find(u => u.typ === 'panzer').lp <= 50);
   assert.ok(z.gebaeude.some(g => g.art === 'bunker' && g.x === 5)); for (const q of [...z.minen, ...z.sperren]) assert.ok(abstand(q.x, q.y, 6, 6) > 2);
@@ -139,7 +139,7 @@ test('Orbitalschlag: Ein Spielstand mit unbrauchbarem Vorrat wird abgelehnt', ()
   assert.ok(urteil({ ...z0, orbital: { A: 'viele', B: 0 } })); assert.ok(urteil({ ...z0, orbital: { A: 1 } }));
 });
 test('Orbitalschlag: Der Computer hebt ihn auf, bis er sich lohnt, und schont die Eigenen', () => {
-  const plan = mehr => { const z = feld([() => e('roboter', 'A', 0, 12), ...mehr], { nebel: false, orbital: { A: 1, B: 0 } }); z.gebaeude.push({ art: 'hq', seite: 'A', x: 0, y: 11 }, { art: 'hq', seite: 'B', x: 13, y: 2 }); return bot.planeZug(z, 'mittel', 1).find(b => b.einsatz === 'orbital'); };
+  const plan = mehr => { const z = feld([() => e('roboter', 'A', 0, 12), ...mehr], { nebel: false, orbital: { A: 1, B: 0 }, partei: { A: 'maschinen', B: 'menschen' } }); z.gebaeude.push({ art: 'hq', seite: 'A', x: 0, y: 11 }, { art: 'hq', seite: 'B', x: 13, y: 2 }); return bot.planeZug(z, 'mittel', 1).find(b => b.einsatz === 'orbital'); };
   const gegner = [[7, 6], [6, 6], [8, 6], [7, 7], [7, 5]].map(([x, y]) => () => e('geschuetz', 'B', x, y));
   assert.equal(plan(gegner.slice(0, 1)), undefined, 'einer lohnt nicht'); assert.ok(plan(gegner), 'fünf lohnen');
   const eigene = [[6, 5], [6, 7], [8, 5], [8, 7], [5, 6]].map(([x, y]) => () => e('haubitze', 'A', x, y, { gefahren: true }));

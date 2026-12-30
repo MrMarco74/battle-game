@@ -1,5 +1,5 @@
 // Speicherplätze sowie Export und Import. Ohne Browseroberfläche, damit es sich prüfen lässt.
-import { FORMAT, SONDERBAU } from '../regeln/regeln.js';
+import { FORMAT, SONDERBAU, WELTRAUMWAFFE } from '../regeln/regeln.js';
 export const PLAETZE = 3;
 const STUFEN = ['leicht', 'mittel', 'schwer'];
 const ART = 'battle-spielstand', SCHRITTE = ['zug', 'uebergabe', 'angriff', 'weitergabe', 'ende'];
@@ -18,6 +18,9 @@ const standGut = (s, D) => s?.seite === 'A' && (s.verloren == null || (liste(s.v
 const bilanzGut = (b, namen) => b && typeof b === 'object' && !liste(b) && Object.entries(b).every(([n, q]) => namen.includes(n) && q && [q.runde, q.verluste, q.abschuesse].every(w => ganz(w) && w >= 0));
 export const kampagneGut = (k, D, namen) => Boolean(k && liste(k.erledigt) && k.erledigt.every(n => namen.includes(n)) && new Set(k.erledigt).size === k.erledigt.length && bilanzGut(k.bilanz, namen) && STUFEN.includes(k.stufe) && standGut(k.stand, D) && [undefined, 'festung', 'lager'].includes(k.sprengkopf));
 
+// Ein angekündigter Schlag ohne waffe stammt aus einem älteren Spielstand und darf so bleiben.
+const schlagGut = q => (q.art !== 'orbital' ? q.waffe === undefined && q.richtung === undefined
+  : (q.waffe === undefined || Object.values(WELTRAUMWAFFE).includes(q.waffe)) && (q.waffe === 'staebe' ? [0, 1, 2].includes(q.richtung) : q.richtung === undefined));
 const maske = (L, z) => liste(L) && L.length === z.hoehe && L.every(r => typeof r === 'string' && r.length === z.breite);
 // Sprengkopf: liegt auf der Karte oder wird von einem vorhandenen Fahrzeug getragen
 const kopfGut = (k, z) => im(z)(k) && ganz(k.stand) && k.stand >= 0 && (k.traeger == null || z.einheiten.some(u => u.id === k.traeger)) && (k.seite == null || seite(k.seite)) && (k.rest == null || (ganz(k.rest) && k.rest >= 0)) && [undefined, true].includes(k.gezuendet)
@@ -44,7 +47,8 @@ export function mangel(p, D, karten) {
     && (z.ausbau == null ? z.minen == null && z.sperren == null : z.ausbau === true && [z.minen, z.sperren].every(L => liste(L) && L.every(im(z))) && z.minen.every(m => seite(m.seite)))
     && (z.gesperrt == null || (typeof z.gesperrt === 'object' && Object.entries(z.gesperrt).every(([s, L]) => seite(s) && liste(L) && L.every(n => typeof n === 'string'))))
     && (z.orbital == null || (z.satellit != null && ganz(z.orbital.A) && ganz(z.orbital.B)))
-    && (z.satellit == null ? z.signale == null && !z.gebaeude.some(g => g.art === 'zentrum') : z.ausbau === true && ganz(z.satellit.A) && ganz(z.satellit.B) && liste(z.signale) && z.signale.every(q => q && ['aufklaerung', 'stoerung', 'orbital'].includes(q.art) && seite(q.seite) && im(z)(q) && ganz(q.rest) && (q.ruht === undefined || (q.ruht === true && z.beginn === 'wechsel'))))
+    && (z.satellit == null ? z.signale == null && !z.gebaeude.some(g => g.art === 'zentrum') : z.ausbau === true && ganz(z.satellit.A) && ganz(z.satellit.B) && liste(z.signale) && z.signale.every(q => q && ['aufklaerung', 'stoerung', 'orbital'].includes(q.art) && seite(q.seite) && im(z)(q) && ganz(q.rest) && (q.ruht === undefined || (q.ruht === true && z.beginn === 'wechsel')) && schlagGut(q)))
+    && (z.brand == null || (liste(z.brand) && z.brand.every(im(z))))
     && (z.flut == null || maske(z.flut, z))
     && (z.wellen == null || (liste(z.wellen) && z.wellen.every(w => w && seite(w.seite) && ganz(w.runde) && liste(w.einheiten) && w.einheiten.every(u => u && Object.hasOwn(D.einheiten, u.typ) && ganz(u.x) && ganz(u.y)))))
     && (z.partei == null || [z.partei.A, z.partei.B].every(n => Object.values(SONDERBAU).includes(n)))

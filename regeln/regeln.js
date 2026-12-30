@@ -16,7 +16,11 @@ const GELEIT = 3; // So nah muss eine Kampfeinheit einem Wurzelherz sein, damit 
 const MINE = 40; // Schaden einer Mine
 const STELLUNG = 50; // Material für Legen, Sperren und Räumen
 const SATELLIT = { pause: 3, radius: 3, dauer: 2, heilt: 50, material: 150 }; // pause in Runden, dauer in Phasen nach der Auflösung
-const SCHLAG = [100, 100, 50]; // Orbitalschlag: Schaden im Ziel, daneben und zwei Felder weiter. Panzerung und Deckung helfen nicht.
+const SCHLAG = [100, 100, 50]; // Orbitallaser: Schaden im Ziel, daneben und zwei Felder weiter. Panzerung und Deckung helfen nicht.
+// Weltraumwaffen: Jede Partei hat ihre eigene. Ein Signal ohne waffe stammt aus einem älteren Spielstand und wirkt wie der frühere Orbitalschlag für alle.
+export const WELTRAUMWAFFE = { menschen: 'staebe', maschinen: 'laser', pflanzen: 'komet' };
+const STAEBE = { schaden: 100, arm: 2 }; // Fünf Felder in einer Linie: das Ziel und je zwei in beide Richtungen
+const KOMET = [60, 30]; // Saatkomet: Schaden im Ziel und daneben
 // Sondergebäude: Für jeden sind sie eine Fabrik. Dauerwirkung und Sondereinheit hat nur die Partei, der sie gehören.
 export const SONDERBAU = { ruestungswerk: 'menschen', kernschmiede: 'maschinen', mutterbaum: 'pflanzen' };
 const HALTEN = 3; // So viele Runden am Stück muss ein Sondergebäude gehalten sein, bevor der Bau beginnen darf
@@ -140,8 +144,28 @@ export function macheRegeln(D) {
   /** Runde, ab der die Satelliten dieser Seite wieder bereit sind, null ohne Kontrollzentrum. */
   const satellitPause = (z, s) => SATELLIT.pause - (z.technik?.[s]?.includes('bahn') ? 1 : 0);
   const satellitAb = (z, s) => (z.satellit && haeltZentrum(z, s) ? z.satellit[s] : null);
-  /** Angekündigter Orbitalschlag auf diesem Feld: der Schaden, sonst 0. */
-  const imSchlag = (z, x, y) => Math.max(0, ...(z.signale ?? []).filter(q => q.art === 'orbital').map(q => SCHLAG[abstand(q.x, q.y, x, y)] ?? 0));
+  const ABLEGER = Object.values(D.einheiten).find(t => t.treibt)?.treibt;
+  const weltraumwaffe = (z, s) => WELTRAUMWAFFE[partei(z, s)];
+  /** Waffe und, bei den Stäben, die Achse: Gegenüberliegende Richtungen sind dieselbe Linie. */
+  const schlagvon = (z, s, b) => { const waffe = weltraumwaffe(z, s); return { waffe, ...(waffe === 'staebe' ? { richtung: (b.richtung ?? 0) % 3 } : {}) }; };
+  /** Schaden eines Schlags { x, y, waffe, richtung } auf diesem Feld, sonst 0. richtung zählt die Achsen des Sechsecks: 0 waagerecht, 1 und 2 schräg. */
+  function schlagAuf(q, x, y) {
+    const d = abstand(q.x, q.y, x, y);
+    if (q.waffe === 'komet') return KOMET[d] ?? 0;
+    if (q.waffe !== 'staebe') return SCHLAG[d] ?? 0;
+    if (d > STAEBE.arm) return 0;
+    if (d === 0) return STAEBE.schaden;
+    for (const r of [q.richtung ?? 0, (q.richtung ?? 0) + 3]) for (let i = 0, a = q.x, b = q.y; i < STAEBE.arm; i++) { [a, b] = nachbarn(a, b)[r % 6]; if (a === x && b === y) return STAEBE.schaden; }
+    return 0;
+  }
+  /** Alle Felder, die dieser Schlag trifft: { x, y, w } mit w als Schaden. */
+  function schlagfelder(z, q) {
+    const L = [];
+    for (let y = Math.max(0, q.y - 2); y <= Math.min(z.hoehe - 1, q.y + 2); y++) for (let x = Math.max(0, q.x - 2); x <= Math.min(z.breite - 1, q.x + 2); x++) { const w = schlagAuf(q, x, y); if (w) L.push({ x, y, w }); }
+    return L;
+  }
+  /** Angekündigter Schlag aus dem Weltraum auf diesem Feld: der Schaden, sonst 0. */
+  const imSchlag = (z, x, y) => Math.max(0, ...(z.signale ?? []).filter(q => q.art === 'orbital').map(q => schlagAuf(q, x, y)));
   /** Was die ziehende Seite jetzt befehlen kann. kapsel nennt die Einheiten, die sie reparieren könnte. */
   function einsaetze(z) {
     const s = ziehende(z), ab = satellitAb(z, s);
@@ -487,6 +511,7 @@ export function macheRegeln(D) {
       if (!(b.einsatz === 'kapsel' ? L.kapsel.includes(b.id) || (geplant && einheit(z, b.id)) // Im Nebel kann das Aussteigen vorher gescheitert sein
          : ['aufklaerung', 'stoerung', 'material', 'orbital'].includes(b.einsatz) && L[b.einsatz])) falsch('Einsatz nicht möglich');
       if (['aufklaerung', 'stoerung', 'orbital'].includes(b.einsatz) && !(Number.isInteger(b.x) && Number.isInteger(b.y) && imFeld(z, b.x, b.y))) falsch('Einsatz außerhalb der Karte');
+      if (b.einsatz === 'orbital' && b.richtung !== undefined && !(Number.isInteger(b.richtung) && b.richtung >= 0 && b.richtung < 6)) falsch('Richtung gibt es nicht');
       lauf.satellit = b;
       return;
     }
@@ -784,20 +809,22 @@ export function macheRegeln(D) {
         const w = einheit(z, id), u = w?.in === null ? w : null, plus = u ? Math.min(SATELLIT.heilt, 100 - u.lp) : 0; // Ist sie gefallen oder nicht ausgestiegen, ist die Kapsel verloren
         if (u) { u.lp += plus; E.push({ ...e, id, x: u.x, y: u.y, plus, lp: u.lp }); } else E.push({ ...e, plus: 0 });
       } else if (einsatz === 'material') { z.material[zs] += SATELLIT.material; E.push({ ...e, wert: SATELLIT.material }); }
-      else E.push({ ...e, x, y });
+      else E.push({ ...e, x, y, ...(einsatz === 'orbital' ? schlagvon(z, zs, lauf.satellit) : {}) });
     }
 
-    // Orbitalschlag: trifft nach dem nächsten eigenen Kampf alles am Boden, auch Eigene. Gebäude bleiben stehen.
+    // Schlag aus dem Weltraum: trifft nach dem nächsten eigenen Kampf alles am Boden, auch Eigene. Gebäude bleiben stehen, nur Bunker unter den Stäben nicht.
     for (const q of (z.signale ?? []).filter(v => v.art === 'orbital' && v.rest === 1 && !v.ruht)) {
       const treffer = [], tot = [];
       for (const v of z.einheiten.filter(w => w.in === null && !fliegt(w))) {
-        const w = SCHLAG[abstand(q.x, q.y, v.x, v.y)]; if (!w) continue;
+        const w = schlagAuf(q, v.x, v.y); if (!w) continue;
         v.lp = Math.max(0, v.lp - w); treffer.push({ id: v.id, lp: v.lp }); if (!v.lp) tot.push(v);
       }
-      const heil = m => abstand(q.x, q.y, m.x, m.y) >= SCHLAG.length;
+      const heil = m => !schlagAuf(q, m.x, m.y);
       if (z.minen) { z.minen = z.minen.filter(heil); z.sperren = z.sperren.filter(heil); }
-      E.push({ art: 'einschlag', seite: q.seite, x: q.x, y: q.y, treffer });
+      const folgen = nachSchlag(z, q);
+      E.push({ art: 'einschlag', seite: q.seite, x: q.x, y: q.y, ...(q.waffe ? { waffe: q.waffe } : {}), ...(q.waffe === 'staebe' ? { richtung: q.richtung ?? 0 } : {}), treffer, ...folgen });
       for (const v of tot) faellt(v);
+      if (q.waffe === 'komet') keime(z, E, q);
     }
 
     // Einwurzeln: Der Wald wächst erst jetzt, im Kampf galt noch das alte Gelände
@@ -940,7 +967,7 @@ export function macheRegeln(D) {
       // Ein Einsatz gilt für einen Zug jeder Seite. Zieht dieselbe Seite zweimal nacheinander, ruht er beim zweiten Mal und gilt danach weiter.
       z.signale = z.signale.map(({ ruht, ...q }) => (ruht ? q : { ...q, rest: q.rest - 1 })).filter(q => q.rest > 0).map(q => (wieder(z) && q.rest < SATELLIT.dauer ? { ...q, ruht: true } : q));
       const b = lauf.satellit;
-      if (b && ['aufklaerung', 'stoerung', 'orbital'].includes(b.einsatz)) z.signale.push({ art: b.einsatz, seite: zs, x: b.x, y: b.y, rest: SATELLIT.dauer });
+      if (b && ['aufklaerung', 'stoerung', 'orbital'].includes(b.einsatz)) z.signale.push({ art: b.einsatz, seite: zs, x: b.x, y: b.y, rest: SATELLIT.dauer, ...(b.einsatz === 'orbital' ? schlagvon(z, zs, b) : {}) });
     }
     if (z.nebel || z.meer) {
       for (const u of z.einheiten) if (feuer.has(u.id)) { if (z.nebel || T(u).taucht) u.blitz = true; } else if (!wieder(zustand) || u.seite !== as) delete u.blitz; // Wer schoss, bleibt sichtbar, bis der Gegner einmal angreifen konnte
@@ -970,6 +997,35 @@ export function macheRegeln(D) {
     if (d <= 1) return 'K';
     return c === 'G' ? c : 'WRH'.includes(c) || haus.some(g => g.x === x && g.y === y) ? 'T' : 'V';
   }).join(''));
+
+  /** Was ein Schlag am Gelände ändert: { felder: [[x, y, Gelände]], bunker? }. Der frühere Orbitalschlag alter Spielstände ändert nichts. */
+  function nachSchlag(z, q) {
+    if (!q.waffe) return {};
+    const felder = [], weg = [];
+    for (const { x, y } of schlagfelder(z, q)) {
+      const g = gebaeudeAuf(z, x, y), c = z.gelaende[y][x];
+      if (q.waffe === 'staebe') { if (g?.art === 'bunker') weg.push(g); if (g ? g.art === 'bunker' : c === 'P') felder.push([x, y, 'T']); }
+      else if (q.waffe === 'laser') {
+        if (abstand(q.x, q.y, x, y) > 1 || g || '~MN'.includes(c)) continue;
+        if (c === 'W') felder.push([x, y, 'E']);
+        if (!(z.brand ??= []).some(f => f.x === x && f.y === y)) z.brand.push({ x, y }); // Nur zum Ansehen, die Spur kostet nichts
+      } else if (!g && !'~MNAGKV'.includes(c)) felder.push([x, y, 'V']); // Wasser, Strand, Fels und Krater bleiben, was sie sind
+    }
+    if (weg.length) z.gebaeude = z.gebaeude.filter(g => !weg.includes(g));
+    if (felder.length) z.gelaende = z.gelaende.map((r, y) => [...r].map((c, x) => felder.find(f => f[0] === x && f[1] === y)?.[2] ?? c).join(''));
+    return { felder, ...(weg.length ? { bunker: weg.map(g => ({ x: g.x, y: g.y })) } : {}) };
+  }
+  /** Der Ableger des Kometen: im Ziel, steht dort noch jemand oder ein Gebäude, auf dem ersten freien Feld daneben. */
+  function keime(z, E, q) {
+    const platz = [[q.x, q.y], ...nachbarn(q.x, q.y)].find(([x, y]) => freierBoden(z, x, y));
+    if (platz) treibe(z, E, ABLEGER, q.seite, platz);
+  }
+  const freierBoden = (z, x, y) => imFeld(z, x, y) && !aufFeld(z, x, y) && !gebaeudeAuf(z, x, y) && ['E', 'W', 'V'].includes(z.gelaende[y][x]);
+  function treibe(z, E, typ, seite, [x, y], freund = false) {
+    const neu = { id: z.naechsteId++, typ, seite, x, y, lp: 100, gefahren: false, in: null, seit: 0, ep: 0, abschuesse: 0, kann: [], ...(freund ? { freund: true } : {}) };
+    z.einheiten.push(neu);
+    E.push({ art: 'getrieben', id: neu.id, x, y, typ, seite, ...(freund ? { freund: true } : {}) });
+  }
 
   /** So viele Einheiten der Außenlinie stehen noch. */
   const linie = z => z.einheiten.filter(u => u.linie).length;
@@ -1007,11 +1063,8 @@ export function macheRegeln(D) {
       const vorher = rang(u);
       u.ep += WUCHS;
       if (rang(u) !== vorher) E.push({ art: 'gewachsen', id: u.id, rang: rang(u) });
-      const typ = T(u).treibt, platz = typ && nachbarn(u.x, u.y).find(([x, y]) => imFeld(z, x, y) && !aufFeld(z, x, y) && !gebaeudeAuf(z, x, y) && ['E', 'W', 'V'].includes(z.gelaende[y][x]));
-      if (!platz) continue;
-      const neu = { id: z.naechsteId++, typ, seite: u.seite, x: platz[0], y: platz[1], lp: 100, gefahren: false, in: null, seit: 0, ep: 0, abschuesse: 0, kann: [], ...(u.freund ? { freund: true } : {}) };
-      z.einheiten.push(neu);
-      E.push({ art: 'getrieben', id: neu.id, x: neu.x, y: neu.y, typ, seite: neu.seite, ...(u.freund ? { freund: true } : {}) });
+      const typ = T(u).treibt, platz = typ && nachbarn(u.x, u.y).find(([x, y]) => freierBoden(z, x, y));
+      if (platz) treibe(z, E, typ, u.seite, platz, Boolean(u.freund));
     }
   }
 
@@ -1075,7 +1128,7 @@ export function macheRegeln(D) {
     T, neuePartie, amZiel, gerettet, schiffsziel, linie, inFlut, kannZuenden, misstraut, schlaeft, karg, erste, ziehende, angreifende, wieder, istNacht, einheit, aufFeld, gebaeudeAuf, gelaendeAuf,
     geleitet, erreichbar, aussteigen, baubar, plane, planung, ziele, schaden, feuerbereit, lauert, fliegt, bewaffnet, loeseAuf, gibAuf, sicht, sieht, siehtFeld, weitblick, wahrnehmung,
     schrittkosten, sperreAuf, imBunker, weite, kenntMine, pionierarbeit, STELLUNG, MINE,
-    einsaetze, satellitAb, satellitPause, imSchlag, SCHLAG, unterAuge, gestoert, SATELLIT,
+    einsaetze, satellitAb, satellitPause, imSchlag, schlagfelder, weltraumwaffe, unterAuge, gestoert, SATELLIT,
     partei, istWerk, wirkt, gesperrt, sonderbau, kannWurzeln, waldfelder, behuetet, SONDERBAU, HALTEN, BAUZEIT, SCHOCK, WERKSTATT, NACHTWACHE,
     SPRENGKOPF, STRAHLUNG, strahlt, sprengziel, zuendplatz, traegtKopf, kannAufnehmen, kannAbsetzen, kannSchaerfen, kannEntschaerfen, imZuender, verwuestet,
     schwimmt, anBord, amUfer, liegtAn, passt, abstand, ueberMeer, geortet, getaucht, heimlich, treibstoff, treibstoffNach, TREIBSTOFF, START,
