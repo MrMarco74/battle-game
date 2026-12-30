@@ -13,6 +13,10 @@ float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i)
 `;
 /** Dasselbe Rauschen ohne Sprünge: RAUSCH kann an einzelnen Zellgrenzen durch Rundung von 1 auf 0 springen, das gibt gerade Kanten in grossen Flächen */
 export const RAUSCH_GLATT = RAUSCH.replace('return fract((p.x+p.y)*p.x*7.13);', 'return abs(fract((p.x+p.y)*p.x*7.13)*2.-1.);');
+/** Saubere Striche für Bodenbilder, die in der Ferne verblassen statt zu flimmern: ZUG(Abstand, halbe Breite) in Weltmass, braucht vec2 p */
+export const STRICHE = `float fw=max(length(fwidth(p))*.62,1e-4);
+#define ZUG(d,b) ((1.-smoothstep((b)-fw*.5,(b)+fw*.9,d))*min(1.,(b)*2.4/fw))
+`;
 export const QUER = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
 
 /** Gezeichnete Leinwand als Bild */

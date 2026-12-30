@@ -1,263 +1,233 @@
-// Comic: dicke Umrisse, Licht in Stufen, Lautwörter bei Treffern. Bringt ihr eigenes Zeichnen mit, neue Stile nehmen gemeinsam/geruest.js.
+// Comic: kräftige Tusche, leuchtende Farben in harten Stufen, Rasterpunkte im Schatten. Aufbau siehe doku/grafikstile.md.
 import * as T from 'three';
-import { HP, ARTEN, lin, RAUSCH, QUER, bild, zufall, tauscheShader } from './gemeinsam/grund.js';
-import { sammel, O } from './gemeinsam/formen.js';
+import { lin, RAUSCH_GLATT, STRICHE, tauscheShader, stoffBild } from './gemeinsam/grund.js';
+import { KOPF, AUS, EBENE } from './gemeinsam/filter.js';
+import { macheBewuchs } from './gemeinsam/formen.js';
+import { macheGeruest } from './gemeinsam/geruest.js';
+import { macheUfer, FLUTRAND, flutrand } from './gemeinsam/ufer.js';
+import { HILFEN, VORLAUF, FELS, farben, muster, wasserbild } from './comic/boden.js';
+import { lautbild, explosion, rauchwolke } from './comic/bilder.js';
 
-tauscheShader({ bias: '1.2', stoff: `  { bool figur = metalness > .5, boden = roughness < .3;
-    vec3 a = diffuseColor.rgb;
-    #ifdef USE_MAP
-    if (figur) { // Anstrich in der Farbe der Seite, Helligkeit aus dem Modell in Stufen, kräftige Zeichen bleiben
-      vec3 t = sampledDiffuseColor.rgb; float mx = max(t.r, max(t.g, t.b)), mn = min(t.r, min(t.g, t.b)), bunt = smoothstep(.55, .75, (mx - mn) / max(mx, .02)) * smoothstep(.06, .12, mx);
-      float h = pow(dot(t, vec3(.3, .55, .15)), .45); h = (floor(h * 6. + .5)) / 6.;
-      vec3 lack = h < .2 ? mix(vec3(.07, .06, .13), diffuse, .16) : h < .36 ? diffuse * .72 : h < .52 ? mix(diffuse, vec3(1.), .1) : h < .7 ? mix(diffuse, vec3(1.), .34) : mix(diffuse, vec3(1.), .72);
-      a = mix(lack, pow(t / max(mx, .02), vec3(1.4)) * min(1., .35 + mx * 3.), bunt * .9);
-      float oben = inverseTransformDirection(normal, viewMatrix).y; a = oben > .72 ? min(a * 1.45 + .015, vec3(1.)) : oben < -.1 ? a * .6 : a; // Decks heller, Unterseiten dunkler
-    }
-    else if (!boden) { vec3 t = pow(a, vec3(.55)) * 1.5; float g = dot(t, vec3(.33)); t = mix(vec3(g), t, 1.6); float h = max(t.r, max(t.g, t.b)); a = max(t, 0.) * (floor(h * 5. + .6) / 5.) / max(h, .05); }
-    #endif
-    vec3 hell = directionalLights[0].color, dunkel = hemisphereLights[0].skyColor;
-    if (figur) { hell = mix(hell, vec3(1.), hemisphereLights[0].groundColor.r); dunkel = mix(dunkel, vec3(.62, .6, .85), hemisphereLights[0].groundColor.r); }
-    float s1 = smoothstep(.13, .17, gLicht), s2 = smoothstep(.45, .49, gLicht), s3 = boden ? 0. : smoothstep(.9, .93, gLicht);
-    vec3 licht = mix(dunkel, mix(dunkel, hell, .62), s1); licht = mix(licht, hell, s2);
-    outgoingLight = a * licht; outgoingLight = mix(outgoingLight, hell, s3 * .28) + totalEmissiveRadiance;
-    gKante = vec4(normal.xy * .5 + .5, boden ? 0. : vKid, gDirekt); }` });
+const TINTE = '#160c26', RAUSCH = RAUSCH_GLATT + HILFEN;
+
+// ---- Lichtrechnung: Licht, Halbton und Schatten mit harten Rändern. gDirekt .1 bis .25 meldet dem Bildfilter, wo Rasterpunkte hingehören ----
+tauscheShader({ bias: '.9', stoff: stoffBild(`float s1=smoothstep(.12,.16,gLicht),s2=smoothstep(.44,.48,gLicht),nachts=1.-smoothstep(.35,.9,hell.r);
+      if(figur){hell=mix(hell,vec3(1.),nachts*.8);dunkel=mix(dunkel*.78,vec3(.6,.58,.86),nachts*.75);
+        // Anstrich: Tinte, dunkles Metall, Farbe der Seite, Lichter. Die Stufen kommen aus der Helligkeit des Modells
+        float k=(floor(h*7.+.5))/7.;a=k<.1?vec3(.03,.024,.07):k<.33?mix(mix(vec3(.05,.045,.11),diffuse,k<.2?.16:.8),k<.2?vec3(.03,.024,.07):vec3(.1,.09,.17),oben<.5?(k<.2?.88:.55):0.):k<.47?mix(diffuse,vec3(1.),.05):k<.6?mix(diffuse,vec3(1.),.3):mix(diffuse,vec3(1.),.72);
+        a=mix(a,satt,bunt*.9);a=oben>.72?min(a*1.3+.02,vec3(1.)):oben<-.1?a*.55:a*mix(.8,1.,smoothstep(.3,.36,oben));}
+      else if(boden)a=mix(a,dot(a,vec3(.3,.55,.15))*vec3(.6,.8,1.3),nachts*.55); // Nachts wird der Boden bläulich
+      else if(bild){vec3 t=pow(a,vec3(.5))*1.75;float g=dot(t,vec3(.33));t=max(mix(vec3(g),t,2.7),0.);float m=max(t.r,max(t.g,t.b));a=t*(floor(m*5.+.6)/5.)/max(m,.05);}
+      licht=mix(dunkel,mix(dunkel,hell,.6),s1);licht=mix(licht,hell,s2);
+      vec3 blick=normalize(vViewPosition);float rand=1.-abs(dot(normal,blick));
+      if(!boden){
+        if(!figur&&!bild&&a.g>a.r*1.08&&a.g>a.b*1.2){ // Laub: helle Seite, dunkle Seite und gezeichnete Blattbögen dazwischen
+          vec3 wo=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz;vec2 z=vec2(wo.x,wo.y*.6-wo.z*.8)*8.5;z.x+=.5*mod(floor(z.y),2.);vec2 f=fract(z)-.5,i=floor(z);float d=abs(length(vec2(f.x,f.y-.18))-.36)-.06,px=fwidth(z.x);
+          float da=fract(sin(dot(i,vec2(12.99,78.2)))*437.5);a=mix(a,a*vec3(1.34,1.22,.9),smoothstep(.7,.74,gLicht));a=mix(a,a*.42,smoothstep(px,-px*.3,d)*step(f.y,.12)*step(da,.42)*smoothstep(.34,.12,px));}
+        float g2=figur?smoothstep(.62,.66,rand)*smoothstep(.5,.54,gLicht)*step(-.05,oben):0.;vec3 hv=normalize(blick+directionalLights[0].direction);g2=max(g2,figur?smoothstep(.955,.965,dot(normal,hv)):0.);
+        a=mix(a,min(a*1.35+.42,vec3(1.)),g2*.8);}
+      gDirekt=max(gDirekt,.25*(1.-s1)+.13*(s1-s2));`) });
 
 // ---- Bildfilter ----
-const TIEFE = 'uniform float nah,fern;uniform sampler2D tF,tK,tD;uniform vec2 px;varying vec2 vUv;float ld(vec2 u){return nah*fern/(fern-texture2D(tD,u).x*(fern-nah));}\n';
-const KANTEN = `
-  vec4 k0=texture2D(tK,vUv);float d0=ld(vUv);vec3 n0=vec3(k0.xy*2.-1.,0.);n0.z=sqrt(max(0.,1.-dot(n0.xy,n0.xy)));float aussen=0.,innen=0.;
-  for(int i=0;i<16;i++){float w=float(i)*.785398+(i<8?0.:.3927),r=i<8?1.:.55;vec2 u=vUv+vec2(cos(w),sin(w))*px*r;vec4 k=texture2D(tK,u);float d=ld(u);
-    float id=step(.012,abs(k.b-k0.b)),sprung=step(SPRUNG,abs(d0-d));
-    aussen+=max(id,sprung)*VORNE*step(k.a,.003);
-    if(i>7&&k0.b>.05){vec3 n=vec3(k.xy*2.-1.,0.);n.z=sqrt(max(0.,1.-dot(n.xy,n.xy)));innen+=(1.-id)*step(KNICK,1.-dot(n,n0));}}
-  aussen/=16.;innen/=8.;`;
-// Trennlinie der Gegenüberstellung: leicht schräg, jede Hälfte zeichnet nur ihre Seite
-const SCHNITT = 'uniform vec4 schnitt;uniform float seite;float trenn(){return seite==0.?1e4:(dot(gl_FragCoord.xy-schnitt.xy,schnitt.zw))*seite;}\n';
-const FILTER = TIEFE + SCHNITT + `uniform float gr;void main(){float s=trenn();if(s<0.)discard;
-  ${KANTEN.replace('SPRUNG', '.42+d0*.004').replace('VORNE', 'step(d,d0+.07)').replace('KNICK', '.3')}
-  vec3 f=texture2D(tF,vUv).rgb;float l=max(smoothstep(.1,.3,aussen),.8*min(1.,gr)*smoothstep(.2,.5,innen))*(1.-k0.a);
-  f=mix(f,f*f*.1+vec3(.012,.007,.03),l);
-  if(s<7.*gr)f=s<4.2*gr?vec3(1.):vec3(.012,.007,.03);
-  gl_FragColor=vec4(f,1.);
-  #include <colorspace_fragment>
-  }`;
+// Konturen mit wechselnder Stärke: aussen kräftig, auf der Schattenseite dicker, innen fein. Druck und Rasterpunkte hängen an der Karte, damit beim Verschieben nichts flimmert.
+const filter = spar => KOPF + RAUSCH_GLATT + EBENE + `
+float punkte(vec2 q,float m,float r){float o=log2(m*8.5),i=floor(o),t=smoothstep(.75,1.,o-i),l=0.;for(int j=0;j<2;j++){float k=exp2(-i-float(j)),b=j==0?1.-t:t;if(b<=0.)continue;vec2 z=mat2(.7071,.7071,-.7071,.7071)*q*k;float a=.75*m*k;l+=b*smoothstep(r+a,r-a,length(fract(z)-.5));}return l;}
+void main(){float s=trenn(gl_FragCoord.xy);if(s<0.)discard;
+  vec2 q;float m;if(ist>.5){q=gl_FragCoord.xy/gr;m=1.;}else{q=ebene(vUv);m=max(length(ebene(vec2(.5)+vec2(px.x,0.))-ebene(vec2(.5))),1e-5)*gr;}
+  float druck=korn(q+90.,m,26.),r=gr*(ist>.5?2.3:clamp(.034/m,.85,2.))*(.72+.56*druck);
+  vec4 k0=texture2D(tK,vUv);float d0=ld(vUv),aussen=0.,innen=0.;vec3 n0=nrm(k0);
+  for(int i=0;i<${spar ? 8 : 16};i++){float w=float(i)*${spar ? '.7854' : '.3927'};vec2 v=vUv+(vec2(cos(w),sin(w))+vec2(-.3,.34))*px*r;vec4 k=texture2D(tK,v);float d=ld(v),id=step(.012,abs(k.b-k0.b));
+    aussen+=max(id,step(.42+d0*.004,abs(d-d0))*(1.-ist*step(k.b+k0.b,.01)))*step(d,d0+.07)*step(k.a,.4)*(k.b>.55?1.:.8);}
+  if(k0.b>.05)for(int i=0;i<${spar ? 4 : 8};i++){float w=float(i)*${spar ? '1.5708' : '.7854'}+.39;vec2 v=vUv+vec2(cos(w),sin(w))*px*r*.5;vec4 k=texture2D(tK,v);innen+=(1.-step(.012,abs(k.b-k0.b)))*smoothstep(.24,.4,1.-dot(nrm(k),n0));}
+  aussen/=${spar ? '8.' : '16.'};innen/=${spar ? '4.' : '8.'};
+  float a=texture2D(tK,vUv).a,frei=1.-smoothstep(.4,.8,a);vec3 c=clamp(texture2D(tF,vUv).rgb,0.,1.);
+  // Rasterpunkte im Schatten, auf Einheiten nur im Zweikampf
+  if(a>.05&&a<.4&&k0.x+k0.y>.2&&(ist>.5||k0.b<.55)){vec2 z=q;if(ist<.5){vec4 e=zurueck*vec4(vUv*2.-1.,texture2D(tD,vUv).x*2.-1.,1.);e/=e.w;vec2 g0=ebene(vec2(.5));vec4 n=zurueck*vec4(0.,0.,-1.,1.);n/=n.w;z=e.xz-(e.y-.3)*(g0-n.xz)/(.3-n.y);}
+    c=mix(c,c*vec3(.56,.5,.74),punkte(z,m,a>.19?.33:.21)*${spar ? '.8' : '.85'});}
+  float l=max(smoothstep(.09,.24,aussen),smoothstep(.2,.5,innen)*(.5+.4*druck)*(ist>.5?1.:clamp(.026/m,.3,1.)))*frei;
+  c=mix(c,c*c*.08+vec3(.012,.007,.03),l);
+  if(s<9.*gr){c=mix(vec3(1.),vec3(.012,.007,.03),smoothstep(4.6*gr,5.4*gr,s));}
+  gl_FragColor=vec4(c,1.);${AUS}}`;
 
-/** Gezeichnete Leinwand als Bild für Lautwörter, Wolken und Blitze */
+// ---- Schilder und Tafeln ----
+const SEITE = { '#5aa0f2': '#2f7dff', '#f0553c': '#ff3b2e', '#5fd0a8': '#22b573' }, SCHRIFT = 'system-ui,sans-serif';
+/** Schild einer Einheit: schräger Kasten mit Feld der Seite. Dreieck: eigene, Raute: Gegner */
+function schild(g, seite, farbe, lp, zeichen, matt, rg, winkel) {
+  const f = SEITE[farbe] ?? farbe; g.globalAlpha = matt ? .66 : 1; g.lineJoin = 'miter';
+  const kasten = (x, y, b, h, s) => { g.beginPath(); g.moveTo(x + s, y); g.lineTo(x + b + s, y); g.lineTo(x + b - s, y + h); g.lineTo(x - s, y + h); g.closePath(); };
+  if (rg) { kasten(200, 8, 50, 62, 5); g.fillStyle = TINTE; g.fill(); g.lineWidth = 5; g.strokeStyle = '#ffd23c'; g.stroke(); winkel(g, 225, 39, rg); }
+  kasten(12, 8, 170, 62, 7); g.fillStyle = '#ffffff'; g.fill();
+  g.save(); g.clip(); g.fillStyle = f; g.fillRect(0, 0, 66, 80); g.fillStyle = '#ddd6ea'; g.fillRect(66, 57, 130, 15); g.fillStyle = lp < 35 ? '#ff3b2e' : '#1fb84a'; g.fillRect(66, 57, 118 * lp / 100, 15); g.fillStyle = TINTE; g.fillRect(64, 0, 5, 80); g.fillRect(66, 54, 130, 4); g.restore();
+  kasten(12, 8, 170, 62, 7); g.lineWidth = 8; g.strokeStyle = TINTE; g.stroke();
+  g.fillStyle = '#ffffff'; g.beginPath(); for (const p of seite !== 'B' ? [[38, 16], [57, 54], [19, 54]] : [[38, 14], [57, 38], [38, 62], [19, 38]]) g.lineTo(...p); g.fill();
+  g.fillStyle = lp < 35 ? '#d81e1e' : TINTE; g.font = `italic 900 46px ${SCHRIFT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(lp, zeichen ? 104 : 122, 34);
+  if (zeichen) { g.fillStyle = '#c25a00'; g.font = `900 34px ${SCHRIFT}`; g.fillText(zeichen, 160, 35); }
+}
+/** Übrige Beschriftungen: 'frage' (letzte bekannte Position), 'bau' (Buchstabe über Gebäuden), 'text' (Schadenszahlen) */
+function zeichnung(c, was, s = '?', farbe = '#ffffff') {
+  const g = c.getContext('2d'), m = c.width / 2; g.clearRect(0, 0, c.width, c.height); g.lineJoin = 'round'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (was === 'text') { g.font = `italic ${g.font.replace(/^(italic )?/, '')}`; g.lineWidth = 20; g.strokeStyle = TINTE; g.strokeText(s, 195, 51); g.lineWidth = 9; g.strokeStyle = '#ffffff'; g.strokeText(s, 192, 48); g.fillStyle = /^#(fff|f{6})$/i.test(farbe) ? TINTE : farbe; g.fillText(s, 192, 48); return; }
+  const frage = was === 'frage'; g.beginPath();
+  if (frage) for (let i = 0; i < 22; i++) { const w = i / 11 * Math.PI, r = m * (i % 2 ? .68 : .92); g.lineTo(m + Math.cos(w) * r, m + Math.sin(w) * r); } else g.roundRect(m * .16, m * .16, m * 1.68, m * 1.68, m * .16);
+  g.closePath(); g.fillStyle = frage ? '#ffe14a' : SEITE[farbe] ?? farbe; g.fill(); g.lineWidth = m * .15; g.strokeStyle = TINTE; g.stroke();
+  g.font = `italic 900 ${m * (s.length > 1 ? .8 : 1.1)}px ${SCHRIFT}`; if (!frage) { g.lineWidth = m * .2; g.strokeText(s, m, m * 1.05); } g.fillStyle = frage ? TINTE : '#ffffff'; g.fillText(frage ? '?' : s, m, m * 1.05);
+}
 
-// ---- Lautwörter: jeder Buchstabe ist ein eigener Linienzug, keine Schriftart ----
-const BUCHSTABEN = {
-  W: [[[0, 0], [.24, 1], [.5, .3], [.76, 1], [1, -.05]]], U: [[[0, 0], [.03, .72], [.28, 1], [.72, 1], [.97, .72], [1, 0]]], M: [[[0, 1], [.1, 0], [.5, .62], [.9, 0], [1, 1]]],
-  K: [[[0, 0], [0, 1]], [[.9, 0], [.08, .55], [.95, 1.05]]], R: [[[0, 1.02], [0, .02], [.7, .02], [.92, .28], [.66, .54], [.06, .54]], [[.45, .54], [.95, 1.04]]], A: [[[0, 1.04], [.5, 0], [1, 1.04]], [[.24, .68], [.76, .68]]],
-  T: [[[-.02, .02], [1.02, .02]], [[.5, .02], [.5, 1.04]]], Z: [[[0, .02], [.95, .02], [.04, 1], [1, 1]]], C: [[[1, .14], [.68, 0], [.2, .08], [0, .5], [.2, .92], [.68, 1], [1, .86]]], P: [[[0, 1.04], [0, .02], [.72, .02], [.94, .3], [.7, .58], [.05, .58]]], F: [[[.98, .02], [0, .02], [0, 1.04]], [[.05, .5], [.75, .5]]],
+/** Kleid der Seite: Bildtafeln mit schwarzem Rahmen auf gerastertem Grund */
+const PUNKTE = (f, g) => `radial-gradient(circle,${f} 27%,transparent 30%) 0 0/14px 14px,radial-gradient(circle,${f} 27%,transparent 30%) 7px 7px/14px 14px,${g}`;
+export const kleid = {
+  variablen: { '--dunkel': '#fffdf5', '--hell': '#160c26', '--matt': '#4d4263', '--text': '#2c2140', '--leise': '#665b7c', '--akzent': '#b5350a', '--auf-akzent': '#160c26', '--A': '#1f63e0', '--B': '#d62b1f', '--leiste': '#fffdf5', '--knopf': '#ffffff', '--feld': '#e6e0f2', '--eingabe': '#ffffff', '--linie': '#160c26', '--schleier': '#160c2688', '--balken': '#ddd6ea', '--vitrine': '#8fdcff', '--radius': '0px', '--radius-gross': '0px' },
+  css: `
+header{border-bottom:4px solid #160c26;box-shadow:0 5px 0 var(--seite),0 8px 0 #160c26}
+footer{border-top:4px solid #160c26}@media(min-width:800px){footer{border:4px solid #160c26;border-bottom:0;border-radius:0;box-shadow:7px 0 0 #160c26}}
+button{border:3px solid #160c26;box-shadow:3px 3px 0 #160c26;font-weight:800}button:active:not(:disabled){transform:translate(3px,3px);box-shadow:none}
+button.haupt{background:#ffd62e;font-style:italic;font-weight:900}button.klein{border:2px solid #160c26;box-shadow:2px 2px 0 #160c26}
+#menue,.intro .weg{border:0;box-shadow:none}
+#schritte{gap:6px}#schritte span{border:2px solid #160c26;border-radius:0;transform:skewX(-8deg);font-weight:700;color:#4d4263}#schritte .jetzt{background:#ffd62e;color:#160c26;font-weight:900}
+#lage,#info b,#blatt h1,#blatt h2,#blatt h3{font-style:italic;font-weight:900}
+#blatt:not(.durch):not(.titel){background:${PUNKTE('#ffc21c', '#ffd62e')};background-attachment:local}
+#blatt.durch{background:${PUNKTE('#160c2640', '#5a4d8e99')}}
+#blatt:not(.titel)>div,#blatt.durch>div{background:#fffdf5;border:4px solid #160c26;outline:3px solid #fffdf5;box-shadow:10px 10px 0 3px #160c26;padding:20px}
+#blatt:not(.titel) h2{justify-self:start;padding:5px 14px 6px 12px;background:var(--seite);color:#fff;border:3px solid #160c26;box-shadow:4px 4px 0 #160c26;transform:skewX(-5deg)}
+.reihe.unten{border-top:3px solid #160c26;padding-bottom:12px;bottom:calc(-24px - env(safe-area-inset-bottom));margin:0}
+#blatt.titel button{border-color:#160c26}#blatt.titel button:not(.haupt){background:#fffdf5}
+#vitrine{border:4px solid #160c26;border-radius:0}
+#blatt dd,.gegner i{border:2px solid #160c26;border-radius:0}#blatt dd{background:#fff}#blatt dd span{line-height:22px;font-weight:800}#blatt dd i{opacity:.4}
+.karten button b,.nebelwahl b{font-style:italic;font-weight:900}
+.intro button{color:#160c26}.intro .weg{color:#fff;background:#160c26b0}
+.gegner{border-top:0;text-shadow:none;isolation:isolate;padding:18px 24px;color:#160c26;font-style:italic}.quer .gegner+.gegner{border-left:0}
+.gegner::before{content:'';position:relative;z-index:-1;grid-area:1/1/4/3;margin:-8px -10px -8px -18px;border:4px solid #160c26;background:linear-gradient(90deg,var(--seite) 0 9px,#160c26 9px 12px,#fff 12px);box-shadow:6px 6px 0 #160c26;transform:skewX(-4deg)}
+.gegner b{grid-area:1/1;font-weight:900;font-size:19px;text-transform:uppercase}.gegner span{grid-area:1/2;font-weight:900}.gegner i{grid-area:2/1/3/3;height:13px}.gegner em{grid-area:3/1/4/3;color:#4d4263;font-weight:600}
+.gegner.treffer{animation:none}
+.welt{border:4px solid #160c26;border-radius:0}.stand b{color:#160c26}#ort{border-left:6px solid #160c26}
+`,
 };
-const LAUTE = { kanone: 'WUMM', mg: 'RATATA', rakete: 'KRAWUMM', strahl: 'ZAPP', dorn: 'ZACK', sporen: 'PUFF', haubitze: 'KRAWUMM' };
-const LAUTFARBE = { kanone: ['#fff04a', '#ff8a1c', '#e8342a'], strahl: ['#ffffff', '#ffd0f0', '#d82a78'], dorn: ['#f4ff70', '#9be02c', '#2c8a3a'], sporen: ['#ffd8ff', '#e078f0', '#7a30b0'] };
-function lautbild(waffe) {
-  const wort = LAUTE[waffe] ?? 'WUMM', [f1, f2, f3] = LAUTFARBE[waffe] ?? LAUTFARBE.kanone, B = 1024, H = 640, rn = zufall(wort.length * 977 + 5), tinte = '#140b22';
-  return bild(B, H, g => {
-    g.translate(B / 2, H / 2); g.lineJoin = 'miter'; g.miterLimit = 3;
-    const stern = (n, ra, rb, k) => { g.beginPath(); for (let i = 0; i < n * 2; i++) { const w = i / n * Math.PI + .1, r = i % 2 ? rb : ra * (.8 + rn() * .3); g.lineTo(Math.cos(w) * r * 1.5 * k, Math.sin(w) * r * k); } g.closePath(); };
-    {
-      stern(15, 300, 205, 1); g.fillStyle = f3; g.fill(); g.lineWidth = 16; g.strokeStyle = tinte; g.stroke();
-      stern(13, 236, 168, 1); g.save(); g.fillStyle = '#fff8d8'; g.fill(); g.clip(); g.fillStyle = f1; for (let y = -260; y < 260; y += 22) for (let x = -400; x < 400; x += 22) { const r = 11 * Math.min(1, Math.hypot(x / 1.5, y) / 210); g.beginPath(); g.arc(x + (y / 22 & 1) * 11, y, r, 0, 7); g.fill(); } g.restore();
-    }
-    // Buchstaben auf einem Bogen, zur Mitte hin grösser, jeder etwas verdreht
-    const n = wort.length, breit = 860 / Math.max(n, 4), L = [...wort].map((z, i) => { const e = (i + .5) / n * 2 - 1, k = 1.12 - .3 * e * e; return { z, x: e * breit * n / 2 * .86, y: e * e * 46 - 8, w: e * .16 + (rn() - .5) * .14, b: breit * .6 * k, h: Math.min(280, breit * 1.25 + 60) * k }; });
-    const zug = (dicke, farbe, dx = 0, dy = 0) => { for (const q of L) { g.save(); g.translate(q.x + dx, q.y + dy); g.rotate(q.w); g.transform(1, 0, -.12, 1, 0, 0); g.beginPath(); for (const l of BUCHSTABEN[q.z]) l.forEach(([a, b], i) => g[i ? 'lineTo' : 'moveTo']((a - .5) * q.b, (b - .5) * q.h)); g.lineWidth = dicke * breit / 200; g.strokeStyle = farbe; g.stroke(); g.restore(); } };
-    {
-      zug(92, tinte, 12, 14); zug(92, tinte); zug(70, '#ffffff'); zug(52, tinte);
-      const v = g.createLinearGradient(0, -130, 0, 130); v.addColorStop(0, f1); v.addColorStop(.48, f1); v.addColorStop(.52, f2); v.addColorStop(1, f3); zug(38, v);
-    }
-  });
-}
 
-// ---- Einfache eigene Formen für Bewuchs, Mass wie die Modelle ----
-function formen(leicht) {
-  const fein = leicht ? 1 : 2, kugel = () => new T.IcosahedronGeometry(1, fein), rohr = (a, b, h, n = 7) => new T.CylinderGeometry(a, b, h, n, 1).translate(0, h / 2, 0), kegel = (r, h, n = 9) => new T.ConeGeometry(r, h, n).translate(0, h / 2, 0);
-  const krone = (L, f, stamm) => () => { const s = sammel(); if (stamm) s.dazu(rohr(.16, .3, stamm), '#8a4f2a'); for (const [x, y, z, r, q = .92] of L) s.dazu(kugel(), f, O(x, y, z, r, r * q, r, 0, x), true); return s.fertig(); };
-  const nadel = (L, f) => () => { const s = sammel(); s.dazu(rohr(.14, .24, 1.3), '#7a4426'); for (const [y, r, h] of L) s.dazu(kegel(r, h), f, O(0, y, 0, 1, 1, 1, .03, y, .02), false); return s.fertig(); };
-  const brocken = (L, f) => () => { const s = sammel(), rn = zufall(L.length * 31 + 7); for (const [x, y, z, a, b, c] of L) { const g = new T.IcosahedronGeometry(1, 1), p = g.attributes.position, merk = new Map(); for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map(v => v.toFixed(2)).join(); if (!merk.has(k)) merk.set(k, .78 + rn() * .36); p.setXYZ(i, p.getX(i) * merk.get(k), p.getY(i) * merk.get(k), p.getZ(i) * merk.get(k)); } s.dazu(g, f, O(x, y, z, a, b, c, 0, x * 3, .1)); } return s.fertig(); };
-  const F = { laub: '#57b83c', laub2: '#86cc3a', nadel: '#1f8f5c', nadel2: '#2ca05a', busch: '#6cc244', duerr: '#e0a04a', fels: '#9a94b8', holz: '#8a5a3c', tot: '#8d7a86' };
-  const ast = (s, x, y, z, h, rx, rz, d = .1) => s.dazu(rohr(d * .35, d, h, 5), F.tot, O(x, y, z, 1, 1, 1, rx, 0, rz));
-  return {
-    laubbaum: krone([[0, 3.1, 0, 1.55], [1.25, 2.55, .35, 1.1], [-1.2, 2.6, .3, 1.15], [.15, 2.45, 1.05, 1.1], [.2, 4, -.2, 1.05]], F.laub, 1.9),
-    laubbaum2: krone([[0, 4.2, 0, 1.15, 1.25], [.6, 3.1, .3, 1.05], [-.65, 3, .2, 1.05], [0, 2.7, .7, .9]], F.laub2, 2.2),
-    kiefer: nadel([[.9, 1.45, 2.1], [2.1, 1.15, 1.9], [3.3, .8, 1.9]], F.nadel), kiefer2: nadel([[.8, 1.25, 1.8], [1.9, .95, 2.1]], F.nadel2),
-    busch: krone([[0, .5, 0, .85], [.8, .4, .2, .6], [-.75, .42, .15, .65]], F.busch), trockenbusch: () => { const s = sammel(); for (let i = 0; i < 9; i++) s.dazu(kegel(.2, 1.5, 4), F.duerr, O(0, 0, 0, 1, .8 + (i % 3) * .25, 1, Math.sin(i * 2.4) * .8 * (i ? 1 : 0), 0, Math.cos(i * 2.4) * .8 * (i ? 1 : 0))); return s.fertig(); },
-    fels: brocken([[0, .5, 0, 1.6, 1.4, 1.5], [1.3, .1, .8, .7, .6, .7]], F.fels), felsnadel: brocken([[0, 1.1, 0, 1, 2.6, 1], [1, .5, .5, .7, 1.4, .7], [-.8, .3, .6, .7, .9, .7]], F.fels), felsplatte: brocken([[0, .1, 0, 1.9, .5, 1.6], [.2, .5, -.1, 1.3, .4, 1.1]], F.fels),
-    stamm: () => { const s = sammel(); s.dazu(new T.CylinderGeometry(.42, .5, 4.4, 9), F.holz, O(0, .45, 0, 1, 1, 1, 0, 0, HP)); for (const x of [-2.21, 2.21]) s.dazu(new T.CylinderGeometry(.38, .38, .03, 9), '#f0c080', O(x, .45, 0, 1, 1, 1, 0, 0, HP)); return s.fertig(); },
-    totbaum: () => { const s = sammel(); s.dazu(rohr(.1, .3, 3.6, 7), F.tot); ast(s, 0, 1.7, 0, 1.7, 0, -.9, .14); ast(s, 0, 2.2, 0, 1.4, .3, .9, .13); ast(s, 0, 2.7, 0, 1.2, -.8, .2); ast(s, .7, 2.3, 0, .8, .4, .2, .08); return s.fertig(); },
-    pilze: () => { const s = sammel(); for (const [x, z, h, r] of [[0, 0, 1.4, .85], [.9, .4, .8, .55], [-.75, .5, 1, .6]]) { s.dazu(rohr(.14, .2, h), '#ffe8f4', O(x, 0, z)); s.dazu(new T.SphereGeometry(1, 12, 6, 0, 6.3, 0, 1.6), '#d43a9c', O(x, h - .05, z, r, r * .75, r)); for (const [a, b] of [[0, .55], [2.1, .6], [4.2, .55]]) s.dazu(new T.SphereGeometry(.2, 6, 4), '#ffffff', O(x + Math.cos(a) * r * b, h + r * .56, z + Math.sin(a) * r * b, r, r * .6, r)); } return s.fertig(); },
-  };
-}
+/** Flächenfarben des Bewuchses */
+const FARBEN = { laub: '#58bd3a', laub2: '#8fd23c', nadel: '#1c9460', nadel2: '#2fa85c', busch: '#6fc83f', duerr: '#e3a24a', fels: '#a29bc4', holz: '#8a4f2a', tot: '#8d7a86', hut: '#e23fa2', stiel: '#ffe8f4' };
 
-/** Kleid der Seite: variablen für Menüs und Anzeigen, css für alles Weitere */
-export const kleid = { css: '.quer .gegner+.gegner{border-left:0}.gegner{border-top:0;text-shadow:none;color:#160c26;font-style:italic;margin:10px;padding:8px 14px;height:max-content;flex:0 1 calc(50% - 20px);background:#fff;border:4px solid #160c26;box-shadow:6px 6px 0 #160c26,inset 10px 0 0 var(--seite);padding-left:24px;transform:skewX(-4deg)}.gegenueber.quer{justify-content:space-between}.gegner i{height:12px;border-radius:0;background:#ddd6ea;border:2px solid #160c26}.gegner b{font-weight:900;font-size:20px;text-transform:uppercase}.gegner.treffer{animation:none}' };
+export function macheStil(werte) {
+  const { W, H, gruen, leicht, spar } = werte, einzeln = W * H === 1;
+  const g = macheGeruest('comic', {
+    seite: SEITE, filter: { dann: filter(spar) }, lichter: ['#fffaf0', '#a392e0', '#8fa4ff', '#4c4798', '#2f9490'], weich: leicht ? 0 : 1.4, rauschen: RAUSCH,
+    formen: macheBewuchs({
+      F: FARBEN, seiten: 7, kugelstufe: leicht || spar ? 1 : 2, felsstufe: 1, kegelseiten: 9,
+      laub: [[0, 3.1, 0, 1.55], [1.25, 2.55, .35, 1.1], [-1.2, 2.6, .3, 1.15, .92, '#4bab36'], [.15, 2.45, 1.05, 1.1], [.2, 4, -.2, 1.05, .92, '#6fcf40']],
+      laub2: [[0, 4.2, 0, 1.15, 1.25], [.6, 3.1, .3, 1.05], [-.65, 3, .2, 1.05, .92, '#79bf34'], [0, 2.7, .7, .9]],
+    }),
+  }, werte), { wert, std, eigen, roh, bodenStoff, HEX, stil } = g;
+  const setze = (m, s) => { if (m) m.material = s; }, zf = v => v.toFixed(3), weg = [], { merke, UFER, weg: uferWeg } = macheUfer(), FARBE = farben(gruen);
+  const TINTELIN = 'vec3(.014,.007,.032)', male = (k = '.8') => `diffuseColor.rgb=mix(e,mix(${TINTELIN},e*e*.3,.35),clamp(tu,0.,1.)*${k});`;
 
-/** Alles, was die Ansichten vom Stil brauchen. zelle(c, r) nennt die Geländeart. */
-export function macheStil({ R, W, H, S3, zelle, gruen, leicht, spar = false }) {
-  R.toneMapping = T.NoToneMapping;
-  const zeit = { value: 0 }, wert = { value: 0 }; // Uhr und Nacht (0 bis 1) für alle eigenen Stoffe
+  // ---- Boden und Wasser ----
+  const boden = () => bodenStoff(HEX('.5') + STRICHE + VORLAUF + `vec3 e=vec3(1.);float rau=ns(p*5.);
+  ${[...'EWGSV~HRPT'].map((f, i) => `${i ? 'else ' : ''}if(t1==${i}){${muster(f, gruen)}}`).join('')}
+  if(steil>.28&&t1!=5&&t2!=5)${FELS}
+  if(t1!=t2&&t1!=5&&t2!=5){e*=1.-.22*smoothstep(fw,-fw,grenze-.075);tu=max(tu,ZUG(grenze,.009+.022*rau)*.95);}
+  float nass=texture2D(ufer,p/masse+.5).r;if(vP.y<.5&&(t1==5||t2==5)&&nass<2.){float o=step(.13,vP.y),k=smoothstep(.46,.44,vP.y+rau*.08);e=mix(e,mix(${lin('#ffe6a4')},${lin('#e0b56a')},smoothstep(.27,.25,vP.y)),k);tu*=1.-k;tu=max(tu,o*ZUG(abs(nass-.04),.018+.02*rau));tu=max(tu,ZUG(abs(vP.y+rau*.08-.45)*1.6,.012)*step(.4,ns(p*2.+3.)));
+    float a=fract((p.x+p.y*.6)*4.6+ns(p*3.)*2.);tu=max(tu,o*ZUG(abs(a-.5)*.2,.012)*step(nass,.12+.22*ns(p*7.))*.8);}
+  e*=mix(1.,.74,step(0.,aus));tu=max(tu,ZUG(abs(aus),.03)*.8);${male()}`.replace(/\/\/.*$/gm, ''), UFER);
+  const wasser = () => eigen({ roughness: .2, flatShading: false }, 'wasser', `vec2 p=vec2(vP.x,-vP.y);${STRICHE}${VORLAUF}${wasserbild('texture2D(ufer,p/masse+.5).r')}diffuseColor.rgb=e;`, UFER);
 
-  // ---- Zeichnen in zwei Schritten ----
-  const quad = new T.Mesh(new T.PlaneGeometry(2, 2), null), vorn = new T.Scene(), kam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad.frustumCulled = false; vorn.add(quad);
-  const stoffFilter = (f, u) => new T.ShaderMaterial({ vertexShader: QUER, fragmentShader: f, uniforms: Object.fromEntries(Object.entries(u).map(([k, v]) => [k, { value: v }])), depthTest: false, depthWrite: false, toneMapped: false });
-  const kante = stoffFilter(FILTER, { tF: null, tK: null, tD: null, px: new T.Vector2(), nah: 1, fern: 2, schnitt: new T.Vector4(), seite: 0, gr: 1 });
-  let ziel = null;
-  const flaechen = (b, h) => {
-    if (ziel?.width === b && ziel.height === h) return; ziel?.dispose();
-    ziel = new T.WebGLRenderTarget(b, h, { count: 2, type: T.HalfFloatType, samples: spar ? 0 : 4, depthTexture: new T.DepthTexture(b, h, T.UnsignedIntType) }); ziel.textures[1].type = T.UnsignedByteType; ziel.textures[1].minFilter = ziel.textures[1].magFilter = T.NearestFilter;
-  };
-  /** Wie R.render, x bis h in Bildpunkten der Seite. teil: { x, y, dx, dy, seite } für die schräge Trennung */
-  function male(sc, cam, x, y, b, h, teil = null) {
-    const p = R.getPixelRatio(), pb = Math.max(4, Math.round(b * p)), ph = Math.max(4, Math.round(h * p)), gr = Math.max(p, .75) * Math.max(.6, Math.min(1.5, Math.min(b, h) / 800)); flaechen(pb, ph); zeit.value = performance.now() / 1000;
-    const schere = R.getScissorTest(); R.setScissorTest(false); R.setRenderTarget(ziel); R.render(sc, cam);
-    const u = kante.uniforms; [u.tF.value, u.tK.value] = ziel.textures; u.tD.value = ziel.depthTexture; u.nah.value = cam.near; u.fern.value = cam.far; u.px.value.set(1 / pb, 1 / ph).multiplyScalar(1.75 * gr);
-    u.gr.value = gr; u.seite.value = teil?.seite ?? 0; if (teil) u.schnitt.value.set(teil.x * p, teil.y * p, teil.dx, teil.dy);
-    R.setRenderTarget(null); R.setViewport(x, y, b, h); R.setScissor(x, y, b, h); R.setScissorTest(schere || Boolean(teil)); const auto = R.autoClear; R.autoClear = false; quad.material = kante; R.render(vorn, kam); R.autoClear = auto; R.setScissorTest(schere);
-  }
-
-  // ---- Stoffe ----
-  const std = (o = {}) => new T.MeshStandardMaterial({ roughness: 1, metalness: 0, ...o });
-  const eigen = (o, schluessel, vertex, fragment, uniforms = {}, kopf = '') => {
-    const m = std(o); m.customProgramCacheKey = () => 'comic' + schluessel;
-    m.onBeforeCompile = s => { Object.assign(s.uniforms, uniforms, { zeit, wert }); s.vertexShader = `varying vec3 vP;${kopf}\n` + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position;' + vertex); s.fragmentShader = `uniform float zeit,wert;varying vec3 vP;${kopf}\n` + RAUSCH + s.fragmentShader.replace('#include <map_fragment>', fragment); };
-    return m;
-  };
-  const arten = new T.DataTexture(new Uint8Array(W * H).map((_, i) => ARTEN.indexOf(zelle(i % W, i / W | 0)) * 25), W, H, T.RedFormat); arten.needsUpdate = true;
-  const wahl = (L, nr = 't1') => L.slice(0, -1).reduceRight((a, f, i) => `${nr}==${i}?${lin(f)}:${a}`, lin(L.at(-1)));
-  // Reihenfolge wie ARTEN: Ebene, Wald, Gebirge, Sand, Seuche, Wasser, Bauplatz, Ruine, Strasse, Trümmer
-  const BODENFARBE = gruen ? ['#a6dc52', '#5cae48', '#b9b2d2', '#ffdf8c', '#a874d8', '#ffe9a8', '#e8b878', '#e4dfee', '#8f93b4', '#d0b8a8'] : ['#f2c763', '#8fae4a', '#b9b0cc', '#ffe6a0', '#a874d8', '#ffe9a8', '#e0a468', '#e6e0ea', '#8f93b4', '#d2b49c'];
-  const HEX = `
-  vec2 p=vP.xz,w=p+(vec2(ns(p*1.4),ns(p*1.4+40.))-.5)*.62+(vec2(ns(p*5.),ns(p*5.+9.))-.5)*.12;float r0=floor(w.y/1.5+${((H - 1) / 2).toFixed(2)}+.5),b1=99.,b2=99.;int t1=0;vec2 m1=vec2(0.),q1=vec2(0.);
-  for(float r=r0-1.;r<=r0+1.;r++){float o=mod(r,2.)*.5,c0=floor(w.x/${S3}+${((W - .5) / 2).toFixed(3)}-o+.5);for(float c=c0-1.;c<=c0+1.;c++){vec2 m=vec2((c+o-${((W - .5) / 2).toFixed(3)})*${S3},(r-${((H - 1) / 2).toFixed(2)})*1.5);float d=distance(m,w);int t=int(texture2D(arten,(vec2(clamp(c,0.,${W - 1}.),clamp(r,0.,${H - 1}.))+.5)/vec2(${W}.,${H}.)).r*10.2+.5);
-    if(d<b1){b1=d;t1=t;m1=m;q1=vec2(c,r);}}}
-  float grenze=9.;int t2=t1;for(float r=r0-1.;r<=r0+1.;r++){float o=mod(r,2.)*.5,c0=floor(w.x/${S3}+${((W - .5) / 2).toFixed(3)}-o+.5);for(float c=c0-1.;c<=c0+1.;c++){vec2 m=vec2((c+o-${((W - .5) / 2).toFixed(3)})*${S3},(r-${((H - 1) / 2).toFixed(2)})*1.5);int t=int(texture2D(arten,(vec2(clamp(c,0.,${W - 1}.),clamp(r,0.,${H - 1}.))+.5)/vec2(${W}.,${H}.)).r*10.2+.5);if(t!=t1){float d=dot((m+m1)*.5-w,normalize(m-m1));if(d<grenze){grenze=d;t2=t;}}}}
-`;
-  const BODEN = HEX + `
-  vec3 e=${wahl(BODENFARBE)};float fl=ns(p*.75+20.)+.35*ns(p*2.6);float steil=1.-normalize(cross(dFdy(vP),dFdx(vP))).y*sign(normalize(cross(dFdy(vP),dFdx(vP))).y);
-  e*=t1==8||t1==5?1.:mix(.9,1.,smoothstep(.62,.65,fl));e=mix(e,e*vec3(1.1,1.08,.95),step(1.,fl));
-  // Gezeichnete Kleinigkeiten je Geländeart
-  vec2 z=p*1.9,zi=floor(z),zf=fract(z)-.5;float h=hs(zi+3.);zf-=(vec2(hs(zi+7.),hs(zi+11.))-.5)*.5;
-  if((t1==0||t1==1)&&h>.52){float k=min(abs(zf.x+zf.y*.45-.05),min(abs(zf.x),abs(zf.x-zf.y*.5+.06)));float s=step(abs(zf.y),.1+.04*h)*step(k,.017);e=mix(e,e*.6,s);}
-  if(t1==3){float s=abs(fract(p.y*1.25+sin(p.x*2.1+floor(p.y*1.25)*2.)*.16)-.5);e=mix(e,e*vec3(.86,.78,.66),step(s,.035)*step(.42,ns(p*vec2(.9,1.25)+5.)));}
-  if(t1==4){float s=length(zf);e=mix(e,h>.5?e*.55:vec3(.86,.62,.98),step(s,.1+.14*h));}
-  if(t1==8){vec2 f=abs(fract(p*vec2(1.1,1.1))-.5);e=mix(e,e*.86,step(.475,max(f.x,f.y)));vec2 v=w-m1;float s=step(abs(v.y),.035)*step(abs(abs(v.x)-.43),.2);e=mix(e,vec3(.95,.93,.8),s*.75);}
-  if(t1==7){vec2 f=abs(fract(p*1.6+vec2(floor(p.y*1.6)*.5,0.))-.5);e=mix(e,e*.86,step(.47,max(f.x,f.y))*step(.4,ns(p*1.2)));}
-  if(t1==9){float s=max(abs(zf.x+zf.y*.4),abs(zf.y-zf.x*.3));e=mix(e,h>.6?e*.62:e*1.2,step(s,.08+.1*h));}
-  if(t1==2||steil>.32){vec3 g=mix(${lin('#b9b2d2')},${lin('#8e86b4')},step(.5,fract(vP.y*1.7+ns(p*1.5)*1.3)));e=mix(e,g,t1==2?1.:smoothstep(.32,.34,steil));}
-  // Ufer und Wassersaum
-  if(vP.y<.3&&(t1==5||t2==5))e=mix(${lin('#ffe9a8')},vec3(1.),step(vP.y,.19));
-  else if(t1!=t2&&t1!=5&&t2!=5)e=mix(e,e*vec3(.42,.36,.5),1.-smoothstep(.022,.034,grenze));
-  float aus=max(abs(p.x)-${(W * S3 / 2 + .5).toFixed(2)},abs(p.y)-${(H * .75 + .3).toFixed(2)});e=mix(e,e*.72,step(0.,aus)*step(.5,fract((p.x+p.y)*2.2)));
-  diffuseColor.rgb=e;`;
-  const boden = () => eigen({ roughness: .2 }, `boden${W},${H},${gruen}`, '', BODEN, { arten: { value: arten } }, `uniform sampler2D arten;`);
-  const wasser = () => eigen({ roughness: .2 }, 'wasser', '', `
-  vec2 p=vec2(vP.x,-vP.y);float a=ns(p*.6+zeit*.05);vec3 e=mix(${lin('#35b4ee')},${lin('#1e8fdc')},step(.52,a));
-  float s=abs(fract(p.y*1.15+sin(p.x*2.4+zeit*.5+floor(p.y*1.15)*1.7)*.13)-.5);e=mix(e,vec3(.86,.97,1.),step(s,.035)*step(.56,ns(p*vec2(1.1,1.15)+vec2(zeit*.12,3.))));diffuseColor.rgb=e;`);
-
-  /** Ersatz für die Stoffe von Schnittkante, Rahmen, Beschriftung und Tisch, in der Reihenfolge von lagetisch() */
+  // ---- Rand: Heftseite mit schwarzem Bildrahmen, darunter ein gerasterter Tisch ----
   function tisch([schnitt, rahmen, marken, platte]) {
-    const setze = (m, s) => { if (m) m.material = s; };
-    {
-      setze(schnitt, eigen({ side: T.DoubleSide, roughness: .2 }, 'schnitt', '', `float t=-vP.y+(ns(vP.xz*1.3)-.5)*.3;diffuseColor.rgb=t<.12?${lin('#7a4a34')}:t<.55?${lin('#c8764a')}:${lin('#8a5a78')};float u=abs(vP.x)>abs(vP.z)?vP.z:vP.x;diffuseColor.rgb*=step(.93,fract(t*2.4+.2))*step(.4,ns(vec2(u*1.5,t*3.)))>.5?.55:1.;`));
-      setze(rahmen, eigen({ roughness: 1 }, 'rahmen', '', `diffuseColor.rgb=mix(${lin('#fff6dc')},${lin('#5a63b8')},wert);`));
-      setze(marken, new T.MeshBasicMaterial({ map: marken.material.map, color: 0x1a1030, transparent: true, opacity: .92, depthWrite: false }));
-      setze(platte, eigen({ roughness: .2 }, 'tisch', '', `
-  vec2 p=vP.xz;float l=length(p)/38.;vec2 r=mat2(.7071,.7071,-.7071,.7071)*p*1.25;float d=length(fract(r)-.5);vec3 a=mix(${lin('#3aa6a0')},${lin('#2b2a78')},wert),b=mix(${lin('#2f9490')},${lin('#1b1850')},wert);
-  diffuseColor.rgb=mix(a,b,step(d,.08+l*.52));`));
+    setze(schnitt, eigen({ side: T.DoubleSide, roughness: .2, flatShading: false }, 'schnitt', `vec2 p=vec2(abs(vP.x)>abs(vP.z)?vP.z:vP.x,vP.y);${STRICHE}${VORLAUF}float t=-vP.y+(ns(p*vec2(1.3,.4))-.5)*.34;vec3 e=mix(${lin('#7a4a34')},${lin('#c8764a')},smoothstep(-fw,fw,t-.12));e=mix(e,${lin('#8a5a78')},smoothstep(-fw,fw,t-.55));tu=max(ZUG(abs(t-.12),.016),ZUG(abs(t-.55),.014));${male('.9')}`));
+    if (rahmen) {
+      rahmen.geometry.computeBoundingBox(); const { x, z } = rahmen.geometry.boundingBox.max, b = 1.35, form = new T.Shape([[-x, -z], [x, -z], [x, z], [-x, z]].map(q => new T.Vector2(...q))); form.holes.push(new T.Path([[b - x, b - z], [b - x, z - b], [x - b, z - b], [x - b, b - z]].map(q => new T.Vector2(...q))));
+      rahmen.geometry.dispose(); rahmen.geometry = new T.ShapeGeometry(form).rotateX(-Math.PI / 2).translate(0, -.2, 0); weg.push(rahmen.geometry);
+      // i: Abstand zum Kartenrand, a: Abstand zum Blattrand
+      rahmen.material = eigen({ roughness: .2, flatShading: false }, `blatt${zf(x)},${zf(z)}`, `vec2 p=vP.xz;${STRICHE}float tu=0.;vec2 q=abs(p)-vec2(${zf(x - b)},${zf(z - b)});float i=max(q.x,q.y),a=${zf(b)}-i;vec3 e=mix(${lin('#fffaf0')},${lin('#7d86d8')},wert);tu=max(1.-smoothstep(-fw,fw,i-.17),ZUG(a,.055));${male('1.')}`);
     }
+    for (const m of [rahmen, platte]) if (m) m.receiveShadow = false;
+    setze(marken, marken && new T.MeshBasicMaterial({ map: marken.material.map, color: TINTE, transparent: true, opacity: .95, depthWrite: false }));
+    setze(platte, eigen({ roughness: .2, flatShading: false }, 'tisch', `vec2 p=vP.xz;float l=length(p)/38.;vec2 r=mat2(.7071,.7071,-.7071,.7071)*p*1.25;float d=length(fract(r)-.5),k=.08+l*.5,x=fwidth(r.x);vec3 a=mix(${lin('#3aa6a0')},${lin('#2b2a78')},wert),b=mix(${lin('#2f9490')},${lin('#1b1850')},wert);diffuseColor.rgb=mix(a,b,smoothstep(k+x,k-x,d));`));
   }
 
-  // ---- Modelle ----
-  const eigene = formen(leicht), fertig = new Map();
-  const SEITE = { '#5aa0f2': '#2f7dff', '#f0553c': '#ff3b2e', '#5fd0a8': '#22b573' };
-  const HAUS = /^(bunker|fabrik|mine|ruine|stellung|zentrum)$/;
-  const einfarbig = std({ vertexColors: true });
-  /** Eigene Form oder geladenes Modell mit Stoff dieses Stils */
-  async function lade(n, laden) {
-    if (eigene[n]) { if (!fertig.has(n)) fertig.set(n, eigene[n]()); const s = new T.Group(), m = new T.Mesh(fertig.get(n), einfarbig); m.name = n; s.add(m); return { scene: s }; }
-    const q = await laden(); q.scene.traverse(m => {
-      if (!m.isMesh) return; const a = m.material;
-      m.material = m.name === 'glut' ? std({ color: 0x000000, emissive: a.emissive, emissiveIntensity: 1 }) : std({ map: a.map, metalness: HAUS.test(n) ? 0 : 1 });
-    }); return q;
-  }
-  const faerbe = (m, farbe) => { if (m.metalness > .5) m.color.set(SEITE[farbe] ?? farbe); };
+  // ---- Bewuchs, Mauern ----
+  const steine = L => L.filter((_, i) => i % 9 === 0).map(q => { q[4] *= 1.6; q[5] *= 1.4; q[8] = new T.Color('#b8b1d0'); return q; });
+  const mauer = () => eigen({ flatShading: false }, 'mauer', `{vec3 c=vColor.rgb;float mx=max(c.r,max(c.g,c.b));bool zi=c.r>c.g*1.58;vec2 g=fwidth(vM);vec3 e=zi?mix(${lin('#f2b27a')},${lin('#d58a58')},step(.05,mx-.09)):mix(${lin('#efe8f8')},${lin('#c9c0dc')},step(ns(vM*.9+vP.xz),.42));
+    if(zi){vec2 z=vM/vec2(.19,.1);z.x+=.5*mod(floor(z.y),2.);vec2 i=floor(z),f=abs(fract(z)-.5),w=g/vec2(.19,.1);e*=hs(i+3.)<.3?.84:1.;float l=max(smoothstep(.42-w.y,.44,f.y),smoothstep(.46-w.x,.48,f.x));e=mix(e,e*.38,l*min(1.,.4/max(w.x,w.y)));}
+    else{float y=vM.x*2.4+vM.y*1.1+ns(vM*3.)*1.6,d=abs(fract(y)-.5)/2.6,w=max(g.x,g.y);e=mix(e,e*.3,(1.-smoothstep(.01,.012+w*1.4,d))*min(1.,.03/w)*step(.62,ns(vM*1.6+9.)));}
+    diffuseColor.rgb=e;}`, { vertex: 'vM=vec2(position.x*length(instanceMatrix[0].xyz)+position.z*length(instanceMatrix[2].xyz),position.y*length(instanceMatrix[1].xyz));', kopf: 'varying vec2 vM;', stelle: '#include <color_fragment>' });
 
-  // ---- Bewuchs ausdünnen und umfärben ----
-  const C = new T.Color(), hsl = {};
-  const gras = L => L.filter((_, i) => i % 22 === 0).map(q => { q[8].getHSL(hsl); q[4] *= 2.3; q[5] *= 1.7; q[8] = new T.Color().setHSL(gruen ? .25 + hsl.l * .2 : .1 + hsl.l * .08, .62, .36 + hsl.l * .5); return q; });
-  const steine = L => L.filter((_, i) => i % 11 === 0).map(q => { { q[4] *= 1.7; q[5] *= 1.4; q[8] = new T.Color('#b4aecb'); } return q; });
-  const grasStoff = () => std({ side: T.DoubleSide, roughness: .2 });
-  const mauer = () => eigen({}, 'mauer', 'vM=vec2(position.x*length(instanceMatrix[0].xyz)+position.z*length(instanceMatrix[2].xyz),position.y*length(instanceMatrix[1].xyz));', '', {}, 'varying vec2 vM;');
-  const mauerStoff = () => {
-    const m = mauer(), alt = m.onBeforeCompile;
-    m.onBeforeCompile = s => { alt(s); s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `
-  { vec3 c=vColor.rgb;float mx=max(c.r,max(c.g,c.b));bool zi=c.r>c.g*1.58;c=pow(c/mx,vec3(zi?1.:1.5));c=zi?mix(vec3(.86,.5,.27),vec3(.7,.34,.17),step(.05,mx-.09)):c*vec3(.98,.95,1.);
-    if(zi){vec2 z=vM/vec2(.17,.085);z.x+=.5*mod(floor(z.y),2.);vec2 f=abs(fract(z)-.5);c*=max(step(.42,f.y),step(.45,f.x))>.5?.66:1.;}else{float r=ns(vM*9.+vP.xz);c*=r>.72?.82:1.;}
-    diffuseColor.rgb=c; }`); };
-    return m;
+  // ---- Nebel, letzte bekannte Position, eigene Stoffe ----
+  const schleier = () => roh(`vec2 p=vO.xz;${STRICHE}float n=ns(p*.55+zeit*.02)*.65+ns(p*1.5-zeit*.03)*.35,x=max(fwidth(n),1e-5),k=smoothstep(-x,x,n-.53),l=1.-smoothstep(.02,.02+fw*1.4,abs(n-.53)/x*fw*1.3);vec3 e=mix(mix(${lin('#4c4794')},${lin('#6a63bc')},k),mix(${lin('#0d0b30')},${lin('#1a1754')},k),wert);
+    vec2 z=mat2(.7071,.7071,-.7071,.7071)*p*4.2;float r=.36*smoothstep(.35,.52,n)*(1.-k),a=fwidth(z.x);e=mix(e,mix(${lin('#6a63bc')},${lin('#1a1754')},wert),smoothstep(r+a,r-a,length(fract(z)-.5))*step(.03,r)*smoothstep(.45,.2,a));e=mix(e,mix(${lin('#241d5c')},${lin('#050418')},wert),l*.9);gl_FragColor=vec4(e,.74);gKante=vec4(0.);`, { transparent: true, depthWrite: false, side: T.DoubleSide });
+  const geist = () => eigen({ color: '#f4f0ff', transparent: true, opacity: .8 }, 'geist', 'diffuseColor.rgb*=1.+.9*wert;');
+  const flaeche = code => roh(code, { transparent: true, depthWrite: false, side: T.DoubleSide });
+  const flutwasser = () => flutrand(flaeche(`vec2 p=vO.xz;${STRICHE}${VORLAUF}${FLUTRAND}${wasserbild('ab')}e*=mix(vec3(1.),vec3(.4,.42,.7),wert);gl_FragColor=vec4(e,.92);gKante=vec4(0.);`));
+  /** Geschoss mit Tempostrichen: Der Zylinder zieht sich nach hinten zu einem Schweif auseinander */
+  const GLUT = { strahl: ['#ffffff', '#ff5ab0'], dorn: ['#f4ff9a', '#4fae2c'], sporen: ['#ffe0ff', '#b04ad0'], rakete: ['#fff6c0', '#ff6a1c'] };
+  function geschoss(normal, waffe) {
+    const [f1, f2] = GLUT[waffe] ?? ['#fff9c8', '#ff9a1c'], m = roh(`float t=vK.x,w=vK.y,h=hs(vec2(floor(w*9.),7.)),h2=hs(vec2(floor(w*9.),17.));if(t>0.&&(t>.35+.65*h||h2<.3&&t>.15))discard;vec3 e=t<=0.?vec3(1.):mix(${lin(f1)},${lin(f2)},step(.3+.3*h2,t));gKante=vec4(.5,.5,t<.3?.5:0.,0.);gl_FragColor=vec4(e,1.);`, { side: T.DoubleSide });
+    m.vertexShader = 'varying vec3 vO;varying vec2 vK;void main(){vec3 p=position;float t=p.y<0.?1.:0.;vK=vec2(t,atan(p.x,p.z)/6.2832+.5);p.y*=t>0.?6.5:1.;p.xz*=t>0.?1.9:.9;vO=p;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}'; m.fragmentShader = m.fragmentShader.replace('varying vec3 vO;', 'varying vec3 vO;varying vec2 vK;'); return m;
+  }
+  /** Stoffe, die sonst aus dem Code kommen. Nichts zurückgeben heisst: der gewohnte bleibt */
+  const stoff = (was, normal, w) => {
+    if (was === 'damm') return std({ color: '#c9c2da' }); if (was === 'mine') return std({ color: '#3a3358' }); if (was === 'stahl') return std({ color: '#b58a5c' }); if (was === 'truemmer') return std({ color: '#5c5174' });
+    if (was === 'wrack') { normal.color.set('#7c7494'); return normal; }
+    if (was === 'flut') return flutwasser(); if (was === 'geschoss') return geschoss(normal, w);
+    if ('color' in normal && w?.[0] === '#') { normal.color.set(SEITE[w] ?? w); if (was.startsWith('feld')) { const h = normal.color.getHSL({}); normal.color.setHSL(h.h, 1, Math.min(h.l, .56)); if (was === 'feld') normal.opacity = Math.min(.6, normal.opacity * 1.9); } }
   };
-
-  // ---- Licht ----
-  function licht(n, { sc, hemi, sun }) {
-    wert.value = n; const m = (a, b) => new T.Color(a).lerp(new T.Color(b), n); sc.environment = null; sun.intensity = hemi.intensity = 1;
-    { sun.color.copy(m('#fffaf0', '#8fa4ff')); hemi.color.copy(m('#a08fdc', '#4c4798')); hemi.groundColor.setRGB(n * .62, 0, 0); sc.background.copy(m('#2f9490', '#1b1850')); }
-  }
-
-  // ---- Nebel und letzte bekannte Orte ----
-  const schleier = () => new T.ShaderMaterial({
-    transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { wert }, vertexShader: 'varying vec3 vO;void main(){vO=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `layout(location = 1) out highp vec4 gKante;uniform float wert;varying vec3 vO;void main(){vec2 p=vO.xz;gKante=vec4(0.);` + (`vec2 r=mat2(.7071,.7071,-.7071,.7071)*p*3.;float d=length(fract(r)-.5);gl_FragColor=vec4(mix(${lin('#4a4690')},${lin('#0c0a2e')},wert),d<.33?.8:.46);}`),
-  });
-  const geist = () => std({ color: '#f4f0ff', roughness: 1 });
-
-  // ---- Schilder ----
-  function schild(g, seite, farbe, lp, zeichen, matt, rg, winkel) {
-    const f = SEITE[farbe] ?? farbe, tinte = '#160c26', mitte = 'italic 900 46px system-ui,sans-serif'; g.globalAlpha = matt ? .62 : 1; g.lineJoin = 'miter';
-    const kasten = (x, y, b, h, s) => { g.beginPath(); g.moveTo(x + s, y); g.lineTo(x + b + s, y); g.lineTo(x + b - s, y + h); g.lineTo(x - s, y + h); g.closePath(); };
-    if (rg) { kasten(200, 8, 56, 62, 5); g.fillStyle = tinte; g.fill(); g.lineWidth = 5; g.strokeStyle = '#ffd23c'; g.stroke(); winkel(g, 228, 40, rg); }
-    kasten(12, 8, 170, 62, 7); g.fillStyle = '#ffffff'; g.fill();
-    { g.save(); g.clip(); g.fillStyle = f; g.fillRect(0, 0, 66, 80); g.fillStyle = '#ddd6ea'; g.fillRect(66, 60, 130, 12); g.fillStyle = lp < 35 ? '#ff3b2e' : '#26c04e'; g.fillRect(66, 58, 118 * lp / 100, 14); g.restore(); kasten(12, 8, 170, 62, 7); }
-    g.lineWidth = 8; g.strokeStyle = tinte; g.stroke();
-    g.fillStyle = '#ffffff'; g.beginPath(); if (seite !== 'B') { g.moveTo(38, 18); g.lineTo(56, 54); g.lineTo(20, 54); } else { g.moveTo(38, 15); g.lineTo(56, 38); g.lineTo(38, 61); g.lineTo(20, 38); } g.fill();
-    g.fillStyle = lp < 35 ? '#d81e1e' : tinte; g.font = mitte; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(lp, zeichen ? 104 : 122, 36);
-    if (zeichen) { g.fillStyle = '#c25a00'; g.font = '900 34px system-ui,sans-serif'; g.fillText(zeichen, 160, 38); }
-  }
 
   // ---- Wirkungen ----
-  const zacken = (g, n, ra, rb, rn) => { g.beginPath(); for (let i = 0; i < n * 2; i++) { const w = i / n * Math.PI, r = i % 2 ? rb : ra * (.8 + rn() * .2); g.lineTo(128 + Math.cos(w) * r, 128 + Math.sin(w) * r); } g.closePath(); };
-  const wolkenbild = bild(256, 256, g => { const K = [[128, 92, 50], [82, 118, 44], [174, 116, 46], [100, 162, 46], [156, 164, 48], [128, 130, 56]], alle = (d, f) => { g.fillStyle = f; for (const [x, y, r] of K) { g.beginPath(); g.arc(x, y, r + d, 0, 7); g.fill(); } }; { alle(9, '#160c26'); alle(0, '#c9c4d8'); g.save(); g.beginPath(); for (const [x, y, r] of K) { g.moveTo(x + r, y); g.arc(x, y, r, 0, 7); } g.clip(); g.translate(-9, -13); alle(-4, '#ffffff'); g.restore(); } });
-  const blitzbild = bild(256, 256, g => { const rn = zufall(41); { zacken(g, 12, 122, 66, rn); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 9; g.strokeStyle = '#160c26'; g.stroke(); } });
-  /** Explosionen und Rauch: im Comic deckend, sie springen auf und schrumpfen weg, statt durchsichtig zu verblassen */
-  const wirkung = (o, t, gr, hell) => { if (!o.userData.f) { o.userData.f = true; if (!hell) o.material.color.lerp(new T.Color('#ffffff'), .5); o.material.rotation = Math.random() * 6; } o.material.opacity = 1; o.scale.setScalar(gr * (hell ? .8 : 1) * (.45 + .6 * Math.sqrt(t)) * (t > .65 ? (1 - t) / .35 : 1) + .001); };
-  const laute = new Map();
-  /** Lautwort: springt auf, wackelt kurz und verschwindet */
+  const blitz = explosion(41, 13, ['#ff3b1e', '#ff9d1c', '#ffe83c'], '#b3121e'), treffer = explosion(7, 16, ['#ffb11c', '#ffe83c', '#fff7b0'], '#ff5a1c'), rauch = rauchwolke(), laute = new Map(), kampf = new WeakSet(); weg.push(blitz, treffer, rauch);
+  /** Explosionen und Rauch springen ruckartig auf und schrumpfen weg, statt durchsichtig zu verblassen */
+  const wirkung = (o, t, gr, hell) => {
+    if (!o.userData.f) { o.userData.f = true; const h = {}; o.material.color.getHSL(h); o.material.color.lerp(new T.Color('#ffffff'), hell ? 1 : h.s > .25 ? .35 : .5); o.material.rotation = Math.random() * 6; }
+    const a = Math.min(1, t * 6); o.material.opacity = 1; o.scale.setScalar(gr * (hell ? 1.05 : 1) * (hell ? .5 + a * .72 - t * .12 : .45 + .6 * Math.sqrt(t)) * (t > .65 ? (1 - t) / .35 : 1) + .001);
+  };
+  /** Treffer: gezackter Stern, der die Umrisse nicht sperrt. Im Zweikampf springt oben am Bildrand dazu kurz ein Lautwort auf */
   async function laut(S, ort, waffe, dauer, gr = 1) {
-    if (!laute.has(waffe)) laute.set(waffe, lautbild(waffe)); const o = new T.Sprite(new T.SpriteMaterial({ map: laute.get(waffe), transparent: true, depthTest: false, depthWrite: false })); o.position.copy(ort); o.renderOrder = 30; S.add(o);
-    await dauer(1150, t => { const a = Math.min(1, t * 7), k = gr * (a < 1 ? .3 + a * .95 : 1.25 - Math.min(.25, (t - .143) * 2)); o.scale.set(3.2 * k, 2 * k, 1); o.material.rotation = .1 + Math.sin(t * 46) * .03 * (1 - t); o.material.opacity = t > .8 ? (1 - t) * 5 : 1; }); S.remove(o); o.material.dispose();
+    const neu = (map, rang) => { const o = new T.Sprite(new T.SpriteMaterial({ map, transparent: true, depthTest: false, depthWrite: false })); o.renderOrder = rang; S.add(o); return o; }, o = neu(treffer, 7), w0 = Math.random() * .5; o.position.copy(ort); o.position.y -= .9;
+    let wort = null; if (kampf.has(S)) { if (!laute.has(waffe)) laute.set(waffe, lautbild(waffe)); wort = neu(laute.get(waffe), 8); wort.position.copy(ort); wort.position.y += .75; }
+    await dauer(wort ? 900 : 620, t => {
+      const q = wort ? t * 1.45 : t, a = Math.min(1, q * 6); o.visible = q < 1; o.material.rotation = w0 + Math.floor(q * 8) * .05; o.scale.setScalar(Math.max(.001, 2.7 * gr * (.4 + a * .68) * (q > .7 ? Math.max(0, (1 - q) / .3) : 1)));
+      if (wort) { const b = Math.min(1, t * 8), k = gr * (b < 1 ? .3 + b * .9 : 1.2 - Math.min(.2, (t - .125) * 2)); wort.scale.set(2.05 * k, .855 * k, 1); wort.material.rotation = .09 + Math.sin(t * 40) * .025 * (1 - t); wort.material.opacity = t > .82 ? (1 - t) / .18 : 1; }
+    });
+    for (const s of [o, wort]) if (s) { S.remove(s); s.material.dispose(); }
+  }
+  const zusatz = (m, u, kopf, vertex) => { m.uniforms = { ...m.uniforms, ...u }; m.fragmentShader = m.fragmentShader.replace('varying vec3 vO;', kopf + 'varying vec3 vO;'); if (vertex) m.vertexShader = vertex; return m; };
+
+  /** Satellit: Zielkreise mit Strichen und Rasterpunkten in der Farbe des Einsatzes */
+  async function satellit(sc, ort, { farbe, dauer }) {
+    const ta = { value: 0 }, fa = { value: new T.Color(farbe).lerp(new T.Color(farbe).offsetHSL(0, .3, 0), .6) }, m = new T.Mesh(new T.PlaneGeometry(8.4, 8.4).rotateX(-Math.PI / 2), zusatz(flaeche(`vec2 p=vO.xz;float r=length(p),R=.4+3.2*sqrt(min(1.,ta*1.5)),x=fwidth(r),w=atan(p.y,p.x)/6.2832+.5,aus=1.-smoothstep(.72,1.,ta);
+      float i=smoothstep(R+x,R-x,r),d=abs(r-R),d2=abs(r-R*.6),ring=max(smoothstep(.1+x,.1-x,d),smoothstep(.06+x,.06-x,d2)),tint=max(smoothstep(.17+x,.17-x,d),smoothstep(.11+x,.11-x,d2));
+      float st=min(abs(p.x),abs(p.y)),kreuz=step(R*.78,r)*step(r,R*1.13);ring=max(ring,kreuz*smoothstep(.05+x,.05-x,st));tint=max(tint,kreuz*smoothstep(.11+x,.11-x,st));
+      vec2 z=mat2(.7071,.7071,-.7071,.7071)*p*3.4;float a=fwidth(z.x),k=.42*r/R,pu=smoothstep(k+a,k-a,length(fract(z)-.5))*i,sek=step(fract(w-ta*1.6),.16)*i;
+      vec3 e=mix(fa,vec3(1.),max(ring,sek*.55));e=mix(e,${TINTELIN},tint*(1.-ring));gl_FragColor=vec4(e,max(max(tint,ring),max(pu*.62,sek*.6))*aus);gKante=vec4(0.);`.replace(/\n/g, '')), { ta, fa }, 'uniform float ta;uniform vec3 fa;'));
+    m.material.depthTest = false; m.position.copy(ort); m.position.y += .25; m.renderOrder = 4; sc.add(m); await dauer(1100, x => { ta.value = x; }); m.removeFromParent(); m.geometry.dispose(); m.material.dispose();
+  }
+  /** Orbitalschlag: gezackter Strahl mit weissem Kern und Tuscherand, am Boden ein Strahlenkranz */
+  function orbital(sc, ort) {
+    const ta = { value: 1 }, G = new T.Group(), DREH = 'varying vec3 vO;varying float vK;void main(){vO=position;vK=(normalMatrix*normal).x;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
+    const m = new T.Mesh(new T.CylinderGeometry(.82, .82, 40, 24, 1, true), zusatz(roh(`float y=vO.y*.75+zeit*5.,z=abs(fract(y)-.5)*2.,z2=abs(fract(y*1.7+.3)-.5)*2.,s=abs(vK)+(1.-ta)*.5;float a=.84-.2*z;if(s>a+.13)discard;vec3 e=s<.3-.1*z2?vec3(1.):s<.52-.14*z?${lin('#fff04a')}:s<a?${lin('#ff8a1c')}:${TINTELIN};gKante=vec4(.5,.5,0.,1.);gl_FragColor=vec4(e,1.);`), { ta }, 'uniform float ta;varying float vK;', DREH));
+    const k = new T.Mesh(new T.PlaneGeometry(9, 9).rotateX(-Math.PI / 2), zusatz(flaeche(`vec2 p=vO.xz;float r=length(p),w=atan(p.y,p.x)/6.2832+.5,n=26.,i=floor(w*n),h=hs(vec2(i,3.)),f=abs(fract(w*n)-.5)*2.,R=(2.2+2.*h)*(1.35-.6*ta),d=f-(1.-r/R)*1.15;float x=fwidth(r)*2.;if(d>.12||r>4.4)discard;vec3 e=d>-.12?${TINTELIN}:mix(${lin('#fff04a')},${lin('#ff7a1c')},step(1.7,r));gl_FragColor=vec4(e,min(1.,ta*3.));gKante=vec4(0.);`), { ta }, 'uniform float ta;'));
+    k.position.y = -19.72; k.renderOrder = 3; G.add(m, k); G.position.copy(ort); G.position.y += 20; sc.add(G);
+    return { auf(x) { m.scale.x = m.scale.z = .15 + x * .85; k.scale.setScalar(.2 + x * .8); }, ab(x) { ta.value = 1 - x; }, weg() { G.removeFromParent(); for (const o of [m, k]) { o.geometry.dispose(); o.material.dispose(); } } };
   }
 
-  // ---- Gegenüberstellung ----
-  const DB = { E: gruen ? '#a6dc52' : '#f2c763', W: gruen ? '#6cba4c' : '#a8b850', H: '#e0a468', G: '#b9b2d2', S: '#ffdf8c', V: '#a874d8', R: '#d8d2e4', P: '#9a9cbc', T: '#d0b8a8', '~': '#7cc8e8' };
-  const duellBoden = feld => eigen({ roughness: .2, side: T.DoubleSide }, 'duell' + feld, '', `
-  vec2 p=vec2(vP.x,-vP.y);vec3 e=${lin(DB[feld] ?? DB.E)};float a=ns(p*vec2(.35,.7));e*=mix(.88,1.,smoothstep(.5,.52,a));
-  vec2 z=p*vec2(1.1,1.5),zi=floor(z),zf=fract(z)-.5;float h=hs(zi);zf-=(vec2(hs(zi+7.),hs(zi+11.))-.5)*.5;${'RPT'.includes(feld) ? 'float s=step(max(abs(zf.x),abs(zf.y)*1.5),.06+.08*h);' : 'float k=min(abs(zf.x+zf.y*.45-.05),min(abs(zf.x),abs(zf.x-zf.y*.5+.06)));float s=step(abs(zf.y),.16)*step(k,.02);'}e=mix(e,e*.6,s*step(.45,h));diffuseColor.rgb=e;`);
-  /** Himmel hinter jeder Hälfte: Farbflächen, Wolken und Strahlen, die auf den Trupp zulaufen */
+  // ---- Zweikampf und Einzelansicht ----
+  const duellBoden = feld => { const hart = 'RPTGH~'.includes(feld), wild = feld === 'W' || feld === 'V';
+    return eigen({ roughness: .2, side: T.DoubleSide, flatShading: false }, `duell${feld}${einzeln}${gruen}`, `vec2 p=vec2(vP.x,-vP.y);${STRICHE}${VORLAUF}${feld === '~' ? wasserbild('2.', '0.') : `vec3 e=vec3(1.);${muster(feld, gruen, false)}`}${hart ? '' : `{float k=${einzeln ? '2.4' : '1.5'};vec2 z=p*vec2(k,k*.45);float g=halm(z,${wild ? '.62' : '.4'},13.,2.),x=fwidth(z.x);tu=max(tu,smoothstep(-x*.5,x*.9,g));}`}
+      tu*=smoothstep(-26.,-5.,p.y);${einzeln ? `float r=length(p*vec2(1.,1.15)),ra=2.75+(ns(p*1.1)-.5)*.5;if(r>ra+.08)discard;tu=max(tu,smoothstep(-.02,.02,r-ra+.03));` : ''}${male('.85')}`); };
+  /** Himmel: Farbstufen mit Rasterpunkten, Ballenwolken mit Umriss, Strahlen und zwei Hügelketten. y zählt vom Horizont aufwärts */
   function himmel(sc, dir) {
-    const m = new T.Mesh(new T.PlaneGeometry(150, 70), new T.ShaderMaterial({
-      uniforms: { wert, zeit }, vertexShader: 'varying vec2 vO;void main(){vO=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: `layout(location = 1) out highp vec4 gKante;uniform float wert,zeit;varying vec2 vO;${RAUSCH}void main(){gKante=vec4(.5,.5,0.,0.);` + (`
-  float y=vO.y+7.;vec3 o=mix(${lin(dir > 0 ? '#2f9cf4' : '#ff7a4a')},${lin('#17144e')},wert),u=mix(${lin(dir > 0 ? '#a8e4ff' : '#ffe08a')},${lin('#4a4aa8')},wert),e=mix(u,o,clamp(floor(y/1.5+.5)/5.,0.,1.));
-  float w=atan(vO.y+2.,vO.x),st=step(.62,hs(vec2(floor(w*46.),3.)))*step(9.+7.*hs(vec2(floor(w*46.),8.)),length(vec2(vO.x,(vO.y+2.)*1.35)));e=mix(e,vec3(1.),st*mix(.55,.16,wert));
-  float n=ns(vec2(vO.x*.16+${dir > 0 ? '3.' : '31.'},y*.42))+.35*ns(vO*.7);float wo=step(.8,n)*step(1.3,y)*step(y,9.);e=mix(e,mix(vec3(1.),vec3(.45,.47,.8),wert),wo);
-  gl_FragColor=vec4(e,1.);}`),
-    })); m.position.set(0, 7, -29); sc.add(m);
+    if (!einzeln) kampf.add(sc);
+    const o = dir > 0 ? '3.' : '31.', oben = `mix(${lin(dir > 0 ? '#2c98f4' : '#ff7440')},${lin('#17144e')},wert)`, unten = `mix(${lin(dir > 0 ? '#b4ecff' : '#ffe594')},${lin('#5352b4')},wert)`;
+    const WOLKEN = `vec3 wolke(vec3 e,vec2 q,float saat,vec3 f,vec3 s){float d=9.,d2=9.,i0=floor(q.x/7.);for(float j=-1.;j<=1.;j++){float i=i0+j,h=hs(vec2(i,saat)),x=(i+.5+(h-.5)*.4)*7.,y=3.1+3.6*hs(vec2(i,saat+5.));if(h<.3)continue;for(float k=-2.;k<=2.;k++){float r=(1.-abs(k)*.27)*(.95+.45*hs(vec2(i*5.+k,saat+9.)));vec2 c=vec2(x+k*1.05,y+r*.42);d=min(d,length((q-c)*vec2(1.,1.15))-r);d2=min(d2,length((q-c-vec2(-.18,.3))*vec2(1.,1.15))-r*.94);}d=max(d,y-.15-q.y);d2=max(d2,y+.18-q.y);}float x=fwidth(q.x);e=mix(e,vec3(.014,.007,.032),smoothstep(.09+x,.09-x,d));e=mix(e,s,smoothstep(x,-x,d));return mix(e,f,smoothstep(x,-x,max(d2,d)));}`;
+    const m = new T.Mesh(new T.PlaneGeometry(150, 70), roh(einzeln
+      ? `vec2 q=vO.xy+vec2(0.,9.);float r=length(q),w=atan(q.y,q.x)/6.2832*28.+.25,s=smoothstep(-.04,.04,abs(fract(w)-.5)-.25)*step(2.,r);vec3 e=mix(mix(${lin('#8fdcff')},${lin('#5cc4fb')},s),mix(${lin('#4644a4')},${lin('#38368e')},s),wert);gKante=vec4(.5,.5,0.,smoothstep(5.,11.,r)*.1+.02);gl_FragColor=vec4(e,1.);`
+      : `float y=vO.y+7.;vec2 q=vO.xy;float n=clamp(y/1.7,0.,4.99),b=floor(n),f=fract(n);vec3 e=mix(${unten},${oben},b/4.);gKante=vec4(.5,.5,0.,b<4.&&f>.5?(f>.76?.24:.15):0.);
+        float w=atan(q.y+3.,q.x)*22.,h=hs(vec2(floor(w),3.)),k=abs(fract(w)-.5);float st=step(.6,h)*step(9.+7.*hs(vec2(floor(w),8.)),length(vec2(q.x,(q.y+3.)*1.35)))*smoothstep(.42,.36,k);e=mix(e,vec3(1.),st*mix(.6,.14,wert));if(st>.5)gKante.a=0.;
+        vec3 v=e;e=wolke(e,q+vec2(${o},0.),${o},mix(vec3(1.),${lin('#a3a6ee')},wert),mix(${lin(dir > 0 ? '#bfe0f8' : '#ffc9a0')},${lin('#6a68c4')},wert));if(distance(v,e)>.02)gKante.a=0.;
+        for(int i=0;i<2;i++){float a=float(i),h=1.7-.9*a+(1.7-a*.8)*ns(vec2(q.x*(.17+.1*a)+${o}+a*9.,1.))+.35*ns(vec2(q.x*1.3,a)),x=fwidth(q.y)+abs(dFdx(h));vec3 b=mix(mix(${lin('#8f9fd8')},${lin(gruen ? '#57a85a' : '#c08a5a')},a),mix(${lin('#3a3a90')},${lin('#29286c')},a),wert);b=mix(b,b*.72,step(.55,ns(q*vec2(.9,.6)+vec2(y*.7,a*7.))));if(y<h)gKante.a=0.;e=mix(e,b,smoothstep(x,-x,y-h));e=mix(e,${TINTELIN},smoothstep(.07+x,.07-x,abs(y-h)));}gl_FragColor=vec4(e,1.);`));
+    if (!einzeln) m.material.fragmentShader = m.material.fragmentShader.replace('void main(){', WOLKEN + 'void main(){'); m.position.set(0, 7, -29); sc.add(m);
   }
 
   return {
-    kennung: 'comic', male, boden, wasser, tisch, lade, faerbe, eigene: n => Boolean(eigene[n]), gras, steine, grasStoff, steinStoff: () => std({ flatShading: true }), mauer: mauerStoff, licht, schleier, geist, schild, laut, wirkung, duellBoden, himmel,
-    raster: [0x1a1030, .34], rauch: wolkenbild, blitz: blitzbild, betont: m => { m.defines = { VORN: 1 }; return m; },
-    weg() { ziel?.dispose(); kante.dispose(); arten.dispose(); wolkenbild.dispose(); blitzbild.dispose(); for (const t of laute.values()) t.dispose(); quad.geometry.dispose(); },
+    ...stil, boden, wasser, tisch, merke, gras: () => [], steine, mauer, schleier, geist, stoff, wirkung, laut, rauch, blitz, satellit, orbital, duellBoden, himmel, schild, zeichnung, tafel: null,
+    raster: [0x1a1030, .3], sockel: '#ffd62e',
+    weg() { stil.weg(); uferWeg(); for (const f of [...weg, ...laute.values()]) f.dispose(); },
   };
 }

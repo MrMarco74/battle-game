@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29d",
- "stand": "5f1e58654e",
+ "stand": "ba918bd267",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -37,11 +37,19 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/comic.js",
-   "a130e3a665cc2fd4984bd3380b9292a8dff94c46f749b297f6f9cc4a520ac04c"
+   "1e3a1243a2b26296743cb802a72ad988159b8039abb53a21a1046417e72b45fb"
+  ],
+  [
+   "ansicht/stile/comic/bilder.js",
+   "f5a339a3624eb1f132b6be60723a1969218a8ed1c0ce7e8298face0f3e110af0"
+  ],
+  [
+   "ansicht/stile/comic/boden.js",
+   "2b7297e44308c6c4e5ce20a2cc37e307481a7c038371b9c92cfd195751ab219b"
   ],
   [
    "ansicht/stile/feinpixel.js",
-   "2f455e93fd37e6e1ed75c218edb686df5e77ecdcf21721df358f0912ea80935f"
+   "c8351608842ae2b7044a3c160b81009075710eae0e3f7ab4b8930c27aeeee6c1"
   ],
   [
    "ansicht/stile/feinpixel/farben.js",
@@ -53,7 +61,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/gemeinsam/filter.js",
-   "743510d0247da403d1d59534158e3af654ba284965370bdd9426808dc602ae96"
+   "1f0e6651bdec9270a39dcd55618222cadead2746467f5e1d9c23de2df76a9063"
   ],
   [
    "ansicht/stile/gemeinsam/formen.js",
@@ -65,7 +73,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/gemeinsam/grund.js",
-   "6c9430e0bd73f2d30719f421863cb6e2375d5aebfa9d2f883b65017a89a7998e"
+   "35afb9df722508c2778b67f2212792a9e99d48faba87158893f8403b00d7be7f"
   ],
   [
    "ansicht/stile/gemeinsam/schrift.js",
@@ -74,6 +82,10 @@ self.BATTLE = {
   [
    "ansicht/stile/gemeinsam/stempel.js",
    "40525c724df41186694f8549b547b36e5418099df8f7aeaeeeccdfdc039de4fa"
+  ],
+  [
+   "ansicht/stile/gemeinsam/ufer.js",
+   "e15fa1c80c0bd70690c6989c807aaed516c121682ebef3519e4d92dc3d73c09a"
   ],
   [
    "ansicht/stile/gemeinsam/wirkung.js",
@@ -109,11 +121,11 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/tusche.js",
-   "ea86afd09bb001cb1781aa017335790988a9f991ddfca50b9664df6256700b2c"
+   "bc9f547b150b567a32768f470595f9683d364a2e53d3462e182e48f4d9aa5d2b"
   ],
   [
    "ansicht/stile/verzeichnis.js",
-   "17191bf6d864fbb5b98adea7b557b8ef79458bd50c299158c8d929ebdfaf6455"
+   "9a10be72e60e7e085fda838aad410a977741f1c52490e78d591c6aa9fde9e547"
   ],
   [
    "ansicht/stile/vorlage.js",

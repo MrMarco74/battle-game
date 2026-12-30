@@ -1,9 +1,10 @@
 // Tusche: Federstriche und Aquarell auf rauem Papier. Aufbau siehe doku/grafikstile.md.
 import * as T from 'three';
-import { lin, RAUSCH_GLATT as RAUSCH, bild, zufall, tauscheShader, stoffBild } from './gemeinsam/grund.js';
-import { KOPF, AUS } from './gemeinsam/filter.js';
+import { lin, RAUSCH_GLATT as RAUSCH, STRICHE, bild, zufall, tauscheShader, stoffBild } from './gemeinsam/grund.js';
+import { KOPF, AUS, EBENE } from './gemeinsam/filter.js';
 import { HAUFEN, kreis, schrumpfe } from './gemeinsam/wirkung.js';
 import { macheGeruest } from './gemeinsam/geruest.js';
+import { macheUfer, FLUTRAND, flutrand } from './gemeinsam/ufer.js';
 
 const PAPIER = '#efe6d2', TINTE = '#1f2427';
 
@@ -17,11 +18,7 @@ tauscheShader({ bias: '.6', stoff: stoffBild(`float nachts=1.-smoothstep(.35,.9,
 // ---- Bildfilter ----
 // Körnung und Zittern hängen an der Karte statt am Bildschirm: Jeder Bildpunkt fragt nach seinem Ort in der Kartenebene. Das Muster hat immer dieselbe
 // Grösse in Bildpunkten, beim Zoomen blendet es zwischen zwei Stufen um. So wandert das Papier mit und nichts flimmert.
-const filter = spar => KOPF + RAUSCH + `uniform mat4 zurueck;
-vec2 ebene(vec2 u){vec4 a=zurueck*vec4(u*2.-1.,-1.,1.),b=zurueck*vec4(u*2.-1.,1.,1.);a/=a.w;b/=b.w;return mix(a,b,(.3-a.y)/(b.y-a.y)).xz;}
-float korn(vec2 q,float s,float weit){float o=log2(s*weit),i=floor(o),k=exp2(-i);return mix(ns(q*k+17.3),ns(q*k*.5+17.3),o-i);}
-vec3 nrm(vec4 k){vec3 n=vec3(k.xy*2.-1.,0.);n.z=sqrt(max(0.,1.-dot(n.xy,n.xy)));return n;}
-void main(){float s=trenn(gl_FragCoord.xy);if(s<0.)discard;
+const filter = spar => KOPF + RAUSCH + EBENE + `void main(){float s=trenn(gl_FragCoord.xy);if(s<0.)discard;
   vec2 q;float m;if(ist>.5){q=gl_FragCoord.xy/gr;m=1.;}else{q=ebene(vUv);m=max(length(dFdx(q)),1e-5)*gr;}
   float k1=korn(q,m,2.6),k2=korn(q+31.,m,11.),k3=korn(q+77.,m,60.);
   // Die Feder zittert und drückt ungleich
@@ -42,10 +39,7 @@ void main(){float s=trenn(gl_FragCoord.xy);if(s<0.)discard;
   if(s<11.*gr){float t=s/gr+(ns(gl_FragCoord.xy/gr*.035)-.5)*3.4;vec3 p=mix(vec3(.937,.902,.824),vec3(.62,.64,.7),wert)*(.95+.07*k1);c=mix(p,c,smoothstep(4.4,5.2,t));c=mix(c,vec3(.12,.14,.155),(1.-smoothstep(.5,1.3,abs(t-5.6)))*.92);}
   gl_FragColor=vec4(pow(c,vec3(2.2)),1.);${AUS}}`;
 
-// Bausteine der Bodenbilder: saubere Striche, die in der Ferne verblassen statt zu flimmern
-const STRICHE = `float fw=max(length(fwidth(p))*.62,1e-4);
-#define ZUG(d,b) ((1.-smoothstep((b)-fw*.5,(b)+fw*.9,d))*min(1.,(b)*2.4/fw))
-`;
+// Bausteine der Bodenbilder
 /** Lasur aus zwei Farben: weiche Verläufe und Wasserränder, an denen das Pigment dunkler steht */
 const LASUR = `float la=ns(p*.42+3.)*.6+ns(p*1.25+17.)*.28+ns(p*3.7+9.)*.12;e=mix(e,e2,smoothstep(.3,.68,la));
   float lb=ns(p*.3+41.)*.62+ns(p*.95+8.)*.26+ns(p*4.1)*.12,lr=lb-.5;e*=1.-.2*smoothstep(-.07,0.,lr)*(1.-smoothstep(0.,max(.012,fw*.6),lr));e=mix(e,e*1.07,step(0.,lr));
@@ -124,15 +118,7 @@ export function macheStil(werte) {
   const setze = (m, s) => { if (m) m.material = s; }, zf = v => v.toFixed(3);
 
   // ---- Abstand zum Ufer: aus dem Netz des Geländes gerechnet, für Wellenlinien und nassen Saum ----
-  const ufer = { value: new T.DataTexture(new Uint8Array([255]), 1, 1, T.RedFormat) }, masse = { value: new T.Vector2(1, 1) }; ufer.value.needsUpdate = true;
-  function merke(G) {
-    const { width: B, height: L, widthSegments: b, heightSegments: l } = G.parameters, P = G.attributes.position, n = b + 1, m = l + 1, D = new Float32Array(n * m).fill(9), dx = B / b, dz = L / l, S = .13, d2 = Math.hypot(dx, dz);
-    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const k = j * n + i, h = P.getY(k) - S; for (const [q, o, da] of [[1, dx, i < b], [n, dz, j < l]]) if (da) { const h2 = P.getY(k + q) - S; if (h * h2 <= 0) { const t = h === h2 ? 0 : h / (h - h2); D[k] = Math.min(D[k], t * o); D[k + q] = Math.min(D[k + q], (1 - t) * o); } } }
-    const zieh = (i, j, s) => { const k = j * n + i, v = (a, c, o) => { if (a >= 0 && a < n && c >= 0 && c < m) D[k] = Math.min(D[k], D[c * n + a] + o); }; v(i - s, j, dx); v(i, j - s, dz); v(i - s, j - s, d2); v(i + s, j - s, d2); };
-    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) zieh(i, j, 1); for (let j = m - 1; j >= 0; j--) for (let i = n - 1; i >= 0; i--) zieh(i, j, -1);
-    ufer.value.dispose(); const t = ufer.value = new T.DataTexture(new Uint16Array(n * m).map((_, i) => T.DataUtils.toHalfFloat(D[i])), n, m, T.RedFormat, T.HalfFloatType); t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; masse.value.set(B, L);
-  }
-  const UFER = { uniforms: { ufer, masse }, kopf: 'uniform sampler2D ufer;uniform vec2 masse;' };
+  const { merke, UFER, weg: uferWeg } = macheUfer();
 
   // ---- Boden. Reihenfolge: Ebene, Wald, Gebirge, Sand, Seuche, Wasser, Bauplatz, Ruine, Strasse, Trümmer ----
   const ART = [gruen ? '#b3bd84' : '#dcc798', gruen ? '#97aa70' : '#b3aa66', '#bcae98', '#e8c88e', '#ab93b4', '#c9b27e', '#f3dda6', '#cdc3b2', '#aaa49a', '#bfac94'];
@@ -190,18 +176,7 @@ export function macheStil(werte) {
   const schleier = () => roh(`vec2 p=vO.xz;${STRICHE}float y=(p.x+p.y*1.15)*2.4+ns(p*1.1)*.7,l=ZUG(abs(fract(y)-.5)*.29,.012+.01*ns(p*2.));float n=ns(p*.7)*.6+ns(p*2.1)*.4;vec3 e=mix(mix(${lin('#75798a')},${lin('#5d6274')},n),mix(${lin('#1e2338')},${lin('#141829')},n),wert);gl_FragColor=vec4(mix(e,mix(${lin('#2b303c')},${lin('#070a16')},wert),l*.75),.66+.08*n);gKante=vec4(0.);`, { transparent: true, depthWrite: false, side: T.DoubleSide });
   const geist = () => eigen({ color: '#efe6d2', transparent: true, opacity: .78 }, 'geist', 'diffuseColor.rgb*=1.+.8*wert;');
   const flaeche = (n, code) => { const m = roh(code, { transparent: true, depthWrite: false, side: T.DoubleSide }); if (n.map) m.map = null; return m; };
-  /** Flutwasser: Die gefluteten Felder werden einmal weich in ein kleines Bild gemalt, daraus kommt der Abstand zum Rand für die Uferlinien */
-  function flutwasser(normal) {
-    const c = document.createElement('canvas'), rand = { value: new T.CanvasTexture(c) }, lage = { value: new T.Vector4(0, 0, 1, 1) }, m = flaeche(normal, `vec2 p=vO.xz;float a=texture2D(rand,(p-lage.xy)/lage.zw).r,ab=mix(.155*log(max(a,.5)/max(1.-a,.004)),.8+.4*ns(p*.4),smoothstep(.93,.985,a));${WASSER('ab').replace('diffuseColor.rgb=e;', '')}e*=mix(1.,.42,wert);gl_FragColor=vec4(e,.88);gKante=vec4(0.);`);
-    c.width = c.height = 1; m.uniforms = { ...m.uniforms, rand, lage }; m.fragmentShader = m.fragmentShader.replace('varying vec3 vO;', 'uniform sampler2D rand;uniform vec4 lage;varying vec3 vO;'); let da = null;
-    m.onBeforeRender = (_, sc, cam, geo) => {
-      if (da === geo) return; da = geo; geo.computeBoundingBox(); const { min, max } = geo.boundingBox, P = geo.attributes.position, I = geo.index, n = I ? I.count : P.count, K = 20, q = c.getContext('2d');
-      lage.value.set(min.x - 1, min.z - 1, max.x - min.x + 2, max.z - min.z + 2); c.width = Math.ceil(lage.value.z * K); c.height = Math.ceil(lage.value.w * K); q.fillStyle = '#000'; q.fillRect(0, 0, c.width, c.height); q.filter = `blur(${K / 4}px)`; q.fillStyle = '#fff'; q.beginPath();
-      for (let i = 0; i < n; i += 3) { const E = [0, 1, 2].map(k => { const v = I ? I.getX(i + k) : i + k; return [(P.getX(v) - lage.value.x) * K, (P.getZ(v) - lage.value.y) * K]; }), dreh = (E[1][0] - E[0][0]) * (E[2][1] - E[0][1]) - (E[2][0] - E[0][0]) * (E[1][1] - E[0][1]); if (dreh < 0) E.reverse(); E.forEach((e, k) => q[k ? 'lineTo' : 'moveTo'](...e)); q.closePath(); }
-      q.fill(); rand.value.dispose(); rand.value = new T.CanvasTexture(c); rand.value.flipY = false;
-    };
-    m.addEventListener('dispose', () => rand.value.dispose()); return m;
-  }
+  const flutwasser = normal => flutrand(flaeche(normal, `vec2 p=vO.xz;${FLUTRAND}${WASSER('ab').replace('diffuseColor.rgb=e;', '')}e*=mix(1.,.42,wert);gl_FragColor=vec4(e,.88);gKante=vec4(0.);`));
   /** Stoffe, die sonst aus dem Code kommen. Nichts zurückgeben heisst: der gewohnte bleibt */
   const stoff = (was, normal, w) => {
     if (was === 'damm') return std({ color: '#c2b7a2' }); if (was === 'mine') return std({ color: '#3b4146' }); if (was === 'stahl') return std({ color: '#8a7762' }); if (was === 'truemmer') return std({ color: '#4d4438' });
@@ -258,6 +233,6 @@ export function macheStil(werte) {
   return {
     ...stil, boden, wasser, tisch, merke, gras, steine, mauer, schleier, geist, stoff, wirkung, laut, rauch, blitz, satellit, orbital, duellBoden, himmel, schild, zeichnung, tafel: null,
     raster: [0x1f2427, .2], sockel: '#d8c8a4',
-    weg() { stil.weg(); ufer.value.dispose(); for (const f of formen) f.dispose(); for (const t of [rauch, blitz, treffer]) t.dispose(); },
+    weg() { stil.weg(); uferWeg(); for (const f of formen) f.dispose(); for (const t of [rauch, blitz, treffer]) t.dispose(); },
   };
 }

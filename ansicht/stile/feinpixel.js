@@ -6,6 +6,7 @@ import { macheBewuchs } from './gemeinsam/formen.js';
 import { KOPF, GAMMA, vergroessern } from './gemeinsam/filter.js';
 import { splitter } from './gemeinsam/wirkung.js';
 import { macheGeruest } from './gemeinsam/geruest.js';
+import { macheUfer } from './gemeinsam/ufer.js';
 import { F, N, tabelle } from './feinpixel/farben.js';
 import { MUSTER, NR, musterbild } from './feinpixel/muster.js';
 
@@ -147,24 +148,17 @@ export function macheStil(werte) {
   const boden = () => mit(bodenStoff(BODEN()));
 
   // ---- Wasser: Tiefenstufen nach dem Abstand zum Ufer, Schaumkante in zwei Takten, wenige Wellen ----
-  const ufer = { value: new T.DataTexture(new Uint8Array([255]), 1, 1, T.RedFormat) }, masse = { value: new T.Vector2(1, 1) }; ufer.value.needsUpdate = true;
   const MX = zf((W - .5) / 2), MZ = zf((H - 1) / 2);
   /** Nächster Feldrand: gitter Abstand, gn Richtung */
   const NETZ = `float gitter=9.;vec2 gn=vec2(1.,0.),m1=vec2(0.);{float r0=floor(p.y/1.5+${MZ}+.5),b1=99.;for(int j=0;j<2;j++)for(float r=r0-1.;r<=r0+1.;r++){float o=mod(r,2.)*.5,c0=floor(p.x/${S3}+${MX}-o+.5);for(float c=c0-1.;c<=c0+1.;c++){vec2 m=vec2((c+o-${MX})*${S3},(r-${MZ})*1.5);if(j==0){float d=distance(m,p);if(d<b1){b1=d;m1=m;}}else{float l=distance(m,m1);if(l>.1){float d=abs(dot((m+m1)*.5-p,(m-m1)/l));if(d<gitter){gitter=d;gn=(m-m1)/l;}}}}}}`;
+  const { merke, UFER, weg: uferWeg } = macheUfer();
   const WASSER = tief => `${KANTE}${reihe('Wa', F.wasser)}float b=bay(),s=exp2(ceil(log2(15.*pkt))),takt=floor(zeit*1.5),d=${tief}+(ns(p*2.6)-.5)*.16;
     float q=d<.1?4.2:d<.3?3.2:d<.62?2.3:1.35+(ns(p*.8+3.)-.5)*1.2;vec3 e=Wa[int(clamp(floor(q+(b-.5)*.75),1.,5.))];
     float saum=.055+.035*mod(takt,2.)*step(.5,fract(p.x*.7+p.y*.4));if(d<saum+.05*ns(p*7.))e=Wa[6];else if(abs(d-.27-.05*sin(takt*1.57))<pkt*.6&&ns(p*3.+9.)>.42)e=Wa[5];
     int k=must(p,yW,s,${NR.welle},d>.3?.22:0.,3.+mod(floor(zeit*.7),4.));if(k>0)e=k==3?Wa[4]:Wa[3];k=must(p,yW,s,${NR.glanz},d>.3?.07:0.,40.+mod(takt,5.));if(k>0)e=Wa[6];
     ${NETZ}if(${PUNKTE('gitter', 'gn')}<.5&&d>.1)e*=.55;diffuseColor.rgb=e;`;
-  const wasser = () => mit(eigen({ roughness: .2 }, 'wasser', `vec2 p=vec2(vP.x,-vP.y);float yW=.13;${WASSER('texture2D(ufer,p/masse+.5).r')}`), { ufer, masse }, 'uniform sampler2D ufer;uniform vec2 masse;');
+  const wasser = () => mit(eigen({ roughness: .2 }, 'wasser', `vec2 p=vec2(vP.x,-vP.y);float yW=.13;${WASSER('texture2D(ufer,p/masse+.5).r')}`), UFER.uniforms, UFER.kopf);
   /** Abstand jedes Punkts der Wasserfläche zur Uferlinie als Bild */
-  function merke(G) {
-    const { width: B, height: L, widthSegments: b, heightSegments: l } = G.parameters, P = G.attributes.position, n = b + 1, m = l + 1, D = new Float32Array(n * m).fill(9), dx = B / b, dz = L / l, S = .13, d2 = Math.hypot(dx, dz);
-    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const k = j * n + i, h = P.getY(k) - S; for (const [q, o, da] of [[1, dx, i < b], [n, dz, j < l]]) if (da) { const h2 = P.getY(k + q) - S; if (h * h2 <= 0) { const t = h === h2 ? 0 : h / (h - h2); D[k] = Math.min(D[k], t * o); D[k + q] = Math.min(D[k + q], (1 - t) * o); } } }
-    const zieh = (i, j, s) => { const k = j * n + i, v = (a, c, o) => { if (a >= 0 && a < n && c >= 0 && c < m) D[k] = Math.min(D[k], D[c * n + a] + o); }; v(i - s, j, dx); v(i, j - s, dz); v(i - s, j - s, d2); v(i + s, j - s, d2); };
-    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) zieh(i, j, 1); for (let j = m - 1; j >= 0; j--) for (let i = n - 1; i >= 0; i--) zieh(i, j, -1);
-    ufer.value.dispose(); const t = ufer.value = new T.DataTexture(new Uint16Array(n * m).map((_, i) => T.DataUtils.toHalfFloat(D[i])), n, m, T.RedFormat, T.HalfFloatType); t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; masse.value.set(B, L);
-  }
 
   // ---- Tisch: Schnittkante in Erdschichten, dunkler Metallrahmen, Holzdielen ----
   function tisch([schnitt, rahmen, marken, platte]) {
@@ -255,6 +249,6 @@ export function macheStil(werte) {
   return {
     ...stil, boden, wasser, tisch, merke, gras: nichts, steine: nichts, mauer, schleier, geist, schild, zeichnung, tafel: null, raster: [0, 0], stoff, rauch: leer, blitz: leer, wirkung, laut, satellit, orbital, duellBoden, himmel, vitrine,
     punktdichte: d => d / Math.ceil(d / (spar ? 1.34 : 2) - .01),
-    weg() { stil.weg(); ufer.value.dispose(); for (const f of eigene) f.dispose(); },
+    weg() { stil.weg(); uferWeg(); for (const f of eigene) f.dispose(); },
   };
 }

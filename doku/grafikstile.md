@@ -22,7 +22,7 @@ verschiedene Stile zeigen. Ohne Stil darf sich an Battle kein Bildpunkt ändern.
 | `app/app.js` | `zieheAn()` lädt den Stil vor der ersten Karte, `stilwahl()` ist die Auswahl, `wechsle()` sichert und lädt neu |
 | `ansicht/stile/verzeichnis.js` | Liste der Stile, lädt Datei und Kleid erst bei Auswahl |
 | `ansicht/stile/<kennung>.js` | der Stil: `export const kleid` und `export function macheStil(werte)` |
-| `ansicht/stile/gemeinsam/` | `geruest` (Zeichnen, Stoffe, Licht), `grund` (Lichtrechnung, Farben, Rauschen), `filter`, `formen` (Bewuchs), `schrift` (Schilder), `stempel` (Punktmuster), `wirkung` (Rauch, Treffer, `splitter` für fliegende Brocken) |
+| `ansicht/stile/gemeinsam/` | `geruest` (Zeichnen, Stoffe, Licht), `grund` (Lichtrechnung, Farben, Rauschen, `STRICHE` für gezeichnete Linien), `filter` (dazu `EBENE`: Bildpunkt zurück auf die Karte), `ufer` (Abstand zum Ufer, Rand der Flut), `formen` (Bewuchs), `schrift` (Schilder), `stempel` (Punktmuster), `wirkung` (Rauch, Treffer, `splitter` für fliegende Brocken) |
 | `ansicht/karte.js`, `gegenueber.js`, `vitrine.js` | fragen den Stil an den Einhängepunkten, sonst gilt das gewohnte Aussehen |
 
 Eine Stildatei ändert beim Laden die Lichtrechnung von three.js für die ganze Seite (`tauscheShader`). Deshalb lädt ein Wechsel
@@ -32,7 +32,7 @@ Schlägt das Laden fehl, spielt Battle mit Standard weiter.
 Das Gerüst zeichnet die Szene in zwei Bilder zugleich: Farbe und „Kante“ (`gKante`: Normale in xy, Kennzahl des Objekts in b,
 Sperre in a). Der Bildfilter macht daraus den Look. Er kostet keine zusätzlichen Zeichenaufrufe je Objekt. Verabredung für Stoffe:
 `roughness .2` ist Boden (keine Umrisse), `metalness 1` ist eine Einheit, deren `color` die Farbe der Seite trägt. Eigene
-`ShaderMaterial` über `roh()` anlegen, sie müssen `gKante` schreiben. `comic.js` und `terminal.js` sind älter und bringen ihr
+`ShaderMaterial` über `roh()` anlegen, sie müssen `gKante` schreiben. `terminal.js` ist älter und bringt sein
 Zeichnen selbst mit, nicht als Vorbild nehmen.
 
 ## Linien und Körnung, die nicht flimmern
@@ -46,6 +46,9 @@ Muster, die am Bildschirm hängen, schwimmen beim Schieben der Karte über den B
   die älteren Stile gleich aussehen.
 - `bodenStoff(code, { uniforms, kopf })` nimmt eigene Texturen an. `tusche.js` legt in `merke(G)` den Abstand zum Ufer in eine Textur,
   daraus kommen Uferwellen und nasser Sand ohne zusätzliche Zeichenaufrufe.
+
+Rasterpunkte im Schatten zeigt `comic.js`: Der Shaderblock schreibt .13 (Halbton) oder .25 (Schatten) in `gDirekt`, das landet in
+`gKante.a`. Der Bildfilter setzt dort Punkte, die an der Karte hängen und beim Zoomen in Stufen überblenden.
 
 Tiefenunschärfe trifft leicht Felder und Schilder. `papier.js` rechnet darum auch hier auf die Kartenebene zurück und macht nur unscharf,
 was neben der Karte liegt.

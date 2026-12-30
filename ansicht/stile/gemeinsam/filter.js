@@ -6,6 +6,15 @@ export const KOPF = `uniform sampler2D tF,tK,tD;uniform float nah,fern,gr,seite,
 float ld(vec2 u){return nah*fern/(fern-texture2D(tD,u).x*(fern-nah));}
 float trenn(vec2 p){return seite==0.?1e4:dot(p-schnitt.xy,schnitt.zw)*seite;}
 `;
+/**
+ * ebene: Ort des Bildpunkts in der Kartenebene, damit Muster an der Karte hängen statt am Bildschirm. korn: Rauschen, das beim Zoomen immer
+ * gleich grob bleibt (s Weltmass je Bildpunkt, weit Korngrösse in Bildpunkten). nrm: Normale aus der Kante. Braucht ns()
+ */
+export const EBENE = `uniform mat4 zurueck;
+vec2 ebene(vec2 u){vec4 a=zurueck*vec4(u*2.-1.,-1.,1.),b=zurueck*vec4(u*2.-1.,1.,1.);a/=a.w;b/=b.w;return mix(a,b,(.3-a.y)/(b.y-a.y)).xz;}
+float korn(vec2 q,float s,float weit){float o=log2(s*weit),i=floor(o),k=exp2(-i);return mix(ns(q*k+17.3),ns(q*k*.5+17.3),o-i);}
+vec3 nrm(vec4 k){vec3 n=vec3(k.xy*2.-1.,0.);n.z=sqrt(max(0.,1.-dot(n.xy,n.xy)));return n;}
+`;
 export const AUS = '\n#include <colorspace_fragment>\n';
 
 /** Farbtafel aus Farben mit drei oder sechs Stellen */
