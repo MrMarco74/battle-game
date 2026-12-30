@@ -250,9 +250,9 @@ test('Vorab gelegte Minen: verborgen, bis ein Pioniertrupp daneben steht, und ni
     assert.equal(R.sicht(z, 'A').minen.length, 0, m.datei); assert.equal(R.sicht(z, 'B').minen.length, k.minen.length, m.datei);
   }
 });
-test('Akt 3 stellt sechs Pflichtmissionen und vier Nebenkämpfe, das Störsignal erst ab dem Stausee', () => {
+test('Akt 3 stellt sechs Pflichtmissionen und fünf Nebenkämpfe, das Störsignal erst ab dem Stausee', () => {
   const L = MISSIONEN.filter(m => m.akt === 2), karte = n => lies(`missionen/${n}`);
-  assert.deepEqual([L.filter(m => !m.neben).map(m => m.datei), L.filter(m => m.neben).length], [['m7', 'c1', 'c3', 'm8', 'c2', 'm9'], 4]);
+  assert.deepEqual([L.filter(m => !m.neben).map(m => m.datei), L.filter(m => m.neben).length], [['m7', 'c1', 'c3', 'm8', 'c2', 'm9'], 5]);
   assert.equal(L.find(m => karte(m.datei).zentrum?.some(g => g.seite === 'B')).datei, 'c2');
   for (const m of L) {
     const k = karte(m.datei), runden = m.auftrag.match(/(?:Du hast|Runde) (\d+)/)?.[1]; if (runden && k.ziel?.runde) assert.equal(Number(runden), k.ziel.runde, m.datei);
@@ -275,9 +275,9 @@ test('Überläufer: wechseln in ihrer Runde als Verbündete, vorher verrät sie 
   const neu = z.einheiten.filter(u => ids.includes(u.id)); assert.equal(neu.length, E.filter(e => e.art === 'uebergelaufen').length); assert.ok(neu.length && neu.every(u => u.seite === 'A' && u.freund && !u.wechselt));
   assert.ok(!R.sicht(z, 'A').spuren.A.some(q => ids.includes(q.id)));
 });
-test('Akt 4: zwei Pflichtmissionen, die Kampagne hat 20 davon und 12 Nebenkämpfe, den Orbitalschlag gibt es genau einmal', () => {
+test('Akt 4: zwei Pflichtmissionen, die Kampagne hat 20 davon und 13 Nebenkämpfe, den Orbitalschlag gibt es genau einmal', () => {
   assert.deepEqual(MISSIONEN.filter(m => m.akt === 3).map(m => m.datei), ['d1', 'm10']);
-  assert.deepEqual([MISSIONEN.filter(m => !m.neben).length, MISSIONEN.filter(m => m.neben).length], [20, 12]);
+  assert.deepEqual([MISSIONEN.filter(m => !m.neben).length, MISSIONEN.filter(m => m.neben).length], [20, 13]);
   assert.deepEqual(MISSIONEN.filter(m => lies(`missionen/${m.datei}`).orbital).map(m => m.datei), ['d1']); assert.deepEqual(lies('missionen/d1').orbital, { A: 1 });
   for (const m of MISSIONEN.filter(m => m.akt === 3)) assert.equal(Number(m.auftrag.match(/Du hast (\d+)/)[1]), lies(`missionen/${m.datei}`).ziel.runde, m.datei);
 });

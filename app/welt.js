@@ -1,6 +1,6 @@
 // Weltkarte der Kampagne: eine Landmasse, aufgeteilt in Gebiete. Jede Mission besitzt eines.
 // Die Grenzen entstehen aus den Orten, neue Missionen brauchen also nur einen Eintrag in ORTE.
-import { lage } from './fortschritt.js';
+import { lage, SPRENGKOPF } from './fortschritt.js';
 
 export const BREITE = 100, HOEHE = 122;
 /** x nach Osten, y nach Süden. vorher: wem das Gebiet vor dem Sieg gehört (B Maschinen, P Pflanzen). */
@@ -9,7 +9,7 @@ export const ORTE = {
   a1: { x: 41, y: 101 }, n1: { x: 14, y: 88 }, a2: { x: 42, y: 90 }, n2: { x: 58, y: 87 }, n3: { x: 87, y: 98 }, a3: { x: 74, y: 86 }, n4: { x: 65, y: 73 },
   m1: { x: 24, y: 100 }, m2: { x: 66, y: 99 }, m3: { x: 87, y: 77 }, m4: { x: 46, y: 81 }, m5: { x: 18, y: 73 },
   b1: { x: 36, y: 68 }, o2: { x: 28, y: 82 }, b2: { x: 40, y: 55 }, o1: { x: 54, y: 66 }, b3: { x: 18, y: 60 }, o3: { x: 16, y: 53 }, o4: { x: 85, y: 61, vorher: 'P' },
-  c1: { x: 71, y: 46, vorher: 'P' }, c2: { x: 32, y: 37 }, c3: { x: 58, y: 47 }, p1: { x: 72, y: 31 }, p2: { x: 88, y: 53, vorher: 'P' }, p3: { x: 59, y: 36 }, p4: { x: 30, y: 25 }, d1: { x: 53, y: 27 },
+  c1: { x: 71, y: 46, vorher: 'P' }, c2: { x: 32, y: 37 }, c3: { x: 58, y: 47 }, p1: { x: 72, y: 31 }, p2: { x: 88, y: 53, vorher: 'P' }, p3: { x: 59, y: 36 }, p4: { x: 30, y: 25 }, d1: { x: 53, y: 27 }, p5: { x: 40.5, y: 35 },
   m6: { x: 70, y: 59, vorher: 'P' }, m7: { x: 87, y: 44, vorher: 'P' }, m8: { x: 43, y: 45 }, m9: { x: 21, y: 38 }, m10: { x: 53, y: 15 },
 };
 const DAMM = 'm9', KERN = 'm10';
@@ -77,6 +77,18 @@ function maleRelief() {
 
 const NS = 'http://www.w3.org/2000/svg';
 const neu = (art, mehr, eltern) => { const e = document.createElementNS(NS, art); for (const [n, v] of Object.entries(mehr)) e.setAttribute(n, v); eltern?.append(e); return e; };
+const NARBE = { festung: 'Krater', lager: 'verstrahlt' };
+/** Wo der Sprengkopf gezündet hat, bleibt die Gegend gezeichnet: an der Festung ein Krater, im eigenen Lager verbranntes, verstrahltes Land. */
+function zeichneNarbe(s, wo, felder, gebiet) {
+  gebiet.classList.add(wo === 'festung' ? 'krater' : 'verstrahlt');
+  const g = neu('g', { class: `narbe ${wo}` }, s), o = ORTE[SPRENGKOPF];
+  for (const [a, b] of felder) { const w = wuerfel(a + 3, b + 11), [x, y] = mitte(a, b); if (w < (wo === 'festung' ? .3 : .55)) neu('circle', { cx: (x + w).toFixed(1), cy: y.toFixed(1), r: (.25 + w * .7).toFixed(2), class: 'fleck' }, g); }
+  if (wo === 'festung') {
+    for (let i = 0; i < 14; i++) { const w = i / 14 * Math.PI * 2, r = 6.3 + wuerfel(i, 5) * 3; neu('path', { d: `M${(o.x + Math.cos(w) * 4.6).toFixed(1)} ${(o.y + Math.sin(w) * 3.7).toFixed(1)}L${(o.x + Math.cos(w) * r).toFixed(1)} ${(o.y + Math.sin(w) * r * .8).toFixed(1)}`, class: 'strahl' }, g); }
+    neu('ellipse', { cx: o.x, cy: o.y, rx: 5.1, ry: 4.1, class: 'wall' }, g); neu('ellipse', { cx: o.x, cy: o.y + .3, rx: 4.1, ry: 3.2, class: 'grund' }, g);
+  } else for (const r of [4.4, 6.2]) neu('ellipse', { cx: o.x, cy: o.y, rx: r, ry: r * .85, class: 'ring' }, g);
+  return g;
+}
 /** Baut die Karte. frisch ist ein gerade erobertes Gebiet, das sichtbar die Farbe wechselt. */
 export function weltkarte(k, M, { frisch = null, gewaehlt = null, tippe }) {
   const da = M.filter(m => ORTE[m.datei]), namen = ['bunker', ...da.map(m => m.datei)], { wem, felder } = gebiete(namen), jetzt = besitz(k, M), vor = { ...jetzt };
@@ -89,6 +101,7 @@ export function weltkarte(k, M, { frisch = null, gewaehlt = null, tippe }) {
     P[n] = neu('path', { d: zug, class: `gebiet ${vor[n]} ${zustand(n)}${n === gewaehlt ? ' gewaehlt' : ''}`, 'data-ort': n }, s); P[n].onclick = () => tippe(n);
   }
   // Grenzen: dünn zwischen gleichen Besitzern, kräftig an der Front
+  const narbe = k.sprengkopf && P[SPRENGKOPF] ? zeichneNarbe(s, k.sprengkopf, felder[SPRENGKOPF], P[SPRENGKOPF]) : null; // bleibt, auch wenn die Gegend den Besitzer wechselt
   const grenzen = neu('g', { class: 'grenzen' }, s);
   const ziehe = B => {
     let duenn = '', front = '';
@@ -104,14 +117,14 @@ export function weltkarte(k, M, { frisch = null, gewaehlt = null, tippe }) {
   if (k.erledigt.includes(DAMM)) neu('path', { d: 'M21 34C27 35 29 41 28 47C27 54 31 58 27 62C22 65 16 60 16 54C16 48 13 41 16 37Z', class: 'see' }, s);
   else neu('path', { d: 'M21 38Q28 47 23 56T27 66', class: 'bett' }, s);
   // Lichter der Maschinen. Nach dem Finale bleibt es im Norden dunkel.
-  const licht = {}; for (const n of namen) if (vor[n] === 'B' && !k.erledigt.includes(KERN) || n === frisch && vor[n] === 'B') {
+  const licht = {}; for (const n of namen) if (!(narbe && n === SPRENGKOPF) && (vor[n] === 'B' && !k.erledigt.includes(KERN) || n === frisch && vor[n] === 'B')) {
     licht[n] = neu('g', { class: 'lichter' }, s); for (const [a, b] of felder[n]) if (wuerfel(a + 7, b + 3) < .07) { const [x, y] = mitte(a, b); neu('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: .42 }, licht[n]); }
   }
   for (const n of namen) {
-    const o = ORTE[n], z = zustand(n), m = M.find(m => m.datei === n), t = neu('g', { class: `ort ${z}${m?.neben ? ' neben' : ''}`, transform: `translate(${o.x} ${o.y})`, role: 'button', tabindex: 0, 'aria-label': n === 'bunker' ? o.name : z === 'gesperrt' ? 'Unbekanntes Gebiet' : `${m.name}, ${z}` }, s);
+    const o = ORTE[n], z = zustand(n), m = M.find(m => m.datei === n), t = neu('g', { class: `ort ${z}${m?.neben ? ' neben' : ''}`, transform: `translate(${o.x} ${o.y})`, role: 'button', tabindex: 0, 'aria-label': n === 'bunker' ? o.name : z === 'gesperrt' ? 'Unbekanntes Gebiet' : `${m.name}, ${z}${n === SPRENGKOPF && k.sprengkopf ? `, ${NARBE[k.sprengkopf]}` : ''}` }, s);
     if (z === 'offen') neu('circle', { r: 4, class: 'puls' }, t);
     neu('circle', { r: 6, class: 'griff' }, t); neu(m?.neben ? 'rect' : 'circle', m?.neben ? { x: -2.4, y: -2.4, width: 4.8, height: 4.8, transform: 'rotate(45)', class: 'knopf' } : { r: n === 'bunker' ? 3.2 : 2.9, class: 'knopf' }, t);
-    neu('text', { y: 1.35, class: 'zeichen' }, t).textContent = n === 'bunker' ? '▲' : z === 'erledigt' ? '✓' : z === 'offen' ? '★' : '?';
+    neu('text', { y: 1.35, class: 'zeichen' }, t).textContent = n === 'bunker' ? '▲' : z === 'erledigt' ? '✓' : z === 'offen' ? '★' : z === 'verloren' ? '✕' : '?';
     if (z !== 'gesperrt') neu('text', { y: 6.9, class: 'name' }, t).textContent = o.name ?? m.name;
     t.dataset.ort = n;
     t.onclick = () => tippe(n); t.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tippe(n); } };

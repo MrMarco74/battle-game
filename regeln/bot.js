@@ -115,13 +115,13 @@ export function macheBot(D, R) {
     const traeger = q.traeger !== null ? jetzt.einheiten.find(u => u.id === q.traeger) : null;
     if (traeger?.seite === s) {
       if (!festung) return { ziel, brauche, abzug: () => 0 };
-      const am = R.zuendplatz(z, s, traeger.x, traeger.y), helfer = nahe(techniker.filter(u => u !== traeger), traeger);
+      const am = R.zuendplatz(z, s, traeger.x, traeger.y), helfer = nahe(techniker.filter(u => u.id !== traeger.id), traeger);
       if (am && !fertig.has(traeger.id)) { if (kann(traeger)) mach(traeger, 'absetzen'); } else ziel.set(traeger.id, { ...festung, halt: radius, traegt: true });
       if (helfer[0]) ziel.set(helfer[0].id, { x: traeger.x, y: traeger.y, halt: 1 });
       if (!techniker.length) brauche.push('schaerft');
       const vorn = nahe(kampf, traeger).slice(0, 3); // Geleit: Drei bleiben beim Wagen, der Rest macht vorn den Weg frei
       for (const u of vorn) if (wege(u, u.x, u.y, traeger) > 3) ziel.set(u.id, { x: traeger.x, y: traeger.y, halt: 2 });
-      const front = kampf.map(u => wege(u, u.x, u.y, festung)).sort((a, b) => a - b)[Math.min(2, kampf.length - 1)] ?? 0;
+      const front = kampf.map(u => wege(u, u.x, u.y, festung)).sort((a, b) => a - b)[Math.min(2, Math.max(0, kampf.length - 4))] ?? 0; // Wenige Kämpfer sind alle Geleit: Dann zählt der vorderste, sonst wartet einer auf den anderen
       // Der Wagen fährt nicht vor den eigenen Panzern her
       return { ziel, brauche, fremd: festung, abzug: (u, f) => (u.id === traeger.id && kampf.length ? 60 * Math.max(0, front + 1 - wege(u, f.x, f.y, festung)) : 0) };
     }
