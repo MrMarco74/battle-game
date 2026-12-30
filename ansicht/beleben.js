@@ -3,7 +3,7 @@ export function belebe(typ,k,x=0){const T=n=>k(n),A=(...n)=>n.map(T).filter(Bool
  const F=[];
  if(['panzer','gelaende','raketen','flak','jaeger','berger'].includes(typ))F.push(dreh(A('turm'),'y',t=>Math.sin(t*.4+x)*.4));
  if(['geschuetz','abwehr'].includes(typ))F.push(dreh(A('turm','glut'),'y',t=>Math.sin(t*.45+x)*.4));
- if(['zerstoerer','kreuzer'].includes(typ))F.push(dreh(A('turm'),'y',t=>Math.sin(t*.35+x)*.35));
+ if(['zerstoerer','kreuzer','kanonenboot','schwimmdrohne'].includes(typ))F.push(dreh(A('turm'),'y',t=>Math.sin(t*.35+x)*.35));
  if(typ=='boot')F.push(dreh(A('turm'),'y',t=>Math.sin(t*.4+x)*.6));
  if(typ=='roboter')F.push(dreh(A('rumpf','glut'),'y',t=>Math.sin(t*.5+x)*.3));
  if(typ=='haubitze')F.push(dreh(A('turm'),'y',t=>Math.sin(t*.3+x)*.15));
@@ -12,7 +12,7 @@ export function belebe(typ,k,x=0){const T=n=>k(n),A=(...n)=>n.map(T).filter(Bool
  if(typ=='greifer'){F.push(dreh(A('arm1'),'y',t=>Math.sin(t*.9+x)*.15));F.push(dreh(A('arm2'),'y',t=>-Math.sin(t*.9+x)*.15))}
  if(typ=='hubschrauber'){F.push(dreh(A('rotor'),'y',t=>t*22));F.push(dreh(A('heck'),'z',t=>t*26))}
  if(typ=='drohne')A('rotor1','rotor2','rotor3','rotor4').forEach((o,i)=>F.push(t=>o.rotation.y=t*(i%3?24:-24)));
- if(typ=='taucher')F.push(dreh(A('schraube'),'x',t=>t*9));
+ if(['taucher','uboot','tauchdrohne'].includes(typ))F.push(dreh(A('schraube'),'x',t=>t*9));
  if(typ=='samen')F.push(dreh(A('rotor'),'y',t=>t*3));
  if(typ=='roller')F.push(dreh(A('ball','glut'),'z',t=>Math.sin(t*.8+x)*.35));
  const wieg=L=>t=>L.forEach(o=>{o.rotation.z=Math.sin(t*.9+x)*.07;o.rotation.x=Math.cos(t*.7+x)*.07});

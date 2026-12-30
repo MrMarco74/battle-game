@@ -2,7 +2,7 @@
 // Benutzt den Renderer der Karte mit, damit auf dem Handy kein zweiter 3D-Kontext nötig ist.
 import * as T from 'three';
 import { stilland } from './stilland.js';
-import { schussKlang, trefferKlang } from './klang.js';
+import { schussKlang, trefferKlang, endeKlang } from './klang.js';
 import { belebe } from './beleben.js';
 
 const HP = Math.PI / 2;
@@ -68,7 +68,7 @@ export function macheGegenueber({ R, eltern, umgebung, texturen, lader, dauer, w
   }
   function leere(h) { for (const f of h.L) h.sc.remove(f.g); for (const g of h.glut) g.dispose(); h.L = []; h.glut = []; }
   async function trupp(h, wer) {
-    leere(h); h.u = wer; const q = await lader(wer.typ), einzeln = EINZELN.has(wer.typ), n = figuren(wer.lp, einzeln), hoch = schwebt[wer.typ] ?? 0;
+    leere(h); h.u = wer; const q = await lader(wer.typ), einzeln = EINZELN.has(wer.typ), n = figuren(wer.lp, einzeln), hoch = (schwebt[wer.typ] ?? 0) - (wer.tief ? .2 : 0); // getaucht schauen nur Turm und Sehrohr heraus
     for (let i = 0; i < n; i++) {
       const g = new T.Group(), o = q.scene.clone(), [x, z] = PLATZ[i]; o.scale.setScalar((groesse[wer.typ] ?? .21) * (einzeln ? 1.6 : 1.05));
       o.traverse(m => { if (!m.isMesh) return; m.castShadow = m.name !== 'glut'; m.receiveShadow = true; if (m.name === 'glut') { m.material = m.material.clone(); h.glut.push(m.material); } else { m.material = eigen(h, m.material); stil?.faerbe(m.material, wer.farbe); } });
@@ -104,32 +104,32 @@ export function macheGegenueber({ R, eltern, umgebung, texturen, lader, dauer, w
     if (neu) await dauer(600, t => { const w = (1 - t) ** 3 * 5; for (const h of S) for (const f of h.L) f.g.position.x = f.x - h.dir * w; });
     await schlaf(neu ? 450 : 250);
 
-    const bogen = waffe === 'rakete' || waffe === 'sporen', pflanze = waffe === 'dorn' || waffe === 'sporen', je = waffe === 'mg' ? 4 : 1;
-    const farbe = { strahl: 0xff5038, dorn: 0xc8f060, sporen: 0xe080e8 }[waffe] ?? 0xffd070, flug = bogen ? 420 : 200;
+    const bogen = waffe === 'rakete' || waffe === 'sporen', pflanze = waffe === 'dorn' || waffe === 'sporen', torpedo = waffe === 'torpedo', je = waffe === 'mg' ? 4 : 1;
+    const farbe = { strahl: 0xff5038, dorn: 0xc8f060, sporen: 0xe080e8 }[waffe] ?? 0xffd070, flug = bogen ? 420 : torpedo ? 640 : 200;
     const geschoss = async (h, von, nach) => {
       const m = new T.Mesh(new T.CylinderGeometry(.05, .05, waffe === 'strahl' ? 1.6 : bogen ? .6 : .5, 6), stoff('geschoss', new T.MeshBasicMaterial({ color: farbe, toneMapped: false, fog: false }), waffe)); h.sc.add(m); let rauch = 0;
       m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), nach.clone().sub(von).normalize());
-      await dauer(flug, t => { m.position.lerpVectors(von, nach, t); if (bogen && t > rauch) { rauch += .16; wolke(m.position.clone(), waffe === 'sporen' ? 0xb070c0 : 0xb8b0a4, .7, 650, false, h.sc); } });
+      await dauer(flug, t => { m.position.lerpVectors(von, nach, t); if (torpedo && t > rauch) { rauch += .08; wolke(m.position.clone(), 0xe6f2f2, .5, 750, false, h.sc); } if (bogen && t > rauch) { rauch += .16; wolke(m.position.clone(), waffe === 'sporen' ? 0xb070c0 : 0xb8b0a4, .7, 650, false, h.sc); } });
       h.sc.remove(m); m.geometry.dispose(); m.material.dispose();
     };
     const feuer = async (f, i) => {
       await schlaf(1 + i * 110);
       for (let j = 0; j < je; j++) {
-        const von = new T.Vector3(f.x + s.dir * .85, .75 + f.y, f.z); if (!pflanze) blitz(von, waffe === 'mg' ? .7 : 1.5, 140, s.sc);
-        geschoss(s, von, new T.Vector3(f.x + s.dir * 11, bogen ? 8 : .75 + f.y * .6, f.z));
+        const von = new T.Vector3(f.x + s.dir * .85, .75 + f.y, f.z); if (torpedo) von.y = .14; if (!pflanze && !torpedo) blitz(von, waffe === 'mg' ? .7 : 1.5, 140, s.sc);
+        geschoss(s, von, new T.Vector3(f.x + s.dir * 11, torpedo ? .14 : bogen ? 8 : .75 + f.y * .6, f.z));
         dauer(200, t => { f.g.position.x = f.x - s.dir * .14 * Math.sin(t * Math.PI); }); await schlaf(75);
       }
     };
-    ton('schuss', schussKlang(a.typ, waffe)); const salve = Promise.all([...s.L].map(feuer)); await schlaf(bogen ? 420 : 240);
+    ton('schuss', schussKlang(a.typ, waffe)); const salve = Promise.all([...s.L].map(feuer)); await schlaf(bogen ? 420 : torpedo ? 560 : 240);
     const ziele = [...z.L], schuesse = Math.max(3, s.L.length * (waffe === 'mg' ? 2 : 1));
     if (ziele.length) await Promise.all(Array.from({ length: schuesse }, async (_, i) => {
       await schlaf(1 + i * 90); const f = ziele[i % ziele.length], q = new T.Vector3(f.x + z.dir * .3, .55 + f.y, f.z + (Math.random() - .5) * .5);
-      await geschoss(z, new T.Vector3(f.x + z.dir * 11, bogen ? 8 : .8 + f.y * .6, f.z), q); blitz(q, waffe === 'mg' ? .9 : 1.9, 190, z.sc); wolke(q, 0x4a4038, 1.3, 800, false, z.sc);
+      await geschoss(z, new T.Vector3(f.x + z.dir * 11, torpedo ? .14 : bogen ? 8 : .8 + f.y * .6, f.z), torpedo ? q.clone().setY(.14) : q); if (torpedo) for (let k = 0; k < 3; k++) wolke(q.clone().setY(.4 + k * .7), 0xe6f2f2, 1.6 - k * .3, 750 + k * 130, false, z.sc); blitz(q, waffe === 'mg' ? .9 : 1.9, 190, z.sc); wolke(q, 0x4a4038, 1.3, 800, false, z.sc);
     }));
     stil?.laut(z.sc, new T.Vector3(z.dir * -.6, 2.6, 1), schussKlang(a.typ, waffe), dauer, 1.1);
     ton(trefferKlang(b.typ)); z.u.lp = lpNeu; beschrifte(z); getroffen();
     z.schild.classList.remove('treffer'); void z.schild.offsetWidth; z.schild.classList.add('treffer');
-    const tot = [...z.L].slice(figuren(lpNeu, EINZELN.has(b.typ))); if (tot.length) ton('explosion');
+    const tot = [...z.L].slice(figuren(lpNeu, EINZELN.has(b.typ))); if (tot.length) ton(endeKlang(b.typ));
     for (const f of tot.reverse()) { stirb(z, f); await schlaf(130); }
     await dauer(380, t => { for (const f of z.L) f.g.position.z = f.z + Math.sin(t * 40) * .07 * (1 - t); });
     await salve; await schlaf(bleibt ? 350 : 850);

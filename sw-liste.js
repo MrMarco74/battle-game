@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29-see-probe",
- "stand": "a71acf3679",
+ "stand": "995c1e802a",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -13,15 +13,15 @@ self.BATTLE = {
   ],
   [
    "ansicht/beleben.js",
-   "5597b122a196067fa5d4b8ac827991aa02260ee0508fa17944499b40eff19124"
+   "dbf0108060323192167664cf703ca2a0279d148215c59504bb8cacbeb7e1b794"
   ],
   [
    "ansicht/gegenueber.js",
-   "c422e025cfcc42fe2dd66f2300556205f4d556f62a6ec4513944202883a6edd3"
+   "9d972ce81052f6245f719e66091ae0133d4cc8ad1ab829e5c684cbb42fdfcbf5"
   ],
   [
    "ansicht/karte.js",
-   "74d3772336118cf68d1453e682e0a4111ac134b127c898e31587fafb39ae00ee"
+   "43a2865ab462584d5490fb9d4175248b7b909c3363aa026808d134649a759b7d"
   ],
   [
    "ansicht/klang.js",
@@ -117,11 +117,11 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/gemeinsam/schrift.js",
-   "19091d452437c43ef9540c30bee2fc5d5d2de9ea67f33cdf744b1c453ad3f2c7"
+   "f644e1829709a117bf96b1f64bc51a2413a2e09a3005dcb6536c2f6c1efe55b1"
   ],
   [
    "ansicht/stile/gemeinsam/sonderplaene.js",
-   "1dadfb9db870094251df91577936642c8f3078a4b1b99e19d5badab840ae3cb7"
+   "6d37986df3454e965b21236b7f618c07db009ae2b4c130bf456a3fa7adb70093"
   ],
   [
    "ansicht/stile/gemeinsam/stempel.js",
@@ -245,7 +245,7 @@ self.BATTLE = {
   ],
   [
    "app/app.js",
-   "74b4199a59b9838d3739dc7bf555c44e0983577c1df6cde507bad86eec4a6b69"
+   "60f69c95ff989a3ad13c0cc1e8bd38073ec8c61bef70582b427db3fd35c8b09e"
   ],
   [
    "app/clips.js",
@@ -321,7 +321,7 @@ self.BATTLE = {
   ],
   [
    "daten/einheiten.json",
-   "6f65e60b1a3dbf2c067b3dd5b0def5b5a5c7649a04468b8e288404a0d2ba5ad9"
+   "84b179541dc739dec0acfc05a36fadc197ef1b9fe3314483cecaa4e84fe72ace"
   ],
   [
    "daten/gelaende.json",
@@ -508,6 +508,22 @@ self.BATTLE = {
    "b5827ee00c82ed6adef15788e7c7b20ad9bf23110553449e27b89928cda16afb"
   ],
   [
+   "modelle/abfangdrohne_fern.glb",
+   "9d99e95690f2406627a168a3ad31f96bfb49b6d1b559b09e9057e9de324369ac"
+  ],
+  [
+   "modelle/abfangdrohne_leicht.glb",
+   "4b16fda797b4cce9860488d0eadb853acd372613a8cad03cb77a8ab3d0ef41a4"
+  ],
+  [
+   "modelle/abfangjaeger_fern.glb",
+   "73bb310999c6ce84546c7e813ccce99834fe65c5b301ff8bb2e15ed5dca1d8e0"
+  ],
+  [
+   "modelle/abfangjaeger_leicht.glb",
+   "5ccf005c08df491072e3bfb9c3ad5e22f2cf0c44598d2e62a1325deb1110ce37"
+  ],
+  [
    "modelle/abwehr_fern.glb",
    "3702e2b73deb24937c41fabe3994d4c48f0dc72df2e0b035b669751d1e094d85"
   ],
@@ -550,6 +566,22 @@ self.BATTLE = {
   [
    "modelle/boden/seuche.jpg",
    "98148ea4420d762b43349e1c23a69562b00a439451b33602fc5c72e89ff91c58"
+  ],
+  [
+   "modelle/bombendrohne_fern.glb",
+   "7802e9cc4cf8e880c5437c60c82dad3442402371e5ad90ae138441203aa3d792"
+  ],
+  [
+   "modelle/bombendrohne_leicht.glb",
+   "ef4bcce1de23bd59379cdd5d487612b1fd589371fa28052f80bf37f0fac4ec52"
+  ],
+  [
+   "modelle/bomber_fern.glb",
+   "5e6a95507ec626efd3978488d8e6146ab3f1151f256b6c3b53cc92a3685c547a"
+  ],
+  [
+   "modelle/bomber_leicht.glb",
+   "377a2d56e6c70ba7f843ddad31636678225cdda0d51b811f1834969db79bf040"
   ],
   [
    "modelle/bunker_fern.glb",
@@ -686,6 +718,14 @@ self.BATTLE = {
   [
    "modelle/jaeger_leicht.glb",
    "78da652a21f788c8f5bf245e2f7e979b3decb65e29496ae46ec05464f43110ea"
+  ],
+  [
+   "modelle/kanonenboot_fern.glb",
+   "0a75f0f46fe37bcacecb034c981d9749469ed677c09e00ca34b9e8b211640504"
+  ],
+  [
+   "modelle/kanonenboot_leicht.glb",
+   "1233318c4ee36039459259362dcaafbbb22c120ef06158fcf274ac6e0c7deba9"
   ],
   [
    "modelle/kernschmiede_fern.glb",
@@ -904,6 +944,14 @@ self.BATTLE = {
    "e8dba9578c46480d48d1dea9f78c83d04ef73b8d50e4745f0d23726d825647f8"
   ],
   [
+   "modelle/schwimmdrohne_fern.glb",
+   "a793b01c17d4a92e5b5505c3b8b215146f6f59235f885eb4b96d167681ad08c8"
+  ],
+  [
+   "modelle/schwimmdrohne_leicht.glb",
+   "4f954401050ba2e21552a01facc1cc05ff05eec3e26a39c7cff33c3e320650e5"
+  ],
+  [
    "modelle/spinne_fern.glb",
    "55fb9c8846a8074ddd1abccb011c054d61245d95a78cd08ce0b8089e2a2ac02e"
   ],
@@ -948,6 +996,14 @@ self.BATTLE = {
    "366ac7f50168ccc9e37bd7df9d659be50c0fd6b8006582db8af67846557c1d30"
   ],
   [
+   "modelle/tauchdrohne_fern.glb",
+   "482b2090335c04261bc3d1ab98dadb81ed8272f0c454b4b10540d9ceb60d3d33"
+  ],
+  [
+   "modelle/tauchdrohne_leicht.glb",
+   "6a750d45c5fce3ab31790760c9557504b87fdc44680268d892733fc8ff17bdaf"
+  ],
+  [
    "modelle/totbaum_fern.glb",
    "249e4cbc36630dfff04d71fe031dd3f1696c1484d90e4f8a05b36ea09bd5410c"
   ],
@@ -970,6 +1026,14 @@ self.BATTLE = {
   [
    "modelle/trockenbusch_leicht.glb",
    "ef598ae946204fbb45da2ce6fb3a5c2695333b926aeb7c5966115dcb6605c6c5"
+  ],
+  [
+   "modelle/uboot_fern.glb",
+   "5c0507ce07cc71085b544592d37193d5db8e0d5019027948cb85769e70a2e3c0"
+  ],
+  [
+   "modelle/uboot_leicht.glb",
+   "3a64a9aa9aafaa380d5b13eb9927cd324e7e8595384155c454430aba48be9be9"
   ],
   [
    "modelle/urbaum_fern.glb",

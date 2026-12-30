@@ -50,6 +50,11 @@ bunkerkarte = lambda: stellung(['E' * 12] * 14, [('kundschafter', 'A', 5, 10, 10
 # Sondereinheiten und Sondergebäude, Schiffe und Häfen, der Sprengkopf. Der Urbaum steht hier neben den anderen, obwohl eine Partie höchstens zwei davon hat
 SONDER = [('landkreuzer', 'A', 8, 11, 90, 6), ('panzer', 'A', 7, 12, 100, 0), ('sturm', 'A', 9, 12, 100, 0), ('schreiter', 'B', 6, 9, 70, 3), ('jaeger', 'B', 7, 8, 100, 0), ('urbaum', 'AF', 10, 10, 100, 0), ('ranke', 'AF', 11, 11, 100, 0), ('roboter', 'B', 5, 10, 100, 0)]
 FLOTTE = [('traeger', 'A', 8, 14, 100, 3), ('zerstoerer', 'A', 7, 11, 80, 0), ('landungsboot', 'A', 7, 14, 100, 0), ('hubschrauber', 'A', 6, 13, 100, 0), ('panzer', 'A', 6, 17, 100, 0), ('schwarmtraeger', 'B', 7, 8, 100, 0), ('kreuzer', 'B', 8, 11, 60, 1), ('ponton', 'B', 6, 9, 100, 0), ('drohne', 'B', 8, 9, 100, 0)]
+# Die neuen Boote und Flieger beider Seiten, dazu je ein U-Boot aufgetaucht und getaucht
+MEERESAKT = [('kanonenboot', 'A', 6, 14, 100, 0), ('uboot', 'A', 7, 13, 100, 0), ('uboot', 'A', 8, 14, 80, 1), ('abfangjaeger', 'A', 6, 12, 100, 0), ('bomber', 'A', 8, 12, 100, 3), ('schwimmdrohne', 'B', 6, 9, 70, 0), ('tauchdrohne', 'B', 7, 10, 100, 0), ('tauchdrohne', 'B', 8, 9, 100, 0), ('abfangdrohne', 'B', 6, 7, 100, 0), ('bombendrohne', 'B', 8, 7, 90, 0)]
+def tauche(z, *ids):
+    for u in z['einheiten']: u['tief'] = u['id'] in ids
+    return z
 def sonder(z, bau=()):
     """Weist den Sondergebäuden ihre Seite zu"""
     for g in z['gebaeude']: g.update(dict(bau).get((g['x'], g['y']), {}))
@@ -79,6 +84,10 @@ SZENEN = {
     'nebel_nacht': dict(z=mission('n2', NACHT), blick=(5, 7), zoom=.66, nacht=True, nebel=2, spuren=SPUREN),
     'kronwerk': dict(z=kronwerk(None), blick=(6, 9), zoom=1), 'sonder': dict(z=kronwerk(SONDER), blick=(8, 11), zoom=.45), 'sonder_bauten': dict(z=kronwerk(SONDER), blick=(6, 10), zoom=.75),
     'inselmeer': dict(z=insel(None), blick=(6, 10), zoom=1), 'flotte': dict(z=insel(FLOTTE), blick=(7, 12), zoom=.55), 'flotte_nacht': dict(z=insel(FLOTTE), blick=(7, 12), zoom=.55, nacht=True),
+    'meeresakt': dict(z=tauche(insel(MEERESAKT), 'e2', 'e7'), blick=(7, 11), zoom=.5), 'meeresakt_nacht': dict(z=tauche(insel(MEERESAKT), 'e2', 'e7'), blick=(7, 11), zoom=.5, nacht=True),
+    'torpedo': dict(z=tauche(insel(MEERESAKT), 'e2', 'e7'), blick=(7, 11), zoom=.5, bis=1650, lauf=[dict(art='angriff', id='e2', ziel='e5', schaden=40, lp=30)]),
+    'zweikampf_uboot': dict(z=tauche(insel(MEERESAKT), 'e2', 'e7'), blick=(7, 11), zoom=.5, gross=True, bis=1650, lauf=[dict(art='angriff', id='e2', ziel='e5', schaden=40, lp=30)]), 'zweikampf_flieger': dict(z=insel(MEERESAKT), blick=(7, 11), zoom=.5, gross=True, bis=1750, lauf=[dict(art='angriff', id='e4', ziel='e8', schaden=40, lp=60)]),
+    'zweikampf_drohnen': dict(z=insel(MEERESAKT), blick=(7, 11), zoom=.5, gross=True, bis=1750, lauf=[dict(art='angriff', id='e9', ziel='e0', schaden=40, lp=60)]),
     'sprengkopf': dict(z=mission('p5', None, **kopf()), blick=(9, 7), zoom=1), 'sprengkopf_nah': dict(z=mission('p5', None, **kopf()), blick=(8, 2), zoom=.45),
     'festung': dict(z=mission('p5', None, **kopf(x=5, y=11, stand=2, rest=2, seite='A')), blick=(5, 11), zoom=.5), 'nullpunkt': dict(z=mission('p5', [('panzer', 'A', 9, 8, 60, 0), ('jaeger', 'B', 2, 5, 50, 0)], **kopf(x=5, y=11, stand=2, rest=0, seite='A', gezuendet=True)), blick=(6, 10), zoom=.7),
     'flutzone': damm(False), 'flut': damm(True),
@@ -123,7 +132,7 @@ window.karte = async (o, namen, gelaende) => {
     const F = []; for (let y = 0; y < z.hoehe; y++) for (let x = 0; x < z.breite; x++) if ([1, 2].includes(abstand(7, 9, x, y)) && !z.einheiten.some(u => u.x === x && u.y === y)) F.push({ x, y });
     marken = [{ felder: [{ x: 7, y: 9 }], farbe: '#ffe08a' }, { felder: F, farbe: '#5aa0f2', staerke: .24 }, { felder: z.einheiten.filter(u => u.seite === 'B'), farbe: '#f0553c', staerke: .5 }]; linien = [{ punkte: [[7, 9], [7, 8]], farbe: '#ffe08a' }];
   }
-  const A = window.A = macheAnsicht(c, z, { macheStil, spar, leicht, modelle: 'modelle/', titel: u => namen[u.typ], gelaende, raender: () => ({ oben: 0, unten: 0 }) });
+  const A = window.A = macheAnsicht(c, z, { macheStil, spar, leicht, modelle: 'modelle/', titel: u => namen[u.typ], getaucht: (_, u) => !!u.tief, gelaende, raender: () => ({ oben: 0, unten: 0 }) });
   A.nebel(nebel); A.zeige(z); A.nacht(!!o.nacht, true); if (marken) A.markiere(marken, linien);
   const ruhe = async () => { for (let i = 0; i < 3; i++) { await A.bereit(); await warte(250); } };
   const stelle = zeit => { auf(zeit); A.blicke(...o.blick.map(Math.round)); A.halte(true); schritt(90, 33); A.halte(false); schritt(2, 33); };
