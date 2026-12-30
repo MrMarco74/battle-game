@@ -61,3 +61,12 @@ test('Bauwahl: im Nebel zählt nur, was er gesehen hat', () => {
   assert.deepEqual(einkauf(['berger', 'roboter', 'roboter', 'roboter'], MASSE, { sichtbar: false }), kenntKeine);
   assert.notDeepEqual(einkauf(['berger', 'roboter', 'roboter', 'roboter'], MASSE), kenntKeine);
 });
+test('Pionier arbeitet nicht in der Ausfahrt der Fabrik', () => {
+  const { z } = bauplatz(['berger', 'roboter', 'roboter', 'roboter', 'leger'], MASSE), u = z.einheiten.find(q => q.typ === 'leger');
+  Object.assign(u, { x: 9, y: 14 });
+  assert.ok(R.pionierarbeit(z, u.id).length, 'Von hier aus gäbe es Arbeit');
+  for (const saat of SAATEN) {
+    const plan = B.planeZug(z, 'mittel', saat), b = plan.find(q => q.id === u.id);
+    assert.equal(b?.art, 'zug'); assert.ok(plan.some(q => q.art === 'bauen'), 'Die Fabrik baut weiter');
+  }
+});

@@ -158,7 +158,8 @@ export function macheBot(D, R) {
         continue;
       }
       if (T(u).pionier) {
-        const arbeit = S.klugBauen && pionierplan(z, jetzt, u, s, feinde.length ? feinde : vermutet, eigenes, fremdes, wege);
+        const imTor = z.gebaeude.some(g => ['fabrik', 'hafen'].includes(g.art) && g.x === u.x && g.y === u.y); // Erst die Ausfahrt räumen, sonst baut das Werk nichts mehr
+        const arbeit = S.klugBauen && !imTor && pionierplan(z, jetzt, u, s, feinde.length ? feinde : vermutet, eigenes, fremdes, wege);
         if (arbeit && R.plane(z, zuege).frei >= R.STELLUNG) { befiehl({ art: arbeit.art, id: u.id, x: arbeit.x, y: arbeit.y }); continue; }
       }
       const t = T(u), helfer = frei.filter(v => v !== u && T(v).reparatur);
