@@ -24,7 +24,9 @@ test('Legende: nur eigene Menschen und nur der höchste Rang', () => {
   assert.equal(zu(auf(2, 4), 'A'), null); assert.equal(zu(auf(3, 4), 'B'), null); assert.equal(zu(auf(9, 4), 'A'), null);
 });
 test('Erobertes Gebiet: nur am Aktende gegen Maschinen, wo kein Film läuft', () => {
-  assert.deepEqual(MISSIONEN.filter(m => clipNachMission(m, MISSIONEN)).map(m => m.datei), ['m3']);
+  assert.deepEqual(MISSIONEN.filter(m => clipNachMission(m, MISSIONEN)), []); // seit „Der Wecker“ hat auch m3 einen eigenen Film
+  const ohneFilm = MISSIONEN.map(({ filmSieg, ...m }) => (m.datei === 'm3' ? m : { ...m, filmSieg }));
+  assert.deepEqual(ohneFilm.filter(m => clipNachMission(m, ohneFilm)).map(m => m.datei), ['m3']);
 });
 test('Schalter und Gedächtnis', () => {
   assert.equal(mussSpielen('legende', { an: true, gesehen: [] }), true);
