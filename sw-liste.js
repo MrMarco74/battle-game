@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29d",
- "stand": "8b5ae47869",
+ "stand": "8d6a37a10f",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -121,7 +121,19 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/indie.js",
-   "f36b760ad53ad55ecfa086375e7f7eb654101cf3d12d52cc7748abb0be4f7f43"
+   "6fc1fd4342746e71517159bcd6c565339e4685e7c966ee8af46f7bbff4963a84"
+  ],
+  [
+   "ansicht/stile/indie/figuren.js",
+   "df2d1f7b06ead884b135ddbf38b6e3fb8fb1742b168a47c14db67591e23f1fb9"
+  ],
+  [
+   "ansicht/stile/indie/gelaende.js",
+   "eeb47deb650dd86e4411c1f2b54ea9164d01e817040675edaa7bc1e64bea26d9"
+  ],
+  [
+   "ansicht/stile/indie/spielzeug.js",
+   "0b0d055a43e01cfb4693e2ce0629cb8389fa08a3853454ba429dab91d3759f16"
   ],
   [
    "ansicht/stile/papier.js",
@@ -169,7 +181,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/verzeichnis.js",
-   "c2da432d070f9306e11eef84f430c43c8002e7bac1a20e0f38d054cee75b1060"
+   "b020eca71dc1ae18fafe9ff6d4acc017aa9647e656c371ddc4353a2d36b95b74"
   ],
   [
    "ansicht/stile/vorlage.js",

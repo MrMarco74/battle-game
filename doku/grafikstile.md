@@ -110,7 +110,7 @@ darunter (`R` in der Stadt, sonst `E`), die Fahrbahn steht in `strasse` (siehe S
 | `satellit(sc, ort, { einsatz, farbe, dauer })` | läuft neben der gewohnten Anzeige des Einsatzes |
 | `orbital(sc, ort)` | ersetzt den Lichtstrahl: `{ auf(t), ab(t), weg() }`, t von 0 bis 1 |
 | `sockel`, `vitrine({ sc, dreh, boden, grund, sonne, hemi, cam })` | Farbe des Sockels und letzter Schliff der Einzelansicht |
-| `dichte`, `ruettle`, `merke`, `hoehe`, `facetten` | gröberes Gelände, Beispiel in `indie.js` |
+| `dichte`, `ruettle`, `merke`, `hoehe`, `facetten` | gröberes Gelände, Beispiel `indie/gelaende.js`: `feld` trägt Feldmitte und Geländeart je Facette in den Stoff |
 | `punktdichte(d)` | Bildpunkte je CSS-Punkt, `d` ist die des Geräts. Für Stile mit Pixelraster, damit das Vergrössern glatt aufgeht |
 | `ruine` | grosse Ruinen im Stoff des Stils, siehe unten. Ohne ihn sähen sie aus wie in der Voreinstellung |
 | `raste(form, liste)` | Bewuchs und Mauern vor dem Aufstellen umrechnen, liefert `[form, liste]`. `voxel.js` stellt sie damit auf das Würfelraster |
@@ -167,12 +167,16 @@ Bauplan und Netz kommen aus `ansicht/ruinen.js` und `ansicht/stadtbau.js`, siehe
   `papier/pappe.js` (`teil`, `kiste`, `prisma`, `rohr`, …). `S(1)` heisst dort Farbe der Seite. Zu beachten:
   - Die Karte klont Stoffe. Wer `onBeforeCompile` oder eigene Uniforms nutzt, braucht ein eigenes `clone` am Stoff.
   - Flache, grobe Formen werfen gern Schattenstreifen auf sich selbst: `shadowSide: THREE.BackSide`, und dünne Scheiben mit echter Dicke.
+- Aus runden Formen: `indie/spielzeug.js` (`teil`, `box`, `rohr`, `kugel`, `platte`, …), Beispiele in `indie/figuren.js`. Jede Kante bekommt eine
+  schmale Fase, über die die Normalen weich laufen. Das sieht gerundet aus und kostet wenige Dreiecke.
 - Aus Würfeln: `voxel/wuerfel.js`. `wuerfel(v)` baut Modelle (Beispiele in `voxel/figuren.js`), `saeulen(…)` ganze Flächen aus Säulen. Verdeckte
   Flächen fallen weg, gleiche Nachbarn werden zu einem Rechteck, die Fugen zeichnet erst der Stoff (`fuge()` aus `FUGEN`, blendet in der Ferne aus).
   Farbe `S(…)` ist die Farbe der Seite. Der Bau eines Stoffs mit eigenem Vertexshader braucht auch hier ein eigenes `clone`.
 - Aus Dateien: `modelle/stile/<kennung>/<name>.glb`, dazu **immer** `<name>_leicht.glb`, und die Namen in `dateien: ['panzer', …]`.
   Gleicher Ursprung, gleiche Blickrichtung und Grösse wie `modelle/<name>.glb`. Fehlt eine Datei, kommt das gewohnte Modell.
   Geladen wird erst bei gewähltem Stil.
+- Auf grünen Karten multipliziert die Karte die Farbe von Laub und Büschen je Pflanze mit etwa (0,85 | 1,25 | 0,75). Wer zarte Farben will, teilt
+  vorher durch diese Werte (`zart()` in `indie.js`).
 - Ohne Netz liegen nur die `_leicht`-Fassungen bereit, und zwar bei **allen** Spielern. Klein halten, Richtwert 100 KB je Modell.
 - Nur eigene Modelle und eigener Code, nichts aus fremden Spielen.
 
