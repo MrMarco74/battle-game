@@ -41,6 +41,7 @@ export function stelleAuf(kampagne, zustand, karte = null, technik = {}) {
   }
   z.benannt[kampagne.seite] = kampagne.benannt;
   const zu = z.ausbau ? nochGesperrt(kampagne, technik).filter(n => !karte?.frei?.includes(n)) : [];
+  zu.push(...(kampagne.verloren ?? [])); // Verlorene Sondereinheiten kommen nicht wieder
   if (zu.length) z.gesperrt = { ...z.gesperrt, [kampagne.seite]: zu };
   z.material[kampagne.seite] += kampagne.vorrat ?? 0;
   if (karte?.misstrauen && (kampagne.funde ?? []).length < FUNDE) z.misstrauen = karte.misstrauen;
@@ -60,6 +61,7 @@ export function nachMission(kampagne, zustand, reserve, mission) {
     ...kampagne, kader: [...kader, ...reserve],
     tafel: [...kampagne.tafel, ...zustand.gefallene.filter(g => g.seite === kampagne.seite).map(g => ({ ...g, mission }))],
     benannt: zustand.benannt[kampagne.seite], technik, forschung: (kampagne.forschung ?? 0) + labore,
+    ...(zustand.verloren || kampagne.verloren ? { verloren: [...new Set([...(kampagne.verloren ?? []), ...(zustand.verloren ?? []).filter(v => v.seite === kampagne.seite).map(v => v.typ)])] } : {}),
     funde: [...new Set([...(kampagne.funde ?? []), ...(zustand.fund?.gesichert ? [zustand.karte] : [])])],
   };
 }

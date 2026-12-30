@@ -5,7 +5,7 @@ import { rang, bonus, EP, VETERAN } from './erfahrung.js';
 
 export const RUNDEN_MAX = 30;
 export const FORMAT = 1;
-const ERTRAG = { hq: 100, fabrik: 100, mine: 150, labor: 0, damm: 0, bunker: 0, zentrum: 0, hafen: 50 };
+const ERTRAG = { hq: 100, fabrik: 100, mine: 150, labor: 0, damm: 0, bunker: 0, zentrum: 0, hafen: 50, ruestungswerk: 100, kernschmiede: 100, mutterbaum: 100 };
 const TREIBSTOFF = 3; // Runden, die ein Flieger über tiefem Meer durchhält
 const START = 3; // So weit kommt ein Flieger beim Start vom Träger
 const TAG = 6; // Runden je Tag, davon die letzten zwei Nacht
@@ -16,6 +16,13 @@ const MINE = 40; // Schaden einer Mine
 const STELLUNG = 50; // Material für Legen, Sperren und Räumen
 const SATELLIT = { pause: 3, radius: 3, dauer: 2, heilt: 50, material: 150 }; // pause in Runden, dauer in Phasen nach der Auflösung
 const SCHLAG = [100, 100, 50]; // Orbitalschlag: Schaden im Ziel, daneben und zwei Felder weiter. Panzerung und Deckung helfen nicht.
+// Sondergebäude: Für jeden sind sie eine Fabrik. Dauerwirkung und Sondereinheit hat nur die Partei, der sie gehören.
+export const SONDERBAU = { ruestungswerk: 'menschen', kernschmiede: 'maschinen', mutterbaum: 'pflanzen' };
+const HALTEN = 3; // So viele Runden am Stück muss ein Sondergebäude gehalten sein, bevor der Bau beginnen darf
+const BAUZEIT = 2; // Runden vom Baubeginn bis zur fertigen Sondereinheit
+const SCHOCK = { radius: 2, abzug: 30, dauer: 2 }; // Moralschock: Abzug in Prozent, Dauer in Phasen nach der Auflösung. Zwei Phasen sind eine Runde, darin greift jede Seite genau einmal an.
+const WERKSTATT = 15; // Reparatur neben dem eigenen Rüstungswerk
+const NACHTWACHE = 2; // So weit hält der Mutterbaum Pflanzen nachts wach
 const WUCHS = 100; // Erfahrung, die eine Pflanze bei jedem Sonnenaufgang gewinnt
 const kopie = o => JSON.parse(JSON.stringify(o));
 const gegner = s => (s === 'A' ? 'B' : 'A');
@@ -53,13 +60,21 @@ export function macheRegeln(D) {
   const schwimmt = u => ['schiff', 'boot'].includes(T(u).antrieb);
   const bewaffnet = u => T(u).boden > 0 || T(u).luft > 0;
 
+  /** Partei einer Seite. Nur Karten mit Sondergebäuden legen sie fest, sonst A Menschen und B Maschinen. */
+  const partei = (z, s) => z?.partei?.[s] ?? (s === 'A' ? 'menschen' : 'maschinen');
+  const istWerk = g => g.art === 'fabrik' || g.art in SONDERBAU;
+  /** Gehört dieses Sondergebäude der Partei, für die es gedacht ist? Nur dann wirkt es. */
+  const wirkt = (z, g, art = g.art) => g.art === art && g.seite !== null && SONDERBAU[art] === partei(z, g.seite);
+
   const ziehende = z => (z.phase === 1 ? 'A' : 'B');
   const angreifende = z => gegner(ziehende(z));
   const istNacht = z => (z.runde - 1) % TAG >= 4;
   // Verbündete Pflanzen warten anfangs ab, wenn Funde fehlen (z.misstrauen = Zahl der Runden).
   const misstraut = (z, u) => Boolean(u.freund) && T(u).partei === 'pflanzen' && z.runde <= (z.misstrauen ?? 0);
   // Pflanzen: nachts reglos, auf Fels und Sand schwach und ohne Selbstheilung
-  const schlaeft = (z, u) => T(u).partei === 'pflanzen' && (istNacht(z) || misstraut(z, u));
+  const behuetet = (z, u) => z.gebaeude.some(g => wirkt(z, g, 'mutterbaum') && g.seite === u.seite && abstand(g.x, g.y, u.x, u.y) <= NACHTWACHE);
+  const nachtruhe = (z, u) => istNacht(z) && !behuetet(z, u);
+  const schlaeft = (z, u) => T(u).partei === 'pflanzen' && (nachtruhe(z, u) || misstraut(z, u));
   const inFlut = (z, x, y) => z.flut?.[y]?.[x] === '#';
   const karg = (z, u) => T(u).partei === 'pflanzen' && !gebaeudeAuf(z, u.x, u.y) && ['G', 'S'].includes(z.gelaende[u.y][u.x]);
   const einheit = (z, id) => z.einheiten.find(u => u.id === id);
@@ -84,10 +99,10 @@ export function macheRegeln(D) {
   const mineAuf = (z, x, y, seite) => z.minen?.find(m => m.x === x && m.y === y && m.seite === seite);
   /** Kosten, um dieses Feld zu betreten, null heißt gesperrt. In einen Bunker passt nur, wer Gebäude einnehmen kann. */
   function schrittkosten(z, typ, x, y) {
-    const t = D.einheiten[typ], k = gelaendeAuf(z, x, y).kosten[t.antrieb];
+    const t = D.einheiten[typ], k = t.steigt && z.gelaende[y][x] === 'G' ? 1 : gelaendeAuf(z, x, y).kosten[t.antrieb]; // Der Schreiter steigt über Gebirge und Sperren
     if (k === null || t.antrieb === 'luft') return k;
     if (gebaeudeAuf(z, x, y)?.art === 'bunker' && !t.einnehmen) return null;
-    if (!sperreAuf(z, x, y) || t.antrieb === 'fuss') return k;
+    if (!sperreAuf(z, x, y) || t.antrieb === 'fuss' || t.steigt) return k;
     return ['rad', 'kette'].includes(t.antrieb) ? null : Math.max(k, Math.min(3, t.bewegung)); // Wer langsamer ist, braucht den ganzen Zug
   }
   const imBunker = (z, u) => u.in === null && Boolean(T(u).einnehmen) && gebaeudeAuf(z, u.x, u.y)?.art === 'bunker';
@@ -170,7 +185,19 @@ export function macheRegeln(D) {
     z.spuren = neu;
   }
 
-  function neuePartie(karte, name, { nebel = Boolean(karte.nebel), ausbau = Boolean(karte.ausbau) } = {}) {
+  /** Karten mit Aufstellungen je Partei (karte.aufstellung) lassen sich mit jeder Paarung spielen: Die Plätze bleiben, Truppen und Sondergebäude wechseln. */
+  function besetze(karte, parteien) {
+    const wer = { ...karte.parteien, ...parteien }, zahl = { A: 0, B: 0 }, eigen = { A: null, B: null };
+    for (const s of ['A', 'B']) { eigen[s] = karte.aufstellung[wer[s]]; if (!eigen[s]) throw new Error('Unbekannte Partei: ' + wer[s]); }
+    return {
+      ...karte, partei: wer, material: { A: eigen.A.material, B: eigen.B.material },
+      gebaeude: karte.gebaeude.map(({ fuer, ...g }) => (fuer ? { ...g, art: Object.keys(SONDERBAU).find(a => SONDERBAU[a] === wer[fuer]) } : g)),
+      einheiten: karte.einheiten.map(u => ({ ...u, typ: eigen[u.seite].truppen[zahl[u.seite]++] })).filter(u => u.typ),
+    };
+  }
+
+  function neuePartie(karte, name, { nebel = Boolean(karte.nebel), ausbau = Boolean(karte.ausbau), parteien = null } = {}) {
+    if (karte.aufstellung) karte = besetze(karte, parteien);
     const technik = { A: karte.technik?.A ?? [], B: karte.technik?.B ?? [] };
     const z = {
       format: FORMAT, karte: name, breite: karte.breite, hoehe: karte.hoehe,
@@ -186,6 +213,8 @@ export function macheRegeln(D) {
     // wer: 'herz' zählt beim Erreichen die verbündeten Wurzelherzen statt der eigenen Einheiten.
     // flut: mindestens anzahl Gegner mit der Flut treffen. retten: So viele verbündete Wurzelherzen müssen leben.
     if (karte.ziel) z.ziel = { ...karte.ziel };
+    if (karte.partei) z.partei = { ...karte.partei };
+    for (const g of z.gebaeude) if (g.art in SONDERBAU && g.seite) g.seit = 1; // Runde, seit der es am Stück gehalten wird
     if (karte.flut) z.flut = [...karte.flut]; // Zeilen wie im Gelände, '#' wird überflutet
     if (z.gelaende.some(r => r.includes('M'))) z.meer = true;
     if (karte.fund) z.fund = { ...karte.fund, gesichert: false };
@@ -194,6 +223,7 @@ export function macheRegeln(D) {
     if (karte.wellen) z.wellen = kopie(karte.wellen);
     if (ausbau) { z.ausbau = true; z.minen = kopie(karte.minen ?? []); z.sperren = kopie(karte.sperren ?? []); for (const b of karte.bunker ?? []) z.gebaeude.push({ art: 'bunker', seite: null, ...b }); }
     if (ausbau && karte.zentrum) { z.satellit = { A: 0, B: 0 }; z.signale = []; for (const b of karte.zentrum) z.gebaeude.push({ art: 'zentrum', seite: null, ...b }); if (karte.orbital) z.orbital = { A: 0, B: 0, ...karte.orbital }; }
+    if (karte.einmalig) z.einmalig = true; // Kampagne: Eine verlorene Sondereinheit kommt nie wieder
     if (ausbau && karte.gesperrt) z.gesperrt = kopie(karte.gesperrt); // Neuerungen, die erst später in der Kampagne vorkommen
     if (nebel) { z.nebel = true; z.spuren = { A: [], B: [] }; }
     zahleErtrag(z);
@@ -227,13 +257,13 @@ export function macheRegeln(D) {
   /** Erreichbare Felder: [{ x, y, kosten, weg, einsteigen }]. */
   function erreichbar(z, id) {
     const u = einheit(z, id);
-    if (!u || u.in !== null || schlaeft(z, u)) return [];
+    if (!u || u.in !== null || u.wurzelt || schlaeft(z, u)) return [];
     const max = T(u).bewegung, start = u.y * z.breite + u.x;
     const beste = new Map([[start, { k: 0, von: null }]]), offen = [start], fertig = new Set();
     // Einmal eintragen statt für jedes Feld alle Einheiten durchzusehen
     const besetzt = new Map();
     // Bekannte fremde Minen umgeht jede Bodeneinheit von selbst.
-    const gemieden = new Set(fliegt(u) || !z.minen ? [] : z.minen.filter(m => m.seite !== u.seite && kenntMine(z, u.seite, m)).map(m => m.y * z.breite + m.x));
+    const gemieden = new Set(fliegt(u) || T(u).steigt || !z.minen ? [] : z.minen.filter(m => m.seite !== u.seite && kenntMine(z, u.seite, m)).map(m => m.y * z.breite + m.x));
     const kennt = v => !z.nebel || z.blick || sieht(z, u.seite, v); // Ungesehene Gegner dürfen sich hier nicht verraten
     for (const v of z.einheiten) { const n = v.y * z.breite + v.x; if (v.in === null && !besetzt.has(n) && kennt(v)) besetzt.set(n, v); }
     const wer = (x, y) => (imFeld(z, x, y) ? besetzt.get(y * z.breite + x) : undefined);
@@ -304,7 +334,23 @@ export function macheRegeln(D) {
   const gesperrt = (z, seite, was) => Boolean(z?.gesperrt?.[seite]?.includes(was));
   /** Pioniere gibt es nur, wenn die Partie sie erlaubt, Schiffe nur im Hafen (art). */
   const baubar = (seite, z = null, art = 'fabrik') => Object.keys(D.einheiten)
-    .filter(t => schwimmt({ typ: t }) === (art === 'hafen') && (!D.einheiten[t].ausbau || z?.ausbau) && !gesperrt(z, seite, t) && D.einheiten[t].partei === (seite === 'A' ? 'menschen' : 'maschinen'));
+    .filter(t => schwimmt({ typ: t }) === (art === 'hafen') && (!D.einheiten[t].ausbau || z?.ausbau) && !D.einheiten[t].sonder && !gesperrt(z, seite, t) && D.einheiten[t].partei === partei(z, seite));
+
+  /** Was an diesem Sondergebäude möglich ist: { typ, preis, ab, fertig, grund }. null, wenn es für seinen Besitzer nur eine Fabrik ist.
+   *  ab: Runde, ab der gebaut werden darf. fertig: Runde, in der ein laufender Bau fertig wird. grund: warum es jetzt nicht geht. */
+  function sonderbau(z, g) {
+    if (!g || !(g.art in SONDERBAU) || !wirkt(z, g)) return null;
+    const typ = Object.keys(D.einheiten).find(n => D.einheiten[n].sonder === g.art);
+    if (!typ) return null;
+    const ab = (g.seit ?? 1) + HALTEN;
+    const grund = g.bau ? 'bau' : gesperrt(z, g.seite, typ) ? 'gesperrt' : z.einheiten.some(u => u.seite === g.seite && D.einheiten[u.typ].sonder) ? 'vorhanden'
+      : z.gebaeude.some(q => q.bau?.seite === g.seite) ? 'anderswo' : z.runde < ab ? 'halten' : null;
+    return { typ, preis: D.einheiten[typ].kosten, ab, fertig: g.bau?.fertig ?? null, grund };
+  }
+  /** Kann der Urbaum hier Wurzeln schlagen? Danach bewegt er sich nie wieder. */
+  const kannWurzeln = (z, id) => { const u = einheit(z, id); return Boolean(u && u.in === null && T(u).wurzelt && !u.wurzelt && !schlaeft(z, u) && !gebaeudeAuf(z, u.x, u.y)); };
+  /** Nachbarfelder, die der Urbaum zu Wald macht: Ebene, Wüste, Verseuchtes, Trümmer und Straße, nie Gebäude, Fels, Ruinen oder Wasser. */
+  const waldfelder = (z, x, y) => nachbarn(x, y).filter(([a, b]) => imFeld(z, a, b) && !gebaeudeAuf(z, a, b) && 'ESVTP'.includes(z.gelaende[b][a]));
 
   /** Kann diese Einheit den Damm sprengen? Sie muss auf dem eingenommenen Damm stehen, und die Flut muss sich lohnen. */
   const kannZuenden = (z, id) => {
@@ -346,8 +392,10 @@ export function macheRegeln(D) {
     const s = ziehende(z), falsch = t => { throw new Error('Unerlaubter Befehl: ' + t); };
     if (b.art === 'bauen') {
       const g = gebaeudeAuf(z, b.x, b.y), preis = D.einheiten[b.typ]?.kosten;
-      if (!g || !['fabrik', 'hafen'].includes(g.art) || g.seite !== s) falsch('keine eigene Fabrik');
-      if (!baubar(s, z, g.art).includes(b.typ)) falsch('hier nicht baubar');
+      if (!g || !(istWerk(g) || g.art === 'hafen') || g.seite !== s) falsch('keine eigene Fabrik');
+      if (g.bau) falsch('hier entsteht schon eine Sondereinheit');
+      if (D.einheiten[b.typ]?.sonder) { const q = sonderbau(z, g); if (q?.typ !== b.typ || q.grund || lauf.bau.some(c => D.einheiten[c.typ].sonder)) falsch('Sondereinheit nicht möglich'); }
+      else if (!baubar(s, z, g.art).includes(b.typ)) falsch('hier nicht baubar');
       if (lauf.bau.some(c => c.x === b.x && c.y === b.y)) falsch('Fabrik ist schon belegt');
       if (lauf.verplant + preis > z.material[s] - lauf.geborgen) falsch('zu wenig Material');
       lauf.verplant += preis;
@@ -369,6 +417,9 @@ export function macheRegeln(D) {
     if (b.art === 'zuenden') {
       if (!kannZuenden(z, u.id)) falsch('Sprengung nicht möglich');
       lauf.zuender = u.id;
+    } else if (b.art === 'einwurzeln') {
+      if (!kannWurzeln(z, u.id)) falsch('Einwurzeln nicht möglich');
+      u.wurzelt = true; // Der Wald wächst erst nach dem Kampf, wenn er dann noch steht
     } else if (b.art === 'aussteigen') {
       if (!aussteigen(z, u.id).some(f => f.x === b.x && f.y === b.y)) {
         if (!geplant) falsch('Aussteigen nicht möglich');
@@ -411,7 +462,7 @@ export function macheRegeln(D) {
         for (const m of z.einheiten) if (m.in === u.id) { m.x = u.x; m.y = u.y; }
         const w = T(u).birgt ? z.wracks.findIndex(q => q.x === u.x && q.y === u.y) : -1;
         if (w >= 0) {
-          const wert = Math.floor(D.einheiten[z.wracks[w].typ].kosten / 4);
+          const wert = Math.floor(D.einheiten[z.wracks[w].typ].kosten / (z.gebaeude.some(g => g.seite === s && wirkt(z, g, 'kernschmiede')) ? 2 : 4)); // Die Kernschmiede holt doppelt so viel heraus
           z.wracks.splice(w, 1);
           z.material[s] += wert;
           lauf.geborgen += wert; // erst ab der nächsten Phase verfügbar
@@ -460,6 +511,8 @@ export function macheRegeln(D) {
     let roh = angriffswert(u, v) * (50 + Math.floor(u.lp / 2)) * (gezielt ? 100 : 50) * (100 - deckung)
       * (100 + bonus(u)) * (100 - bonus(v)) * (karg(z, u) ? 6 : 10);
     if (imBunker(z, u)) roh = roh / 2 * 3;
+    if (T(u).nahschwach && abstand(u.x, u.y, v.x, v.y) <= 1) roh /= 2;
+    if (u.schock) roh = roh / 100 * (100 - SCHOCK.abzug);
     return Math.max(1, Math.floor(roh / 100000000000) - T(v).panzerung);
   }
 
@@ -475,6 +528,7 @@ export function macheRegeln(D) {
   /**
    * zuege: Befehle der ziehenden Seite in geplanter Reihenfolge.
    * angriffe: [{ id, ziel }] der angreifenden Seite; ziel null heißt „Feuer einstellen“.
+   * Wer mehrfach schießt (salve), darf so viele Befehle bekommen, jeden auf ein anderes Ziel. Ihre Reihenfolge ist egal.
    */
   function loeseAuf(zustand, zuege, angriffe) {
     const z = kopie(zustand), E = [], lauf = neuerLauf();
@@ -482,12 +536,12 @@ export function macheRegeln(D) {
     const zs = ziehende(z), as = angreifende(z);
 
     // Befehle gelten für die Stellung vor der Phase, deshalb hier prüfen.
-    const befehl = new Map();
+    const befehl = new Map(); // Einheit → Ziele, leere Liste heißt „Feuer einstellen“
     for (const a of angriffe) {
-      const u = einheit(z, a.id);
-      if (!u || u.seite !== as || befehl.has(a.id)) throw new Error('Unerlaubter Angriff: Einheit');
+      const u = einheit(z, a.id), L = befehl.get(a.id);
+      if (!u || u.seite !== as || (L && (a.ziel === null || !L.length || L.length >= (T(u).salve ?? 1) || L.includes(a.ziel)))) throw new Error('Unerlaubter Angriff: Einheit');
       if (a.ziel !== null && !ziele(z, a.id).some(q => q.id === a.ziel)) throw new Error('Unerlaubter Angriff: Ziel');
-      befehl.set(a.id, a.ziel);
+      if (L) { L.push(a.ziel); L.sort((p, q) => p - q); } else befehl.set(a.id, a.ziel === null ? [] : [a.ziel]);
     }
 
     // 1. Bewegungen
@@ -498,6 +552,8 @@ export function macheRegeln(D) {
     } else for (const b of zuege) fuehreAus(z, b, lauf, E);
     for (const u of z.einheiten) if (u.seite === zs) u.gefahren = lauf.bewegt.has(u.id);
 
+    const erschuettert = []; // Orte, an denen eine Sondereinheit verloren ging
+    const moral = v => { if (T(v).sonder) { erschuettert.push({ seite: v.seite, x: v.x, y: v.y, typ: v.typ }); if (z.einmalig) { ((z.gesperrt ??= {})[v.seite] ??= []).push(v.typ); (z.verloren ??= []).push({ typ: v.typ, seite: v.seite }); } } };
     /** Nimmt v aus der Partie, samt Mitfahrer, Wrack und Eintrag auf der Gedenktafel. */
     const faellt = v => {
       if (v.flieht) { // Asse geben auf, bevor sie fallen, und kommen in einer späteren Mission wieder
@@ -509,6 +565,7 @@ export function macheRegeln(D) {
       for (const w of z.einheiten) if ((w === v || w.in === v.id) && rang(w) >= VETERAN && !w.freund) {
         (z.gefallene ??= []).push({ typ: w.typ, seite: w.seite, ep: w.ep, name: w.name, abschuesse: w.abschuesse ?? 0, runde: z.runde });
       }
+      moral(v);
       z.einheiten = z.einheiten.filter(w => w !== v && w.in !== v.id);
       const wrack = !fliegt(v) && !schwimmt(v) && T(v).partei !== 'pflanzen';
       if (wrack) {
@@ -522,7 +579,7 @@ export function macheRegeln(D) {
     // Minen: Wer im Zug über ein fremdes Minenfeld kam, löst es aus. Jede Mine trifft einmal.
     if (z.minen) for (const { id, weg } of E.filter(e => e.art === 'bewegt' || e.art === 'ausgestiegen')) {
       for (const [x, y] of weg.slice(1)) {
-        const u = einheit(z, id), m = u && !fliegt(u) && mineAuf(z, x, y, as);
+        const u = einheit(z, id), m = u && !fliegt(u) && !T(u).steigt && mineAuf(z, x, y, as);
         if (!m) continue;
         z.minen = z.minen.filter(q => q !== m);
         const vorher = u.lp;
@@ -545,20 +602,25 @@ export function macheRegeln(D) {
       u.abschuesse = (u.abschuesse ?? 0) + 1;
       faellt(v);
     };
-    const geschossen = new Set();
-    for (const [id, ziel] of befehl) {
-      if (ziel === null) continue;
+    const beschossen = new Map(); // Schütze → Ziele, die er in dieser Phase schon hatte
+    const merke = (id, ziel) => beschossen.set(id, [...(beschossen.get(id) ?? []), ziel]);
+    // Mit Mehrfachschüssen zählt eine feste Reihenfolge, damit es egal ist, in welcher die Befehle kamen
+    const reihe = [...befehl]; if (z.partei) reihe.sort((a, b) => a[0] - b[0]);
+    for (const [id, L] of reihe) for (const ziel of L) {
       const u = einheit(z, id), v = einheit(z, ziel);
       if (!v || !kannTreffen(z, u, v)) continue;
       schiesse(u, v, true);
-      geschossen.add(id);
+      merke(id, ziel);
     }
-    const laurer = z.einheiten.filter(u => u.seite === as && lauert(u, z) && !geschossen.has(u.id)
-      && befehl.get(u.id) !== null).sort((a, b) => a.id - b.id);
-    for (const u of laurer) {
-      const v = z.einheiten.filter(w => kannTreffen(z, u, w)).map(w => [w, schaden(z, u, w, false)])
+    const uebrig = u => (T(u).salve ?? 1) - (beschossen.get(u.id)?.length ?? 0); // Schüsse ohne Treffer auf Befehl bleiben zum Lauern
+    const laurer = z.einheiten.filter(u => u.seite === as && lauert(u, z) && uebrig(u) > 0
+      && befehl.get(u.id)?.length !== 0).sort((a, b) => a.id - b.id);
+    for (const u of laurer) while (uebrig(u) > 0) {
+      const v = z.einheiten.filter(w => kannTreffen(z, u, w) && !beschossen.get(u.id)?.includes(w.id)).map(w => [w, schaden(z, u, w, false)])
         .sort((a, b) => b[1] - a[1] || a[0].lp - b[0].lp || a[0].id - b[0].id)[0];
-      if (v) schiesse(u, v[0], false);
+      if (!v) break;
+      schiesse(u, v[0], false);
+      merke(u.id, v[0].id);
     }
 
     const eigene = () => z.einheiten.filter(u => u.seite === zs && u.in === null);
@@ -574,7 +636,9 @@ export function macheRegeln(D) {
     // 4. Reparatur, nur die höchste zählt
     for (const u of eigene()) {
       if (fliegt(u) || u.lp >= 100) continue;
-      let plus = T(u).repariertSich ? T(u).reparatur : T(u).heilt && !karg(z, u) && !istNacht(z) ? T(u).heilt : T(u).flick ?? 0, helfer = null;
+      const urbaum = T(u).heilt && nachbarn(u.x, u.y).some(([a, b]) => { const v = aufFeld(z, a, b); return v?.seite === zs && v.wurzelt && T(v).wurzelt; }); // Daneben heilen Pflanzen doppelt
+      let plus = T(u).repariertSich ? T(u).reparatur : T(u).heilt && !karg(z, u) && !nachtruhe(z, u) ? T(u).heilt * (urbaum ? 2 : 1) : T(u).flick ?? 0, helfer = null;
+      if (z.gebaeude.some(g => g.seite === zs && wirkt(z, g, 'ruestungswerk') && abstand(g.x, g.y, u.x, u.y) <= 1)) plus = Math.max(plus, WERKSTATT);
       for (const [a, b] of nachbarn(u.x, u.y)) {
         const v = aufFeld(z, a, b);
         if (v && v.seite === zs) {
@@ -633,6 +697,15 @@ export function macheRegeln(D) {
       for (const v of tot) faellt(v);
     }
 
+    // Einwurzeln: Der Wald wächst erst jetzt, im Kampf galt noch das alte Gelände
+    for (const b of zuege) {
+      const u = b.art === 'einwurzeln' && einheit(z, b.id);
+      if (!u) continue;
+      const felder = waldfelder(z, u.x, u.y);
+      z.gelaende = z.gelaende.map((r, y) => [...r].map((c, x) => (felder.some(f => f[0] === x && f[1] === y) ? 'W' : c)).join(''));
+      E.push({ art: 'eingewurzelt', id: u.id, x: u.x, y: u.y, seite: zs, felder });
+    }
+
     // 5. Einnehmen
     let hq = false;
     for (const u of eigene()) {
@@ -640,6 +713,8 @@ export function macheRegeln(D) {
       if (!g || g.seite === zs || !T(u).einnehmen || (u.freund && g.art === 'hq')) continue; // Das HQ gehört dem Spieler
       g.seite = zs;
       hq ||= g.art === 'hq';
+      if (g.bau) { E.push({ art: 'bau_verloren', x: g.x, y: g.y, typ: g.bau.typ, seite: g.bau.seite }); delete g.bau; } // Das Material ist weg
+      if (g.art in SONDERBAU) g.seit = z.runde;
       if (g.art === 'zentrum') z.satellit[zs] = Math.max(z.satellit[zs], z.runde + 1); // Bis die Satelliten antworten, dauert es eine Runde
       lauf.verdient(u.id, EP.einnehmen);
       E.push({ art: 'eingenommen', id: u.id, x: g.x, y: g.y, seite: zs });
@@ -656,6 +731,7 @@ export function macheRegeln(D) {
       for (const w of z.einheiten) if ((ids.has(w.id) || ids.has(w.in)) && rang(w) >= VETERAN && !w.freund) {
         (z.gefallene ??= []).push({ typ: w.typ, seite: w.seite, ep: w.ep, name: w.name, abschuesse: w.abschuesse ?? 0, runde: z.runde });
       }
+      weg.forEach(moral);
       z.einheiten = z.einheiten.filter(w => !ids.has(w.id) && !ids.has(w.in));
       z.wracks = z.wracks.filter(w => !inFlut(z, w.x, w.y));
       z.geflutet = true;
@@ -674,16 +750,40 @@ export function macheRegeln(D) {
 
     // 6. Neubauten
     z.material[zs] -= lauf.stellungen;
-    for (const b of lauf.bau) {
-      if (aufFeld(z, b.x, b.y)) { E.push({ art: 'bau_blockiert', x: b.x, y: b.y }); continue; }
-      const u = { id: z.naechsteId++, typ: b.typ, seite: zs, x: b.x, y: b.y, lp: 100, gefahren: false, in: null, seit: 0, ep: 0, abschuesse: 0, kann: [...(z.technik?.[zs] ?? [])] };
+    const stelle = (typ, x, y) => {
+      const u = { id: z.naechsteId++, typ, seite: zs, x, y, lp: 100, gefahren: false, in: null, seit: 0, ep: 0, abschuesse: 0, kann: [...(z.technik?.[zs] ?? [])] };
       z.einheiten.push(u);
+      E.push({ art: 'gebaut', id: u.id, x, y, typ });
+    };
+    for (const g of z.gebaeude) if (g.bau?.seite === zs && z.runde >= g.bau.fertig) { // Bezahlt ist sie schon
+      if (aufFeld(z, g.x, g.y)) { E.push({ art: 'bau_blockiert', x: g.x, y: g.y }); continue; } // Sie wartet, bis das Feld frei ist
+      E.push({ art: 'bau_fertig', x: g.x, y: g.y, typ: g.bau.typ, seite: zs });
+      stelle(g.bau.typ, g.x, g.y);
+      delete g.bau;
+    }
+    for (const b of lauf.bau) {
+      if (D.einheiten[b.typ].sonder) { // Bezahlt wird sofort, gebaut über zwei Runden, und der Gegner sieht es
+        const g = gebaeudeAuf(z, b.x, b.y);
+        g.bau = { typ: b.typ, seite: zs, fertig: z.runde + BAUZEIT };
+        z.material[zs] -= D.einheiten[b.typ].kosten;
+        E.push({ art: 'baubeginn', x: b.x, y: b.y, typ: b.typ, seite: zs, fertig: g.bau.fertig });
+        continue;
+      }
+      if (aufFeld(z, b.x, b.y)) { E.push({ art: 'bau_blockiert', x: b.x, y: b.y }); continue; }
+      stelle(b.typ, b.x, b.y);
       z.material[zs] -= D.einheiten[b.typ].kosten;
-      E.push({ art: 'gebaut', id: u.id, x: b.x, y: b.y, typ: b.typ });
+    }
+
+    // Moralschock: beginnt erst nach der Phase, damit kein Schuss davon abhängt, wer zuerst feuert
+    for (const u of z.einheiten) if (u.schock && !--u.schock) delete u.schock;
+    for (const { seite, x, y, typ } of erschuettert) {
+      const L = z.einheiten.filter(u => u.seite === seite && u.in === null && abstand(u.x, u.y, x, y) <= SCHOCK.radius);
+      for (const u of L) u.schock = SCHOCK.dauer;
+      E.push({ art: 'moralschock', seite, x, y, typ, ids: L.map(u => u.id) });
     }
 
     // 7. Sieg
-    const erledigt = s => (!z.nebel || (z.blick ?? s) === s) && !z.einheiten.some(u => u.seite === s && !u.freund) && !z.gebaeude.some(g => g.art === 'fabrik' && g.seite === s) && !z.wellen?.some(w => w.seite === s);
+    const erledigt = s => (!z.nebel || (z.blick ?? s) === s) && !z.einheiten.some(u => u.seite === s && !u.freund) && !z.gebaeude.some(g => istWerk(g) && g.seite === s) && !z.wellen?.some(w => w.seite === s);
     const siegt = (s, grund) => { z.sieger = s; z.grund = grund; E.push({ art: 'sieg', seite: s, grund }); };
     const Z = z.ziel, amEnde = z.phase === 2 && z.runde >= (Z?.runde ?? RUNDEN_MAX);
     const erreicht = Z?.art === 'erreichen' && amZiel(z) >= (Z.anzahl ?? 1);
@@ -794,6 +894,10 @@ export function macheRegeln(D) {
         if (e.art === 'bau_blockiert' ? s === seite : !fremd(e.id) || zeigt.has(e.id)) E.push(e);
       } else if (['vermint', 'gesperrt', 'geraeumt'].includes(e.art) && fremd(e.id) && !zeigt.has(e.id)) {
         const { id, ...rest } = e; E.push(rest); // Die Sperre ist zu sehen, der Pionier nicht
+      } else if (e.art === 'eingewurzelt' && fremd(e.id) && !zeigt.has(e.id)) {
+        const { id, ...rest } = e; E.push(rest); // Den neuen Wald sieht jeder
+      } else if (e.art === 'moralschock') {
+        E.push({ ...e, ids: e.ids.filter(id => !fremd(id) || zeigt.has(id)) });
       } else if (e.art === 'verstaerkung' && e.seite !== seite) {
         const einheiten = e.einheiten.filter(u => zeigt.has(u.id)); if (einheiten.length) E.push({ ...e, einheiten });
       } else E.push(e);
@@ -812,6 +916,7 @@ export function macheRegeln(D) {
     geleitet, erreichbar, aussteigen, baubar, plane, planung, ziele, schaden, feuerbereit, lauert, fliegt, bewaffnet, loeseAuf, gibAuf, sicht, sieht, siehtFeld, weitblick, wahrnehmung,
     schrittkosten, sperreAuf, imBunker, weite, kenntMine, pionierarbeit, STELLUNG, MINE,
     einsaetze, satellitAb, satellitPause, imSchlag, SCHLAG, unterAuge, gestoert, SATELLIT,
+    partei, istWerk, wirkt, gesperrt, sonderbau, kannWurzeln, waldfelder, behuetet, SONDERBAU, HALTEN, BAUZEIT, SCHOCK, WERKSTATT, NACHTWACHE,
     schwimmt, anBord, amUfer, ueberMeer, treibstoff, treibstoffNach, TREIBSTOFF, START,
   };
 }

@@ -26,7 +26,7 @@ function faelsche(z, seite, art) {
   return { stand: f, verborgen: verborgen.size };
 }
 
-for (const [karte, stufe, phasen, ausbau = false] of [['senke', 'leicht', 24], ['taeler', 'mittel', 24], ['senke', 'mittel', 24], ['senke', 'schwer', 8], ['taeler', 'mittel', 24, true], ['senke', 'mittel', 24, true], ['taeler', 'schwer', 8, true], ['inselmeer', 'mittel', 24], ['inselmeer', 'schwer', 6]]) {
+for (const [karte, stufe, phasen, ausbau = false] of [['senke', 'leicht', 24], ['taeler', 'mittel', 24], ['senke', 'mittel', 24], ['senke', 'schwer', 8], ['taeler', 'mittel', 24, true], ['senke', 'mittel', 24, true], ['taeler', 'schwer', 8, true], ['kronwerk', 'mittel', 30], ['kronwerk', 'schwer', 10], ['inselmeer', 'mittel', 24], ['inselmeer', 'schwer', 6]]) {
   test(`Bot ${stufe} auf ${karte}${ausbau ? ' mit Stellungen' : ''}: Verborgenes ändert seinen Plan nicht`, () => {
     let z = R.neuePartie(lies(`karten/${karte}.json`), karte, { nebel: true, ausbau }), geprueft = 0; const einsaetze = new Set();
     if (ausbau) z.gebaeude.find(g => g.art === 'zentrum').seite = 'A';

@@ -217,8 +217,8 @@ for (const [datei, k] of karten) {
     const orte = (l, s) => l.filter(e => e.seite === s).map(e => [e.x, e.y]);
     for (const l of [k.einheiten, k.gebaeude])
       assert.deepEqual(orte(l, 'A').map(([x, y]) => um(x, y)).sort(), orte(l, 'B').map(q => q.join()).sort());
-    const frei = k.gebaeude.filter(g => g.seite === null).map(g => g.art + g.x + ',' + g.y);
-    assert.deepEqual(frei.slice().sort(), k.gebaeude.filter(g => g.seite === null).map(g => g.art + um(g.x, g.y)).sort());
+    const frei = k.gebaeude.filter(g => g.seite === null).map(g => (g.fuer ? 'sonder' : g.art) + g.x + ',' + g.y);
+    assert.deepEqual(frei.slice().sort(), k.gebaeude.filter(g => g.seite === null).map(g => (g.fuer ? 'sonder' : g.art) + um(g.x, g.y)).sort());
     const z = R.neuePartie(k, datei), hq = k.gebaeude.find(g => g.art === 'hq' && g.seite === 'B');
     const start = k.einheiten.find(u => u.typ === 'kundschafter'), gesehen = new Set([start.x + ',' + start.y]), offen = [[start.x, start.y]];
     while (offen.length) for (const [x, y] of nachbarn(...offen.pop())) {

@@ -8,12 +8,17 @@ export const STUFEN = {
   schwer: { rauschen: 4, gefahr: 0.7, deckung: 0.5, auslassen: 0, hqSchutz: true, klugBauen: true, rueckzug: true, vorausschau: true },
 };
 const gegner = s => (s === 'A' ? 'B' : 'A');
-const GEBAEUDEWERT = { hq: 2000, fabrik: 450, mine: 500, labor: 400, damm: 700, bunker: 60, zentrum: 420, hafen: 420 };
+const GEBAEUDEWERT = { hq: 2000, fabrik: 450, mine: 500, labor: 400, damm: 700, bunker: 60, zentrum: 420, hafen: 420, ruestungswerk: 600, kernschmiede: 600, mutterbaum: 600 };
+const SPAREN = { kaempfer: 4, verhaeltnis: 1 }; // Ab so vielen Kämpfern und so viel Armee gegenüber der gesehenen spart er auf eine Sondereinheit
 const FERN = 60; // Zuschlag im Wegmaß für alles, was mit diesem Antrieb nicht erreichbar ist
 
 export function macheBot(D, R) {
   const T = R.T;
   const wert = u => T(u).kosten;
+  const werk = g => R.istWerk(g) || g.art === 'hafen';
+  /** Was die Einnahme bringt: Wer dabei den Bau einer Sondereinheit zerstört, gewinnt ihr ganzes Material. Bau und Besitz sind öffentlich. */
+  const beute = g => GEBAEUDEWERT[g.art] + (g.bau ? D.einheiten[g.bau.typ].kosten : 0);
+  const zug_ = (z, s, g) => (g.art in R.SONDERBAU ? (g.bau ? 8 : R.SONDERBAU[g.art] === R.partei(z, s) ? 4 : 2) : 0); // So viele Felder Umweg ist es zusätzlich wert
 
   function wuerfel(z, saat) {
     let h = (saat % 1000003) * 31 + z.runde * 997 + z.phase * 7919 + 17;
@@ -43,7 +48,7 @@ export function macheBot(D, R) {
     const m = new Map(), bunker = z.gebaeude.some(g => g.art === 'bunker'), sperren = z.sperren?.length;
     return (u, x, y, ziel) => {
       // Mehr als der Antrieb zählt nur im Bunker (nicht jeder kommt hinein) und an Sperren (Kosten je nach Bewegung).
-      const n = `${T(u).antrieb},${bunker && Boolean(T(u).einnehmen)},${sperren ? Math.min(3, T(u).bewegung) : 0},${ziel.x},${ziel.y}`;
+      const n = `${T(u).antrieb}${T(u).steigt ? '!' : ''},${bunker && Boolean(T(u).einnehmen)},${sperren ? Math.min(3, T(u).bewegung) : 0},${ziel.x},${ziel.y}`;
       if (!m.has(n)) m.set(n, wegfeld(z, u.typ, ziel.x, ziel.y));
       const d = m.get(n)[y * z.breite + x];
       return d === Infinity ? FERN + abstand(x, y, ziel.x, ziel.y) : d;
@@ -130,6 +135,14 @@ export function macheBot(D, R) {
     const damm = !S.freund && z.ziel?.art === 'flut' && z.ziel.seite === s && z.gebaeude.find(g => g.art === 'damm' && g.seite === s);
     const wache = damm && frei.find(u => u.x === damm.x && u.y === damm.y && T(u).einnehmen);
     if (wache) { fertig.add(wache.id); if (R.kannZuenden(z, wache.id) && z.einheiten.filter(u => u.freund && T(u).treibt && !R.inFlut(z, u.x, u.y)).length >= (z.ziel.retten ?? 0)) befiehl({ art: 'zuenden', id: wache.id }); }
+    // Solange eine Sondereinheit entsteht, stellt sich jemand ins Werk, sobald ein Einnehmer kommt. Zur Fertigstellung muss das Feld wieder frei sein.
+    const baustelle = !S.freund && S.hqSchutz && z.gebaeude.find(g => g.bau?.seite === s && z.runde < g.bau.fertig);
+    if (baustelle && vermutet.some(e => T(e).einnehmen && wege(e, e.x, e.y, baustelle) <= T(e).bewegung * 2)) {
+      const da = R.aufFeld(z, baustelle.x, baustelle.y);
+      const wer = da?.seite === s ? da : frei.filter(u => !fertig.has(u.id) && !R.fliegt(u) && R.erreichbar(jetzt, u.id).some(f => f.x === baustelle.x && f.y === baustelle.y && f.einsteigen === null))
+        .sort((a, b) => T(b).panzerung * b.lp - T(a).panzerung * a.lp || a.id - b.id)[0];
+      if (wer) { if (wer !== da) befiehl({ art: 'zug', id: wer.id, x: baustelle.x, y: baustelle.y }); fertig.add(wer.id); }
+    }
     // Wie weit ist es von hier auf trockenen Boden? Nur Verbündete achten darauf.
     const nass = (x, y) => {
       let d = 99;
@@ -158,19 +171,21 @@ export function macheBot(D, R) {
         continue;
       }
       if (T(u).pionier) {
-        const imTor = z.gebaeude.some(g => ['fabrik', 'hafen'].includes(g.art) && g.x === u.x && g.y === u.y); // Erst die Ausfahrt räumen, sonst baut das Werk nichts mehr
+        const imTor = z.gebaeude.some(g => werk(g) && g.x === u.x && g.y === u.y); // Erst die Ausfahrt räumen, sonst baut das Werk nichts mehr
         const arbeit = S.klugBauen && !imTor && pionierplan(z, jetzt, u, s, feinde.length ? feinde : vermutet, eigenes, fremdes, wege);
         if (arbeit && R.plane(z, zuege).frei >= R.STELLUNG) { befiehl({ art: arbeit.art, id: u.id, x: arbeit.x, y: arbeit.y }); continue; }
       }
+      if (S.klugBauen && !S.freund && R.kannWurzeln(jetzt, u.id) && lohntWurzeln(jetzt, u, s, vermutet)) { befiehl({ art: 'einwurzeln', id: u.id }); continue; }
       const t = T(u), helfer = frei.filter(v => v !== u && T(v).reparatur);
-      const kaputt = S.rueckzug && u.lp < 45 && helfer.length > 0 && !R.fliegt(u);
+      for (const g of z.gebaeude) if (g.seite === s && !g.bau && !R.fliegt(u) && R.wirkt(z, g, 'ruestungswerk')) helfer.push(g); // Neben dem Rüstungswerk wird jeder repariert
+      const kaputt = S.rueckzug && u.lp < (t.sonder ? 55 : 45) && helfer.length > 0 && !R.fliegt(u);
 
       // Wohin auf lange Sicht?
       let zielort = fremdes;
       if (t.einnehmen && offen.length) {
         const g = see?.ziel.get(u.id) ? [see.ziel.get(u.id)] : offen.filter(o => !vergeben.has(o)).map(o => {
           const besetzt = jetzt.einheiten.some(v => v.seite !== s && v.in === null && v.x === o.x && v.y === o.y);
-          return [o, wege(u, u.x, u.y, o) - (o.art === 'hq' ? 0 : o.art === 'bunker' ? -6 : 6) + (besetzt ? 5 : 0)];
+          return [o, wege(u, u.x, u.y, o) - (o.art === 'hq' ? 0 : o.art === 'bunker' ? -6 : 6) - zug_(z, s, o) + (besetzt ? 5 : 0)];
         }).sort((a, b) => a[1] - b[1])[0];
         if (g) { zielort = g[0]; if (zielort.art && zielort.art !== 'hq') vergeben.add(zielort); }
       } else if (see?.ziel.get(u.id)) zielort = see.ziel.get(u.id);
@@ -203,12 +218,12 @@ export function macheBot(D, R) {
         // Artillerie hält Abstand, alle anderen rücken bis auf Schussweite heran.
         const halt = t.artillerie ? t.reichweite[0] + 1 : t.pionier ? 2 : zielort.lp && !t.einnehmen ? Math.max(1, t.reichweite[1]) : 0;
         p -= Math.abs(Math.max(weg, halt) - halt) * (t.einnehmen ? 22 : 14);
-        if (g && g.seite !== s && t.einnehmen) p += g.art === 'hq' ? 100000 : GEBAEUDEWERT[g.art];
+        if (g && g.seite !== s && t.einnehmen) p += g.art === 'hq' ? 100000 : beute(g);
         if (ort?.seite === s && !ort.geleit && !S.freund && !R.fliegt(u)) {
           const d = abstand(f.x, f.y, ort.x, ort.y);
           if (d === 0) p += ort.anzahl ? 3000 : 100000; else if (d === 1 && ort.anzahl) p += 3000;
         }
-        if (g && g.seite === s && ['fabrik', 'hafen'].includes(g.art)) p -= 90;
+        if (g && g.seite === s && werk(g) && !(g.bau && z.runde < g.bau.fertig)) p -= g.bau ? 400 : 90; // Wer die fertige Sondereinheit aufhält, muss weg
         if (see) {
           const bord = f.einsteigen != null || (f.bleibt && u.in !== null);
           if (R.fliegt(u)) p += see.flieger(u, f, bord);
@@ -217,11 +232,11 @@ export function macheBot(D, R) {
         }
         if (R.bewaffnet(u) && !kaputt && (!t.artillerie || f.bleibt)) {
           const da = { ...u, x: f.x, y: f.y };
-          let schuss = 0;
-          for (const e of feinde) if (trifft(jetzt, da, e, e.x, e.y)) { const d = R.schaden(jetzt, da, e); schuss = Math.max(schuss, nutzen(d, e) + ladung(jetzt, d, e)); }
-          p += schuss * 0.6;
+          let schuss = 0, zweiter = 0;
+          for (const e of feinde) if (trifft(jetzt, da, e, e.x, e.y)) { const d = R.schaden(jetzt, da, e); const n = nutzen(d, e) + ladung(jetzt, d, e); if (n > schuss) { zweiter = schuss; schuss = n; } else zweiter = Math.max(zweiter, n); }
+          p += (schuss + (t.salve > 1 ? zweiter : 0)) * 0.6;
         }
-        p -= gefahr(jetzt, u, f.x, f.y, feinde) * S.gefahr * (kaputt || t.reparatur ? 1.6 : 1);
+        p -= gefahr(jetzt, u, f.x, f.y, feinde) * S.gefahr * (kaputt || t.reparatur ? 1.6 : t.sonder ? 1.3 : 1);
         if (!R.fliegt(u)) {
           p += R.gelaendeAuf(jetzt, f.x, f.y).deckung * S.deckung;
           if (S.gefahr > 0.5 && t.partei === 'menschen' && !g && jetzt.gelaende[f.y][f.x] === 'V') p -= 5 * wert(u) / 100;
@@ -240,6 +255,13 @@ export function macheBot(D, R) {
       baue(z, S, s, w, zuege, vermutet, offen);
     }
     return zuege;
+  }
+
+  /** Soll der Urbaum hier Wurzeln schlagen? Nur, wo gekämpft wird und Pflanzen daneben stehen, oder wenn er nicht mehr weit kommt. */
+  function lohntWurzeln(z, u, s, feinde) {
+    const nah = feinde.filter(e => !R.fliegt(e) && abstand(e.x, e.y, u.x, u.y) <= 3).length;
+    const daneben = z.einheiten.filter(v => v.seite === s && v !== u && v.id !== u.id && v.in === null && T(v).heilt && abstand(v.x, v.y, u.x, u.y) <= 1).length;
+    return nah > 0 && daneben * 25 + R.waldfelder(z, u.x, u.y).length * 8 + (100 - u.lp) / 2 >= 75;
   }
 
   // ---- Seekarten: Landungsboote, Träger und Geleitschutz ----
@@ -383,7 +405,7 @@ export function macheBot(D, R) {
       }
     }
     // Läufer nutzen Sperren gegen Fahrzeuge: Die stehen davor, die eigenen Beine kommen durch.
-    if (beste && s === 'B' && ['rad', 'kette'].includes(T(beste.e).antrieb) && abstand(beste.e.x, beste.e.y, beste.x, beste.y) <= T(beste.e).bewegung
+    if (beste && R.partei(z, s) === 'maschinen' && ['rad', 'kette'].includes(T(beste.e).antrieb) && abstand(beste.e.x, beste.e.y, beste.x, beste.y) <= T(beste.e).bewegung
       && jetzt.sperren.length < 4) return { ...beste, art: 'sperren' };
     return beste;
   }
@@ -414,13 +436,15 @@ export function macheBot(D, R) {
     const preis = n => D.einheiten[n].kosten;
     const alle = () => [...z.einheiten.filter(u => u.seite === s).map(u => u.typ), ...zuege.filter(b => b.art === 'bauen').map(b => b.typ)];
     const zahl = f => alle().filter(n => f(D.einheiten[n])).length;
-    const werke = z.gebaeude.filter(b => ['fabrik', ...(z.meer ? ['hafen'] : [])].includes(b.art) && b.seite === s);
+    const werke = z.gebaeude.filter(b => (R.istWerk(b) || (z.meer && b.art === 'hafen')) && b.seite === s);
     if (z.meer && (zahl(t => t.antrieb === 'boot') < 2 || z.runde % 3 === 0)) werke.sort((a, b) => (b.art === 'hafen') - (a.art === 'hafen')); // Ohne Boote kommt niemand hinüber
+    const ruecklage = sonderplan(z, S, s, zuege, feinde, zahl(t => t.boden >= 30));
     for (const g of werke) {
+      if (g.bau || zuege.some(b => b.art === 'bauen' && b.x === g.x && b.y === g.y)) continue;
       const typen = R.baubar(s, z, g.art);
       const p = R.plane(z, zuege), steht = R.aufFeld(p.zustand, g.x, g.y);
       if (steht) continue;
-      const geht = typen.filter(n => preis(n) <= p.frei);
+      const geht = typen.filter(n => preis(n) <= p.frei - ruecklage);
       if (!geht.length) continue;
       if (!S.klugBauen) { zuege.push({ art: 'bauen', x: g.x, y: g.y, typ: geht[w(geht.length)] }); continue; }
       const flieger = feinde.filter(e => R.fliegt(e)).length, kaempfer = zahl(t => t.boden >= 30);
@@ -430,8 +454,12 @@ export function macheBot(D, R) {
       const kampf = feinde.filter(e => T(e).boden >= 30 && !T(e).einnehmen), schwer = kampf.filter(e => T(e).panzerung >= 15 && !T(e).luft).length;
       const panzer = zahl(t => t.panzerung >= 15 && t.boden > 0 && !t.see), luft = zahl(t => t.antrieb === 'luft');
       const panzermasse = !z.ziel && !z.meer && schwer > 0 && schwer * 2 >= kampf.length && panzer + luft < schwer * 1.5 + 2;
+      // Keine Sondereinheit trifft Flieger, und ein eingewurzelter Urbaum kann der Artillerie nicht ausweichen. Der Bau ist öffentlich, der Rest gesehen.
+      const riese = feinde.some(e => T(e).sonder) || z.gebaeude.some(b => b.bau && b.bau.seite !== s), baum = feinde.some(e => e.wurzelt);
       const note = n => {
         const t = D.einheiten[n];
+        if (riese && t.antrieb === 'luft' && luft < 2 && feinde.filter(e => T(e).luft >= 50).length <= luft) return 125;
+        if (baum && t.artillerie && zahl(q => q.artillerie) < 2) return 122;
         if (panzermasse) {
           if (t.antrieb === 'luft') return (luft + 1) * 3 <= panzer && feinde.filter(e => T(e).luft >= 50).length <= luft + 1 ? 130 : 0;
           if (t.sturm || t.pionier || t.artillerie || (t.reparatur && !t.einnehmen)) return -20;
@@ -465,6 +493,22 @@ export function macheBot(D, R) {
     }
   }
 
+  /** Gibt den Bau der Sondereinheit in Auftrag oder legt Material dafür zurück. Ergebnis: so viel sollen die anderen Werke übrig lassen. */
+  function sonderplan(z, S, s, zuege, feinde, kaempfer) {
+    if (!S.klugBauen) return 0;
+    for (const g of z.gebaeude) {
+      const q = g.seite === s && R.sonderbau(z, g);
+      if (!q || !(q.grund === null || (q.grund === 'halten' && q.ab - z.runde <= 2))) continue;
+      const stark = L => L.reduce((n, u) => n + (T(u).einnehmen ? 0 : wert(u) * u.lp / 100), 0);
+      // Erst eine Armee, dann der Riese: Wer unter Druck spart, verliert. Steht der Gegner am Werk, wäre das Material weg.
+      if (kaempfer < SPAREN.kaempfer || stark(z.einheiten.filter(u => u.seite === s)) < stark(feinde) * SPAREN.verhaeltnis) continue;
+      if (feinde.some(e => T(e).einnehmen && abstand(e.x, e.y, g.x, g.y) <= 4 && !R.aufFeld(z, g.x, g.y))) continue;
+      if (q.grund === null && R.plane(z, zuege).frei >= q.preis) { zuege.push({ art: 'bauen', x: g.x, y: g.y, typ: q.typ }); return 0; }
+      return q.preis;
+    }
+    return 0;
+  }
+
   // ---- Angreifen ----
 
   function planeAngriffEinfach(z, S, saat) {
@@ -482,18 +526,23 @@ export function macheBot(D, R) {
     const riegel = v => (z.nebel || z.meer) && S.klugBauen && z.gebaeude.some(g => g.art === 'hq' && g.seite === v.seite && g.x === v.x && g.y === v.y);
     for (const u of schuetzen) {
       if (S.auslassen && w(100) < S.auslassen) continue;
-      let beste = null, lauer = 0;
-      for (const { id, schaden } of R.ziele(z, u.id)) {
-        const v = R.einheit(z, id), rest = v.lp - (schon.get(id) ?? 0);
-        if (S.klugBauen && rest <= 0) continue;
-        const c = S.klugBauen ? chance(u, v) : 1;
-        const p = (nutzen(schaden, { ...v, lp: Math.max(1, rest) }) + ladung(z, schaden, { ...v, lp: Math.max(1, rest) })) * c * (riegel(v) ? 2.5 : 1) + w(S.rauschen + 1);
-        lauer = Math.max(lauer, schaden * wert(v) / 200 * 0.8);
-        if (!beste || p > beste.p) beste = { id, p, schaden };
+      const gewaehlt = [];
+      for (let n = T(u).salve ?? 1; n > 0; n--) {
+        let beste = null, lauer = 0;
+        for (const { id, schaden } of R.ziele(z, u.id)) {
+          if (gewaehlt.includes(id)) continue;
+          const v = R.einheit(z, id), rest = v.lp - (schon.get(id) ?? 0);
+          if (S.klugBauen && rest <= 0) continue;
+          const c = S.klugBauen ? chance(u, v) : 1;
+          const p = (nutzen(schaden, { ...v, lp: Math.max(1, rest) }) + ladung(z, schaden, { ...v, lp: Math.max(1, rest) })) * c * (riegel(v) ? 2.5 : 1) + w(S.rauschen + 1);
+          lauer = Math.max(lauer, schaden * wert(v) / 200 * 0.8);
+          if (!beste || p > beste.p) beste = { id, p, schaden };
+        }
+        if (!beste || (S.klugBauen && !T(u).artillerie && beste.p < lauer)) break;
+        gewaehlt.push(beste.id);
+        angriffe.push({ id: u.id, ziel: beste.id });
+        schon.set(beste.id, (schon.get(beste.id) ?? 0) + beste.schaden);
       }
-      if (!beste || (S.klugBauen && !T(u).artillerie && beste.p < lauer)) continue;
-      angriffe.push({ id: u.id, ziel: beste.id });
-      schon.set(beste.id, (schon.get(beste.id) ?? 0) + beste.schaden);
     }
     return angriffe;
   }
@@ -505,7 +554,7 @@ export function macheBot(D, R) {
     let p = 0;
     const wege = macheWege(z);
     for (const u of z.einheiten) p += (u.seite === s ? 1 : -1) * wert(u) * (30 + u.lp * 0.7) / 100;
-    for (const g of z.gebaeude) if (g.seite && g.art !== 'hq') p += (g.seite === s ? 1 : -1) * GEBAEUDEWERT[g.art];
+    for (const g of z.gebaeude) if (g.seite && g.art !== 'hq') p += (g.seite === s ? 1 : -1) * (GEBAEUDEWERT[g.art] + (g.bau ? D.einheiten[g.bau.typ].kosten * .8 : 0));
     p += (z.material[s] - z.material[gegner(s)]) * 0.6;
     for (const seite of ['A', 'B']) {
       const hq = z.gebaeude.find(g => g.art === 'hq' && g.seite !== seite) ?? (z.ziel?.art === 'erreichen' && z.ziel.seite === seite ? z.ziel : null), v = seite === s ? 1 : -1;
@@ -558,7 +607,8 @@ export function macheBot(D, R) {
       const L = R.ziele(z, u.id).sort((a, b) => b.schaden - a.schaden || a.id - b.id).slice(0, 4);
       if (!L.length) continue;
       const rest = plan.filter(a => a.id !== u.id);
-      for (const neu of [rest, ...L.map(q => [...rest, { id: u.id, ziel: q.id }])]) {
+      const doppelt = T(u).salve > 1 ? L.flatMap((a, i) => L.slice(i + 1).map(b => [a, b])) : [];
+      for (const neu of [rest, ...[...L.map(q => [q]), ...doppelt].map(L2 => [...rest, ...L2.map(q => ({ id: u.id, ziel: q.id }))])]) {
         const n = note(neu);
         if (n > p) { p = n; plan = neu; }
       }

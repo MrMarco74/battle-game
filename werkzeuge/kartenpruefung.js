@@ -1,5 +1,6 @@
 // Prüft eine Karte und zeichnet sie als SVG. Benutzt von karte.mjs und tests/karten.test.js.
 import { nachbarn } from '../regeln/hex.js';
+import { SONDERBAU } from '../regeln/regeln.js';
 
 const NAME = { A: 'Menschen', B: 'Maschinen' }, PARTEI = { A: 'menschen', B: 'maschinen' };
 
@@ -47,7 +48,7 @@ export function pruefe(karte, D) {
   // Wer kann hier überhaupt einnehmen, und wie viele Züge dauert es ohne Gegenwehr?
   const ausbau = Boolean(karte.ausbau ?? karte.bunker);
   const quellen = s => {
-    const fabriken = bauten.filter(b => b.art === 'fabrik' && b.seite === s), L = [];
+    const fabriken = bauten.filter(b => (b.art === 'fabrik' || b.art in SONDERBAU) && b.seite === s), L = [];
     for (const [typ, t] of Object.entries(D.einheiten)) {
       if (!t.einnehmen || t.partei !== PARTEI[s] || (t.ausbau && !ausbau)) continue;
       const start = [...karte.einheiten.filter(u => u.seite === s && u.typ === typ), ...fabriken].map(q => [q.x, q.y]);
@@ -80,7 +81,7 @@ export function pruefe(karte, D) {
 }
 
 const FARBE = { E: '#c9a368', W: '#5d7a3c', G: '#8d8780', S: '#e3c98a', '~': '#33697c', V: '#8a5f8f', M: '#1d4356', A: '#efdfae' };
-const BAU = { hq: 'HQ', fabrik: 'F', mine: 'M', labor: 'L', damm: 'D', bunker: 'B', zentrum: 'K', hafen: 'S' };
+const BAU = { hq: 'HQ', fabrik: 'F', mine: 'M', labor: 'L', damm: 'D', bunker: 'B', zentrum: 'K', hafen: 'S', ruestungswerk: 'R', kernschmiede: 'KS', mutterbaum: 'U' };
 /** Draufsicht mit Koordinaten, Gebäuden, Einheiten, Ziel, Fund und Flut. */
 export function zeichne(karte, D) {
   const s = 26, w = s * Math.sqrt(3), X = (x, y) => 30 + w / 2 + x * w + (y & 1 ? w / 2 : 0), Y = y => 34 + s + y * s * 1.5, T = [];

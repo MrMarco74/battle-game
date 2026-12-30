@@ -1,0 +1,67 @@
+{
+  "name": "Probekarte: Kronwerk",
+  "breite": 14,
+  "hoehe": 18,
+  "material": 300,
+  "ausbau": true,
+  "parteien": {"A":"menschen","B":"maschinen"},
+  "aufstellung": {
+    "menschen": {"material":300,"truppen":["kundschafter","kundschafter","gelaende","panzer","raketen","flak","pionier"]},
+    "maschinen": {"material":300,"truppen":["berger","berger","jaeger","roboter","geschuetz","abwehr","spinne"]},
+    "pflanzen": {"material":300,"truppen":["ranke","ranke","roller","pflanze","sporen","peitsche","herz"]}
+  },
+  "gelaende": [
+    "GGEEEPEEEEEEGG",
+    "GWEEEPEEEEEEWG",
+    "WWEEEPEEEEEEWE",
+    "EEEEEEEEEGEEEE",
+    "EGEEWEEEEEEEWW",
+    "EGGEEEEEVEEEEW",
+    "EEEEEWEEEEWEEE",
+    "EWEEEGGEEWGGEE",
+    "EEWEEGGGEEGGWE",
+    "EWGGEEGGGEEWEE",
+    "EEGGWEEGGEEEWE",
+    "EEEWEEEEWEEEEE",
+    "WEEEEVEEEEEGGE",
+    "WWEEEEEEEWEEGE",
+    "EEEEGEEEEEEEEE",
+    "EWEEEEEEPEEEWW",
+    "GWEEEEEEPEEEWG",
+    "GGEEEEEEPEEEGG"
+  ],
+  "sperren": [
+    {"x": 10, "y": 9},
+    {"x": 3, "y": 8},
+    {"x": 5, "y": 9},
+    {"x": 8, "y": 8}
+  ],
+  "gebaeude": [
+    {"art": "hq", "seite": "A", "x": 7, "y": 17},
+    {"art": "fabrik", "seite": "A", "x": 4, "y": 16},
+    {"art": "ruestungswerk", "seite": null, "fuer": "A", "x": 9, "y": 13},
+    {"art": "mine", "seite": null, "x": 2, "y": 12},
+    {"art": "fabrik", "seite": null, "x": 12, "y": 11},
+    {"art": "hq", "seite": "B", "x": 6, "y": 0},
+    {"art": "fabrik", "seite": "B", "x": 9, "y": 1},
+    {"art": "kernschmiede", "seite": null, "fuer": "B", "x": 4, "y": 4},
+    {"art": "mine", "seite": null, "x": 11, "y": 5},
+    {"art": "fabrik", "seite": null, "x": 1, "y": 6}
+  ],
+  "einheiten": [
+    {"typ": "kundschafter", "seite": "A", "x": 8, "y": 15},
+    {"typ": "kundschafter", "seite": "A", "x": 3, "y": 14},
+    {"typ": "gelaende", "seite": "A", "x": 7, "y": 14},
+    {"typ": "panzer", "seite": "A", "x": 6, "y": 14},
+    {"typ": "raketen", "seite": "A", "x": 5, "y": 16},
+    {"typ": "flak", "seite": "A", "x": 9, "y": 16},
+    {"typ": "pionier", "seite": "A", "x": 6, "y": 16},
+    {"typ": "berger", "seite": "B", "x": 5, "y": 2},
+    {"typ": "berger", "seite": "B", "x": 10, "y": 3},
+    {"typ": "jaeger", "seite": "B", "x": 6, "y": 3},
+    {"typ": "roboter", "seite": "B", "x": 7, "y": 3},
+    {"typ": "geschuetz", "seite": "B", "x": 8, "y": 1},
+    {"typ": "abwehr", "seite": "B", "x": 4, "y": 1},
+    {"typ": "spinne", "seite": "B", "x": 7, "y": 1}
+  ]
+}

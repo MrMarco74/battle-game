@@ -1,0 +1,290 @@
+// Probe „Kronwerk“: Sondereinheiten und Sondergebäude am Boden.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { macheRegeln, SONDERBAU } from '../regeln/regeln.js';
+import { macheBot } from '../regeln/bot.js';
+import { stelleAuf, nachMission, neueKampagne } from '../regeln/kampagne.js';
+import { mangel } from '../app/staende.js';
+import { befehleOk } from '../app/fern.js';
+
+const lies = p => JSON.parse(readFileSync(new URL('../daten/' + p, import.meta.url)));
+const D = { einheiten: lies('einheiten.json'), gelaende: lies('gelaende.json'), technik: lies('technik.json') };
+const R = macheRegeln(D), B = macheBot(D, R), KARTE = lies('karten/kronwerk.json');
+const EBENE = Array(9).fill('EEEEEEEEE'), WERK = { menschen: 'ruestungswerk', maschinen: 'kernschmiede', pflanzen: 'mutterbaum' }, SONDER = { menschen: 'landkreuzer', maschinen: 'schreiter', pflanzen: 'urbaum' };
+
+/** einheiten: [typ, seite, x, y, felder]. Beide Seiten behalten immer jemanden in der Ecke. */
+function stand(einheiten, { gelaende = EBENE, gebaeude = [], runde = 1, phase = 1, material = 0, parteien = {}, nebel = false, mehr = {} } = {}) {
+  const alle = [...einheiten, ['kundschafter', 'A', 0, 8], ['spinne', 'B', 8, 0]];
+  const z = R.neuePartie({ breite: gelaende[0].length, hoehe: gelaende.length, material, gebaeude, gelaende, ausbau: true, partei: { A: 'menschen', B: 'maschinen', ...parteien }, einheiten: alle.map(([typ, seite, x, y]) => ({ typ, seite, x, y })) }, 'test', { nebel });
+  alle.forEach((e, i) => Object.assign(z.einheiten[i], e[4]));
+  return Object.assign(z, { runde, phase, ...mehr });
+}
+const hole = (z, id) => R.einheit(z, id), E = (r, art) => r.ereignisse.filter(e => e.art === art);
+const geh = (z, zuege = [], angriffe = []) => R.loeseAuf(z, zuege, angriffe);
+const warte = (z, n) => { for (let i = 0; i < n; i++) z = geh(z).zustand; return z; };
+const zug = (id, x, y) => ({ art: 'zug', id, x, y }), schuss = (id, ziel) => ({ id, ziel }), bau = (typ, x = 4, y = 4) => ({ art: 'bauen', typ, x, y });
+const werk = (partei, seite, mehr = {}) => ({ art: WERK[partei], seite, x: 4, y: 4, ...mehr });
+/** Werk der Partei in der Hand von A, lange genug gehalten, Material satt. */
+const bereit = (partei = 'menschen', einheiten = [], o = {}) => stand(einheiten, { gebaeude: [werk(partei, 'A')], runde: 4, material: 5000, parteien: { A: partei }, ...o });
+
+// ---- Bau ----
+test('Sondergebäude: für jeden eine Fabrik, die Sondereinheit nur für die passende Partei', () => {
+  for (const [p, art] of Object.entries(WERK)) for (const wer of Object.keys(WERK)) {
+    const z = stand([], { gebaeude: [werk(p, 'A')], runde: 4, material: 5000, parteien: { A: wer } }), q = R.sonderbau(z, z.gebaeude[0]);
+    assert.equal(SONDERBAU[art], p);
+    assert.equal(q?.typ ?? null, wer === p ? SONDER[p] : null);
+    const normal = { menschen: 'panzer', maschinen: 'roboter', pflanzen: 'pflanze' }[wer];
+    assert.ok(geh(z, [bau(normal)]).zustand.einheiten.some(u => u.typ === normal), `${wer} baut im ${art}`);
+    if (wer !== p) for (const t of Object.values(SONDER)) assert.throws(() => geh(z, [bau(t)]), /Sondereinheit nicht möglich/);
+  }
+  const z = stand([], { gebaeude: [werk('menschen', 'A'), { art: 'fabrik', seite: 'A', x: 1, y: 1 }], runde: 9, material: 5000 });
+  assert.throws(() => geh(z, [bau('landkreuzer', 1, 1)]), /Sondereinheit nicht möglich/, 'Nicht in der Fabrik');
+  assert.ok(!Object.values(SONDER).some(t => R.baubar('A', z).includes(t)));
+});
+
+test('Sondergebäude bringt Ertrag und hält die Seite am Leben wie eine Fabrik', () => {
+  const z = stand([], { gebaeude: [werk('menschen', 'A')], phase: 2 });
+  assert.equal(geh(z).zustand.material.A - z.material.A, 100);
+  const y = stand([['panzer', 'B', 1, 7]], { phase: 1, gebaeude: [werk('menschen', 'A')] });
+  y.einheiten = y.einheiten.filter(u => u.seite === 'B');
+  assert.equal(geh(y).zustand.sieger, null, 'Wer noch ein Werk hat, ist nicht geschlagen');
+});
+
+test('Erst nach drei Runden am Stück darf gebaut werden, eine Rückeroberung fängt von vorn an', () => {
+  let z = stand([['kundschafter', 'A', 4, 3]], { gebaeude: [werk('menschen', null)], material: 5000, runde: 2 });
+  z = geh(z, [zug(1, 4, 4)]).zustand; // Runde 2: besetzt
+  while (z.gebaeude[0].seite !== 'A') z = geh(z).zustand;
+  const seit = z.gebaeude[0].seit;
+  assert.ok(seit >= 2);
+  while (z.runde < seit + 3 || z.phase !== 1) {
+    if (z.phase === 1) { assert.equal(R.sonderbau(z, z.gebaeude[0]).grund, 'halten'); assert.throws(() => geh(z, [bau('landkreuzer')]), /nicht möglich/); }
+    z = geh(z).zustand;
+  }
+  assert.equal(R.sonderbau(z, z.gebaeude[0]).grund, null);
+  assert.equal(E(geh(z, [bau('landkreuzer')]), 'baubeginn').length, 1);
+});
+
+test('Bau: sofort bezahlt, zwei Runden sichtbar, das Werk ist so lange belegt, dann steht die Einheit da', () => {
+  let z = bereit(), r = geh(z, [bau('landkreuzer')]);
+  assert.equal(r.zustand.material.A, z.material.A - D.einheiten.landkreuzer.kosten);
+  assert.deepEqual(r.zustand.gebaeude[0].bau, { typ: 'landkreuzer', seite: 'A', fertig: 6 });
+  z = warte(r.zustand, 1);
+  assert.equal(z.runde, 5); assert.ok(!z.einheiten.some(u => u.typ === 'landkreuzer'));
+  assert.throws(() => geh(z, [bau('panzer')]), /entsteht schon/);
+  assert.throws(() => geh(z, [bau('landkreuzer')]), /entsteht schon/);
+  z = warte(z, 2);
+  assert.equal(z.runde, 6); assert.ok(!z.einheiten.some(u => u.typ === 'landkreuzer'));
+  const vor = z.material.A; r = geh(z);
+  assert.ok(r.zustand.einheiten.some(u => u.typ === 'landkreuzer' && u.x === 4 && u.y === 4 && u.seite === 'A' && u.lp === 100));
+  assert.equal(r.zustand.gebaeude[0].bau, undefined); assert.equal(r.zustand.material.A, vor, 'Nicht zweimal bezahlt');
+  assert.equal(E(r, 'bau_fertig').length, 1);
+});
+
+test('Baubeginn und Bau sieht der Gegner auch im Nebel, die fertige Einheit nicht', () => {
+  let z = bereit('menschen', [], { nebel: true }), r = geh(z, [bau('landkreuzer')]);
+  const sieht = R.wahrnehmung(z, r.zustand, r.ereignisse, 'B');
+  assert.ok((sieht.ereignisse ?? sieht).some(e => e.art === 'baubeginn' && e.typ === 'landkreuzer' && e.x === 4));
+  assert.equal(R.sicht(r.zustand, 'B').gebaeude[0].bau.fertig, 6);
+  z = warte(r.zustand, 3); r = geh(z);
+  const L = R.wahrnehmung(z, r.zustand, r.ereignisse, 'B'); assert.ok(!(L.ereignisse ?? L).some(e => e.art === 'gebaut'));
+});
+
+test('Steht jemand auf dem Werk, wartet die fertige Einheit, und nichts geht verloren', () => {
+  let z = geh(bereit('menschen', [['panzer', 'A', 4, 5]]), [bau('landkreuzer')]).zustand;
+  z = warte(z, 3); hole(z, 1).y = 4;
+  let r = geh(z); assert.equal(E(r, 'bau_blockiert').length, 1); assert.ok(r.zustand.gebaeude[0].bau);
+  r = geh(geh(r.zustand).zustand, [zug(1, 4, 5)]);
+  assert.ok(r.zustand.einheiten.some(u => u.typ === 'landkreuzer'));
+});
+
+test('Fällt das Werk vor der Fertigstellung, ist das Material weg, und für den Gegner ist es nur eine Fabrik', () => {
+  let z = geh(bereit('menschen', [['greifer', 'B', 4, 5]]), [bau('landkreuzer')]).zustand, r, n = 0;
+  const vor = z.material.A;
+  r = geh(z, [zug(1, 4, 4)]);
+  while (r.zustand.gebaeude[0].seite !== 'B' && n++ < 4) r = geh(r.zustand);
+  assert.equal(E(r, 'bau_verloren').length, 1); assert.equal(r.zustand.gebaeude[0].bau, undefined);
+  assert.ok(r.zustand.material.A <= vor + 100, 'Keine Erstattung');
+  assert.equal(r.zustand.gebaeude[0].seit, r.ereignisse.length ? z.runde : -1);
+  assert.equal(R.sonderbau(r.zustand, r.zustand.gebaeude[0]), null);
+  z = warte(r.zustand, 9); assert.ok(!z.einheiten.some(u => u.typ === 'landkreuzer'));
+});
+
+test('Je Partei nur eine Sondereinheit gleichzeitig, auch bei zwei Werken und zwei Aufträgen', () => {
+  const zwei = { gebaeude: [werk('menschen', 'A'), { ...werk('menschen', 'A'), x: 1, y: 1 }] };
+  const z = bereit('menschen', [], zwei);
+  assert.throws(() => geh(z, [bau('landkreuzer'), bau('landkreuzer', 1, 1)]), /nicht möglich/);
+  const y = geh(geh(z, [bau('landkreuzer')]).zustand).zustand;
+  assert.equal(R.sonderbau(y, y.gebaeude[1]).grund, 'anderswo'); assert.throws(() => geh(y, [bau('landkreuzer', 1, 1)]), /nicht möglich/);
+  const x = bereit('menschen', [['landkreuzer', 'A', 7, 7]]);
+  assert.equal(R.sonderbau(x, x.gebaeude[0]).grund, 'vorhanden'); assert.throws(() => geh(x, [bau('landkreuzer')]), /nicht möglich/);
+  const w = bereit('menschen', [['schreiter', 'B', 7, 7]]); assert.equal(R.sonderbau(w, w.gebaeude[0]).grund, null, 'Die des Gegners zählt nicht');
+  x.einheiten = x.einheiten.filter(u => u.typ !== 'landkreuzer'); assert.equal(R.sonderbau(x, x.gebaeude[0]).grund, null, 'Nach dem Verlust wieder');
+});
+
+test('Ohne genug Material kein Baubeginn', () => assert.throws(() => geh({ ...bereit(), material: { A: 1199, B: 0 } }, [bau('landkreuzer')]), /Material/i));
+
+// ---- Moralschock ----
+const kreuzerTod = (mehr = [], o = {}) => stand([['landkreuzer', 'A', 4, 4, { lp: 1 }], ['roboter', 'B', 4, 3], ['panzer', 'A', 5, 5], ['panzer', 'A', 4, 7], ...mehr], o);
+test('Moralschock: ein Drittel weniger Schaden im Umkreis 2, genau einen eigenen Angriff lang', () => {
+  const r = geh(kreuzerTod([['roboter', 'B', 5, 6], ['roboter', 'B', 5, 4]]), [], [schuss(2, 1)]), q = E(r, 'moralschock')[0];
+  assert.deepEqual([q.seite, q.x, q.y, q.typ, q.ids], ['A', 4, 4, 'landkreuzer', [3]]);
+  let z = r.zustand; const ohne = structuredClone(z); delete hole(ohne, 3).schock;
+  assert.equal(hole(z, 4).schock, undefined, 'Drei Felder weiter: nichts');
+  const mit = R.schaden(z, hole(z, 3), hole(z, 5)), frei = R.schaden(ohne, hole(ohne, 3), hole(ohne, 5)), p = D.einheiten.roboter.panzerung;
+  assert.ok(Math.abs((mit + p) / (frei + p) - .7) < .03, `${mit} statt ${frei}`);
+  z = geh(z, [], [schuss(3, 5), schuss(4, null)]).zustand; assert.equal(hole(z, 5).lp, 100 - mit); // Phase 2: A greift geschwächt an
+  z = geh(z).zustand; assert.equal(hole(z, 3).schock, undefined, 'Eine Runde später vorbei');
+});
+
+test('Moralschock trifft auch den, dessen Einheit im eigenen Angriff nie dran war, gleich lang', () => {
+  // B verliert in Phase 2, dann greift B in Phase 1 an: genau einmal geschwächt
+  let z = stand([['schreiter', 'B', 4, 4, { lp: 1 }], ['panzer', 'A', 4, 5], ['roboter', 'B', 4, 3]], { phase: 2 });
+  z = geh(z, [], [schuss(2, 1)]).zustand; assert.ok(hole(z, 3).schock); z = geh(z).zustand; assert.ok(hole(z, 3).schock); z = geh(z).zustand; assert.equal(hole(z, 3).schock, undefined);
+});
+
+test('Moralschock gilt nicht für Gegner, nicht für normale Verluste und verändert keinen Schuss derselben Phase', () => {
+  const r = geh(kreuzerTod([['spinne', 'B', 3, 4]]), [], [schuss(2, 1)]);
+  assert.ok(r.zustand.einheiten.every(u => u.seite === 'A' || !u.schock));
+  const p = geh(stand([['panzer', 'A', 4, 4, { lp: 1 }], ['roboter', 'B', 4, 3], ['panzer', 'A', 5, 5]]), [], [schuss(2, 1)]);
+  assert.equal(E(p, 'moralschock').length, 0);
+});
+
+test('Moralschock: im Nebel erfährt der Gegner nur, wen er sieht', () => {
+  const z = kreuzerTod([], { nebel: true }), r = geh(z, [], [schuss(2, 1)]), w = R.wahrnehmung(z, r.zustand, r.ereignisse, 'B'), q = (w.ereignisse ?? w).find(e => e.art === 'moralschock');
+  assert.ok(q); assert.ok(q.ids.every(id => r.zustand.einheiten.some(u => u.id === id && R.sieht(r.zustand, 'B', u))));
+  const weit = stand([['schreiter', 'B', 4, 4, { lp: 1 }], ['roboter', 'B', 6, 4], ['raketen', 'A', 1, 4]], { nebel: true, phase: 2, gelaende: EBENE.map((_, y) => (y === 4 ? 'EEEEEEWEE' : 'EEEEEEEEE')) });
+  hole(weit, 1).blitz = true; const s = geh(weit, [], [schuss(3, 1)]), v = R.wahrnehmung(weit, s.zustand, s.ereignisse, 'A');
+  assert.deepEqual(E(s, 'moralschock')[0].ids, [2]); assert.deepEqual((v.ereignisse ?? v).find(e => e.art === 'moralschock').ids, []);
+});
+
+// ---- Landkreuzer ----
+test('Landkreuzer: zwei Schüsse je Runde, nur auf verschiedene Ziele, andere Einheiten nur einer', () => {
+  const z = stand([['landkreuzer', 'A', 4, 4], ['roboter', 'B', 4, 3], ['roboter', 'B', 5, 5], ['jaeger', 'B', 4, 6], ['panzer', 'A', 5, 4]], { phase: 2 });
+  const r = geh(z, [], [schuss(1, 2), schuss(1, 3)]);
+  assert.deepEqual(E(r, 'angriff').filter(e => e.id === 1).map(e => e.ziel), [2, 3]);
+  assert.throws(() => geh(z, [], [schuss(1, 2), schuss(1, 2)]), /Unerlaubter/);
+  assert.throws(() => geh(z, [], [schuss(1, 2), schuss(1, 3), schuss(1, 4)]), /Unerlaubter/);
+  assert.throws(() => geh(z, [], [schuss(1, null), schuss(1, 3)]), /Unerlaubter/); assert.throws(() => geh(z, [], [schuss(1, 3), schuss(1, null)]), /Unerlaubter/);
+  assert.throws(() => geh(z, [], [schuss(5, 2), schuss(5, 3)]), /Unerlaubter/);
+});
+
+test('Landkreuzer: Die Reihenfolge der Befehle ändert nichts', () => {
+  const z = stand([['landkreuzer', 'A', 4, 4], ['roboter', 'B', 4, 3, { lp: 20 }], ['roboter', 'B', 5, 5, { lp: 20 }], ['panzer', 'A', 5, 4], ['panzer', 'A', 3, 4]], { phase: 2 });
+  const L = [schuss(1, 2), schuss(1, 3), schuss(4, 2), schuss(5, 2), schuss(4, 3)].slice(0, 4), soll = geh(z, [], L);
+  for (const p of [[3, 2, 1, 0], [1, 0, 3, 2], [2, 0, 3, 1]]) assert.deepEqual(geh(z, [], p.map(i => L[i])), soll);
+});
+
+test('Landkreuzer: Übrige Schüsse lauern, aber nie auf dasselbe Ziel, „Feuer einstellen“ gilt für beide', () => {
+  const z = stand([['landkreuzer', 'A', 4, 4], ['roboter', 'B', 4, 3], ['roboter', 'B', 5, 5]], { phase: 2 });
+  const L = E(geh(z, [], [schuss(1, 3)]), 'angriff'); assert.deepEqual(L.map(e => [e.ziel, e.gezielt]), [[3, true], [2, false]]);
+  assert.deepEqual(E(geh(z), 'angriff').map(e => e.ziel).sort(), [2, 3]);
+  assert.equal(E(geh(z, [], [schuss(1, null)]), 'angriff').length, 0);
+  const allein = stand([['landkreuzer', 'A', 4, 4], ['roboter', 'B', 4, 3]], { phase: 2 }); assert.equal(E(geh(allein), 'angriff').length, 1);
+});
+
+test('Landkreuzer trifft keine Flieger', () => assert.deepEqual(R.ziele(stand([['landkreuzer', 'A', 4, 4], ['drohne', 'B', 4, 3]], { phase: 2 }), 1), []));
+
+// ---- Schreiter ----
+const RIEGEL = ['EEEEEEEEE', 'EEEEEEEEE', 'EEEEEEEEE', 'GGGGGGGGG', 'GGGGGGGGG', 'EEEEEEEEE', 'EEEEEEEEE', 'EEEEEEEEE', 'EEEEEEEEE'];
+test('Schreiter: Gebirge und Sperren kosten nichts extra, Wasser und Bunkerland bleiben zu', () => {
+  const da = (typ, o) => R.erreichbar(stand([[typ, 'B', 4, 2]], { phase: 2, gelaende: RIEGEL, ...o }), 1).some(f => f.y === 4);
+  assert.ok(da('schreiter')); assert.ok(!da('roboter'));
+  const sperren = EBENE[0].split('').map((_, x) => ({ x, y: 3 })), quer = typ => R.erreichbar(stand([[typ, 'B', 4, 2]], { phase: 2, mehr: { sperren } }), 1).filter(f => f.y >= 4).length;
+  const frei = R.erreichbar(stand([['schreiter', 'B', 4, 2]], { phase: 2 }), 1).filter(f => f.y >= 4).length; assert.equal(quer('schreiter'), frei); assert.equal(quer('geschuetz'), 0);
+  assert.ok(!da('schreiter', { gelaende: RIEGEL.map(r => r.replaceAll('G', '~')) }));
+});
+
+test('Schreiter löst keine Minen aus, andere schon', () => {
+  const lauf = typ => geh(stand([[typ, 'B', 4, 2]], { phase: 2, mehr: { minen: [{ x: 4, y: 3, seite: 'A' }] } }), [zug(1, 4, 3)]).zustand;
+  assert.equal(hole(lauf('schreiter'), 1).lp, 100); assert.equal(lauf('schreiter').minen.length, 1); assert.ok(hole(lauf('roboter'), 1).lp < 100);
+});
+
+test('Schreiter: direkt neben ihm nur halber Schaden', () => {
+  const z = stand([['schreiter', 'B', 4, 4], ['panzer', 'A', 4, 5], ['panzer', 'A', 4, 6]]), p = D.einheiten.panzer.panzerung;
+  assert.equal(R.schaden(z, hole(z, 1), hole(z, 2)) + p, (R.schaden(z, hole(z, 1), hole(z, 3)) + p) / 2);
+});
+
+// ---- Urbaum ----
+const WALDRAND = ['EEEEEEEEE', 'EEEEEEEEE', 'EEEEEEEEE', 'EEEGSEEEE', 'EEEVEHEEE'.replace('H', 'R'), 'EEE~TEEEE', 'EEEEEEEEE', 'EEEEEEEEE', 'EEEEEEEEE'];
+const PFL = { parteien: { A: 'pflanzen' } }, wurzeln = id => ({ art: 'einwurzeln', id });
+test('Urbaum: Einwurzeln macht Nachbarfelder zu Wald, außer Fels, Wasser, Ruinen und Gebäuden', () => {
+  const z = stand([['urbaum', 'A', 4, 4]], { ...PFL, gelaende: WALDRAND, gebaeude: [{ art: 'mine', seite: null, x: 4, y: 3 }] }), r = geh(z, [wurzeln(1)]), n = r.zustand.gelaende;
+  assert.equal(n[4][3], 'W'); assert.equal(n[5][4], 'W'); assert.equal(n[4][4], 'E', 'Sein eigenes Feld bleibt'); assert.equal(n[3][3], 'G'); assert.equal(n[5][3], '~'); assert.equal(n[4][5], 'R'); assert.equal(n[3][4], 'S', 'Unter dem Gebäude');
+  assert.equal(E(r, 'eingewurzelt')[0].felder.length, [...n.join('')].filter(c => c === 'W').length);
+});
+
+test('Urbaum: Der Wald wächst erst nach dem Kampf, und gar nicht, wenn er fällt', () => {
+  const g = EBENE, z = stand([['urbaum', 'A', 4, 4], ['pflanze', 'A', 4, 5], ['geschuetz', 'B', 4, 1]], { ...PFL, gelaende: g }), d = R.schaden(z, hole(z, 3), hole(z, 2));
+  const r = geh(z, [wurzeln(1)], [schuss(3, 2)]); assert.equal(E(r, 'angriff')[0].schaden, d); assert.equal(r.zustand.gelaende[5][4], 'W');
+  const y = stand([['urbaum', 'A', 4, 4, { lp: 1 }], ['roboter', 'B', 4, 3]], PFL), s = geh(y, [wurzeln(1)], [schuss(2, 1)]);
+  assert.equal(E(s, 'eingewurzelt').length, 0); assert.deepEqual(s.zustand.gelaende, y.gelaende);
+});
+
+test('Urbaum: nach dem Einwurzeln für immer unbeweglich, ein zweites Mal geht nicht, andere können es nie', () => {
+  const z = stand([['urbaum', 'A', 4, 4], ['pflanze', 'A', 1, 1]], PFL);
+  assert.throws(() => geh(z, [wurzeln(2)]), /Einwurzeln/); assert.throws(() => geh(z, [wurzeln(1), zug(1, 4, 5)]));
+  assert.throws(() => geh(z, [zug(1, 4, 5), wurzeln(1)]), /schon dran/, 'Einwurzeln ersetzt den Zug');
+  const mit = geh(z, [wurzeln(1)]).zustand; assert.ok(hole(mit, 1).wurzelt);
+  const y = warte(mit, 1); assert.deepEqual(R.erreichbar(y, 1), []); assert.throws(() => geh(y, [wurzeln(1)]), /Einwurzeln/); assert.throws(() => geh(y, [zug(1, 4, 5)]));
+  assert.throws(() => geh({ ...z, runde: 5 }, [wurzeln(1)]), /Einwurzeln/, 'Nachts schläft er');
+  const w = stand([['urbaum', 'A', 4, 4]], { ...PFL, gebaeude: [werk('pflanzen', 'A')] }); assert.ok(!R.kannWurzeln(w, 1), 'Nicht auf einem Gebäude');
+});
+
+test('Urbaum: Pflanzen direkt daneben heilen doppelt, aber erst eingewurzelt und nur eigene', () => {
+  const lp = (mehr, x = 4, y = 5, seite = 'A') => hole(geh(stand([['urbaum', 'A', 4, 4, mehr], ['pflanze', seite, x, y, { lp: 40 }]], { parteien: { A: 'pflanzen', B: 'pflanzen' }, phase: seite === 'A' ? 1 : 2 }), [], seite === 'A' ? [] : [schuss(1, null)]).zustand, 2).lp;
+  assert.equal(lp({ wurzelt: true }), 60); assert.equal(lp({}), 50); assert.equal(lp({ wurzelt: true }, 4, 6), 50); assert.equal(lp({ wurzelt: true }, 4, 5, 'B'), 50);
+});
+
+test('Urbaum: Im Nebel sieht der Gegner den neuen Wald, aber nicht, wer da steht', () => {
+  const z = stand([['urbaum', 'A', 4, 7]], { ...PFL, nebel: true }), r = geh(z, [wurzeln(1)]), w = R.wahrnehmung(z, r.zustand, r.ereignisse, 'B'), q = (w.ereignisse ?? w).find(e => e.art === 'eingewurzelt');
+  assert.ok(q.felder.length); assert.ok(!('id' in q));
+});
+
+// ---- Dauerwirkung der Gebäude ----
+test('Rüstungswerk: Einheiten daneben werden jede Runde repariert, sonst niemand', () => {
+  const lp = (o = {}, x = 4, y = 5, typ = 'panzer') => hole(geh(stand([[typ, 'A', x, y, { lp: 40 }]], { gebaeude: [werk('menschen', 'A')], ...o })).zustand, 1).lp;
+  assert.equal(lp(), 55); assert.equal(lp({}, 4, 4), 55); assert.equal(lp({}, 4, 6), 40);
+  assert.equal(lp({ gebaeude: [werk('maschinen', 'A')] }), 40); assert.equal(lp({ parteien: { A: 'maschinen' } }), 40, 'Erobert ist es nur eine Fabrik'); assert.equal(lp({ gebaeude: [werk('menschen', 'B')] }), 40);
+});
+
+test('Kernschmiede: Wracks bringen doppelt so viel Material', () => {
+  const plus = (g, partei = 'maschinen') => { const z = stand([['berger', 'A', 4, 7]], { gebaeude: g ? [{ ...g, x: 1, y: 1 }] : [], parteien: { A: partei }, mehr: { wracks: [{ typ: 'panzer', x: 4, y: 8, seite: 'B', runde: 1 }] } }); return geh(z, [zug(1, 4, 8)]).zustand.material.A - z.material.A; };
+  const ohne = plus(null); assert.equal(ohne, 100); assert.equal(plus(werk('maschinen', 'A')), 200); assert.equal(plus(werk('maschinen', 'B')), 100); assert.equal(plus(werk('maschinen', 'A'), 'menschen'), 100);
+});
+
+test('Mutterbaum: Eigene Pflanzen im Umkreis 2 schlafen nachts nicht und heilen weiter', () => {
+  const z = (o = {}, y = 6, seite = 'A') => stand([['pflanze', seite, 4, y, { lp: 40 }]], { gebaeude: [werk('pflanzen', 'A')], runde: 5, phase: seite === 'A' ? 1 : 2, parteien: { A: 'pflanzen', B: 'pflanzen' }, ...o });
+  assert.ok(R.erreichbar(z(), 1).length); assert.equal(hole(geh(z()).zustand, 1).lp, 50);
+  for (const q of [z({}, 7), z({}, 6, 'B'), z({ gebaeude: [werk('pflanzen', 'B')] }), z({ parteien: { A: 'maschinen' } })]) { assert.deepEqual(R.erreichbar(q, 1), []); assert.equal(hole(geh(q).zustand, 1).lp, 40); }
+});
+
+// ---- Partie, Spielstände, Fernpartie, Kampagne ----
+test('Die Karte lässt sich mit jeder Paarung spielen, beide Seiten bekommen ihr Sondergebäude', () => {
+  for (const A of Object.keys(WERK)) for (const G of Object.keys(WERK)) if (A !== G) {
+    const z = R.neuePartie(KARTE, 'kronwerk', { parteien: { A, B: G } });
+    assert.deepEqual(z.partei, { A, B: G }); assert.ok(z.einheiten.every(u => D.einheiten[u.typ].partei === z.partei[u.seite]));
+    assert.deepEqual(z.gebaeude.filter(g => g.art in SONDERBAU).map(g => g.art), [WERK[A], WERK[G]]); assert.ok(z.gebaeude.every(g => !('fuer' in g)));
+    assert.ok(R.baubar('A', z).every(t => D.einheiten[t].partei === A) && R.baubar('B', z).every(t => D.einheiten[t].partei === G));
+  }
+  assert.deepEqual(R.neuePartie(KARTE, 'kronwerk').partei, KARTE.parteien); assert.throws(() => R.neuePartie(KARTE, 'x', { parteien: { A: 'niemand' } }));
+});
+
+test('Spielstände mit Sondereinheiten sind gültig, kaputte fallen auf, alte ohne die Felder gehen weiter', () => {
+  const p = z => ({ bot: { seite: 'B', stufe: 'mittel', saat: 7 }, zustand: z, schritt: 'zug', zuege: [], angriffe: [], letzte: null }), gut = z => mangel(p(z), D, ['test', 'taeler']);
+  const z = geh(bereit('menschen', [['panzer', 'A', 1, 1, { schock: 2 }]]), [bau('landkreuzer')]).zustand; assert.equal(gut(z), null);
+  for (const f of [q => { q.gebaeude[0].bau.typ = 'panzer'; }, q => { q.gebaeude[0].bau.fertig = 'x'; }, q => { q.gebaeude[0].bau.seite = 'B'; }, q => { q.gebaeude[0].art = 'fabrik'; }, q => { q.partei.A = 'zwerge'; }, q => { q.einheiten[0].schock = -1; }, q => { q.einheiten[0].wurzelt = 'ja'; }, q => { q.gebaeude[0].seit = null; q.gebaeude[0].seit = 'x'; }]) { const q = structuredClone(z); f(q); assert.ok(gut(q), String(f)); }
+  const alt = R.neuePartie(lies('karten/taeler.json'), 'taeler'); assert.ok(!('partei' in alt)); assert.equal(gut(alt), null); geh(alt);
+});
+
+test('Fernpartie: Einwurzeln und Doppelschuss kommen durch die Formprüfung', () => {
+  const z = bereit(); assert.ok(befehleOk([wurzeln(1), bau('urbaum')], true, z, D.einheiten)); assert.ok(!befehleOk([{ ...wurzeln(1), x: 1 }], true, z, D.einheiten)); assert.ok(befehleOk([schuss(1, 2), schuss(1, 3)], false, z, D.einheiten));
+});
+
+test('Kampagne vorbereitet: Eine verlorene Sondereinheit bleibt verloren, aber nur wenn die Karte das will', () => {
+  const einmalig = geh(kreuzerTod([], { mehr: { einmalig: true } }), [], [schuss(2, 1)]).zustand;
+  assert.ok(R.gesperrt(einmalig, 'A', 'landkreuzer')); einmalig.sieger = 'A';
+  const k = nachMission(neueKampagne('A'), einmalig, [], 'm1'); assert.deepEqual(k.verloren, ['landkreuzer']);
+  const { zustand } = stelleAuf(k, bereit()); assert.equal(R.sonderbau(zustand, zustand.gebaeude[0]).grund, 'gesperrt');
+  const frei = geh(kreuzerTod(), [], [schuss(2, 1)]).zustand; assert.ok(!R.gesperrt(frei, 'A', 'landkreuzer')); frei.sieger = 'A'; assert.ok(!('verloren' in nachMission(neueKampagne('A'), frei, [], 'm1')));
+});
