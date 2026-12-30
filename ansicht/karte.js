@@ -8,6 +8,7 @@ import { abstand, nachbarn } from '../regeln/hex.js';
 import { macheGegenueber } from './gegenueber.js';
 import { macheAsphalt } from './asphalt.js';
 import { BREITE } from './strassen.js';
+import { macheStadt } from './stadtbau.js';
 import { DUNKEL, lagetisch, SAUM } from './rand.js';
 import { fassungen } from './modelle.js';
 
@@ -171,10 +172,13 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   const flach = (c, o) => new T.MeshBasicMaterial({ color: c, transparent: true, opacity: o, side: T.DoubleSide, depthWrite: false, toneMapped: false, fog: false });
   { const L = []; for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) L.push(ringG(c, r, 1, .035)); sc.add(new T.Mesh(buendel(L), flach(...(stil?.raster ?? [0x120d08, .38])))); }
   const marken = new T.Group(); sc.add(marken);
+  // Große Ruinen werden durchscheinend, wenn sie eine Einheit, ein Gebäude oder ein markiertes Feld verdecken
+  const ruinen = macheStadt(zustand, { mx, mz, boden: HY, textur: U5.t_fels.value, leicht }); let gewaehlt = [], stellungen = [], sichtNeu = true, sichtVon = ''; if (ruinen) sc.add(ruinen.netz);
+  const wichtig = () => { const L = new Map(); for (const f of [...gewaehlt, ...besitz, ...stellungen]) L.set(f.x + ',' + f.y, pos(f.x, f.y)); return [...L.values(), ...[...einheiten.values()].map(e => [e.g.position.x, e.g.position.z])]; };
   const leere = g => { for (const m of [...g.children]) { m.geometry?.dispose(); if (m.isSprite) m.material.map?.dispose(); m.material.dispose(); g.remove(m); } };
   /** gruppen: [{ felder:[{x,y}], farbe, voll }], linien: [{ von:[x,y], nach:[x,y], farbe }] */
   function markiere(gruppen = [], linien = []) {
-    leere(marken);
+    leere(marken); gewaehlt = gruppen.flatMap(g => g.felder); sichtNeu = true;
     for (const { felder, farbe, staerke = .3, rand = .95 } of gruppen) {
       if (!felder.length) continue;
       const a = new T.Mesh(buendel(felder.map(f => ringG(f.x, f.y, .92, 0, true))), flaeche('feld', farbe, staerke));
@@ -265,9 +269,10 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
       const wand = (a, b, d, h, f, u = 0, offen = .65) => teil(h > .4 && rn() < offen ? fenster : rn() < .55 ? bruch : mauern, a, b, d, h, f, { u });
       const wahl = L => hsl(...L[rn() * L.length | 0]), schutt = (n, f, k = 1) => { for (let i = 0; i < n; i++) { const [X, Z] = amRand(x, z), g = (.08 + rn() ** 2 * .2) * k; if (strasse(X, Z, g * .5)) continue; platten.push([X, HY(X, Z), Z, rn() * 6, g, g * (.5 + rn()), (rn() - .5) * .9, (rn() - .5) * .9, f()]); } };
       const stufe = () => .8 + rn() * .4;
-      if (t === 'R') {
+      if (t === 'R' && ruinen?.frei.has(c + ',' + r)) schutt(4, wahl(rn() < .5 ? BETON : ZIEGEL)); // hier steht eines der großen Gebäude
+      else if (t === 'R') {
         // Nie derselbe Haustyp wie links und in der Reihe dahinter
-        const v = [[c - 1, r], [c - 1 + (r & 1), r - 1], [c + (r & 1), r - 1]].map(q => bauart.get(q + '')), frei = [0, 0, 1, 2, 3, 4, 4, 5, 6].filter(q => !v.includes(q)), art = frei[rn() * frei.length | 0]; bauart.set([c, r] + '', art);
+        const v = [[c - 1, r], [c - 1 + (r & 1), r - 1], [c + (r & 1), r - 1]].map(q => bauart.get(q + '')), frei = ({ industrie: [2, 3, 3, 5, 6], zentrum: [0, 1, 1, 2, 4, 5] }[ruinen?.viertel.get(c + ',' + r)] ?? [0, 0, 1, 2, 3, 4, 4, 5, 6]).filter(q => !v.includes(q)), art = frei[rn() * frei.length | 0]; bauart.set([c, r] + '', art);
         if (art === 0) { // Wohnhaus: Putz, eine lange und eine kurze Seite
           const f = wahl(PUTZ), h = .6 + rn() * .22; for (let i = 0; i < 4; i++) wand(-.51 + i * .34, -.56, 0, h * stufe(), f); for (let i = 0; i < 3; i++) wand(.68, -.39 + i * .34, HP, h * (1 - i * .27) * stufe(), f); wand(-.68, -.39, HP, h * .7 * stufe(), f); if (rn() < .5) teil(mauern, -.3, .55, 0, .14, f); schutt(3, f);
         } else if (art === 1) { // Eckhaus: hinten steht die Ecke noch zwei Stockwerke hoch
@@ -412,7 +417,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     }
     for (const id of [...einheiten.keys()]) if (!da.has(id)) weg(id);
     const wd = new Set(z.wracks.map(w => w.x + ',' + w.y)); for (const k of [...wracks.keys()]) if (!wd.has(k)) wrackWeg(k); for (const w of z.wracks) if (!wracks.has(w.x + ',' + w.y)) wrack(w);
-    zeigeBauten(z); zeigeStellungen(z);
+    zeigeBauten(z); zeigeStellungen(z); sichtNeu = true;
   }
   // Staumauer: Pfeiler und Wand zwischen See und Dammkrone, über die Breite des Flussbetts
   let mauer = null; { const d = zustand.gebaeude.find(g => g.art === 'damm'); if (d) {
@@ -431,7 +436,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   const hindernisse = new T.Group(); sc.add(hindernisse); let hindernisStand = '';
   /** Minen (nur die bekannten, der Aufrufer filtert) und Panzersperren. */
   function zeigeStellungen(z) {
-    const k = JSON.stringify([z.minen, z.sperren]); if (k === hindernisStand) return; hindernisStand = k;
+    const k = JSON.stringify([z.minen, z.sperren]); if (k === hindernisStand) return; hindernisStand = k; stellungen = [...(z.minen ?? []), ...(z.sperren ?? [])]; sichtNeu = true;
     for (const g of [...hindernisse.children]) { g.userData.eigen?.forEach(m => { m.geometry.dispose(); m.material.dispose(); }); hindernisse.remove(g); }
     for (const s of z.sperren ?? []) {
       const g = new T.Group(); if (!eigeneForm(g, 'sperre', s)) for (const i of [-1, 0, 1]) { const x = pos(s.x, s.y)[0] + i * .46, y = pos(s.x, s.y)[1] + (i ? .1 : -.16), h = HY(x, y) + .2; for (const [a, c] of [[.95, 0], [-.95, 0], [0, .95]]) { const m = block(FORM.igel, stahl, x, h, y); m.rotation.set(a, i * .6, c); g.add(m); } } hindernisse.add(g);
@@ -654,6 +659,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     // Breite eines Feldes in Bildpunkten entscheidet, mit etwas Spiel gegen Hin- und Herspringen
     const feld = S3 * canvas.clientHeight / (2 * Math.tan(cam.fov * Math.PI / 360) * D1);
     if (leicht && fern !== feld < (fern ? 58 : 52)) { fern = !fern; wechsel.forEach(tausche); for (const e of einheiten.values()) e.wechsel?.forEach(tausche); }
+    if (ruinen) { const von = [cam.position.x, cam.position.y, cam.position.z].map(q => q.toFixed(1)).join(); if (sichtNeu || (von !== sichtVon && fc % 5 === 0) || (laufend.size && fc % 5 === 0)) { sichtNeu = false; sichtVon = von; ruinen.sicht(wichtig(), cam.position.toArray()); } ruinen.schritt(d); }
     if (stil) stil.male(sc, cam, 0, 0, canvas.clientWidth, canvas.clientHeight); else R.render(sc, cam);
   });
   licht();

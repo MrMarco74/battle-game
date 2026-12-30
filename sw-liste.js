@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29d",
- "stand": "eb1a9f520c",
+ "stand": "3eb536cd9f",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -21,7 +21,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/karte.js",
-   "1627a0b076161693d747fe6fef28d6ff58b6b9de037862eb9eb689abb6112a62"
+   "99f7961784f81b9fc870da4b26eee00ede4e09619e18d184cdee85a042d2eacd"
   ],
   [
    "ansicht/modelle.js",
@@ -30,6 +30,14 @@ self.BATTLE = {
   [
    "ansicht/rand.js",
    "59960a17e4a5fe9bbfe9bf90d0370118a212ffc6e9bd69f097e11f65b2b6d5b0"
+  ],
+  [
+   "ansicht/ruinen.js",
+   "72d18c4f43528b0132c5a5effb89abce6925b392b5eafa340b000b4aca52e919"
+  ],
+  [
+   "ansicht/stadtbau.js",
+   "64e9e9f4ddd8b516693abcee0d0c8a3d3a8a7fd26dc27c1f0aea18ae71c73fcf"
   ],
   [
    "ansicht/stile/amiga.js",
