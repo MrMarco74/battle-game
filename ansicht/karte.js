@@ -49,6 +49,13 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   const krater = [];
   for (let i = 0; i < W * H / 14; i++) { const c = rn() * W | 0, r = rn() * H | 0; if ('ES'.includes(cell(c, r))) { const [x, z] = pos(c, r); krater.push([x + rn() - .5, z + rn() - .5, .35 + rn() * .3]); } }
 
+  // Hier hat der Sprengkopf gezündet: ein breiter Krater mit aufgeworfenem Rand
+  const nullpunkt = zustand.sprengkopf?.gezuendet ? pos(zustand.sprengkopf.x, zustand.sprengkopf.y) : null, MULDE = 2.7;
+  const mulde = (h, x, z) => {
+    const d = Math.max(0, Math.hypot(x - nullpunkt[0], z - nullpunkt[1]) / MULDE + (fb(x * 1.1, z * 1.1 + 7) - .47) * .3);
+    return d >= 1.6 ? h : d < 1 ? .18 + .97 * d ** 2.6 : h + (1.15 - h) * ((1.6 - d) / .6) ** 2;
+  };
+
   function at(x, z, klick = false) {
     const X = x + (fb(x * 1.3 + 9, z * 1.3) - .47) * 1.1, Z = z + (fb(x * 1.3, z * 1.3 + 40) - .47) * 1.1, r0 = Math.round(Z / 1.5 + mz);
     let w = 0, h = 0; const q = {};
@@ -63,6 +70,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     const rg = 1 - Math.abs(fb(x * .95 + 3, z * .95 + 8, 5) * 2 - 1); h += m * m * rg ** 2 * 1.7;
     let cr = 0;
     for (const [a, b, s] of krater) { const d = Math.hypot(x - a, z - b) / s; if (d < 1.7) { h += s * (d < 1 ? -.35 * (1 - d * d) + .1 * d * d : .1 * (1.7 - d) / .7); cr = Math.max(cr, 1 - d / 1.7); } }
+    if (nullpunkt) h = mulde(h, x, z);
     // Berge am Rahmen flacher schneiden, sonst verdecken sie ihn; Klicks rechnen wie ohne Rahmen
     if (!klick) { const d = cl((Math.max(Math.abs(x) - RX, Math.abs(z) - RZ) + .2) / SAUM, 0, 1); if (d && h > .8) h += (.8 + (h - .8) * .25 - h) * d; }
     return { h, m, cr, q, n, W: w };
@@ -96,24 +104,27 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   };
   const dirt = tex(leicht ? 256 : 512, (x, y) => 90 + fb(x / 14, y / 14, 5) * 150 + (hs(x, y) - .5) * 50, 9);
   const dichte = leicht ? 6.5 : 10;
-  // Nach der Zündung ist der Boden ringsum verbrannt, nach außen ausgefranst
-  const nullpunkt = zustand.sprengkopf?.gezuendet ? pos(zustand.sprengkopf.x, zustand.sprengkopf.y) : null;
-  const brand = (x, z) => (nullpunkt ? cl(1.25 - Math.hypot(x - nullpunkt[0], z - nullpunkt[1]) / 8.8 + (fb(x * .8 + 3, z * .8) - .47) * .9, 0, .8) : 0);
+  // Nach der Zündung ist der Boden ringsum verbrannt, in Strahlen nach außen ausgefranst
+  const brand = (x, z) => {
+    if (!nullpunkt) return 0;
+    const a = x - nullpunkt[0], b = z - nullpunkt[1], d = Math.hypot(a, b), t = fb(a / (d + .1) * 5 + 30, b / (d + .1) * 5 + 30) - .47;
+    return cl(1.65 - d / 7 + t * 1.6 + (fb(x * .8 + 3, z * .8) - .47) * .6, 0, 1);
+  };
   const G = new T.PlaneGeometry(BX, BZ, BX * dichte | 0, BZ * dichte | 0); G.rotateX(-HP);
   const P = G.attributes.position, C = new Float32Array(P.count * 3), SW = new Float32Array(P.count * 4), AB = new Float32Array(P.count * 2);
   for (let i = 0; i < P.count; i++) {
     const x = P.getX(i), z = P.getZ(i), a = at(x, z); P.setY(i, a.h);
-    const dry = cl((fb(x * .7 + 20, z * .7) - .44) * 5, 0, 1), burn = Math.max(cl(a.cr * 1.5, 0, .85), brand(x, z), cl((a.q.K || 0) / a.W * 1.3, 0, .9)), wet = cl((.24 - a.h) * 4, 0, 1);
+    const dry = cl((fb(x * .7 + 20, z * .7) - .44) * 5, 0, 1), asche = brand(x, z), burn = Math.max(cl(a.cr * 1.5, 0, .85), asche, cl((a.q.K || 0) / a.W * 1.3, 0, .9)), wet = cl((.24 - a.h) * 4, 0, 1);
     // Ausserhalb der Karte wird es dunkel
     const rand = 1 - .72 * cl(Math.max(Math.abs(x) - RX, Math.abs(z) - RZ) / 1.2, 0, 1);
     const k = (.62 + fb(x * 2 + 5, z * 2, 4) * .85) * (1 - burn * .8) * (1 - wet * .5) * rand;
     const q = v => (a.q[v] || 0) / a.W, sh = v => cl((v - .5 + (a.n - .47) * .9) * 3 + .5, 0, 1);
-    SW.set([cl((q('E') + q('W') * 1.2) * (1 - dry * .85) * (1 - burn), 0, 1), sh(a.m), sh(q('S') + q('A') + q('N')), sh(q('V'))], i * 4); 
+    SW.set([cl((q('E') + q('W') * 1.2) * (1 - dry * .85) * (1 - burn), 0, 1), sh(a.m), sh(q('S') + q('A') + q('N')), nullpunkt ? 0 : sh(q('V'))], i * 4);
     // Stadt: Pflaster kühl und dunkel, Schutt heller
     const pf = sh(q('P')), sb = sh(q('R') + q('T')), g = m => m * (1 - pf * .42), st = (1 - pf * .3) * (1 + sb * .12);
     // Grossflächig mal rötlicher, mal fahler, mal dunkler
     const rot = 1 + (fb(x * .13 + 70, z * .13) - .47) * .35, hell = 1 + (fb(x * .19, z * .19 + 90) - .47) * .9;
-    C.set([g(k) * st * hell * rot, g(k * .98) * st * (1 + pf * .1) * hell, g(k * .94) * st * (1 + pf * .3 + sb * .14) * hell / rot], i * 3);
+    C.set([g(k) * st * hell * rot, g(k * .98) * st * (1 + pf * .1 + asche * .12) * hell, g(k * .94) * st * (1 + pf * .3 + sb * .14 + asche * .4) * hell / rot], i * 3);
     // Zweite Abtastung in Flecken, Stadtboden
     AB.set([cl((fb(x * .55 + 33, z * .55 + 12) - .47) * 5 + .5, 0, 1), sh(q('P') + (q('R') + q('T')) * .75)], i * 2);
   }
@@ -241,7 +252,8 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
         const nadel = gebiet(x, z, 80) > .5; for (let i = 0; i < 2; i++) rand(rn() < .25 ? 'felsplatte' : (rn() < .8) === nadel ? 'felsnadel' : 'fels', .08 + rn() ** 1.5 * .15, .85 + rn() * .4, 0, .8 + rn() * .35);
         if (rn() < .3) rand(gruen ? 'kiefer' : strauch, .09 + rn() * .05, 1, .15);
       }
-      if (t === 'V') { for (let i = 0; i < 3; i++) rand('pilze', .07 + rn() ** 2 * .15, .8 + rn() * .5); if (rn() < .2) rand(rn() < .6 ? 'totbaum' : 'stamm', .1 + rn() * .04, 1, .2, .6); }
+      if (t === 'V' && nullpunkt) { if (rn() < .4) rand(rn() < .5 ? 'totbaum' : 'stamm', .07 + rn() * .05, .7, .35, .3); if (rn() < .5) rand('fels', .05 + rn() * .06, .8, .3, .4); } // Verbrannt: Stümpfe und Brocken, kein Bewuchs
+      else if (t === 'V') { for (let i = 0; i < 3; i++) rand('pilze', .07 + rn() ** 2 * .15, .8 + rn() * .5); if (rn() < .2) rand(rn() < .6 ? 'totbaum' : 'stamm', .1 + rn() * .04, 1, .2, .6); }
       // Freies Land: Büsche in Gruppen, dazwischen einzelne Steine
       if (t === 'E' || t === 'S') {
         const dicht = gebiet(x, z, 120); if (rn() < (t === 'S' ? .12 : .1 + dicht * .35)) for (let i = 0; i <= (rn() < dicht * .6 ? 1 : 0); i++) rand(t === 'S' ? 'trockenbusch' : strauch, .08 + rn() * .1, .8 + rn() * .4, .1, .8 + rn() * .35);
