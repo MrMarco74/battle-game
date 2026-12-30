@@ -78,6 +78,21 @@ Fallen:
 - Beim Vergleich versetzter Bilder springen eingerastete Figuren um einen ganzen Punkt. Die blosse Restabweichung fällt dadurch hoch aus,
   obwohl das Bild ruhig ist. Darum auch vergleichen, ob die Form gleich bleibt, also jeden Ausschnitt mit seiner besten Verschiebung.
 
+## Striche im Bildfilter
+
+Beispiel `bleistift/filter.js`. Schraffur, Korn und Zittern der Linien entstehen im Bildfilter, hängen aber an der Welt, sonst schwimmen sie beim Schieben:
+
+- Weltort aus der Tiefe (`zurueck`), Normale aus `gKante`. Eine Strichlage (`lage()`) ist eine Schar schräger Ebenen, die alles schneidet.
+  Die Linien laufen dadurch von selbst um jede Form.
+- Der Abstand springt mit der Entfernung in Zweierstufen. Dazwischen wird jede zweite Linie dünner, bis sie fort ist: nichts wandert, nichts springt.
+- Rauschen kommt aus einer kachelbaren Textur in zwei geblendeten Stufen (`rauschbild()`, `rau()`), das ist billiger als gerechnetes Rauschen.
+  Sie steckt in `tafeln: [bild, bild]` und heisst im Filter `farben`.
+- `zusatz: { name: { value } }` im Gerüst gibt dem Filter eigene Uniforms. Der Bleistift dreht damit in der Einzelansicht die Striche mit dem Modell.
+- Umrisse weich einblenden (breites `smoothstep`), harte Schwellen flirren an Mauern und Bäumen.
+- Bilder von Rauch und Feuer brauchen harte Ränder. Halbdurchsichtige Punkte mischen auch `gKante` und werden als Bodenstriche gelesen.
+- Kleine Einheiten (Handy, weit weg) bekommen innen weniger Striche, sonst geht die Farbe der Seite unter.
+- Der Wimpel in der Einzelansicht hat dunkles Tuch. Wo dunkle Flächen schraffiert werden, das Bild umfärben (`wimpel()` in `bleistift.js`).
+
 ## Was macheStil liefert
 
 `werte`: `R` (Renderer), `W`, `H` (Felder), `S3` (Feldbreite), `zelle(c, r)` (Geländeart), `gruen`, `leicht` (Handy), `spar`.

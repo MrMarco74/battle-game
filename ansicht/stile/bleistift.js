@@ -1,140 +1,142 @@
-// Bleistift: Tonwerte als Schraffur auf Papier, Parteien in Buntstift. Aufbau siehe doku/grafikstile.md.
+// Bleistift: eine Zeichnung im Skizzenbuch. Graphit für alles, Buntstift nur für Parteien, Felder und Anzeigen. Aufbau siehe doku/grafikstile.md.
 import * as T from 'three';
-import { lin, RAUSCH, bild, zufall, tauscheShader, stoffBild } from './gemeinsam/grund.js';
-import { macheBewuchs } from './gemeinsam/formen.js';
-import { gross, handText, strich, schraffur } from './gemeinsam/schrift.js';
-import { KOPF, AUS } from './gemeinsam/filter.js';
-import { HAUFEN, kritzel, kreis, schrumpfe, stern } from './gemeinsam/wirkung.js';
+import { lin, RAUSCH_GLATT as RAUSCH, STRICHE, tauscheShader } from './gemeinsam/grund.js';
+import { macheBewuchs, sammel, O } from './gemeinsam/formen.js';
+import { schrumpfe } from './gemeinsam/wirkung.js';
 import { macheGeruest } from './gemeinsam/geruest.js';
-import { imStrich } from './gemeinsam/strasse.js';
+import { mittelstrich } from './gemeinsam/strasse.js';
+import { macheUfer, FLUTRAND, flutrand } from './gemeinsam/ufer.js';
+import { STOFF, filter, rauschbild } from './bleistift/filter.js';
+import { boden as BODEN, wellen, DUELL } from './bleistift/boden.js';
+import { SEITE, schild, zeichnung, tafel, rauchbild, feuerbild } from './bleistift/bilder.js';
+import { KLEID } from './bleistift/kleid.js';
 
-tauscheShader({ bias: '1.6', sperre: 'diffuseColor.a', stoff: stoffBild(`float l=smoothstep(.12,.5,gLicht),ton=mix(.6,.985,l);
-      if(figur){ float s=h<.24?.25:.86;a=mix(vec3(1.),diffuse/max(diffuse.r,max(diffuse.g,diffuse.b)),s)*mix(.4,1.,smoothstep(.12,.4,h));ton=mix(.72,1.,l); }
-      else if(bild)a=vec3(mix(.55,1.,smoothstep(.12,.5,pow(dot(a,vec3(.33)),.45))));else a=vec3(boden?a.g:mix(.9,1.,smoothstep(.1,.5,a.g)));
-      licht=vec3(ton);`) });
+export const kleid = KLEID;
 
-// ---- Bildfilter ----
-// ---- bleistift: Tonwert wird Schraffur, bunte Anteile werden Buntstift ----
-const BLEISTIFT = KOPF + RAUSCH + `uniform vec2 ganzPx;
-float korn(vec2 p){return .55*ns(p*.9)+.45*ns(p*.43+7.);}
-// Strichlage: deckt je nach dicht (0 bis 1) breiter oder schmaler, mit Druck und Korn
-float lage(vec2 p,float w,float ab,float dicht,float k){vec2 r=vec2(cos(w),sin(w));float l=dot(p,vec2(-r.y,r.x)),t=dot(p,r);l+=(ns(vec2(t*.018,l*.05))-.5)*ab*1.1;float n=floor(l/ab),a=abs(fract(l/ab)-.5)*2.;
-  float druck=.55+.45*ns(vec2(t*.03+n*7.3,n*3.1)),b=dicht*1.05;return (1.-smoothstep(b-.32,b+.22,a))*druck*smoothstep(.1,.55,dicht*.9+k-.25);}
-float kanten(vec2 u,float rad){vec4 k0=texture2D(tK,u);float d0=ld(u),l=0.;vec3 n0=vec3(k0.xy*2.-1.,0.);n0.z=sqrt(max(0.,1.-dot(n0.xy,n0.xy)));
-  for(int i=0;i<8;i++){float w=float(i)*.785398;vec2 v=u+vec2(cos(w),sin(w))*px*rad;vec4 k=texture2D(tK,v);float d=ld(v),id=step(.012,abs(k.b-k0.b));
-    l+=max(id,step(.36+d0*.004,abs(d-d0)))*step(d,d0+.07)*step(k.a,.4);
-    if(k0.b>.05){vec3 n=vec3(k.xy*2.-1.,0.);n.z=sqrt(max(0.,1.-dot(n.xy,n.xy)));l+=.42*(1.-id)*step(.36,1.-dot(n,n0));}}
-  return smoothstep(.12,.42,l/8.);}
-void main(){float s=trenn(gl_FragCoord.xy);if(s<0.)discard;vec2 p=(gl_FragCoord.xy-ecke-versatz)/gr,b=gl_FragCoord.xy/gr;float k=korn(b*1.15),k2=korn(p);
-  vec3 blatt=mix(vec3(.93,.915,.87),vec3(.52,.55,.63),wert)*(.965+.06*k)*(1.-.03*ns(b*.012));
-  vec2 z=(vec2(ns(p*.045),ns(p*.045+31.))-.5)*4.2,z2=(vec2(ns(p*.03+63.),ns(p*.03+94.))-.5)*7.;
-  vec4 k0=texture2D(tK,vUv);vec3 f=clamp(texture2D(tF,vUv).rgb,0.,1.);
-  float mx=max(f.r,max(f.g,f.b)),mn=min(f.r,min(f.g,f.b)),bunt=smoothstep(.12,.4,(mx-mn)/max(mx,.01)),dreh=(floor(k0.b*4.9)-2.)*.22;
-  float grau=1.-mix(mx,min(1.,mx*1.12),bunt),g=0.;
-  if(grau>.06)g=lage(p,.82+dreh,6.2,smoothstep(.04,.62,grau),k);if(grau>.36)g=max(g,lage(p+3.,-.72+dreh,6.,smoothstep(.34,.85,grau),k)*.92);if(grau>.6)g=max(g,lage(p,1.62+dreh,4.6,smoothstep(.58,1.,grau),k));
-  g=max(g,smoothstep(.72,1.,grau)*(.55+.4*k));
-  vec3 c=blatt;float satt=(1.-mn/max(mx,.01))*bunt;vec3 ton=f/max(mx,.01);
-  float bs=max(lage(p,.52+dreh,4.4,.35+.6*satt,k),.5*satt*(.45+.7*k));c*=mix(vec3(1.),mix(vec3(1.),ton*.94,.95),bs*smoothstep(.05,.5,satt)*1.05);
-  c=mix(c,vec3(.17,.17,.2)*mix(1.,.6,wert),g*.8);
-  float frei=1.-smoothstep(.5,.8,k0.a),l=kanten(vUv+z*px*gr,1.15*gr)*(.62+.38*ns(p*.06)),l2=kanten(vUv+z2*px*gr,.8*gr)*.42*ns(p*.02+5.);
-  c=mix(c,vec3(.11,.11,.14),max(l,l2)*frei*(.62+.42*k));
-  c=mix(c,blatt*mix(vec3(1.),f,.9),smoothstep(.3,.95,k0.a)*(1.-smoothstep(.97,1.,k0.a)*.15)*(.75+.35*k));
-  // Der Strich läuft zum Blattrand hin aus
-  vec2 B=ganzPx/gr,q=min(b,B-b);float rand=min(q.x,q.y)+(ns(b*.035)-.5)*20.+(ns(vec2((b.x+b.y)*.22,(b.x-b.y)*.012))-.5)*16.;c=mix(blatt,c,smoothstep(13.,21.,rand));
-  if(s<9.*gr){float t=s/gr+(ns(b*.03)-.5)*2.;c=t<5.?blatt:mix(c,vec3(.13,.13,.16),(1.-smoothstep(5.6,7.,abs(t-.0)))*(.6+.4*k));}
-  // Ringbindung am oberen Blattrand
-  float ob=B.y-b.y;if(ob<26.){float r=mod(b.x,34.)-17.;float loch=length(vec2(r,ob-15.));c=mix(c,vec3(.12,.12,.15),1.-smoothstep(4.4,5.4,loch));c=mix(c,vec3(.06)+.62*smoothstep(-2.,1.,-abs(r+.5)+1.2),(1.-smoothstep(1.9,2.7,abs(r)))*step(ob,16.));}
-  gl_FragColor=vec4(c*c*(c*.305+.682)+c*.0125,1.);${AUS}}`;
+tauscheShader({ bias: '1.2', sperre: 'diffuseColor.a', stoff: STOFF });
 
-// ---- Schilder und Tafeln ----
-const SEITE = { '#5aa0f2': '#2a62c8', '#f0553c': '#d23a2c', '#5fd0a8': '#2f9a50' };
-/** Schild einer Einheit: Seite, Lebenspunkte, Zeichen, Rang */
-function schild(g, seite, farbe, lp, zeichen, matt, rg, winkel) {
-  const F = SEITE[farbe] ?? farbe, rn = zufall(lp * 13 + seite.charCodeAt(0));
-  g.globalAlpha = matt ? .6 : 1; const K = [[8, 9], [182, 7], [184, 70], [7, 71]]; g.fillStyle = '#fbf9f2'; g.fillRect(8, 8, 175, 62); schraffur(g, 11, 11, 54, 57, rn, F, 4); strich(g, K, rn, 3.5, '#34343c', true);
-  const Z = seite === 'B' ? [[38, 15], [58, 39], [38, 64], [18, 39]] : [[38, 17], [58, 60], [18, 60]]; g.fillStyle = F; g.beginPath(); for (const p of Z) g.lineTo(...p); g.fill(); strich(g, Z, rn, 3, '#25252c', true);
-  handText(g, lp, zeichen ? 106 : 124, 35, 31, lp < 35 ? '#b8281e' : '#222228', 5.5, rn); if (zeichen) handText(g, zeichen, 163, 36, 24, '#444', 5, rn); strich(g, [[72, 61], [72 + 104 * lp / 100, 61]], rn, 6, F);
-  if (rg) { g.fillStyle = '#fbf9f2'; g.beginPath(); g.arc(228, 40, 31, 0, 7); g.fill(); strich(g, Array.from({ length: 13 }, (_, i) => [228 + 31 * Math.cos(i * .524), 40 + 31 * Math.sin(i * .524)]), rn, 3); g.save(); g.filter = 'grayscale(1) brightness(.45)'; winkel(g, 228, 40, rg); g.restore(); }
-}
-
-/** Übrige Beschriftungen auf der Karte: Text, Hausmarken, Fragezeichen */
-function zeichnung(c, was, s = '?', farbe = '#c9c4ba', ziel = false) {
-  const rn = zufall(String(s).length * 97 + 5); let g = c.getContext('2d');
-  g.clearRect(0, 0, c.width, c.height); g.globalAlpha = 1;
-  if (was === 'text') { handText(g, s, 192, 50, 50, '#fbf9f2', 24, zufall(3)); handText(g, s, 192, 50, 50, '#26262c', 8, zufall(3)); return; }
-  const m = c.width / 2, r = m * .82, L = Array.from({ length: 15 }, (_, i) => [m + r * Math.cos(i * .449), m + r * Math.sin(i * .449)]); g.fillStyle = '#fbf9f2'; g.beginPath(); g.arc(m, m, r, 0, 7); g.fill(); strich(g, L, rn, 5, was === 'frage' ? '#55555c' : (SEITE[farbe] ?? farbe)); handText(g, was === 'frage' ? '?' : s, m, m, m * (s.length > 1 ? .62 : .85), '#2a2a30', 6, rn); return;
-}
-
-/** Anzeige im Zweikampf als Leinwand */
-function tafel(el, u) {
-  let c = el.querySelector('canvas'); if (!c) { c = document.createElement('canvas'); el.append(c); } const F = SEITE[u.farbe] ?? u.farbe, zusatz = u.zusatz ?? '';
-  c.width = 760; c.height = 150; c.style.cssText = 'width:min(380px,94%);height:auto'; const g = c.getContext('2d'), rn = zufall(u.name.length * 31 + 3);
-  g.fillStyle = '#fbf9f2'; g.fillRect(8, 8, 744, 134); strich(g, [[8, 9], [752, 7], [750, 141], [9, 143]], rn, 4, '#34343c', true); const n = (s, x, y, h, d, q = '#26262c') => handText(g, s, x + (gross(s).length * 5.4 - 1.4) * h / 12, y, h, q, d, rn);
-  n(u.name, 26, 40, 32, 5); handText(g, u.lp + ' LP', 660, 40, 32, '#26262c', 5, rn); n(zusatz, 26, 122, 17, 3, '#66666e'); schraffur(g, 26, 72, 706 * u.lp / 100, 24, rn, F, 5); schraffur(g, 26, 72, 706 * u.lp / 100, 24, rn, F, 7); strich(g, [[26, 71], [732, 72], [731, 97], [25, 96]], rn, 3, '#34343c', true);
-}
-
-/** Kleid der Seite: variablen für Menüs und Anzeigen, css für alles Weitere */
-export const kleid = { css: '.quer .gegner+.gegner{border-left:0}.gegner{border-top:0;text-shadow:none}.gegner.treffer{animation:none}.gegner>b,.gegner>span,.gegner>i,.gegner>em{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.gegner{display:block;padding:18px}.quer .gegner+.gegner{display:flex;justify-content:flex-end;align-items:flex-start}.gegner canvas{max-width:100%}' };
+/** Ausgebeulte Kronen: Die Kugeln von macheBewuchs bekommen Knubbel, damit der Umriss wie gekritzelt läuft */
+const knubbel = (bau, k) => () => {
+  const g = bau(), p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color;
+  for (let i = 0; i < p.count; i++) { if (c.getX(i) < .6) continue; const x = p.getX(i), y = p.getY(i), z = p.getZ(i), d = k * (Math.sin(x * 5.1 + y * 2.3) + Math.sin(y * 5.7 + z * 3.1) + Math.sin(z * 5.3 - x * 2.7)); p.setXYZ(i, x + n.getX(i) * d, y + n.getY(i) * d, z + n.getZ(i) * d); }
+  return g;
+};
 
 export function macheStil(werte) {
-  const { leicht } = werte;
-  const FARBE = { laub: '#f4f4f4', laub2: '#ffffff', licht: '#ffffff', nadel: '#dcdcdc', nadel2: '#e8e8e8', busch: '#ffffff', duerr: '#e0e0e0', fels: '#f4f4f4', holz: '#c4c4c4', tot: '#cfcfcf', hut: '#d2d2d2', stiel: '#ffffff' };
-  const g = macheGeruest('bleistift', {
-    seite: SEITE, filter: { dann: BLEISTIFT },
-    lichter: ['#ffffff', '#999999', '#ffffff', '#999999', '#ffffff'],
-    formen: macheBewuchs({ F: FARBE, seiten: 8, kugelstufe: leicht ? 1 : 2,
+  const { W, H, gruen, leicht, spar } = werte, einzeln = W * H === 1, zf = v => v.toFixed(3);
+  const FARBE = { laub: '#f2f2f2', laub2: '#fbfbfb', licht: '#ffffff', nadel: '#dedede', nadel2: '#e8e8e8', busch: '#fbfbfb', duerr: '#c0c0c0', fels: '#f0f0f0', holz: '#b0b0b0', tot: '#b4b4b4', hut: '#c4c4c4', stiel: '#ffffff' };
+  const formen = macheBewuchs({ F: FARBE, seiten: 7, kugelstufe: leicht || spar ? 1 : 2,
     laub: [[0, 3, 0, 1.55], [1.2, 2.5, .35, 1.05], [-1.2, 2.55, .3, 1.1], [.15, 2.35, 1.05, 1.05], [.2, 3.9, -.2, 1]],
-    laub2: [[0, 4, 0, 1.15, 1.2], [.6, 3, .3, 1.05], [-.65, 2.9, .2, 1.05], [0, 2.6, .7, .9]] }),
-  }, werte), { zeit, wert, std, eigen, roh, bodenStoff, aufWeg, macheRuine, HEX, macheLaut } = g;
+    laub2: [[0, 4, 0, 1.15, 1.2], [.6, 3, .3, 1.05], [-.65, 2.9, .2, 1.05], [0, 2.6, .7, .9]] });
+  for (const n of ['laubbaum', 'laubbaum2', 'busch']) formen[n] = knubbel(formen[n], n === 'busch' ? .03 : .06);
+  const papier = rauschbild(), drall = { value: new T.Vector2(1, 0) };
+  const g = macheGeruest('bleistift', { seite: SEITE, filter: { dann: filter(spar) }, tafeln: [papier, papier], zusatz: { drall }, lichter: ['#ffffff', '#ffffff', '#ffffff', '#ffffff', '#ffffff'], weich: leicht ? 0 : 1.8, formen, rauschen: RAUSCH }, werte);
+  const { std, eigen, roh, bodenStoff, aufWeg, macheRuine, HEX, macheLaut, stil } = g, setze = (m, s) => { if (m) m.material = s; }, eigene = [];
+  const wahl = L => L.slice(0, -1).reduceRight((a, f, i) => `t1==${i}?${f.toFixed(3)}:${a}`, L.at(-1).toFixed(3));
 
-  // ---- Boden und Tisch. Reihenfolge der Arten: Ebene, Wald, Gebirge, Sand, Seuche, Wasser, Bauplatz, Ruine, Strasse, Trümmer ----
-  const BODEN = () => HEX('.35') + `vec3 e=vec3(${['1.', '.93', '.95', '1.', '.8', '1.', '.95', '.96', '.86', '.93'].slice(0, -1).reduceRight((a, f, i) => `t1==${i}?${f}:${a}`, '.93')});
-  vec2 z=p*3.1,zi=floor(z),zf=fract(z)-.5;float h=hs(zi+3.),st=0.;zf-=(vec2(hs(zi+7.),hs(zi+11.))-.5)*.4;
-  if(t1==0||t1==1){float k=min(abs(zf.x+zf.y*.5),min(abs(zf.x-.03),abs(zf.x-zf.y*.6+.06)));st=step(abs(zf.y),.2)*step(k,.022)*step(t1==0?.72:.6,h);}
-  if(t1==3)st=step(length(zf),.045+.03*h)*step(.35,h);if(t1==4)st=step(abs(length(zf)-.13-.1*h),.028)*step(.45,h);
-  if(t1==7||t1==9)st=step(abs(max(abs(zf.x+zf.y*.4),abs(zf.y-zf.x*.3))-.12-.08*h),.022)*step(.6,h);if(t1==2)st=step(abs(fract(vP.y*3.4+ns(p*2.)*.9)-.5),.05)*step(.45,ns(p*2.6+4.));
-  float rauh=ns(p*5.);st=max(st*.85,step(gitter,.014+.01*rauh)*.36*step(.22,ns(p*2.2+8.)));if(t1!=t2)st=max(st,step(grenze,.03+.02*rauh)*.55);
-  ${aufWeg(`float u=g.x+(rauh-.5)*.03;if(u<.03){e=vec3(.88);st=max(step(abs(u),.02)*.85,step(gitter,.012)*.3);if(${imStrich('g')})st=.6;}`)}
-  if(vP.y<.34&&(t1==5||t2==5)){float u=abs(fract((vP.y-.14)*11.)-.5);st=max(st,step(.38,u)*.75);e=vec3(1.);}
-  if(st>.05){gDirekt=1.;e=vec3(1.-st*.8);}diffuseColor.rgb=e;`;
-  const boden = () => bodenStoff(BODEN());
-  const wasser = () => eigen({ roughness: .2, flatShading: false }, 'wasser', `vec2 p=vec2(vP.x,-vP.y);vec3 e;` + `float l=abs(fract(p.y*2.2+sin(p.x*2.2+floor(p.y*2.2)*1.9+zeit*.25)*.1)-.5);e=vec3(.95);if(l<.045&&ns(p*vec2(1.1,2.2)+vec2(zeit*.06,3.))>.45){gDirekt=1.;e=vec3(.42);}` + 'diffuseColor.rgb=e;');
-  /** Ersatz für die Stoffe von Schnittkante, Rahmen, Beschriftung und Tisch, in der Reihenfolge von lagetisch() */
+  // ---- Boden und Wasser ----
+  const { merke, UFER, weg: uferWeg } = macheUfer();
+  const boden = () => bodenStoff(HEX('.35') + STRICHE + BODEN({ aufWeg, mittelstrich, wahl, gruen }), UFER);
+  const wasser = () => eigen({ roughness: .2, flatShading: false }, 'wasser', `vec2 p=vec2(vP.x,-vP.y);${STRICHE}${wellen('texture2D(ufer,p/masse+.5).r')}diffuseColor.rgb=vec3(e);gDirekt=tu+2.;`, UFER);
+
+  // ---- Skizzenbuch: ein dickes Blatt mit Bindung an der hinteren Kante, darunter der Tisch mit Stift und Radiergummi ----
+  const TISCH = -1.15, OBEN = -.2;
   function tisch([schnitt, rahmen, marken, platte]) {
-    const setze = (m, s) => { if (m) m.material = s; }, f = ['#9a9a9a', '#e8e8e8', '#c4c4c4', '#4a4a50'];
-    setze(schnitt, eigen({ side: T.DoubleSide, roughness: .2, flatShading: false }, 'schnitt', `float u=abs(vP.x)>abs(vP.z)?vP.z:vP.x,t=-vP.y+(ns(vP.xz*1.3)-.5)*.25;diffuseColor.rgb=t<.1?${lin(f[0])}:t<.5?${lin(f[1])}:${lin(f[2])};`));
-    setze(rahmen, std({ color: '#fbfbfb', flatShading: false }));
-    setze(marken, new T.MeshBasicMaterial({ map: marken.material.map, color: f[3], transparent: true, opacity: .95, depthWrite: false }));
-    setze(platte, eigen({ roughness: .2, flatShading: false }, 'tisch', 'diffuseColor.rgb=vec3(1.);'));
+    setze(schnitt, eigen({ side: T.DoubleSide, roughness: .2, flatShading: false }, 'schnitt', `vec2 p=vec2(abs(vP.x)>abs(vP.z)?vP.z:vP.x,vP.y);${STRICHE}float t=-vP.y+(ns(p*vec2(1.3,.4))-.5)*.3,x=fract(p.x*5.+ns(p*1.7)*1.5),tu=ZUG(abs(x-.5)*.2,.012)*step(t,.3+.8*ns(vec2(floor(p.x*5.),3.)))*.8;tu=max(tu,ZUG(abs(t+.1),.016)*.9);diffuseColor.rgb=vec3(.9);gDirekt=tu;`));
+    if (rahmen) {
+      const sc = rahmen.parent; rahmen.geometry.computeBoundingBox(); const { x, z } = rahmen.geometry.boundingBox.max, b = 1.35, hinten = z + 1.5, R = [[-x - .25, -z - .25], [x + .25, -z - .25], [x + .25, hinten], [-x - .25, hinten]], F = new T.Shape(R.map(q => new T.Vector2(...q)));
+      F.holes.push(new T.Path([[b - x, b - z], [b - x, z - b], [x - b, z - b], [x - b, b - z]].map(q => new T.Vector2(...q))));
+      rahmen.geometry.dispose(); rahmen.geometry = new T.ExtrudeGeometry(F, { depth: OBEN - TISCH, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, TISCH, 0); eigene.push(rahmen.geometry); // Extrude legt die Form in xy, nach der Drehung liegt hinten bei -z
+      const T0 = zf(OBEN - .02), loch = Math.max(8, Math.round(x * 2 / .62)), abst = x * 2 / loch;
+      rahmen.material = eigen({ roughness: .2, flatShading: false }, `blatt${zf(x)},${zf(z)}`, `vec2 p=vP.xz;${STRICHE}float tu=0.,e=1.;vec2 q=abs(p)-vec2(${zf(x - b)},${zf(z - b)});float i=max(q.x,q.y),wo=(ns(p*1.4)-.5)*.05;
+        if(vP.y>${T0}){tu=max(ZUG(abs(i-.17+wo),.02)*.95,ZUG(abs(i-.27-wo),.01)*.6*step(.35,ns(p*.9)));float r=ns(vec2(p.x*.7+p.y*.5,p.y*2.-p.x*.4));tu=max(tu,ZUG(abs(fract((p.x+p.y)*3.)-.5)*.24,.008)*smoothstep(.62,.75,ns(p*.45+9.))*.3);e-=.05*smoothstep(.55,.8,r);
+          vec2 l=vec2((fract(p.x/${zf(abst)}+.5)-.5)*${zf(abst)},p.y+${zf(z + 1.05)});float o=length(l)-.13;e=mix(e,.12,step(o,0.));tu=max(tu,ZUG(abs(o),.018));}
+        else{float y=vP.y*9.+ns(vec2(p.x+p.y,1.)*.7)*.8;tu=ZUG(abs(fract(y)-.5)*.11,.01)*step(.3,ns(vec2((p.x+p.y)*.8,floor(y)*3.)))*.75;e=.93;}
+        diffuseColor.rgb=vec3(e);gDirekt=tu;`);
+      // Drahtbindung: Bögen aus den Löchern um die Kante
+      const D = sammel(), bogen = new T.TorusGeometry(.42, .055, 5, 12, Math.PI * 1.45).rotateZ(-Math.PI * .28).rotateY(Math.PI / 2); for (let i = 0; i <= loch; i++) { const u = (i - loch / 2) * abst; if (Math.abs(u) < x + .1) D.dazu(bogen.clone(), '#9a9aa0', O(u, OBEN - .02, -z - 1.46), false); }
+      const draht = new T.Mesh(D.fertig(), std({ vertexColors: true, flatShading: false })); draht.castShadow = !leicht;
+      // Stift und Radiergummi auf dem Tisch
+      const S = sammel(), L = 9, q = new T.Matrix4().makeRotationY(1.32).setPosition(x + 4.6, TISCH + .42, z * .15), st = (h, f, m) => S.dazu(h, f, q.clone().multiply(m));
+      st(new T.CylinderGeometry(.42, .42, L, 6, 1), '#c9c9c9', O(0, 0, 0, 1, 1, 1, 0, 0, Math.PI / 2)); st(new T.ConeGeometry(.42, 1.5, 6, 1), '#f6f6f6', O(L / 2 + .75, 0, 0, 1, 1, 1, 0, 0, -Math.PI / 2)); st(new T.ConeGeometry(.13, .46, 6, 1), '#303036', O(L / 2 + 1.29, 0, 0, 1, 1, 1, 0, 0, -Math.PI / 2)); st(new T.CylinderGeometry(.43, .43, .7, 10, 1), '#8a8a90', O(-L / 2 - .3, 0, 0, 1, 1, 1, 0, 0, Math.PI / 2));
+      S.dazu(new T.BoxGeometry(2.6, .8, 1.35), '#fbfbfb', O(-x - 3.6, TISCH + .4, z * .45, 1, 1, 1, 0, .5)); S.dazu(new T.BoxGeometry(1.5, .84, 1.4), '#a6a6ac', O(-x - 3.12, TISCH + .4, z * .45 - .26, 1, 1, 1, 0, .5));
+      const zeug = new T.Mesh(S.fertig(), std({ vertexColors: true, flatShading: true })); zeug.castShadow = zeug.receiveShadow = true; sc?.add(draht, zeug); eigene.push(draht.geometry, zeug.geometry, bogen);
+      // Tisch: Maserung in langen Strichen, um das Buch herum ein verwischter Schatten, nach aussen läuft die Zeichnung aus
+      setze(platte, eigen({ roughness: .2, flatShading: false }, `tisch${zf(x)},${zf(z)}`, `vec2 p=vP.xz;${STRICHE}vec2 q=abs(p-vec2(.4,.3))-vec2(${zf(x + .25)},${zf(z + .8)});float d=length(max(q,0.)),nah=smoothstep(13.,2.,d+(ns(p*.35)-.5)*7.),y=p.y*.9+ns(vec2(p.x*.09,p.y*.35))*5.,n=floor(y),br=abs(fract(p.y/5.2+.3)-.5)*5.2;
+        float tu=ZUG(abs(fract(y)-.5)*1.1,.018+.02*ns(p*vec2(.5,2.)))*smoothstep(.4,.55,ns(vec2(p.x*.22+n*5.,n)))*.55;tu=max(tu,ZUG(2.6-br,.03)*.85);diffuseColor.rgb=vec3(1.-.12*nah-.34*exp(-d*1.1));gDirekt=tu*nah;`));
+    }
+    for (const m of [rahmen, platte]) if (m) m.receiveShadow = m === platte;
+    setze(marken, marken && new T.MeshBasicMaterial({ map: marken.material.map, color: '#2c2c33', transparent: true, opacity: .92, depthWrite: false }));
   }
 
-  // ---- Bewuchs ausdünnen und umfärben ----
-  const gras = L => L.filter((_, i) => i % 26 === 0).map(q => { const a = [1.5, 1.5]; q[4] *= a[0]; q[5] *= a[1]; q[8] = new T.Color('#8a8a8a'); return q; });
-  const steine = L => L.filter((_, i) => i % 9 === 0).map(q => { q[4] *= 1.6; q[5] *= 1.4; q[8] = new T.Color('#f0f0f0'); return q; });
-  const mauer = () => eigen({ flatShading: false }, 'mauer', `{float t=.98;if(vColor.r>vColor.g*1.58){vec2 z=vM/vec2(.17,.085);z.x+=.5*mod(floor(z.y),2.);vec2 f=abs(fract(z)-.5);if(max(step(.44,f.y),step(.46,f.x))*step(.5,ns(vM*7.))>.5)t=.6;else t=.9;}diffuseColor.rgb=vec3(t);}`, { vertex: 'vM=vec2(position.x*length(instanceMatrix[0].xyz)+position.z*length(instanceMatrix[2].xyz),position.y*length(instanceMatrix[1].xyz));', kopf: 'varying vec2 vM;', stelle: '#include <color_fragment>' });
+  // ---- Bewuchs: Listen aus karte.js, jede Zeile ein Halm oder Stein, [4] bis [6] Grösse, [8] Farbe ----
+  const gras = L => L.filter((_, i) => i % 30 === 0).map((q, i) => { q[4] *= 1.7; q[5] *= 1.6; q[8] = new T.Color(i % 3 ? '#77777c' : '#4a4a50'); return q; });
+  const steine = L => L.filter((_, i) => i % 8 === 0).map(q => { q[4] *= 1.6; q[5] *= 1.4; q[8] = new T.Color('#f0f0f0'); return q; });
+  const mauer = () => eigen({ flatShading: false }, 'mauer', `{float t=.97-.1*smoothstep(.5,.75,ns(vM*1.7+vP.xz));if(vColor.r>vColor.g*1.58){vec2 z=vM/vec2(.2,.1);z.x+=.5*mod(floor(z.y),2.);vec2 f=abs(fract(z)-.5),g=fwidth(z);float l=max(smoothstep(.42-g.y,.45,f.y),smoothstep(.45-g.x,.48,f.x))*min(1.,.4/max(g.x,g.y));t=.84-.5*l*step(.38,ns(vM*6.));}diffuseColor.rgb=vec3(t);}`, { vertex: 'vM=vec2(position.x*length(instanceMatrix[0].xyz)+position.z*length(instanceMatrix[2].xyz),position.y*length(instanceMatrix[1].xyz));', kopf: 'varying vec2 vM;', stelle: '#include <color_fragment>' });
+  const ruine = macheRuine(mauer, { farben: { rost: 'vec3(.66)', dunkel: 'vec3(.16)', kran: 'vec3(.9)', stahl: 'vec3(.74)' }, schnitt: 'vec3(1.)' });
 
-  // ---- Nebel und letzte bekannte Orte ----
-  const schleier = () => roh('gl_FragColor=vec4(vec3(.3),.62);gKante=vec4(0.);', { transparent: true, depthWrite: false, side: T.DoubleSide });
-  const geist = () => std({ color: '#ffffff',  });
+  // ---- Nebel, letzte bekannte Position, Flächen ----
+  const flaeche = (code, o = {}) => roh(code, { transparent: true, depthWrite: false, side: T.DoubleSide, ...o });
+  const schleier = () => flaeche(`vec2 p=vO.xz;float n=ns(p*.6)*.6+ns(p*1.9)*.4;gl_FragColor=vec4(vec3(mix(.52,.34,wert)-.14*n),.74);gKante=vec4(0.);`);
+  const geist = () => std({ color: '#ffffff' });
+  const flut = () => flutrand(flaeche(`vec2 p=vO.xz;${STRICHE}${FLUTRAND}${wellen('ab')}gKante=vec4(.5,.5,.0165,tu);gl_FragColor=vec4(vec3(e),1.);`, { transparent: false }));
+  const BUNT = { '#ffe08a': '#e8a21c', '#ffc25a': '#e8921c', '#8fe0ff': '#2a8fd0', '#3fa9ff': '#2a78d8', '#ff6a4a': '#d23a2c', '#c9c4ba': '#5a5a62', '#d8d0c0': '#5a5a62', ...SEITE };
+  /** Stoffe, die sonst aus dem Code kommen. Nichts zurückgeben heisst: der gewohnte bleibt */
+  const stoff = (was, normal, w) => {
+    if (was === 'damm') return std({ color: '#e6e6e6' }); if (was === 'mine') return std({ color: '#6a6a70' }); if (was === 'stahl') return std({ color: '#a8a8ae' }); if (was === 'truemmer') return std({ color: '#7a7a80' });
+    if (was === 'wrack') { normal.color.set('#9a9a9a'); return normal; }
+    if (was === 'flut') return flut();
+    if (was === 'geschoss') { normal.color.set(w === 'strahl' ? '#d23a2c' : '#26262c'); return normal; }
+    if (was === 'feld') normal.opacity = Math.min(.5, normal.opacity * 1.5);
+    if (BUNT[w] && 'color' in normal) normal.color.set(BUNT[w]);
+  };
 
   // ---- Wirkungen ----
-  const rauch = bild(256, 256, g => { const rn = zufall(12); g.fillStyle = '#f8f5ec'; for (const [x, y, r] of HAUFEN) { g.beginPath(); g.arc(x * 8, y * 8, r * 8, 0, 7); g.fill(); } g.strokeStyle = '#4a4a52'; for (const [x, y, r] of HAUFEN) kritzel(g, rn, kreis(x * 8, y * 8, r * 7.4, 16, .8 + rn() * .5), 2.6); for (let i = 0; i < 16; i++) kritzel(g, rn, [[96 + i * 6, 190 - (i % 3) * 5], [118 + i * 6, 150 + (i % 4) * 5]], 2.2, 1); });
-  const blitz = bild(256, 256, g => { const rn = zufall(41), S = stern(11, 122, 60, rn); g.fillStyle = '#fbf8ef'; g.beginPath(); for (const q of S) g.lineTo(...q); g.fill(); g.strokeStyle = '#2a2a30'; kritzel(g, rn, S, 4, 3); });
-  const wirkung = schrumpfe({ tone: (c, hell) => c.lerp(new T.Color('#ffffff'), hell ? .8 : .97) });
-  const treffer = bild(256, 256, g => { const rn = zufall(7); const S = stern(13, 124, 62, rn); g.fillStyle = '#fbf8ef'; g.beginPath(); for (const q of S) g.lineTo(...q); g.fill(); g.strokeStyle = '#d23a2c'; for (let i = 0; i < 22; i++) kritzel(g, rn, [[78 + i * 4.6, 168 - (i % 3) * 6], [90 + i * 4.6, 90 + (i % 4) * 7]], 3, 1); g.strokeStyle = '#26262c'; kritzel(g, rn, S, 4.5, 3); for (let i = 0; i < 26; i++) { const w = i / 26 * 6.283; kritzel(g, rn, [[128 + Math.cos(w) * 104, 128 + Math.sin(w) * 104], [128 + Math.cos(w) * 126, 128 + Math.sin(w) * 126]], 2.6, 1); } });
-  const laut = macheLaut(treffer);
+  const rauch = rauchbild(), blitz = feuerbild(41, 13, null), treffer = feuerbild(7, 16, '#d23a2c'), laut = macheLaut(treffer);
+  const wirkung = schrumpfe({ tone: c => c.set('#ffffff') });
+  /** Eigene Uniform ta (Verlauf 0 bis 1) für die beiden Himmelswaffen */
+  const mitVerlauf = (m, t, mehr = {}) => { m.uniforms = { ...m.uniforms, ta: t, ...mehr }; m.fragmentShader = m.fragmentShader.replace('varying vec3 vO;', `uniform float ta;${mehr.fa ? 'uniform vec3 fa;' : ''}varying vec3 vO;`); return m; };
+  /** Satellit: Ein Kreis zieht sich zweimal um das Ziel, dazu Fadenkreuz und Buntstift in der Farbe des Einsatzes */
+  async function satellit(sc, ort, { farbe, dauer }) {
+    const t = { value: 0 }, m = new T.Mesh(new T.PlaneGeometry(8, 8).rotateX(-Math.PI / 2), mitVerlauf(flaeche(`vec2 p=vO.xz;float n=ns(p*1.7)-.5,r=length(p),R=.3+3.1*sqrt(ta),w=atan(p.y,p.x)/6.2832+.5,b=.03+.045*ns(vec2(w*24.,2.));
+      float l=smoothstep(b+.03,b,abs(r+n*.16-R))+.75*smoothstep(b*.6+.03,b*.6,abs(r-n*.3-R*.97))*step(w,ta*1.7);l+=.8*smoothstep(b+.02,b,abs(r+n*.2-R*.55))*step(1.-w,ta*1.5);l+=step(min(abs(p.x+n*.06),abs(p.y+n*.06)),.028)*step(R*.72,r)*step(r,R*1.12);l=clamp(l,0.,1.);
+      float s=step(.74,fract((p.x-p.y)*2.6+n*.4))*step(r,R);gl_FragColor=vec4(mix(fa,vec3(.03,.03,.04),l*.88),max(s,l)*(1.-smoothstep(.75,1.,ta)));gKante=vec4(0.,0.,0.,gl_FragColor.a);`.replace(/\n/g, ''), { depthTest: false }), t, { fa: { value: new T.Color(farbe === '#ff7050' ? '#d23a2c' : farbe === '#8fe0ff' ? '#2a78d8' : farbe === '#d890e0' ? '#8a4ab0' : '#2f9a50') } }));
+    m.position.copy(ort); m.position.y += .25; m.renderOrder = 4; sc.add(m); await dauer(1100, x => { t.value = x; }); m.removeFromParent(); m.geometry.dispose(); m.material.dispose();
+  }
+  /** Orbitalschlag: ein ausradierter Lichtstreifen zwischen Strichbündeln */
+  function orbital(sc, ort) {
+    const t = { value: 1 }, m = new T.Mesh(new T.CylinderGeometry(.75, .75, 40, 20, 1, true), mitVerlauf(roh(`float s=abs(vK),x=vK*7.,z=ns(vec2(vO.y*.35+zeit*7.,floor(x+.5)*3.7)),l=smoothstep(.2,.08,abs(fract(x+.5)-.5+(ns(vec2(vO.y*1.3+zeit*4.,x))-.5)*.25))*smoothstep(.34,.6,s)*step(.36,z);
+      l=max(l,smoothstep(.9,.96,s)*step(.3,ns(vec2(vO.y*.9+zeit*6.,2.))));vec3 e=mix(vec3(1.),mix(${lin('#e88a2a')},${lin('#d23a2c')},s),smoothstep(.45,.8,s)*step(.5,ns(vec2(vO.y*.6+zeit*5.,floor(x*1.6)*2.)))*.85);e=mix(e,vec3(.02,.02,.03),l);if(ns(vec2(vO.y*2.+zeit*4.,vK*4.+9.))>ta*1.2)discard;gKante=vec4(0.,0.,0.,1.);gl_FragColor=vec4(e,1.);`, { side: T.FrontSide }), t));
+    m.material.vertexShader = 'varying vec3 vO;varying float vK;void main(){vO=position;vK=(normalMatrix*normal).x;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}'; m.material.fragmentShader = m.material.fragmentShader.replace('varying vec3 vO;', 'varying float vK;varying vec3 vO;');
+    m.position.copy(ort); m.position.y += 20; sc.add(m);
+    return { auf(x) { m.scale.set(.12 + x * .9, 1, .12 + x * .9); }, ab(x) { t.value = 1 - x; m.scale.x = m.scale.z = 1.02 - x * .5; }, weg() { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } };
+  }
 
-  // ---- Zweikampf ----
-  const steinig = f => 'RPTG'.includes(f), DB = {};
-  const duellBoden = feld => { const F = lin(DB[feld] ?? DB.E ?? '#ffffff'); return eigen({ roughness: .2, side: T.DoubleSide, flatShading: false }, 'duell' + feld, `vec2 p=vec2(vP.x,-vP.y);vec3 e;` + `e=vec3(${feld === 'V' ? '.85' : '1.'});vec2 z=p*vec2(1.5,2.1),zi=floor(z),zf=fract(z)-.5;float h=hs(zi+3.);zf-=(vec2(hs(zi+7.),hs(zi+11.))-.5)*.4;float st=${steinig(feld) ? 'step(abs(max(abs(zf.x+zf.y*.4),abs(zf.y-zf.x*.3))-.1-.08*h),.018)*step(.7,h)' : 'step(abs(zf.y),.22)*step(min(abs(zf.x+zf.y*.5),min(abs(zf.x-.03),abs(zf.x-zf.y*.6+.06))),.016)*step(.55,h)'};if(st>.5&&p.y>-16.){gDirekt=1.;e=vec3(.3);}` + 'diffuseColor.rgb=e;'); };
-  /** Himmel hinter jeder Hälfte; y zählt vom Horizont aufwärts */
+  // ---- Zweikampf und Einzelansicht ----
+  const duellBoden = feld => { const hart = 'RPTGH'.includes(feld), ton = { V: .82, W: .9, P: .86, R: .92, '~': .94 }[feld] ?? 1;
+    return eigen({ roughness: .2, side: T.DoubleSide, flatShading: false }, `duell${feld}${einzeln}${gruen}`, `vec2 p=vec2(vP.x,-vP.y);${STRICHE}${hart || feld === '~' ? '' : 'p.y*=.42;p.x-=p.y*.12;'}float tu=0.,e=${ton.toFixed(2)};${feld === '~' ? `p*=.8;${wellen('9.').replace('float be', 'float te=e;float be').replace(',e=mix', ';e=te*mix')}` : hart ? DUELL.steine('1.1', '.4') + DUELL.punkte('2.3', '.2', 0) : feld === 'S' ? DUELL.punkte('2.2', '.5', 0) : feld === 'V' ? DUELL.punkte('1.3', '.6', 1) : DUELL.halme(einzeln ? '2.2' : '1.75', '.4')}
+      tu*=smoothstep(22.,7.,vP.y);e-=.1*smoothstep(.55,.75,ns(p*vec2(.16,.5)+3.));diffuseColor.rgb=vec3(e);gDirekt=tu${feld === '~' ? '+2.' : ''};`); };
+  /** Himmel hinter jeder Hälfte: zwei Hügelketten, Wolken als Kringel, leicht schraffiert; y zählt vom Horizont aufwärts */
   function himmel(sc, dir) {
-    const o = dir > 0 ? '3.' : '31.', m = new T.Mesh(new T.PlaneGeometry(150, 70), roh(`float y=vO.y+7.;vec2 q=vO.xy;` + `float t=1.,st=0.,g=1.2+2.6*ns(vec2(q.x*.22+${o},1.))+.6*ns(vec2(q.x*.9,4.));if(abs(y-g)<.05+.03*ns(q*3.))st=.75;else if(y<g)t=.86-.1*step(.5,ns(vec2(q.x*.5+y*.5,3.)));else{float n=ns(vec2(q.x*.18+${o},y*.5))+.35*ns(q*.8),w=smoothstep(.012,.0,abs(n-.82)-.004);st=w*.6*step(2.5,y);if(n<.82)t=.93-.1*smoothstep(3.,9.,y)-.25*wert;}gKante=vec4(.5,.5,0.,st>.1?1.:0.);gl_FragColor=vec4(vec3(st>.1?1.-st*.8:t),1.);`)); m.position.set(0, 7, -29); sc.add(m);
+    const o = dir > 0 ? '3.' : '31.', m = new T.Mesh(new T.PlaneGeometry(150, 70), roh(`float y=vO.y+7.;vec2 q=vO.xy;float t=1.,st=0.;${einzeln ? 't=1.-.1*smoothstep(.4,.7,ns(q*.25));' : `
+      float n=ns(vec2(q.x*.15+${o},y*.42))*.66+ns(vec2(q.x*.55+${o},y*1.2))*.34;if(y>2.8){st=(1.-smoothstep(.8,2.2,abs(n-.6)/fwidth(n)))*.6*smoothstep(.3,.5,ns(q*.6));t=n>.6?1.:.93-.12*smoothstep(4.,12.,y);t-=.16*smoothstep(.6,.72,n)*smoothstep(.62,.5,ns(vec2(q.x*.15+${o},(y+1.1)*.42)));}
+      for(int i=0;i<2;i++){float a=float(i),h=2.4-1.2*a+(2.-a*.8)*ns(vec2(q.x*(.16+.1*a)+${o}+a*9.,1.))+.35*ns(vec2(q.x*1.2,a));if(y<h){t=mix(.86,.72,a)+.16*smoothstep(0.,1.6,h-y);st=0.;}st=max(st,(1.-smoothstep(.03,.075,abs(y-h)))*(.55+.4*ns(q*2.)));}`}gKante=vec4(.5,.5,0.,st);gl_FragColor=vec4(vec3(t),1.);`));
+    m.position.set(0, 7, -29); sc.add(m);
+  }
+  let podest = null;
+  /** Wimpel der Einzelansicht: Winkel in Buntstift auf hellem Tuch, sonst gingen sie im Graphit unter */
+  function wimpel(m) {
+    const c = m.material.map.image, g = c.getContext('2d'), D = g.getImageData(0, 0, c.width, c.height), d = D.data; for (let i = 0; i < d.length; i += 4) { const t = Math.min(1, Math.max(0, (d[i] - 43) / 212)); d[i] = 251 - 29 * t; d[i + 1] = 249 - 119 * t; d[i + 2] = 242 - 230 * t; }
+    g.putImageData(D, 0, 0); m.material.map.needsUpdate = true; const alt = m.material; m.material = new T.MeshBasicMaterial({ map: alt.map, side: T.DoubleSide }); alt.dispose();
   }
 
   return {
-    ...g.stil, boden, wasser, tisch, gras, steine, mauer, ruine: macheRuine(mauer, { farben: { rost: 'vec3(.72)', dunkel: 'vec3(.3)', kran: 'vec3(.9)', stahl: 'vec3(.78)' }, schnitt: 'vec3(1.)' }), schleier, geist, wirkung, laut, rauch, blitz, duellBoden, himmel,
-    schild, zeichnung, tafel, grasStoff: () => new T.MeshBasicMaterial({ side: T.DoubleSide }),
-    weg() { g.stil.weg(); rauch.dispose(); blitz.dispose(); treffer.dispose(); },
+    ...stil, boden, wasser, tisch, merke, gras, steine, mauer, ruine, schleier, geist, stoff, wirkung, laut, rauch, blitz, satellit, orbital, duellBoden, himmel, schild, zeichnung, tafel, grasStoff: () => new T.MeshBasicMaterial({ side: T.DoubleSide }),
+    raster: [0x26262c, .28], sockel: '#fbfbfb', vitrine({ dreh }) { podest = dreh; },
+    male(...a) {
+      if (podest) { drall.value.set(Math.cos(podest.rotation.y), Math.sin(podest.rotation.y)); const t = podest.children.find(m => m.geometry?.type === 'PlaneGeometry' && m.material.isMeshStandardMaterial && m.material.map); if (t) wimpel(t); }
+      stil.male(...a);
+    },
+    weg() { stil.weg(); uferWeg(); for (const f of eigene) f.dispose(); for (const t of [papier, rauch, blitz, treffer]) t.dispose(); },
   };
 }
