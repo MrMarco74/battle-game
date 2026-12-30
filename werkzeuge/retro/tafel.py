@@ -1,6 +1,6 @@
 """Macht aus den Zahlenfeldern von rendern.py Pixelbilder nach festen Palettenregeln und packt sie in Bildtafeln.
 Aufruf: python3 werkzeuge/retro/tafel.py <ordner mit den npz> [bogen.png]
-Schreibt ansicht/stile/retro/tafel.png + tafel.json (Karte) und gross.png (Einzelansicht)."""
+Schreibt ansicht/stile/retro/tafel.png + tafel.json (Karte) gross.png (Einzelansicht), gang.png (Schritte, Rotoren) und duell.png (Gegenüberstellung)."""
 import json, os, re, sys
 import numpy as np
 from PIL import Image
@@ -96,13 +96,15 @@ def ding(n, i, d):
     for dy, dx in NB4: kante |= (schieb(Z, dy, dx, 0) - Z > 5) & schieb(k, dy, dx, False)
     nw = k & ~(schieb(k, 1, 0, False) & schieb(k, 0, 1, False)); rgb = np.clip(rgb * np.where(kante & k, .62, 1)[..., None] + nw[..., None] * 18, 0, 255); q = saeubern(quant(rgb, reihen + ['schwarz']), k); q = np.where(d[f'lack{i}'][..., 1] > .35, NR['rot'][3], q); return np.where(k, q, -1)
 
-BILDER, GROSS = [], []
+BILDER, GROSS, GANG, DUELL = [], [], [], []
 for f in sorted(os.listdir(ROH)):
     if not f.endswith('.npz'): continue
-    n = f[:-4]; d = {k: np.nan_to_num(v.astype(float), posinf=0, neginf=0) if v.dtype.kind == 'f' else v for k, v in np.load(f'{ROH}/{f}').items()}; ax, ay, z = int(d['ax']), int(d['ay']), int(d['anzahl']); gross = n.endswith('_gross'); u = n.removesuffix('_gross'); ist = u in MENSCH + MASCHINE + PFLANZE
+    n = f[:-4]; d = {k: np.nan_to_num(v.astype(float), posinf=0, neginf=0) if v.dtype.kind == 'f' else v for k, v in np.load(f'{ROH}/{f}').items()}; ax, ay, z = int(d['ax']), int(d['ay']), int(d['anzahl']); gross = n.endswith('_gross'); duell = n.endswith('_duell'); gang = n[-1] if n[-6:-1] == '_gang' else ''; u = re.sub('_(gross|duell|gang.)$', '', n); ist = u in MENSCH + MASCHINE + PFLANZE
     for i in range(z):
-        q = einheit(u, i, d, gross) if ist else ding(n, i, d); sch = None if gross else schattenmaske(d, i, q.shape, 8 if n.startswith(('berg', 'grat')) else 3); name = f'{u}_{i}' if z > 1 else n
-        if ist and u in FLIEGER and not gross:
+        q = einheit(u, i, d, gross or duell) if ist else ding(u, i, d); sch = None if gross or duell or u in FLIEGER and gang else schattenmaske(d, i, q.shape, 8 if n.startswith(('berg', 'grat')) else 3); name = f'{u}_{i}' if z > 1 else n
+        if duell: DUELL.append((u, *rahmen(q, None, ax, ay)))
+        elif gang: GANG.append((f'{u}_{i}_{gang}', *rahmen(q, sch, ax, ay)))
+        elif ist and u in FLIEGER and not gross:
             BILDER.append((name, *rahmen(q, None, ax, ay))); y, x = np.nonzero(sch); b = np.where(sch, SCHATTEN, LEER)[y.min():y.max() + 1, x.min():x.max() + 1]; BILDER.append((name + 's', b, ax - x.min(), ay - y.min()))
         else: (GROSS if gross else BILDER).append((name, *rahmen(q, sch, ax, ay)))
 def packe(L, breite):
@@ -114,7 +116,7 @@ def packe(L, breite):
         T[y:y + bh, x:x + bw] = b; orte[n] = [x, y, bw, bh, int(ax), int(ay)]; x += bw; h = max(h, bh)
     return T[:y + h], dict(sorted(orte.items()))
 V = {}
-for name, L, br in (('tafel', BILDER, 1024), ('gross', GROSS, 1024)):
+for name, L, br in (('tafel', BILDER, 1024), ('gross', GROSS, 1024), ('gang', GANG, 1024), ('duell', DUELL, 1024)):
     if not L: continue
     T, V[name] = packe(L, br); Image.fromarray((T * 3).astype('u1'), 'L').save(f'{AUS}/{name}.png', optimize=True); print(name, len(L), T.shape, os.path.getsize(f'{AUS}/{name}.png') // 1024, 'KB')
     if len(sys.argv) > 2:

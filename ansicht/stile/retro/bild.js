@@ -57,10 +57,10 @@ export class Flaeche {
   punkt(x, y, c) { x -= this.ox; y -= this.oy; if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.p[y * this.w + x] = c; }
   kasten(x, y, w, h, c) { x -= this.ox; y -= this.oy; const a = Math.max(0, x), b = Math.min(this.w, x + w); if (b > a) for (let j = Math.max(0, y); j < Math.min(this.h, y + h); j++) this.p.fill(c, j * this.w + a, j * this.w + b); }
   /** Bild aus der Tafel mit dem Fuß auf (x, y). tiefe/grenze: nur wo der Boden nicht weiter vorn liegt */
-  setze(T, name, x, y, { lack = null, schatten = true, koerper = true, tiefe = null, schreib = null, grenze = 0, tw = 0, lut = null, punkte = 0, bis = 999 } = {}) {
+  setze(T, name, x, y, { lack = null, schatten = true, koerper = true, tiefe = null, schreib = null, grenze = 0, tw = 0, lut = null, punkte = 0, von = 0, bis = 999 } = {}) {
     const o = T.orte[name]; if (!o) return false; const [sx, sy, w, h, ax, ay] = o, P = this.p, Q = T.p, S = LUT.schatten; x = Math.round(x) - ax; y = Math.round(y) - ay;
     const X = x - this.ox, Y = y - this.oy, a = Math.max(0, -X), b = Math.min(w, this.w - X), H = Math.min(h, bis);
-    for (let j = Math.max(0, -Y); j < H && Y + j < this.h; j++) {
+    for (let j = Math.max(von, -Y); j < H && Y + j < this.h; j++) {
       let q = (sy + j) * T.w + sx + a, z = (Y + j) * this.w + X + a, d = tiefe ? (y + j) * tw + x + a : 0;
       for (let i = a; i < b; i++, q++, z++, d++) {
         const c = Q[q]; if (c === LEER || (tiefe && tiefe[d] > grenze)) continue;
@@ -88,4 +88,4 @@ export async function ladeTafel(name) {
   const c = document.createElement('canvas'); c.width = b.width; c.height = b.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data, p = new Uint8Array(c.width * c.height); for (let i = 0; i < p.length; i++) p[i] = Math.round(d[i * 4] / 3); b.close?.();
   return { w: c.width, h: c.height, p, orte: orte[name] };
 }
-export { NR, SCHWARZ, HELL };
+export { NR, SCHWARZ, HELL, LEER };

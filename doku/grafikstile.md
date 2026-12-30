@@ -267,12 +267,13 @@ Beide erfüllen dieselbe Schnittstelle wie das 3D-Gegenstück (`zeige`, `nebel`,
 | `bild.js` | Fläche aus Farbnummern, Sechseckmaß (48 × 28 Punkte je Schritt), Bilder setzen, Zahlen und kleine Schrift |
 | `boden.js` | malt die Karte aus den Geländebuchstaben, reine Rechnung ohne Browser, gleiche Karte gibt gleiches Bild |
 | `ansicht.js`, `wirkung.js` | Karte, Einheiten, Bedienung, Schüsse und Explosionen |
+| `duell.js` | Gegenüberstellung im Kampf: zwei Schirme, Trupp nach Lebenspunkten, Himmel und Kulisse passend zum Feld |
 | `pult.js`, `vitrine.js` | Bedienpult mit Lagebild und Bild der Einheit, Einzelansicht |
-| `tafel.png`, `gross.png`, `tafel.json` | Bildtafeln: Farbnummern als Graustufen, dazu Ort und Fußpunkt jedes Bildes |
+| `tafel.png`, `gross.png`, `gang.png`, `duell.png`, `tafel.json` | Bildtafeln (Karte, Großbild, Schrittbilder, Seitenansicht): Farbnummern als Graustufen, dazu Ort und Fußpunkt jedes Bildes |
 
 - Gezeichnet wird nur in Farbnummern. Nebel, Nacht, Schatten, Lack und Treffer sind Tabellen von Nummer zu Nummer, nie Mischfarben.
 - Vergrößert wird nur ganzzahlig, der Browser glättet nichts (`image-rendering: pixelated`).
 - Tafeln neu bauen: `blender -b -t 3 -P werkzeuge/retro/rendern.py -- <ordner>` rendert die eigenen Modelle, `python3 werkzeuge/retro/tafel.py <ordner>` ordnet
   jeden Punkt einer Farbreihe zu, zieht Umrisse und packt. Eine neue Einheit braucht Bilder in sechs Richtungen, `tests/retro.test.js` prüft das.
 - Ein neuer Geländebuchstabe gehört in `KLASSE` (`boden.js`) und `LAND` (`pult.js`).
-- Noch ohne Wirkung: „Gegenüberstellung im Kampf“. Die Gefechte laufen auf der Karte.
+- `duell.png` lädt nur, wenn „Gegenüberstellung im Kampf“ an ist. Fehlt sie, läuft das Gefecht auf der Karte. Alle Bilder blicken nach rechts, die rechte Seite wird gespiegelt.

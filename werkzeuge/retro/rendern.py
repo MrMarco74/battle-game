@@ -146,7 +146,7 @@ def grat(b, i):
     (dx, dy) = [(1, 0), (.5, -.87), (-.5, -.87)][i]; G = [(dx * t + b.r.uniform(-3, 3), dy * t + b.r.uniform(-2, 2), q, 14) for t, q in ((-16, 21), (-5, 27), (6, 23), (16, 25))]; hoehen(b, zacken(G, .2, i * 2.1 + 1), 34, 34)
 EIGEN = dict(berg=(berg, 5), grat=(grat, 3), ruinen=(ruine, 8), schutt=(schutt, 4), sperre=(sperre, 1), hafen=(hafen, 1), damm=(damm, 1), wrack=(wrack, 1), schiffswrack=(schiffswrack, 1), riff=(riff, 2), bau=(grube, 1))
 
-def lackiere(m, zmax, schwelle):
+def lackiere(m, zmax, schwelle, seitlich=False):
     """Grundfarbe und Parteilack jedes Stoffs als eigene Ausgaben, Glut leuchtet."""
     nt = m.node_tree; b = next((k for k in nt.nodes if k.type == 'BSDF_PRINCIPLED'), None); N = nt.nodes.new; L = nt.links.new
     glut = m.name.startswith('glut'); a1 = N('ShaderNodeOutputAOV'); a1.aov_name = 'grund'; a2 = N('ShaderNodeOutputAOV'); a2.aov_name = 'lack'
@@ -164,27 +164,58 @@ def lackiere(m, zmax, schwelle):
     geo = N('ShaderNodeNewGeometry'); s1 = N('ShaderNodeSeparateXYZ'); L(geo.outputs['Normal'], s1.inputs[0]); s2 = N('ShaderNodeSeparateXYZ'); L(geo.outputs['Position'], s2.inputs[0])
     def ab(q, w):
         r = N('ShaderNodeMath'); r.operation = 'GREATER_THAN'; r.inputs[1].default_value = w; L(q, r.inputs[0]); return r.outputs[0]
-    r = N('ShaderNodeMath'); r.operation = 'MULTIPLY'; L(ab(s1.outputs[2], .62), r.inputs[0]); L(ab(s2.outputs[2], zmax * schwelle), r.inputs[1]); L(r.outputs[0], c.inputs[0])
+    r = N('ShaderNodeMath'); r.operation = 'MULTIPLY'; L(ab(s1.outputs[2], -.3 if seitlich else .62), r.inputs[0]); L(ab(s2.outputs[2], zmax * schwelle), r.inputs[1]); L(r.outputs[0], c.inputs[0])
 
-def szene(name, winkel, breite, hoehe, laden, schwelle=0, rund=False, fest=False, faktor=1):
+LAEUFER = dict(kundschafter='trupp', pionier='trupp', sturm='trupp', spinne='drei', greifer='drei', jaeger='trab', leger='trab', abwehr='trab', geschuetz='trab', schreiter='trab', roboter='zwei', ranke='schlange', peitsche='schlange', urbaum='schlange', roller='rolle',
+  hubschrauber='rotor', drohne='rotor', samen='rotor')
+def regung(typ, bild):
+    """Bewegungsbild 1 oder 2: Beine schwingen gegengleich, Ranken schlängeln, Kugel und Rotoren drehen. Vorn ist +x."""
+    art = LAEUFER[typ]; vz = 1 if bild == 1 else -1; netze = [o for o in bpy.context.scene.objects if o.type == 'MESH']; bpy.context.view_layer.update()
+    if art == 'rotor':
+        for o in netze:
+            if not o.name.startswith('rotor'): continue
+            m = o.matrix_world.copy(); c = m.translation.copy(); o.matrix_world = mathutils.Matrix.Translation(c) @ mathutils.Matrix.Rotation(math.radians(30 * bild), 4, 'Z') @ mathutils.Matrix.Translation(-c) @ m
+        bpy.context.view_layer.update(); return
+    W = []
+    for o in netze: v = np.zeros(len(o.data.vertices) * 3); o.data.vertices.foreach_get('co', v); m = np.array(o.matrix_world); W.append((o, m, v.reshape(-1, 3) @ m[:3, :3].T + m[:3, 3]))
+    A = np.vstack([w[2] for w in W]); mi, ma = A.min(0), A.max(0); c = (mi + ma) / 2; g = ma - mi
+    for o, m, v in W:
+        if art == 'rolle':
+            if o.name.startswith('boden'): continue
+            a = math.radians(24 * bild); x, z = v[:, 0] - c[0], v[:, 2] - c[2]; v[:, 0] = c[0] + x * math.cos(a) + z * math.sin(a); v[:, 2] = c[2] - x * math.sin(a) + z * math.cos(a)
+        else:
+            x, y, h = v[:, 0] - c[0], v[:, 1] - c[1], (v[:, 2] - mi[2]) / g[2]; unten = np.clip(1 - h / dict(trupp=.42, zwei=.5, drei=.7, trab=.62, schlange=.45)[art], 0, 1)
+            if art == 'schlange': v[:, 1] += np.sin(x / g[0] * 9 + vz * 1.6) * unten * g[1] * .07; v[:, 0] += np.cos(y / g[1] * 9 + vz * 1.6) * unten * g[0] * .05
+            else:
+                seite = dict(trupp=np.sin(y / g[1] * 22), zwei=np.sign(y), trab=np.sign(x * y), drei=np.sign(np.sin(3 * np.arctan2(y, x) + .5)))[art] * vz
+                v[:, 0] += seite * unten * g[0] * dict(trupp=.07, zwei=.24, trab=.11, drei=.1)[art]; v[:, 2] += np.maximum(0, seite) * unten * g[2] * .07
+        i = np.linalg.inv(m); o.data.vertices.foreach_set('co', (v @ i[:3, :3].T + i[:3, 3]).ravel()); o.data.update()
+    bpy.context.view_layer.update()
+
+def szene(name, winkel, breite, hoehe, laden, schwelle=0, rund=False, fest=False, faktor=1, art='', EL=EL, bild=0):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     S = bpy.context.scene; S.render.engine = 'CYCLES'; S.cycles.device = 'CPU'; S.cycles.use_denoising = False; S.cycles.samples = 10; S.render.film_transparent = True
     S.cycles.pixel_filter_type = 'BOX'; S.cycles.filter_width = 1; S.cycles.max_bounces = 3; S.view_settings.view_transform = 'Raw'; S.render.threads_mode = 'FIXED'; S.render.threads = 3
     laden(); netze = [o for o in S.objects if o.type == 'MESH']; halt = bpy.data.objects.new('halt', None); S.collection.objects.link(halt)
     for o in [o for o in S.objects if o.parent is None and o != halt]: o.parent = halt
-    bpy.context.view_layer.update(); pk = []
-    for o in netze:
-        m = np.array(o.matrix_world); v = np.zeros(len(o.data.vertices) * 3); o.data.vertices.foreach_get('co', v); v = v.reshape(-1, 3); e = np.zeros(len(o.data.edges) * 2, int); o.data.edges.foreach_get('vertices', e); e = e.reshape(-1, 2)
-        L = [v] + [v[e[:, 0]] * (1 - t) + v[e[:, 1]] * t for t in (.25, .5, .75)]; c = np.zeros(len(o.data.polygons) * 3); o.data.polygons.foreach_get('center', c); pk.append(np.vstack([*L, c.reshape(-1, 3)]) @ m[:3, :3].T + m[:3, 3])
-    P = np.vstack(pk); mi, ma = P.min(0), P.max(0); mitte = np.array([0, 0, 0.]) if fest else np.array([(mi[0] + ma[0]) / 2, (mi[1] + ma[1]) / 2, mi[2]]); P = P - mitte
+    bpy.context.view_layer.update()
+    def punkte():
+        pk = []
+        for o in netze:
+            m = np.array(o.matrix_world); v = np.zeros(len(o.data.vertices) * 3); o.data.vertices.foreach_get('co', v); v = v.reshape(-1, 3); e = np.zeros(len(o.data.edges) * 2, int); o.data.edges.foreach_get('vertices', e); e = e.reshape(-1, 2)
+            L = [v] + [v[e[:, 0]] * (1 - t) + v[e[:, 1]] * t for t in (.25, .5, .75)]; c = np.zeros(len(o.data.polygons) * 3); o.data.polygons.foreach_get('center', c); pk.append(np.vstack([*L, c.reshape(-1, 3)]) @ m[:3, :3].T + m[:3, 3])
+        return np.vstack(pk)
+    P = punkte(); mi, ma = P.min(0), P.max(0); mitte = np.array([0, 0, 0.]) if fest else np.array([(mi[0] + ma[0]) / 2, (mi[1] + ma[1]) / 2, mi[2]]); P = P - mitte
     dreh = lambda p, w: np.stack([p[:, 0] * math.cos(w) - p[:, 1] * math.sin(w), p[:, 0] * math.sin(w) + p[:, 1] * math.cos(w), p[:, 2]], 1)
     alle = [dreh(P, math.radians(w)) for w in winkel]; auf = np.array([0, math.sin(EL), math.cos(EL)])
     px = 1. if fest else max(max(np.ptp(q[:, 0]) for q in alle) / breite, max(np.ptp(q @ auf) for q in alle) / hoehe)
-    px /= faktor; n = max(1, math.ceil(max(np.abs(q[:, 0]).max() for q in alle) / px)); lo = min((q @ auf).min() for q in alle) / px; hi = max((q @ auf).max() for q in alle) / px
+    px /= faktor
+    if bild: regung(name, bild); P = punkte() - mitte; alle = [dreh(P, math.radians(w)) for w in winkel] # Maßstab und Fußpunkt bleiben die der Ruhestellung
+    n = max(1, math.ceil(max(np.abs(q[:, 0]).max() for q in alle) / px)); lo = min((q @ auf).min() for q in alle) / px; hi = max((q @ auf).max() for q in alle) / px
     ZB, ZH = 2 * n + 6, math.ceil(hi - lo) + 6; AX, AY = ZB // 2, math.ceil(hi) + 3; F = max(ZB, ZH)
     S.render.resolution_x, S.render.resolution_y = ZB * SS, ZH * SS
     for m in list(bpy.data.materials):
-        if m.use_nodes: lackiere(m, ma[2] - mi[2], schwelle)
+        if m.use_nodes: lackiere(m, ma[2] - mi[2], schwelle, art == '_duell')
     w = bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True; bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = (.74, .8, .9, 1); bg.inputs[1].default_value = .75
     l = bpy.data.lights.new('s', 'SUN'); l.energy = 5.5; l.angle = .03; so = bpy.data.objects.new('s', l); so.rotation_euler = (math.radians(38), math.radians(-32), 0); S.collection.objects.link(so)
     k = bpy.data.cameras.new('k'); k.type = 'ORTHO'; ko = bpy.data.objects.new('k', k); S.collection.objects.link(ko); S.camera = ko; ko.rotation_euler = (math.pi / 2 - EL, 0, 0); bpy.context.view_layer.update()
@@ -203,7 +234,7 @@ def szene(name, winkel, breite, hoehe, laden, schwelle=0, rund=False, fest=False
         al = roh['licht'][..., 3:]; deck = al.mean((1, 3)); mit = lambda z: (z[..., :3] * al).sum((1, 3)) / np.maximum(al.sum((1, 3)), 1e-5); h = SS // 2
         p = dreh(P, a); q = p + sonne * (p[:, 2] / -sonne[2])[:, None] if name not in FLIEGER else p * (1, 1, 0); s = q @ R3; s2 = np.unique(np.stack([np.round((s[:, 0] / px + AX) * 2), np.round((AY - s[:, 1] / px) * 2)], 1).astype(int), axis=0)
         erg.update({f'licht{i}': mit(roh['licht'] / np.maximum(al, 1e-4)), f'grund{i}': mit(roh['grund']), f'lack{i}': mit(roh['lack']), f'norm{i}': mit(roh['norm']), f'deck{i}': deck[..., 0], f'tiefe{i}': (weit - np.where(al[:, h, :, h, 0] > .5, roh['tiefe'][:, h, :, h, 0], weit)) / px, f'schatten{i}': s2})
-    np.savez_compressed(f'{ZIEL}/{name}{"_gross" if faktor > 1 else ""}.npz', anzahl=len(winkel), ax=AX, ay=AY, **{k: (v.astype('f2') if v.dtype.kind == 'f' else v.astype('i2')) for k, v in erg.items()}); print('FERTIG', name, ZB, ZH, flush=True)
+    np.savez_compressed(f'{ZIEL}/{name}{art or ("_gross" if faktor > 1 else "")}.npz', anzahl=len(winkel), ax=AX, ay=AY, **{k: (v.astype('f2') if v.dtype.kind == 'f' else v.astype('i2')) for k, v in erg.items()}); print('FERTIG', name, ZB, ZH, flush=True)
 
 glb = lambda n: (lambda: bpy.ops.import_scene.gltf(filepath=f'{Q}/{n}_leicht.glb'))
 R6 = [0, 60, 120, 180, 240, 300]
@@ -212,5 +243,15 @@ jobs = [(n, lambda n=n, b=b: szene(n, R6, min(b * GR, 56), HOEHE.get(n, 46) * GR
 jobs += [(n + '_gross', lambda n=n, b=b: szene(n, [300, 240], b, HOEHE.get(n, 46), glb(n), LACK.get(n, .5), faktor=96 / b)) for n, b in EIN.items()]
 jobs += [(n, lambda n=n, q=q: szene(n, q[2], q[0], q[1], glb(n))) for n, q in {**BAU, **NATUR}.items()]
 jobs += [(f'{n}_{i}', lambda n=n, f=f, i=i: szene(f'{n}_{i}', [0], 0, 0, lambda: f(Bau(i * 7 + 3), i), fest=True)) for n, (f, z) in EIGEN.items() for i in range(z)]
+# Bewegungsbilder für die Karte
+jobs += [(f'{n}_gang{k}', lambda n=n, k=k: szene(n, R6, min(EIN[n] * GR, 56), HOEHE.get(n, 46) * GR, glb(n), LACK.get(n, .5), art=f'_gang{k}', bild=k)) for n in LAEUFER for k in (1, 2)]
+# Duellbilder: flach von der Seite, Blick nach rechts; die Gegenseite wird im Spiel gespiegelt
+FLACH = math.radians(13); GROB = dict(landkreuzer=128, schreiter=104, urbaum=112, herz=92, traeger=132, schwarmtraeger=128, zerstoerer=124, kreuzer=124, landungsboot=104, ponton=104, uboot=112, bomber=112, bombendrohne=104, abfangjaeger=92, haubitze=94, belagerer=94)
+SEITLICH = dict(panzer=.4, raketen=.52, flak=.44, haubitze=.42, landkreuzer=.46, gelaende=.42, landungsboot=.42, roboter=.66, geschuetz=.46, abwehr=.46, berger=.45, belagerer=.45, spinne=.62, uboot=.46, tauchdrohne=.5, abfangjaeger=.36, abfangdrohne=.4) # von der Seite: ab dieser Höhe Parteilack
+jobs += [(n + '_duell', lambda n=n: szene(n, [336], GROB.get(n, 84), 118 if n in GROB else 72, glb(n), SEITLICH.get(n, LACK.get(n, .5) + .1), art='_duell', EL=FLACH)) for n in EIN]
+KULISSE = dict(kiefer=(52, 92, [0]), kiefer2=(50, 88, [0]), laubbaum=(74, 78, [0]), laubbaum2=(62, 84, [0]), totbaum=(60, 80, [0]), busch=(32, 24, [0]), trockenbusch=(30, 22, [0]), pilze=(40, 40, [0]), fels=(70, 56, [0]), felsnadel=(54, 84, [0]), felsplatte=(84, 50, [0]))
+jobs += [(n + '_duell', lambda n=n, q=q: szene(n, q[2], q[0], q[1], glb(n), art='_duell', EL=FLACH)) for n, q in KULISSE.items()]
+jobs += [(n + '_duell', lambda n=n, q=q: szene(n, q[2], 116, 96, glb(n), art='_duell', EL=FLACH)) for n, q in BAU.items() if n != 'sprengkopf']
+jobs += [(f'{n}_{i}_duell', lambda n=n, i=i: szene(f'{n}_{i}', [0], 0, 0, lambda: EIGEN[n][0](Bau(i * 7 + 3), i), fest=True, faktor=2, art='_duell', EL=FLACH)) for n, L in dict(ruinen=(0, 1, 3, 4), hafen=(0,)).items() for i in L]
 for n, f in jobs:
     if (not nur or n in nur) and not (not nur and os.path.exists(f'{ZIEL}/{n}.npz')): f()

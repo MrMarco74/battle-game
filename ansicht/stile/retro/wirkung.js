@@ -12,10 +12,13 @@ export function feuer(F, x, y, r, t, keim = 1) {
     const h = d + kalt; if (t > .55 && ((a + b) & 1) && d > 1.25 - t) continue; F.punkt(x + a, y + b, h < .38 ? HE : h < .62 ? GE[1] : h < .84 ? GE[0] : h < 1 ? RO[3] : h < 1.2 ? RO[1] : h < 1.45 ? E[0] : S[1]);
   }
 }
-/** Eine Rauchkugel, zum Ende hin gerastert. farben: dunkel, mittel, hell */
-export function rauch(F, x, y, r, t, farben = [S[1], S[2], S[3]]) {
-  const n = Math.ceil(r); x = Math.round(x); y = Math.round(y);
-  for (let b = -n; b <= n; b++) for (let a = -n; a <= n; a++) { const d = Math.hypot(a, b) / r + zu(a + x, b) * .14; if (d >= 1 || (t > .35 && (a + b + y & 1)) || (t > .7 && (a - b + x & 3))) continue; F.punkt(x + a, y + b, d > .78 ? farben[0] : b - a * .6 < -r * .25 ? farben[2] : farben[1]); }
+/** Rauchballen aus vier Kugeln, zum Ende hin gerastert. farben: dunkel, mittel, hell; k: gleiche Zahl, gleiche Form */
+export function rauch(F, x, y, r, t, farben = [S[1], S[2], S[3]], k = 0) {
+  const n = Math.ceil(r * 1.2), K = [0, 1, 2, 3].map(i => { const w = i * 1.7 + zu(k, i) * 1.4, e = i ? r * (.36 + t * .16) : 0, q = r * (i ? .42 + zu(k, i + 9) * .22 : .68); return [Math.cos(w) * e, Math.sin(w) * e * .8, q]; }); x = Math.round(x); y = Math.round(y);
+  for (let b = -n; b <= n; b++) for (let a = -n; a <= n; a++) {
+    if ((t > .35 && (a + b + y & 1)) || (t > .7 && (a - b + x & 3))) continue; let d = 9, m = null; for (const c of K) { const e = ((a - c[0]) ** 2 + (b - c[1]) ** 2) / (c[2] * c[2]); if (e < d) { d = e; m = c; } } if (d >= 1) continue;
+    const l = ((b - m[1]) + (a - m[0]) * .6) / m[2] + (b / r) * .35; F.punkt(x + a, y + b, l > .5 ? farben[0] : l < -.42 ? farben[2] : farben[1]);
+  }
 }
 export const WEISS = [NR.wasser[4], NR.wasser[5], NR.wasser[6]], STAUB = [E[3], E[4], E[5]], GIFT = [NR.violett[0], NR.violett[1], NR.violett[2]], HELLRAUCH = [S[4], S[5], S[6]];
 /** Fliegende Trümmer auf Wurfbahnen */

@@ -8,6 +8,7 @@ import { Flaeche, ladeTafel, zahl, mitte, kante, SECHSECK, ring, RICHTUNG, NACHB
 import { maleBoden } from './boden.js';
 import { feuer, rauch, truemmer, blitz, GESCHOSS, WEISS, STAUB, GIFT, HELLRAUCH } from './wirkung.js';
 import { machePult, blech } from './pult.js';
+import { macheDuell } from './duell.js';
 
 export const WAFFE = { kundschafter: 'mg', gelaende: 'mg', flak: 'mg', panzer: 'kanone', roboter: 'kanone', raketen: 'rakete', hubschrauber: 'rakete', geschuetz: 'rakete', sturm: 'mg', haubitze: 'kanone', belagerer: 'kanone', ranke: 'dorn', roller: 'dorn', pflanze: 'dorn', peitsche: 'dorn', samen: 'dorn', sporen: 'sporen', zerstoerer: 'kanone', kreuzer: 'kanone', traeger: 'mg', schwarmtraeger: 'mg', kanonenboot: 'kanone', schwimmdrohne: 'kanone', uboot: 'torpedo', tauchdrohne: 'torpedo', abfangjaeger: 'mg', abfangdrohne: 'mg', bomber: 'rakete', bombendrohne: 'rakete', landkreuzer: 'kanone', schreiter: 'strahl', urbaum: 'dorn' };
 const LEICHT = new Set(['kundschafter', 'pionier', 'sturm', 'gelaende', 'spinne', 'jaeger', 'drohne', 'leger', 'greifer', 'hubschrauber', 'samen', 'ranke', 'roller', 'peitsche', 'abfangjaeger', 'abfangdrohne', 'bomber', 'bombendrohne']);
@@ -27,7 +28,7 @@ const GRUND = tonung('#1c2016', .34); // dunkler Stand unter Einheiten an Land: 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16);
 let tafel = null; const holeTafel = () => (tafel ??= ladeTafel('tafel').catch(e => { tafel = null; throw e; }));
 
-export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende = z => (z.phase === 1 ? 'A' : 'B'), ton = () => {}, titel = u => u.typ, raender = () => ({ oben: 0, unten: 0 }) }) {
+export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende = z => (z.phase === 1 ? 'A' : 'B'), ton = () => {}, titel = u => u.typ, gelaende = {}, raender = () => ({ oben: 0, unten: 0 }) }) {
   const W = zustand.breite, H = zustand.hoehe, [KW, KH] = kante(W, H), eltern = canvas.parentElement, gruen = !!(zustand.gruen ?? (zustand.partei && Object.values(zustand.partei).includes('P')));
   const einheiten = new Map(); let T = null, stand = zustand, nebelBild = null, gruppen = [], linien = [], boden = null, bodenArt = '';
   const drin = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
@@ -219,7 +220,7 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende
     if (ziel) { const k = Math.min(1, d * .007); vx += (ziel[0] - vx) * k; vy += (ziel[1] - vy) * k; if (Math.hypot(ziel[0] - vx, ziel[1] - vy) < .6) { [vx, vy] = ziel; ziel = null; } bildAlt = true; }
     const tk = Math.floor(uhr / 260); if (tk !== takt) { takt = tk; if (folgt && !ps.size) { const u = frei.u, o = frei.o; raenderNeu(); if (frei.u > u || frei.o > o) mitteEigene(); } // Leisten öffnen sich erst nach der Übersicht
       if (boden?.wasser) { glanz = tk % 4; palette(); bildAlt = true; } if (linien.length || gruppen.length || [...einheiten.values()].some(e => e.flug || e.tief)) bildAlt = true; }
-    if (steht || !T || !bildAlt) return; bildAlt = false; const t0 = performance.now(); male(); last = last * .9 + (performance.now() - t0) * .1; pult.zeichne({ vx, vy, w: breit * dpr / z, h: hoch * dpr / z });
+    if (steht || !T || !bildAlt) return; bildAlt = false; const t0 = performance.now(); if (duell.an) { duell.male(uhr); last = last * .9 + (performance.now() - t0) * .1; return; } male(); last = last * .9 + (performance.now() - t0) * .1; pult.zeichne({ vx, vy, w: breit * dpr / z, h: hoch * dpr / z });
   }
 
   // ---- Schnittstelle ----
@@ -241,8 +242,8 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende
   /** Eine Wirkung über ms Millisekunden: tu(F, t) malt */
   const wirke = async (ms, tu) => { let t = 0; const w = q => tu(q, t); wirkungen.add(w); await dauer(ms, v => { t = v; }); wirkungen.delete(w); };
   const text = (x, y, s, farbe, gr = 1) => { const [a, b] = mitte(x, y), n = nummer(farbe), k = Math.max(1, Math.round((gr > 1.2 ? 24 : 18) * dpr / (7 * z))); return wirke(950, (q, t) => { if (t < .8 || Math.floor(t * 40) & 1) q.text(cl(a, q.ox + 40, q.ox + q.w - 40), Math.round(b - 26 - 14 * Math.min(1, t * 1.6)) - 7 * k, s, n, { s: k }); }); };
-  const wolke = (x, y, r, ms, farben, steig = 10) => wirke(ms, (q, t) => rauch(q, x + t * 4, y - t * steig, r * (.5 + t * .6), t, farben));
-  let keim = 1; const knall = (x, y, r, ms = 420) => { const k = keim++; wirke(ms, (q, t) => feuer(q, x, y, r, t, k)); }, schrott = (x, y, m = 16) => { const k = keim++; wirke(800, (q, t) => truemmer(q, x, y, t, k, m)); };
+  let keim = 1; const wolke = (x, y, r, ms, farben, steig = 10) => { const k = keim++; return wirke(ms, (q, t) => rauch(q, x + t * 4, y - t * steig, r * (.5 + t * .6), t, farben, k)); };
+  const knall = (x, y, r, ms = 420) => { const k = keim++; wirke(ms, (q, t) => feuer(q, x, y, r, t, k)); }, schrott = (x, y, m = 16) => { const k = keim++; wirke(800, (q, t) => truemmer(q, x, y, t, k, m)); };
   const spritzer = (x, y) => { for (let i = 0; i < 4; i++) wolke(x + (i - 1.5) * 4, y - i * 3, 7 - i, 700 + i * 90, WEISS, 14); };
   const nass = (x, y) => '~M'.includes(stand.gelaende[y]?.[x] ?? 'E');
 
@@ -262,6 +263,13 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende
     await dauer(420, t => { b.vx = Math.round(Math.sin(t * 40) * 3 * (1 - t)); b.vy = Math.round(Math.cos(t * 33) * 2 * (1 - t)); }); e.vx = e.vy = b.vx = b.vy = 0; await dauer(700);
   }
 
+  // ---- Gegenüberstellung, auf Wunsch statt der Nahansicht auf der Karte ----
+  let gross = false; const duell = macheDuell({ eltern, pal: () => pal, dauer, ton, lack, flug: FLUG, gruen, raender: () => { raenderNeu(); return { oben: frei.o, unten: frei.u }; } });
+  const kaempfer = (u, e) => {
+    const bau = stand.gebaeude.find(g => g.x === u.x && g.y === u.y)?.art, feld = bau === 'hafen' ? 'N' : bau ? 'H' : stand.geflutet && stand.flut?.[u.y][u.x] === '#' ? '~' : stand.gelaende[u.y][u.x], g = gelaende[bau === 'bunker' ? 'B' : feld], r = u.rang ?? rang(u);
+    return { id: u.id, typ: u.typ, seite: u.seite, lager: lager(u), wer: u, lp: u.lp, feld, bau, tief: !!e.tief, name: titel(u), zusatz: [r ? RAENGE[r] : '', g ? g.name + (g.deckung ? `, Deckung ${g.deckung}` : '') : ''].filter(Boolean).join(' · ') };
+  };
+
   /** Spielt Ereignisse ab dem Zustand „vorher“ ab. melde(ereignis) beschreibt den Schritt, davor hält an, solange etwas anderes läuft. */
   async function spiele(vorher, ereignisse, melde, davor) {
     abbruch = false; tempo = 1; markiere(); zeige(vorher); const U = new Map(vorher.einheiten.map(u => [u.id, { ...u }])), innen = new Map(vorher.einheiten.filter(u => u.in !== null).map(u => [u.id, u.in])), bau = (x, y) => stand.gebaeude.find(g => g.x === x && g.y === y);
@@ -280,7 +288,12 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende
         case 'verschwunden': melde?.(v); if (!e) break; blicke(u.x, u.y); await dauer(450, t => { e.blass = t; }); weg(v.id); break;
         case 'hinterhalt': schau(v); ton('treffer'); await text(u.x, u.y, 'Hinterhalt!', rotT, 1.4); break;
         case 'eingestiegen': melde?.(v); weg(v.id); innen.set(v.id, v.in); lp(v.in); ton('befehl'); await text(u.x, u.y, 'Eingestiegen', gruenT); break;
-        case 'angriff': { const q = U.get(v.ziel), b = einheiten.get(v.ziel); melde?.(v); if (!e || !b) break; const w = WAFFE[u.typ] ?? (u.seite === 'B' ? 'strahl' : 'kanone'); e.tief = false; await kampf(e, b, w, () => { lp(v.ziel, v.lp); text(q.x, q.y, '−' + v.schaden, '#ffb070', 1.5); }, schussKlang(u.typ, w), trefferKlang(q.typ)); break; }
+        case 'angriff': { const q = U.get(v.ziel), b = einheiten.get(v.ziel); melde?.(v); if (!e || !b) break; const w = WAFFE[u.typ] ?? (u.seite === 'B' ? 'strahl' : 'kanone'); 
+          if (gross && !abbruch) {
+            const f = ereignisse[i + 1], bleibt = f?.art === 'angriff' && [f.id, f.ziel].sort().join() === [v.id, v.ziel].sort().join(), a = kaempfer(u, e), c = kaempfer(q, b); blicke(q.x, q.y); richte(e, b.x - e.x, b.y - e.y); e.tief = false;
+            try { await duell.zeige(a, c, w, v.lp, { bleibt, getroffen: () => lp(v.ziel, v.lp) }); break; } catch (x) { duell.schluss(); console.warn('Gegenüberstellung lädt nicht', x); } // ohne Bildtafel weiter auf der Karte
+          }
+          e.tief = false; await kampf(e, b, w, () => { lp(v.ziel, v.lp); text(q.x, q.y, '−' + v.schaden, '#ffb070', 1.5); }, schussKlang(u.typ, w), trefferKlang(q.typ)); break; }
         case 'zerstoert': {
           schau(v); nah(); const [x, y] = mitte(v.x, v.y), hoehe = e?.flug ?? 0; ton(endeKlang(u?.typ ?? v.typ)); knall(x, y - hoehe, 24, 750); schrott(x, y - hoehe, 26); await dauer(140); weg(v.id); if (v.wrack) stand.wracks = [...stand.wracks, { x: v.x, y: v.y, typ: v.typ ?? u?.typ, wert: v.wrack }];
           for (let k = 0; k < 7; k++) { const a = x + Math.random() * 26 - 13, b = y - Math.random() * 16; k < 4 ? knall(a, b, 11, 420) : 0; wolke(a, b, 8 + Math.random() * 5, 1000 + k * 130, undefined, 26); await dauer(80); } if (nass(v.x, v.y)) spritzer(x, y); text(v.x, v.y, 'Zerstört', rotT, 1.5); await dauer(900); break;
@@ -346,8 +359,8 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende
   return {
     zeige, nebel, markiere, spiele, uebersicht, blicke, nacht(an, sofort) { nt = an ? 1 : 0; if (sofort) n = nt; palette(); bildAlt = true; },
     set aufTipp(f) { aufTipp = f; }, get bps() { return bps; }, /** Rechenzeit je Bild in Millisekunden */ get last() { return last; },
-    set gross(ja) { /* Kämpfe laufen in diesem Stil auf der Karte */ }, halte(ja) { steht = ja; bildAlt = true; }, schneller() { tempo = 2.5; }, ueberspringe() { abbruch = true; }, bereit: () => bereit,
+    set gross(ja) { gross = ja; if (ja) duell.lade(); }, halte(ja) { steht = ja; bildAlt = true; }, schneller() { tempo = 2.5; }, ueberspringe() { abbruch = true; }, bereit: () => bereit,
     punkt(x, y) { const [a, b] = mitte(x, y), r = eltern.getBoundingClientRect(); return [r.left + breit / 2 + (a - vx) * z / dpr, r.top + hoch / 2 + (b - vy) * z / dpr]; },
-    weg() { tot = true; beo.disconnect(); pult.weg(); },
+    weg() { tot = true; beo.disconnect(); pult.weg(); duell.weg(); },
   };
 }
