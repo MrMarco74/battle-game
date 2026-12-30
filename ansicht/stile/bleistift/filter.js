@@ -76,7 +76,7 @@ void main(){float s=trenn(gl_FragCoord.xy);if(s<0.)discard;
   // gezeichnete Striche des Bodens, dann Umrisse
   c=mix(c,graphit,strich*(1.-.5*radier)*(1.-hof*.5)*clamp(1.35-zahn*.75,0.,1.)*.92);
   float frei=1.-smoothstep(.4,.8,direkt);
-  c=mix(c,mix(vec3(.1,.1,.125),vec3(.03,.03,.05),wert),max(smoothstep(.1,.34,l1)*(.7+.4*r.a),smoothstep(.12,.4,l2)*.5*smoothstep(.25,.6,r.a))*frei*clamp(1.25-zahn*.5,0.,1.)*mix(.75,1.,aus)*(1.-figur*mix(.5,.15,aus)));
+  c=mix(c,mix(vec3(.1,.1,.125),vec3(.03,.03,.05),wert),max(smoothstep(.04,.5,l1)*(.7+.4*r.a),smoothstep(.06,.55,l2)*.5*smoothstep(.25,.6,r.a))*frei*clamp(1.25-zahn*.5,0.,1.)*mix(.75,1.,aus)*(1.-figur*mix(.5,.15,aus)));
   c=mix(c,min(vec3(1.),blatt*mix(1.,1.32,wert))*mix(vec3(1.),pow(f,vec3(mix(.64,.56,wert))),.94)*(1.05-.12*zahn),smoothstep(.36,.95,direkt)*(1.-smoothstep(.97,1.,direkt)*.06));
   // Zweikampf und Einzelansicht sind je ein Blatt: Der Strich läuft zum Rand aus, oben sitzt die Bindung
   if(ist>.5){vec2 b=gl_FragCoord.xy/gr,B=ganzPx/gr,v=min(b,B-b);vec4 k=texture2D(farben,b/256.*.7);float rand=min(v.x,v.y)+(k.g-.5)*16.+(texture2D(farben,vec2((b.x+b.y)*.004,(b.x-b.y)*.0002)).r-.5)*22.;c=mix(blatt,c,smoothstep(12.,20.,rand));
