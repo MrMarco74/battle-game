@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29-orbital-probe",
- "stand": "4daa943fe9",
+ "stand": "12285585a9",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -29,11 +29,11 @@ self.BATTLE = {
   ],
   [
    "app/app.js",
-   "1990b2c2b561f4d0e555a49152434e356334452ebd44bfa2211241d7c3531247"
+   "a12f1caa9d4cc841a2043a2c23681df5ee422c6471896eddbd128e9b575f3e63"
   ],
   [
    "app/clips.js",
-   "67f7d0f2ec3d56de23d21ab3102d158f82b56887ad66ee8a880de73471bb3cfd"
+   "3d9ddf0c57366ff87a87058ea6d0188408c754e30f3584bdaf35830488e488da"
   ],
   [
    "app/denker.js",
@@ -53,7 +53,7 @@ self.BATTLE = {
   ],
   [
    "app/missionen.js",
-   "73376afb3d8cb5551f6b85dd776c95828cb351259be45f815b308dab3ee504ba"
+   "111548f0da047cbfb5b8ab1019be3c537dd5d9fc531c2c0d37fe454adf7c41be"
   ],
   [
    "app/pwa.js",

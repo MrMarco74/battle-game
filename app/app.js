@@ -758,7 +758,7 @@ function missionsende() {
   const neu = nachSieg(k, k.mission, belohne(nachMission(k.stand, z, k.reserve, k.mission), m.preis), bilanzVon(z, 'A')), n = naechste(neu, MISSIONEN);
   merke(neu);
   if (einmal(m.filmSieg, () => { musik(stueck()); missionsende(); })) return;
-  const amEnde = clipNachMission(m, MISSIONEN); if (amEnde && faellig(amEnde)) { const q = p; return clip(amEnde).then(() => { if (p === q) zeigeSieg(); }); }
+  const amEnde = clipNachMission(m); if (amEnde && faellig(amEnde)) { const q = p; return clip(amEnde).then(() => { if (p === q) zeigeSieg(); }); }
   zeigeSieg();
   function zeigeSieg() {
   erzaehle(`<h2>▲ ${m.name}: geschafft</h2><p>${GRUND[z.grund]} Runde ${z.runde}.</p>${absaetze(m.sieg)}${m.neben ? `<p><b>Belohnung:</b> ${m.lohn}</p>` : ''}${z.fund?.gesichert ? `<p><b>Gesichert:</b> ${FUNDTEXT[m.datei]}</p>` : ''}${mannschaft('Kommen mit', neu.stand.kader.filter(u => rang(u) > 0))}${gedenken({ gefallene: z.gefallene.filter(g => g.seite === 'A') })}`,
