@@ -6,7 +6,8 @@ import { KOPF, AUS } from './gemeinsam/filter.js';
 import { schrumpfe, splitter } from './gemeinsam/wirkung.js';
 import { macheGeruest } from './gemeinsam/geruest.js';
 import { FUGEN, wuerfel, saeulen, wurf } from './voxel/wuerfel.js';
-import { EINHEITEN, HAEUSER, FORMEN, BAUM, bewuchs } from './voxel/figuren.js';
+import { GRUEN } from './gemeinsam/sonderplaene.js';
+import { SONDER, EINHEITEN, HAEUSER, FORMEN, BAUM, bewuchs } from './voxel/figuren.js';
 import { ausrichten, ruinenNetz } from './voxel/ruinen.js';
 import { schneidbar } from './gemeinsam/ruine.js';
 import { gelaende, farben, breit, HOCH, WASSER } from './voxel/gelaende.js';
@@ -92,7 +93,8 @@ export function macheStil(werte) {
   const falte = (f, art, licht, v) => () => { const b = wuerfel(v); f(b); return b.fertig(n => n === 'glut' ? glut[licht] ??= std({ color: 0, emissive: licht, emissiveIntensity: 1 }) : wuerfelstoff(art)); };
   const formen = {};
   Object.entries(EINHEITEN).forEach(([n, f], i) => { formen[n] = falte(f, 'figur', i < 20 ? '#ffb02e' : '#e6ff5a'); });
-  for (const [n, f] of Object.entries(HAEUSER)) formen[n] = falte(f, 'haus', '#ffd05e');
+  for (const [n, f] of Object.entries(SONDER.EINHEITEN)) formen[n] = falte(f, 'figur', GRUEN.has(n) ? '#e6ff5a' : '#ffb02e');
+  for (const [n, f] of Object.entries({ ...HAEUSER, ...SONDER.HAEUSER })) formen[n] = falte(f, 'haus', '#ffd05e');
   for (const [n, f] of Object.entries(bewuchs(FARBEN))) formen[n] = falte(f, 'baum', '#ffffff', BAUM);
   const g = macheGeruest('voxel', {
     seite: SEITE, filter: { ...(spar ? {} : { erst: ERST }), dann: DANN },
@@ -113,7 +115,7 @@ export function macheStil(werte) {
   /** Boden und Wasser aus saeulen(). d: Kanten eines Würfels, x0: Versatz quer in Würfeln */
   const saeulenStoff = (name, [dx, dy, dz], x0 = 0, stark = 1) => zusatz(eigen({ vertexColors: true, roughness: .2 }, 'boden' + name, `{vec3 c=vColor.rgb,q=vec3(vP.x/${zf(dx)}+${zf(x0)},vP.y/${zf(dy)},vP.z/${zf(dz)});float nass=step(.0001,abs(vW.x)),f=fuge(q,vN,.24,.13);
     if(nass>.5){float w=vW.y;f=1.+.16*(hs(floor(vec2(q.x,q.z-vN.z*.5))+3.)-.5)*(1.-smoothstep(.25,.7,max(fwidth(q.x),fwidth(q.z))));vec3 a=abs(fract(q)-.5),b=max(fwidth(q),vec3(1e-4));float r=max(vN.y,0.)*max(smoothstep(.5-.09-b.x,.5,a.x),smoothstep(.5-.09-b.z,.5,a.z));c=mix(c,vec3(.75,.95,1.),r*.2*(1.-smoothstep(.2,.6,max(b.x,b.z))));float nah=1.-smoothstep(.12,.4,max(b.x,b.z));c*=vN.y>.5?1.+w*(.8+1.4*nah):mix(.92,.62,nah);c=mix(c,vec3(.85,.97,1.),smoothstep(.055,.085,w)*.35*max(vN.y,0.));gDirekt=.25*step(.5,vN.y);}
-    else{f*=vN.y>.5?1.:.8;}diffuseColor.rgb=c*f;}`, { vertex: `vN=normal;vW=vec2(0.);if(abs(ecke.y)>.00001){float w=welle(ecke.xy*${zf(.125 / dz)})*${zf(stark)};vW=vec2(1.,w);transformed.y+=w*ecke.z;}`, kopf: 'varying vec3 vN;varying vec2 vW;', stelle: '#include <color_fragment>' }), WELLE);
+    else{f*=vN.y>.5?1.:.8;}diffuseColor.rgb=c*f;}`, { vertex: `vN=normal;vW=vec2(0.);if(abs(ecke.y)>.00001){float w=welle(ecke.xy*${zf(.125 / dz)})*${zf(stark)};vW=vec2(1.,w);transformed.y+=w*ecke.z;}`, kopf: 'varying vec3 vN;varying vec2 vW;', stelle: '#include <color_fragment>', nass: 'abs(vW.x)>.0001' }), WELLE);
 
   // ---- Boden: jedes Feld aus Würfelsäulen, das Wasser gehört dazu ----
   const land = einzeln ? null : gelaende({ ...werte, spar: spar || leicht }), boden = () => saeulenStoff('land', [VX, HOCH, .125], .5), unsichtbar = () => { const m = std(); m.visible = false; return m; };
@@ -162,7 +164,7 @@ export function macheStil(werte) {
     { vertex: 'vM=(instanceMatrix*vec4(position,1.)).xyz;vN=normalize(mat3(instanceMatrix)*normal);vU=position.y*length(instanceMatrix[1].xyz);', kopf: 'varying vec3 vM,vN;varying float vU;', stelle: '#include <color_fragment>' });
   const teile = {};
   /** Mine und Panzersperre als kleine Modelle */
-  const form = was => { if (!FORMEN[was]) return null; if (!teile[was]) { const b = wuerfel(KLEIN); FORMEN[was](b); teile[was] = merke(b.netz()); } return new T.Mesh(teile[was], wuerfelstoff('form')); };
+  const form = was => { const f = FORMEN[was] ?? SONDER.FORMEN[was]; if (!f) return null; if (!teile[was]) { const b = wuerfel(KLEIN); f(b); teile[was] = merke(b.netz()); } return new T.Mesh(teile[was], wuerfelstoff('form')); };
 
   // ---- Nebel, letzte bekannte Position, eigene Stoffe ----
   const schleier = () => roh(`vec2 q=vO.xz/vec2(${zf(VX)},.125)+vec2(.5,0.),z=floor(q),b=floor(q/2.);float n=ns(b*.16+vec2(zeit*.06,3.)),h=hs(z);vec3 e=mix(mix(${lin('#6d768e')},${lin('#8790a8')},floor(n*4.)/3.),mix(${lin('#1b2340')},${lin('#2a345a')},floor(n*4.)/3.),wert)*fuge(vec3(q.x,0.,q.y),vec3(0.,1.,0.),.2,.1);gl_FragColor=vec4(e,.7+.08*h);gKante=vec4(0.);`, { transparent: true, depthWrite: false, side: T.DoubleSide });

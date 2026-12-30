@@ -1,4 +1,5 @@
 // Einheiten, Gebäude und Bewuchs aus Würfeln. Masse und Namen der beweglichen Teile wie in den Modelldateien, damit Grösse und Bewegung passen.
+import { sonderplaene, wuerfelHand } from '../gemeinsam/sonderplaene.js';
 import { S, wurf } from './wuerfel.js';
 
 const D = '#2f333d', D2 = '#4a505e', M = '#7b8292', H = '#eef0ea', GLAS = '#7fd8f2', GELB = '#ffc83a', ROT = '#e8432e', HAUT = '#f0bd92', HOLZ = '#8a5a34', KISTE = '#c08a4e', GR = '#5fae3c', GR2 = '#3f8630', GR3 = '#86cf4c', ROSA = '#ff7fb0', LILA = '#a25fd0', KNOCHEN = '#f4e6c0';
@@ -190,3 +191,6 @@ export const FORMEN = {
   mine: b => { b.teil('mine'); for (const [x, z] of [[-.36, .2], [.36, .24], [0, -.34]]) b.turm(x, z, 0, .0625, .19, D).turm(x, z, .0625, .125, .13, D2).kiste(x - .0625, x + .0625, .125, .1875, z - .0625, z + .0625, ROT); },
   sperre: b => { b.teil('sperre'); for (const i of [-1, 0, 1]) { const x = i * .46, z = i ? .1 : -.16; for (const [p, q] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) b.stab([x + p * .2, 0, z + q * .2], [x, .25, z], M, 2).stab([x, .25, z], [x + p * .16, .44, z + q * .16], '#b9bfca', 1); } },
 };
+
+/** Sondereinheiten, Schiffe, Sondergebäude, Hafen und Sprengkopf nach den gemeinsamen Plänen */
+export const SONDER = sonderplaene(wuerfelHand, S, { D, D2, M, H, GLAS, GELB, ROT, GR, GR2, HOLZ, BLUETE: ROSA, BETON, DACH });

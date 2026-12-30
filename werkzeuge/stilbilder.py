@@ -22,8 +22,9 @@ def stellung(g, einh=(), geb=(), **k):
     es = [dict({'in': None}, id=f'e{i}', typ=t, seite=s[0], freund=len(s) > 1, x=x, y=y, lp=lp, ep=ep) for i, (t, s, x, y, lp, ep) in enumerate(einh)]
     return dict(dict(breite=len(g[0]), hoehe=len(g), gruen=False, gelaende=g, gebaeude=[dict(art=a, seite=s, x=x, y=y) for a, s, x, y in geb], einheiten=es, wracks=[], minen=[], sperren=[], ziel=None, phase=1, runde=1), **k)
 
-def mission(n, einh, **k):
-    z = lade(f'missionen/{n}.json')
+def mission(n, einh, ordner='missionen', **k):
+    """einh None: die Startaufstellung der Karte"""
+    z = lade(f'{ordner}/{n}.json'); einh = einh if einh is not None else [(e['typ'], e['seite'], e['x'], e['y'], 100, 0) for e in z['einheiten']]
     return dict(stellung(z['gelaende'], einh), gruen=z.get('gruen', False), gebaeude=[dict(dict(seite=None), **g) for g in z['gebaeude']], **k)
 
 # Jede Geländeart als Block, dazu Übergänge und jedes Bauwerk in allen Farben
@@ -46,6 +47,16 @@ NACHT = [('panzer', 'A', 4, 8, 100, 1), ('kundschafter', 'A', 5, 9, 100, 0), ('g
 SPUREN = [dict(id='x1', typ='roboter', seite='B', x=3, y=4), dict(id='x2', typ='geschuetz', seite='B', x=6, y=3)]
 STELLUNGEN = dict(sperren=[dict(x=5, y=8), dict(x=6, y=8)], minen=[dict(x=4, y=9, seite='A'), dict(x=7, y=9, seite='B')], wracks=[dict(x=3, y=8, typ='panzer'), dict(x=8, y=8, typ='jaeger')])
 bunkerkarte = lambda: stellung(['E' * 12] * 14, [('kundschafter', 'A', 5, 10, 100, 0), ('greifer', 'B', 6, 6, 80, 0), ('pionier', 'A', 3, 10, 100, 0)], [('bunker', 'A', 5, 10), ('bunker', 'B', 6, 6), ('bunker', None, 8, 10), ('zentrum', 'A', 3, 6)], **STELLUNGEN)
+# Sondereinheiten und Sondergebäude, Schiffe und Häfen, der Sprengkopf. Der Urbaum steht hier neben den anderen, obwohl eine Partie höchstens zwei davon hat
+SONDER = [('landkreuzer', 'A', 8, 11, 90, 6), ('panzer', 'A', 7, 12, 100, 0), ('sturm', 'A', 9, 12, 100, 0), ('schreiter', 'B', 6, 9, 70, 3), ('jaeger', 'B', 7, 8, 100, 0), ('urbaum', 'AF', 10, 10, 100, 0), ('ranke', 'AF', 11, 11, 100, 0), ('roboter', 'B', 5, 10, 100, 0)]
+FLOTTE = [('traeger', 'A', 8, 14, 100, 3), ('zerstoerer', 'A', 7, 11, 80, 0), ('landungsboot', 'A', 7, 14, 100, 0), ('hubschrauber', 'A', 6, 13, 100, 0), ('panzer', 'A', 6, 17, 100, 0), ('schwarmtraeger', 'B', 7, 8, 100, 0), ('kreuzer', 'B', 8, 11, 60, 1), ('ponton', 'B', 6, 9, 100, 0), ('drohne', 'B', 8, 9, 100, 0)]
+def sonder(z, bau=()):
+    """Weist den Sondergebäuden ihre Seite zu"""
+    for g in z['gebaeude']: g.update(dict(bau).get((g['x'], g['y']), {}))
+    return z
+kronwerk = lambda L: sonder(mission('kronwerk', L, 'karten'), {(9, 13): dict(seite='A', bau=dict(seite='A', bis=4)), (4, 4): dict(seite='B'), (2, 12): dict(art='mutterbaum', seite='A', freund=True)})
+insel = lambda L: mission('inselmeer', L, 'karten', meer=True)
+kopf = lambda **k: dict(sprengkopf=dict(dict(x=7, y=0, traeger=None, stand=0, seite=None, rest=None), **k))
 def damm(voll):
     z = lade('missionen/m9.json'); d = next(g for g in z['gebaeude'] if g['art'] == 'damm')
     return dict(z=mission('m9', [('panzer', 'A', 3, d['y'] + 3, 100, 0), ('roboter', 'B', 8, d['y'] + 2, 100, 0)], flut=z['flut'], geflutet=voll), blick=(d['x'], d['y'] + 3), zoom=.75)
@@ -66,12 +77,18 @@ SZENEN = {
     'nacht': dict(z=mission('n2', NACHT), blick=(5, 7), zoom=.66, nacht=True),
     'nebel': dict(z=mission('m7', G7), blick=(5, 7), zoom=.66, nebel=2, spuren=SPUREN),
     'nebel_nacht': dict(z=mission('n2', NACHT), blick=(5, 7), zoom=.66, nacht=True, nebel=2, spuren=SPUREN),
+    'kronwerk': dict(z=kronwerk(None), blick=(6, 9), zoom=1), 'sonder': dict(z=kronwerk(SONDER), blick=(8, 11), zoom=.45), 'sonder_bauten': dict(z=kronwerk(SONDER), blick=(6, 10), zoom=.75),
+    'inselmeer': dict(z=insel(None), blick=(6, 10), zoom=1), 'flotte': dict(z=insel(FLOTTE), blick=(7, 12), zoom=.55), 'flotte_nacht': dict(z=insel(FLOTTE), blick=(7, 12), zoom=.55, nacht=True),
+    'sprengkopf': dict(z=mission('p5', None, **kopf()), blick=(9, 7), zoom=1), 'sprengkopf_nah': dict(z=mission('p5', None, **kopf()), blick=(8, 2), zoom=.45),
+    'festung': dict(z=mission('p5', None, **kopf(x=5, y=11, stand=2, rest=2, seite='A')), blick=(5, 11), zoom=.5), 'nullpunkt': dict(z=mission('p5', [('panzer', 'A', 9, 8, 60, 0), ('jaeger', 'B', 2, 5, 50, 0)], **kopf(x=5, y=11, stand=2, rest=0, seite='A', gezuendet=True)), blick=(6, 10), zoom=.7),
     'flutzone': damm(False), 'flut': damm(True),
     'satellit': dict(z=mission('m7', G7), blick=(5, 8), zoom=.6, lauf=[dict(art='satellit', einsatz='aufklaerung', seite='A', x=5, y=7)], bis=700),
     'orbital_ziel': dict(z=mission('m7', G7), blick=(5, 8), zoom=.6, lauf=[dict(art='satellit', einsatz='orbital', seite='B', x=5, y=8)], bis=700),
     'orbital': dict(z=mission('m7', G7), blick=(5, 8), zoom=.6, lauf=[dict(art='einschlag', seite='B', x=5, y=8, treffer=[])], bis=1300),
     'kampf': dict(z=mission('m7', G7), blick=(5, 9), zoom=.5, lauf=[dict(art='angriff', id='e1', ziel='e9', schaden=45, lp=55)], bis=1720),
     'zweikampf': dict(DUELL, bis=1750), 'zweikampf_nacht': dict(DUELL, bis=1750, nacht=True),
+    'zweikampf_sonder': dict(z=kronwerk(SONDER), blick=(7, 10), zoom=.5, gross=True, bis=1750, lauf=[dict(art='angriff', id='e0', ziel='e3', schaden=40, lp=30)]), 'zweikampf_urbaum': dict(z=kronwerk(SONDER), blick=(7, 10), zoom=.5, gross=True, bis=1750, lauf=[dict(art='angriff', id='e5', ziel='e3', schaden=40, lp=30)]),
+    'zweikampf_schiff': dict(z=insel(FLOTTE), blick=(7, 11), zoom=.5, gross=True, bis=1750, lauf=[dict(art='angriff', id='e1', ziel='e6', schaden=30, lp=30)]), 'zweikampf_traeger': dict(z=insel(FLOTTE), blick=(7, 11), zoom=.5, gross=True, bis=1750, lauf=[dict(art='angriff', id='e5', ziel='e0', schaden=30, lp=70)]),
     'einzel_mensch': dict(einzel='panzer', farbe='#5aa0f2', rang=2), 'einzel_maschine': dict(einzel='spinne', farbe='#f0553c'), 'einzel_verbuendet': dict(einzel='pflanze', farbe='#5fd0a8'), 'einzel_nacht': dict(einzel='hubschrauber', farbe='#5aa0f2', nacht=1),
     'menue_start': dict(app=[]), 'menue_stil': dict(app=['Grafikstil']), 'menue_einheiten': dict(app=['Einheiten']), 'menue_einheit': dict(app=['Einheiten', 'Panzer']), 'menue_hilfe': dict(app=['Hilfe']),
     'menue_spiel': dict(app='spiel'), 'menue_partie': dict(app='spiel', menue=True),

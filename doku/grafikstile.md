@@ -84,6 +84,10 @@ Fallen:
 Das Feld misst 1,5 in der Tiefe und `S3` in der Breite. Geländearten: `E` Ebene, `W` Wald, `G` Gebirge, `S` Sand, `V` Seuche,
 `~` Wasser, `H` Feld eines Gebäudes, `R` Ruine, `T` Trümmer. `P` (Strasse) kommt auf der Karte nicht als Fläche vor: Dort liefert `zelle` das Land
 darunter (`R` in der Stadt, sonst `E`), die Fahrbahn steht in `strasse` (siehe Strassen). Der Zweikampf (`duellBoden`) bekommt weiter `P`.
+Neuere Geländearten übersetzt `ansicht/stilland.js` in diese Buchstaben: Tiefsee `M` ist für den Stil `~`, Strand `A` ist `S`, `N` ist `H`, Krater `K` ist `S`.
+`zonen` (nur auf Karten mit Meer oder nach einer Zündung) sagt, wo es tief und wo die Erde verbrannt ist. Das Gerüst legt beides selbst über alle Stoffe
+aus `eigen()` mit dem Schlüssel `'wasser'` oder `'boden…'` (ausser `duell`). Diese Schlüssel also beibehalten. Zeichnet ein Stoff Land und Wasser zugleich, sagt
+`nass` in `eigen()`, was davon Wasser ist (Beispiel `voxel.js`).
 
 **Pflicht** (`g.stil` aus dem Gerüst liefert die mit * schon)
 
@@ -105,8 +109,8 @@ darunter (`R` in der Stadt, sonst `E`), die Fahrbahn steht in `strasse` (siehe S
 |---|---|
 | `zeichnung(c, was, s, farbe, ziel)` | `'frage'` (letzte Position), `'bau'` (Buchstabe am Gebäude), `'text'` (Schadenszahl) |
 | `tafel(el, u)` | Anzeige über jeder Hälfte des Zweikampfs |
-| `stoff(was, normal, wert)` | Flächen `feld`, `feldrand`, `einheitenring`, `stiel`, `spurring`, `minenring`, `flutzone`, `flut`, `ziel`, `rand`, `fund`, `baurand`, `kampfring` (`wert` ist die Farbe), `wrack` (Typ der Einheit), `geschoss` (Waffe), `damm`, `mine`, `stahl`, `truemmer`. `normal` darf umgefärbt zurückgegeben werden, nichts zurückgeben heisst: bleibt |
-| `form(was, s)` | eigene Form für `'mine'` und `'sperre'` |
+| `stoff(was, normal, wert)` | Flächen `feld`, `feldrand`, `einheitenring`, `stiel`, `spurring`, `minenring`, `flutzone`, `flut`, `ziel`, `rand`, `fund`, `baurand`, `strahlrand`, `strahlung`, `kampfring` (`wert` ist die Farbe), `wrack` (Typ der Einheit), `geschoss` (Waffe), `damm`, `mine`, `stahl`, `truemmer`. `normal` darf umgefärbt zurückgegeben werden, nichts zurückgeben heisst: bleibt |
+| `form(was, s)` | eigene Form für `'mine'`, `'sperre'` und `'hafen'` |
 | `satellit(sc, ort, { einsatz, farbe, dauer })` | läuft neben der gewohnten Anzeige des Einsatzes |
 | `orbital(sc, ort)` | ersetzt den Lichtstrahl: `{ auf(t), ab(t), weg() }`, t von 0 bis 1 |
 | `sockel`, `vitrine({ sc, dreh, boden, grund, sonne, hemi, cam })` | Farbe des Sockels und letzter Schliff der Einzelansicht |
@@ -116,7 +120,8 @@ darunter (`R` in der Stadt, sonst `E`), die Fahrbahn steht in `strasse` (siehe S
 | `raste(form, liste)` | Bewuchs und Mauern vor dem Aufstellen umrechnen, liefert `[form, liste]`. `voxel.js` stellt sie damit auf das Würfelraster |
 
 Bauwerke laufen über `lade` und `faerbe`. Die Modelle heissen `bunker` (Hauptquartier), `stellung` (Bunker), `ruine` (Labor), `fabrik`,
-`mine`, `zentrum`. Kleine Wahl, grosse Wirkung: Farben der Parteien klar trennen, Rot nur für den Gegner.
+`mine`, `zentrum`, `ruestungswerk`, `kernschmiede`, `mutterbaum`, `festung`, dazu der `sprengkopf`. Wer hier ein neues Bauwerk ergänzt, trägt es auch in `HAUS` in
+`geruest.js` ein, sonst färbt es sich wie eine Einheit. Kleine Wahl, grosse Wirkung: Farben der Parteien klar trennen, Rot nur für den Gegner.
 
 ## Strassen
 
@@ -172,6 +177,9 @@ Bauplan und Netz kommen aus `ansicht/ruinen.js` und `ansicht/stadtbau.js`, siehe
 - Aus Würfeln: `voxel/wuerfel.js`. `wuerfel(v)` baut Modelle (Beispiele in `voxel/figuren.js`), `saeulen(…)` ganze Flächen aus Säulen. Verdeckte
   Flächen fallen weg, gleiche Nachbarn werden zu einem Rechteck, die Fugen zeichnet erst der Stoff (`fuge()` aus `FUGEN`, blendet in der Ferne aus).
   Farbe `S(…)` ist die Farbe der Seite. Der Bau eines Stoffs mit eigenem Vertexshader braucht auch hier ein eigenes `clone`.
+- Sondereinheiten, Schiffe, Sondergebäude, Hafen und Sprengkopf stehen als gemeinsame Pläne in `gemeinsam/sonderplaene.js`. `voxel`, `papier` und `indie` bauen
+  sie mit ihrem Baukasten und ihren Farben (`SONDER` am Ende der `figuren.js`). Kommt eine neue Einheit dazu, dort einen Plan ergänzen: Ohne ihn zeigen
+  diese drei Stile das gewohnte Modell, fast schwarz und fremd im Bild.
 - Aus Dateien: `modelle/stile/<kennung>/<name>.glb`, dazu **immer** `<name>_leicht.glb`, und die Namen in `dateien: ['panzer', …]`.
   Gleicher Ursprung, gleiche Blickrichtung und Grösse wie `modelle/<name>.glb`. Fehlt eine Datei, kommt das gewohnte Modell.
   Geladen wird erst bei gewähltem Stil.
@@ -213,6 +221,8 @@ werden als in der vollen Stufe.
 Im Zielordner (ausserhalb des Repos) liegen die Bilder, `bogen.jpg` mit allen und `bericht.json` mit Zeichenaufrufen, Dreiecken und
 Fehlern der Konsole. Uhr und Zufall stehen still, zwei Läufe ergeben dieselben Bilder. Die Szene `wechsel` macht kein Bild, sie prüft den
 Wechsel mitten in der Partie. `CONTEXT_LOST_WEBGL` heisst meist, dass andere Programme die Grafikkarte belegen: betroffene Szenen mit `--szenen` wiederholen.
+Szenen für Sondereinheiten, Meer und Sprengkopf: `kronwerk`, `sonder`, `sonder_bauten`, `inselmeer`, `flotte`, `flotte_nacht`, `sprengkopf`, `sprengkopf_nah`, `festung`, `nullpunkt`
+und die Zweikämpfe `zweikampf_sonder`, `zweikampf_urbaum`, `zweikampf_schiff`, `zweikampf_traeger`.
 Für Zeitmessungen taugt das Werkzeug nicht, die gehören auf ein echtes Gerät.
 
 ## Fertig heisst

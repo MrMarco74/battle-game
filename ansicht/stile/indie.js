@@ -8,7 +8,8 @@ import { macheGeruest } from './gemeinsam/geruest.js';
 import { mittelstrich } from './gemeinsam/strasse.js';
 import { macheUfer, FLUTRAND, flutrand } from './gemeinsam/ufer.js';
 import { spielzeug } from './indie/spielzeug.js';
-import { EINHEITEN, HAEUSER, FORMEN, bewuchs } from './indie/figuren.js';
+import { GRUEN } from './gemeinsam/sonderplaene.js';
+import { SONDER, EINHEITEN, HAEUSER, FORMEN, bewuchs } from './indie/figuren.js';
 import { gelaende, bodenfarben } from './indie/gelaende.js';
 
 const CREME = '#fff6e8', TINTE = '#4a3f58';
@@ -81,7 +82,8 @@ export function macheStil(werte) {
   /** Bauplan zu Netzen. figur: färbbar, licht: Farbe der leuchtenden Teile */
   const baue = (f, figur, licht) => () => { const b = spielzeug(); f(b); return b.fertig(n => n === 'glut' ? glut[licht] ??= std({ color: 0, emissive: licht, emissiveIntensity: 1 }) : figur ? lack ??= lackStoff('figur', { metalness: 1 }) : putz ??= lackStoff('haus')); };
   Object.entries(EINHEITEN).forEach(([n, f], i) => { formen[n] = baue(f, true, i < MENSCHEN + 10 ? '#ffb552' : '#e6ee7a'); });
-  for (const [n, f] of [...Object.entries(HAEUSER), ...Object.entries(bewuchs(FARBEN))]) formen[n] = baue(f, false, '#ffd884');
+  for (const [n, f] of Object.entries(SONDER.EINHEITEN)) formen[n] = baue(f, true, GRUEN.has(n) ? '#e6ee7a' : '#ffb552');
+  for (const [n, f] of [...Object.entries({ ...HAEUSER, ...SONDER.HAEUSER }), ...Object.entries(bewuchs(FARBEN))]) formen[n] = baue(f, false, '#ffd884');
   const g = macheGeruest('indie', {
     seite: leicht ? { '#5aa0f2': '#4a90e6', '#f0553c': '#ee5f46', '#5fd0a8': '#2fb588' } : SEITE, filter: { ...(spar ? {} : { erst: ecken(leicht ? 12 : 20) }), dann: linse(spar, leicht, zf(W * S3 / 2 + 1.9), zf(H * .75 + 1.7)) },
     lichter: ['#fff3e0', '#b3a3cf', '#a3aee8', '#62649e', '#e8c4c4'], weich: leicht ? 0 : 3.2, formen, rauschen: RAUSCH_GLATT,
@@ -135,7 +137,7 @@ export function macheStil(werte) {
   const ruine = macheRuine(mauer, { farben: { rost: lin('#e8a48f'), dunkel: lin('#8f82a4'), kran: lin('#f9d484'), stahl: lin('#bcc6e2') }, vertex: 'vU=seite;', schnitt: lin(CREME) });
   const teile = {};
   /** Mine und Panzersperre als kleine Modelle */
-  const form = was => { if (!FORMEN[was]) return null; if (!teile[was]) { const b = spielzeug(); FORMEN[was](b); teile[was] = b.netz(); } return new T.Mesh(teile[was], putz ??= lackStoff('haus')); };
+  const form = was => { const f = FORMEN[was] ?? SONDER.FORMEN[was]; if (!f) return null; if (!teile[was]) { const b = spielzeug(); f(b); teile[was] = b.netz(); } return new T.Mesh(teile[was], putz ??= lackStoff('haus')); };
 
   // ---- Nebel, letzte bekannte Position, eigene Stoffe ----
   const schleier = () => roh(`float n=ns(vO.xz*.8+zeit*.05)*.6+ns(vO.xz*1.7-zeit*.04)*.4;gl_FragColor=vec4(mix(mix(${lin('#c9bcdc')},${lin('#efe4f2')},smoothstep(.35,.65,n)),mix(${lin('#2c2c56')},${lin('#41427a')},smoothstep(.35,.65,n)),wert),.68);gKante=vec4(0.);`, { transparent: true, depthWrite: false, side: T.DoubleSide });

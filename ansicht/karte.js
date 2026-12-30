@@ -91,7 +91,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.toneMapping = T.ACESFilmicToneMapping;
   // Straßen zeichnet der Stil als Band in den Boden (strasse), darunter kennt er nur das Land daneben: in der Stadt Ruinen, sonst Ebene
   const land = (c, r) => { const t = cell(c, r); return t !== 'P' || !asphalt ? stilland(t) : stadt.has(cl(c, 0, W - 1) + ',' + cl(r, 0, H - 1)) ? 'R' : 'E'; };
-  const stil = macheStil?.({ R, W, H, S3, zelle: land, strasse: asphalt, gruen: Boolean(zustand.gruen), leicht, spar }) ?? null; // null: gewohntes Aussehen
+  const stil = macheStil?.({ R, W, H, S3, zelle: land, strasse: asphalt, gruen: Boolean(zustand.gruen), leicht, spar, zonen: zustand.meer || nullpunkt ? { breite: BX, tiefe: BZ, wert: (x, z) => [meerTiefe(at(x, z)), brand(x, z)] } : null }) ?? null; // null: gewohntes Aussehen
   // Einhängepunkte für Stoffe und Formen, die im gewohnten Aussehen aus dem Code kommen. Liefert der Stil nichts, bleibt alles, wie es ist.
   const stoff = (was, normal, wert) => stil?.stoff?.(was, normal, wert) ?? normal;
   const duenner = L => (spar ? L.filter((_, i) => i % 2 === 0) : L); // Sparstufe: halber Bewuchs
@@ -123,6 +123,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   };
   const dirt = tex(leicht ? 256 : 512, (x, y) => 90 + fb(x / 14, y / 14, 5) * 150 + (hs(x, y) - .5) * 50, 9);
   const dichte = stil?.dichte ?? (leicht ? 6.5 : 10);
+  const meerTiefe = a => cl(((a.q.M || 0) / a.W - .5) * 2.6 + .5, 0, 1);
   // Nach der Zündung ist der Boden ringsum verbrannt, in Strahlen nach außen ausgefranst
   const brand = (x, z) => {
     if (!nullpunkt) return 0;
@@ -174,7 +175,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   const meerG = new T.PlaneGeometry(BX, BZ, zustand.meer ? BX * 3 | 0 : 1, zustand.meer ? BZ * 3 | 0 : 1);
   if (zustand.meer) {
     const q = meerG.attributes.position, F = new Float32Array(q.count * 3), seicht = new T.Color(0x35756f), tief = new T.Color(0x0f3450), f = new T.Color();
-    for (let i = 0; i < q.count; i++) { const a = at(q.getX(i), -q.getY(i)); f.copy(seicht).lerp(tief, cl(((a.q.M || 0) / a.W - .5) * 2.6 + .5, 0, 1)).toArray(F, i * 3); }
+    for (let i = 0; i < q.count; i++) { const a = at(q.getX(i), -q.getY(i)); f.copy(seicht).lerp(tief, meerTiefe(a)).toArray(F, i * 3); }
     meerG.setAttribute('color', new T.BufferAttribute(F, 3));
   }
   const water = new T.Mesh(meerG, new T.MeshStandardMaterial({ color: zustand.meer ? 0xffffff : 0x24382f, vertexColors: Boolean(zustand.meer), roughness: .2, metalness: .35, transparent: true, opacity: .86, bumpMap: wb, bumpScale: 1.6 }));
@@ -464,7 +465,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   // Hafen: Kai, Lagerhaus und Kran hinten auf dem Feld, vorn bleibt Platz für Schiff oder Trupp
   { const beton = new T.MeshStandardMaterial({ color: 0x8d8778, roughness: .95 }), rost = new T.MeshStandardMaterial({ color: 0x8a4a2c, roughness: .8, metalness: .2 }), tuer = new T.MeshStandardMaterial({ color: 0x4a5a5c, roughness: .8 });
     for (const g of zustand.gebaeude) if (g.art === 'hafen') {
-      const h = new T.Group(), [x, z] = pos(g.x, g.y); h.position.set(x, .2, z); const teil = (b, ho, t, mat, X, Y, Z, dz = 0) => { const m = block(new T.BoxGeometry(b, ho, t), mat, X, Y + ho / 2, Z); m.rotation.z = dz; h.add(m); };
+      const h = new T.Group(), [x, z] = pos(g.x, g.y); h.position.set(x, .2, z); const eigenes = stil?.form?.('hafen', g); if (eigenes) { eigenes.castShadow = eigenes.receiveShadow = true; h.add(eigenes); sc.add(h); continue; } const teil = (b, ho, t, mat, X, Y, Z, dz = 0) => { const m = block(new T.BoxGeometry(b, ho, t), mat, X, Y + ho / 2, Z); m.rotation.z = dz; h.add(m); };
       teil(1.36, .16, .5, beton, 0, 0, -.55); for (const i of [-.6, -.2, .2, .6]) teil(.07, .14, .07, dunkel, i, .16, -.34);
       teil(.6, .36, .34, rost, -.32, .16, -.62); teil(.64, .05, .38, stahl, -.32, .52, -.62); teil(.2, .26, .02, tuer, -.32, .16, -.44);
       teil(.09, .95, .09, stahl, .34, .16, -.6); teil(.95, .07, .07, stahl, .2, 1.08, -.6); teil(.16, .14, .16, rost, .62, .98, -.6); teil(.015, .5, .015, dunkel, -.18, .6, -.6); teil(.2, .13, .13, tuer, -.18, .5, -.6);

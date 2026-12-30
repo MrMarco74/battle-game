@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29-see-probe",
- "stand": "6cba7b93bd",
+ "stand": "6ce609b33d",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -17,11 +17,11 @@ self.BATTLE = {
   ],
   [
    "ansicht/gegenueber.js",
-   "a818ee2dbee10621ecf9bf5d32eebbe271a78f85f5ce2465d9148cb9206b1d7c"
+   "46de203f5376c034489dcec20db3534a72be4f0b6118e12f1827c4567ca9e3dd"
   ],
   [
    "ansicht/karte.js",
-   "17f7bd8fe0169830c845bcc49ba462542442bcdfcce48ec8ef6168786df0bd61"
+   "1c62c3ba53b03c668c6791792b7436af7ad032e629abb8d51f6350c46a229291"
   ],
   [
    "ansicht/klang.js",
@@ -85,7 +85,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/gemeinsam/geruest.js",
-   "5b39a6ea6242dab2eecb13e89d7196785bb3501cf0f5bf8dc327aa8db4985f5d"
+   "435bf6d84911453c6b720f25aa424bede920486d971fdefb1d6211ae50472e3f"
   ],
   [
    "ansicht/stile/gemeinsam/grund.js",
@@ -102,6 +102,10 @@ self.BATTLE = {
   [
    "ansicht/stile/gemeinsam/schrift.js",
    "19091d452437c43ef9540c30bee2fc5d5d2de9ea67f33cdf744b1c453ad3f2c7"
+  ],
+  [
+   "ansicht/stile/gemeinsam/sonderplaene.js",
+   "1dadfb9db870094251df91577936642c8f3078a4b1b99e19d5badab840ae3cb7"
   ],
   [
    "ansicht/stile/gemeinsam/stempel.js",
@@ -125,11 +129,11 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/indie.js",
-   "6fc1fd4342746e71517159bcd6c565339e4685e7c966ee8af46f7bbff4963a84"
+   "ba55f9c0520901986f4ff7eb431c467f14090c1e35e3963d9d7351d0c0b1275f"
   ],
   [
    "ansicht/stile/indie/figuren.js",
-   "df2d1f7b06ead884b135ddbf38b6e3fb8fb1742b168a47c14db67591e23f1fb9"
+   "46adea37f69052c5669f624fd81f7eacc12b5127a78e248edcc38ee7f0176e8e"
   ],
   [
    "ansicht/stile/indie/gelaende.js",
@@ -141,11 +145,11 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/papier.js",
-   "c0b250d7aa2b18144392261148ad9e289322a439bc441cb7db54db39aec6a500"
+   "c6d4267dea53d1f7b9ee8b2853a8fc1085c46cce6a00a8cc2e195360a59da5f7"
   ],
   [
    "ansicht/stile/papier/figuren.js",
-   "39ef6b83c922f0690778718e4d14e862c3c84de497c21fc3c68c28a097436a31"
+   "cc9718cafffccb5f353d478f9c7c906a46cffa7bb6f430c918d6ff5256f9d8f7"
   ],
   [
    "ansicht/stile/papier/gelaende.js",
@@ -193,11 +197,11 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/voxel.js",
-   "6fe779ef94c50dbf0514ac897d881328d9c1cf646e94e3a3653fe5488439b87c"
+   "af5881e74e3eca60b260a91058bc3c40436e0948fda46dfbed26639cd61f15d0"
   ],
   [
    "ansicht/stile/voxel/figuren.js",
-   "acf97d428f43c3d402f99184ae32d824486e34bc0d18be09b6492fc29fcbad95"
+   "97c29f18a9e1ca4c9125c7e505d99bddb0aeb10168d8a7d076df5cbab4a40411"
   ],
   [
    "ansicht/stile/voxel/gelaende.js",

@@ -10,7 +10,7 @@ const HP = Math.PI / 2;
 export const figuren = (lp, einzeln = false) => (einzeln ? Math.min(1, Math.ceil(lp / 100)) : Math.ceil(Math.max(0, lp) / 20));
 const PLATZ = [[1, .1], [-.15, 1.75], [-.3, -1.65], [-1.75, .55], [-2.1, -1.3]]; // vorn zuerst, Blick nach +x
 const BODEN = { E: 'gras', W: 'gras', H: 'erde', G: 'fels', S: 'sand', V: 'seuche', R: 'fels', P: 'fels', T: 'fels', '~': 'erde', M: 'erde', A: 'sand', N: 'sand', K: 'erde' };
-const GEBAEUDE = { hq: ['bunker', .42], labor: ['ruine', .45], fabrik: ['fabrik', .5], mine: ['mine', .5], bunker: ['stellung', .5], zentrum: ['zentrum', .5], ruestungswerk: ['ruestungswerk', .5], kernschmiede: ['kernschmiede', .5], mutterbaum: ['mutterbaum', .5] };
+const GEBAEUDE = { hq: ['bunker', .42], labor: ['ruine', .45], fabrik: ['fabrik', .5], mine: ['mine', .5], bunker: ['stellung', .5], zentrum: ['zentrum', .5], ruestungswerk: ['ruestungswerk', .5], kernschmiede: ['kernschmiede', .5], mutterbaum: ['mutterbaum', .5], festung: ['festung', .5] };
 const EINZELN = new Set(['herz', 'landkreuzer', 'schreiter', 'urbaum']); // stehen allein statt als Trupp
 
 export function macheGegenueber({ R, eltern, umgebung, texturen, lader, dauer, wolke, blitz, truemmer, ton, groesse, schwebt, gruen, leicht, stil = null }) {

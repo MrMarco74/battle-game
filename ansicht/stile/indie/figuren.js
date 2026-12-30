@@ -1,4 +1,5 @@
 // Einheiten, Gebäude und Bewuchs als Spielzeug: gedrungen, rund, wenige grosse Formen. Grösse, Namen und Drehpunkte der beweglichen Teile wie in den Modelldateien.
+import { sonderplaene, flaechenHand } from '../gemeinsam/sonderplaene.js';
 import { S } from './spielzeug.js';
 
 const C = '#fff1dc', C2 = '#e6cfba', D = '#6a5f80', D2 = '#8f84a6', G = '#cdc6da', GLAS = '#8ed3e2', GELB = '#f9cf74', ROT = '#f0857a', GR = '#98d08c', GR2 = '#62b08a', LILA = '#cfa0e6', HOLZ = '#c99b7f';
@@ -205,3 +206,6 @@ export const FORMEN = {
   mine: b => { b.teil('mine'); for (const [x, z, k] of [[-.36, .2, 0], [.36, .24, 1], [0, -.34, 2]]) b.rohr([x, 0, z], [x, .1, z], .19, .16, 9, D, { deckel: D2, dreh: k * .3, fase: .3 }).kugel(x, .12, z, .08, .06, .08, ROT, { stufe: 0, glatt: 1 }); },
   sperre: b => { b.teil('sperre'); for (const i of [-1, 0, 1]) b.mit(i * .46, .25, i ? .1 : -.16, i * .6 + .3, () => { for (const [x, y, z] of [[.24, .23, 0], [-.24, .23, 0], [0, .1, .32]]) b.rohr([-x, -y, -z], [x, y, z], .085, .085, 6, G, { deckel: ROT }); }); },
 };
+
+/** Sondereinheiten, Schiffe, Sondergebäude, Hafen und Sprengkopf nach den gemeinsamen Plänen */
+export const SONDER = sonderplaene(flaechenHand((b, x, y, z, rx, ry, rz, f, saat = 1) => b.kugel(x, y, z, rx, ry, rz, f, { saat, wild: .08 }), GELB), S, { D, D2, M: G, H: C, GLAS, GELB, ROT, GR, GR2, HOLZ, BLUETE: LILA, BETON, DACH: BLAU });

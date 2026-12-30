@@ -28,7 +28,7 @@ import { ruinenStoff, schneidbar } from './ruine.js';
  *   rauschen  Shadertext mit hs() und ns(), für neue Stile RAUSCH_GLATT aus grund.js
  * Liefert Werkzeuge für die Stoffe des Stils und in stil die Haken, die für alle gleich sind.
  */
-export function macheGeruest(kennung, { seite: SEITE, filter: bildfilter, tafeln = null, lichter, raster = 0, flach = false, weich = 0, modelle = 'voll', formen = {}, dateien = [], einrasten = false, rauschen = RAUSCH }, { R, W, H, S3, zelle, strasse = null, spar = false }) {
+export function macheGeruest(kennung, { seite: SEITE, filter: bildfilter, tafeln = null, lichter, raster = 0, flach = false, weich = 0, modelle = 'voll', formen = {}, dateien = [], einrasten = false, rauschen = RAUSCH }, { R, W, H, S3, zelle, strasse = null, spar = false, zonen = null }) {
   R.toneMapping = T.NoToneMapping; if (weich) R.shadowMap.type = T.PCFShadowMap; if (raster) R.domElement.style.imageRendering = 'pixelated';
   const zeit = { value: 0 }, wert = { value: 0 }, pv = { value: new T.Matrix4() }, aufl = { value: new T.Vector2() }, pkt = { value: .02 }, anker = { value: new T.Vector2() }, blende = { value: 0 }, alleU = { zeit, wert, pv, aufl, pkt, anker };
 
@@ -90,8 +90,22 @@ export function macheGeruest(kennung, { seite: SEITE, filter: bildfilter, tafeln
 
   // ---- Stoffe ----
   const std = (o = {}) => new T.MeshStandardMaterial({ roughness: 1, metalness: 0, flatShading: flach, ...o });
-  const eigen = (o, schluessel, fragment, { vertex = '', uniforms = {}, kopf = '', stelle = '#include <map_fragment>' } = {}) => {
-    const m = std(o); m.customProgramCacheKey = () => kennung + schluessel;
+  // Tiefsee und verbrannte Erde legt das Gerüst über Wasser und Boden jedes Stils. Die Karte sagt mit zonen.wert(x, z), wie viel davon wo ist.
+  // Zeichnet ein Stil Land und Wasser mit einem Stoff, sagt nass (Shaderausdruck) in eigen(), was davon Wasser ist
+  let zonenBild = null;
+  const zonenU = { get value() {
+    if (!zonenBild) {
+      const b = Math.min(512, Math.ceil(zonen.breite * 4)), h = Math.min(512, Math.ceil(zonen.tiefe * 4)), d = new Uint8Array(b * h * 4);
+      for (let i = 0; i < b * h; i++) { const [tief, brand] = zonen.wert(((i % b + .5) / b - .5) * zonen.breite, (((i / b | 0) + .5) / h - .5) * zonen.tiefe); d[i * 4] = tief * 255; d[i * 4 + 1] = brand * 255; }
+      zonenBild = new T.DataTexture(d, b, h); zonenBild.minFilter = zonenBild.magFilter = T.LinearFilter; zonenBild.needsUpdate = true;
+    }
+    return zonenBild;
+  } };
+  const ZONEN = ort => `{vec2 zo=texture2D(zonen,${ort}/vec2(${zonen.breite.toFixed(3)},${zonen.tiefe.toFixed(3)})+.5).rg;float zh=dot(diffuseColor.rgb,vec3(.3,.6,.1));`;
+  const TIEF = 'diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.3,.42,.62),smoothstep(.3,.7,zo.r));', BRAND = 'diffuseColor.rgb=mix(diffuseColor.rgb,zh*vec3(.2,.17,.16)+.004,zo.g*.94);';
+  const zone = (s, nass) => (!zonen || /duell/.test(s) ? '' : s === 'wasser' ? ZONEN('vec2(vP.x,-vP.y)') + TIEF + '}' : s.startsWith('boden') ? ZONEN('vP.xz') + (nass ? `if(${nass}){${TIEF}}else{${BRAND}}` : BRAND) + '}' : '');
+  const eigen = (o, schluessel, fragment, { vertex = '', uniforms = {}, kopf = '', stelle = '#include <map_fragment>', nass = '' } = {}) => {
+    const m = std(o), z = zone(schluessel, nass); if (z) { fragment += z; kopf = 'uniform sampler2D zonen;' + kopf; uniforms = { ...uniforms, zonen: zonenU }; } m.customProgramCacheKey = () => kennung + schluessel + (z && 'zonen');
     m.onBeforeCompile = s => { Object.assign(s.uniforms, uniforms, alleU); s.vertexShader = `varying vec3 vP;${kopf}\n` + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position;' + vertex); s.fragmentShader = `uniform float zeit,wert;varying vec3 vP;${kopf}\n` + rauschen + STEMPEL.replace(/\/\*\*.*\n/, '') + s.fragmentShader.replace(stelle, fragment); };
     return m;
   };
@@ -115,7 +129,7 @@ export function macheGeruest(kennung, { seite: SEITE, filter: bildfilter, tafeln
   const roh = (fragment, o = {}) => new T.ShaderMaterial({ uniforms: alleU, vertexShader: 'varying vec3 vO;void main(){vO=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `layout(location = 1) out highp vec4 gKante;uniform float zeit,wert;varying vec3 vO;${rauschen}${STEMPEL.replace(/\/\*\*.*\n/, '')}void main(){gKante=vec4(.5,.5,0.,0.);${fragment}}`, ...o });
 
   // ---- Modelle ----
-  const fertig = new Map(), einfarbig = std({ vertexColors: true }), HAUS = /^(bunker|fabrik|mine|ruine|stellung|zentrum)$/, WUCHS = /baum|kiefer|busch|fels|stamm|pilze/;
+  const fertig = new Map(), einfarbig = std({ vertexColors: true }), HAUS = /^(bunker|fabrik|festung|kernschmiede|mine|mutterbaum|ruestungswerk|ruine|sprengkopf|stellung|zentrum)$/, WUCHS = /baum|kiefer|busch|fels|stamm|pilze/;
   async function lade(n, laden, stufe, eigen) {
     if (formen[n]) { if (!fertig.has(n)) fertig.set(n, formen[n]()); if (fertig.get(n).isObject3D) return { scene: fertig.get(n).clone() }; const s = new T.Group(), m = new T.Mesh(fertig.get(n), einfarbig); m.name = n; s.add(m); return { scene: s }; }
     const q = await (dateien.includes(n) ? eigen().catch(laden) : modelle === 'mittel' || modelle === 'bewuchs' && WUCHS.test(n) ? stufe('_leicht').catch(laden) : laden()); // die mittlere Stufe zeigt gröbere Flächen, hält aber auch im Zweikampf
@@ -137,7 +151,7 @@ export function macheGeruest(kennung, { seite: SEITE, filter: bildfilter, tafeln
     kennung, seite: SEITE, male, lade, faerbe, eigene: n => Boolean(formen[n]) || dateien.includes(n), licht,
     grasStoff: () => std({ side: T.DoubleSide, roughness: .2, flatShading: false }), steinStoff: () => std({ flatShading: true }),
     raster: [0x000000, 0], betont: m => { m.defines = { VORN: 1 }; return m; },
-    weg() { ziel?.dispose(); neben?.dispose(); erst?.dispose(); dann.dispose(); arten.dispose(); einfarbig.dispose(); for (const g of fertig.values()) g.isObject3D ? g.traverse(m => { m.geometry?.dispose(); m.material?.dispose(); }) : g.dispose(); quad.geometry.dispose(); },
+    weg() { ziel?.dispose(); neben?.dispose(); erst?.dispose(); dann.dispose(); arten.dispose(); zonenBild?.dispose(); einfarbig.dispose(); for (const g of fertig.values()) g.isObject3D ? g.traverse(m => { m.geometry?.dispose(); m.material?.dispose(); }) : g.dispose(); quad.geometry.dispose(); },
   };
   return { zeit, wert, pkt, anker, blende, faktor, std, eigen, roh, bodenStoff, mitWeg, aufWeg, macheRuine, HEX, wahl, macheLaut, stil };
 }

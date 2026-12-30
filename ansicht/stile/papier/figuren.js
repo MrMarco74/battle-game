@@ -1,4 +1,5 @@
 // Einheiten und Gebäude aus Pappe. Masse und Namen der beweglichen Teile wie in den Modelldateien, damit Grösse und Bewegung passen.
+import { sonderplaene, flaechenHand } from '../gemeinsam/sonderplaene.js';
 import { pappe, S } from './pappe.js';
 
 const K = '#c39a68', K2 = '#94693f', D = '#4b4541', D2 = '#6b625a', H = '#f3e8d0', G = '#a9a59b', GR = '#7f9a52', GR2 = '#5d7a3e', GELB = '#e9b84a', ROT = '#c9503a', LILA = '#96709f', GLAS = '#38505c';
@@ -188,3 +189,6 @@ export const FORMEN = {
   mine: b => { b.teil('mine'); for (const [x, z, k] of [[-.36, .2, 0], [.36, .24, 1], [0, -.34, 2]]) b.rohr([x, 0, z], [x, .08, z], .17, .15, 8, D, { deckel: D2, dreh: k * .3 }).rohr([x, .08, z], [x, .13, z], .08, .07, 6, ROT, { deckel: '#ff8a5c' }); },
   sperre: b => { b.teil('sperre'); for (const i of [-1, 0, 1]) b.mit(i * .46, .23, i ? .1 : -.16, i * .6 + .3, () => { for (const [x, y, z] of [[.24, .23, 0], [-.24, .23, .0], [0, .1, .32]]) b.rohr([-x, -y, -z], [x, y, z], .065, .065, 4, K, { deckel: H }); }); },
 };
+
+/** Sondereinheiten, Schiffe, Sondergebäude, Hafen und Sprengkopf nach den gemeinsamen Plänen */
+export const SONDER = sonderplaene(flaechenHand((b, x, y, z, rx, ry, rz, f, saat = 1) => b.knolle(x, y, z, rx, ry, rz, f, { saat, wild: .14 }), GELB), S, { D, D2, M: G, H, GLAS, GELB, ROT, GR, GR2, HOLZ: K2, BLUETE: LILA, BETON, DACH: ZIEGEL });
