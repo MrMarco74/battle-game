@@ -426,10 +426,10 @@ export function macheBot(D, R) {
       const flieger = feinde.filter(e => R.fliegt(e)).length, kaempfer = zahl(t => t.boden >= 30);
       const amLand = z.meer ? zahl(t => !['luft', 'schiff', 'boot'].includes(t.antrieb) && !t.einnehmen) : 0; // Mehr als die Boote tragen, steht nur herum
       const reich = z.meer && p.frei >= 700; // Volle Kasse: lieber noch ein Schiff als Geld liegen lassen
-      // Gegen eine Panzermasse, soweit er sie gesehen hat: erst mit Panzern gleichziehen, dazu je drei ein Flieger. Alles andere wartet.
+      // Gegen eine Panzermasse, soweit er sie gesehen hat: erst mit Panzern gleichziehen, dazu je drei ein Flieger. Alles andere wartet. Nur ohne Auftragsziel: Die Missionen sind auf die bisherige Bauwahl abgestimmt.
       const kampf = feinde.filter(e => T(e).boden >= 30 && !T(e).einnehmen), schwer = kampf.filter(e => T(e).panzerung >= 15 && !T(e).luft).length;
       const panzer = zahl(t => t.panzerung >= 15 && t.boden > 0 && !t.see), luft = zahl(t => t.antrieb === 'luft');
-      const panzermasse = !z.meer && schwer > 0 && schwer * 2 >= kampf.length && panzer + luft < schwer * 1.5 + 2;
+      const panzermasse = !z.ziel && !z.meer && schwer > 0 && schwer * 2 >= kampf.length && panzer + luft < schwer * 1.5 + 2;
       const note = n => {
         const t = D.einheiten[n];
         if (panzermasse) {
