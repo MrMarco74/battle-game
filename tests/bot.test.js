@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { macheRegeln, RUNDEN_MAX } from '../regeln/regeln.js';
-import { macheBot } from '../regeln/bot.js';
+import { macheBot, STUFEN } from '../regeln/bot.js';
 const lies = p => JSON.parse(readFileSync(new URL('../daten/' + p, import.meta.url)));
 const D = { einheiten: lies('einheiten.json'), gelaende: lies('gelaende.json'), technik: lies('technik.json') }, R = macheRegeln(D), B = macheBot(D, R);
 const karten = Object.fromEntries(['abhang', 'taeler', 'senke'].map(k => [k, lies(`karten/${k}.json`)]));
@@ -74,4 +74,29 @@ test('Pionier arbeitet nicht in der Ausfahrt der Fabrik', () => {
     const plan = B.planeZug(z, 'mittel', saat), b = plan.find(q => q.id === u.id);
     assert.equal(b?.art, 'zug'); assert.ok(plan.some(q => q.art === 'bauen'), 'Die Fabrik baut weiter');
   }
+});
+// Früher ging bei gleich guten Feldern immer das oberste vor. Dadurch rückte Seite A von unten vor und Seite B von oben zurück.
+test('Bot: In freien Partien plant er auf der gedrehten Karte dasselbe', () => {
+  const alt = STUFEN.mittel.rauschen, kopie = o => JSON.parse(JSON.stringify(o));
+  const um = z0 => q => ({ ...q, x: z0.breite - 1 - q.x, y: z0.hoehe - 1 - q.y });
+  const gedreht = z0 => {
+    const z = kopie(z0), p = um(z0);
+    z.gelaende = z.gelaende.reverse().map(r => [...r].reverse().join(''));
+    for (const f of ['gebaeude', 'einheiten', 'sperren', 'minen', 'signale', 'wracks']) if (z[f]) z[f] = z[f].map(p);
+    z.gebaeude.reverse(); // Auch die Reihenfolge in der Kartendatei darf keine Rolle spielen
+    if (z.spuren) for (const s of 'AB') z.spuren[s] = z.spuren[s].map(p);
+    return z;
+  };
+  let phasen = 0, anders = 0;
+  for (const k of ['taeler', 'senke', 'kronwerk']) {
+    let z = R.neuePartie(lies(`karten/${k}.json`), k, { nebel: true, ausbau: true });
+    while (!z.sieger) {
+      STUFEN.mittel.rauschen = 0; // Der Zufall hängt an der Reihenfolge, hier zählen nur die Gleichstände
+      let a, b;
+      try { a = B.planeZug(z, 'mittel', 1); b = B.planeZug(gedreht(z), 'mittel', 1).map(q => ('x' in q ? um(z)(q) : q)); } finally { STUFEN.mittel.rauschen = alt; }
+      phasen++; if (JSON.stringify(a) !== JSON.stringify(b)) anders++;
+      z = R.loeseAuf(z, B.planeZug(z, 'mittel', 7919), B.planeAngriff(z, 'mittel', 7919)).zustand;
+    }
+  }
+  assert.ok(phasen > 60); assert.equal(anders, 0, `${anders} von ${phasen} Plänen anders`);
 });
