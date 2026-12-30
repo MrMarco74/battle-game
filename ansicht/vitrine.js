@@ -53,7 +53,7 @@ export function macheVitrine(canvas, typ, { modelle, leicht, rang = 0, farbe = '
   let lt = 0, br = 0, ho = 0;
   R.setAnimationLoop(ms => {
     const t = ms / 1000, d = Math.min(.1, t - lt); lt = t; if (F.size === 0 && (ruhe -= d) < 0) w += d * .35;
-    const b = canvas.clientWidth, h = canvas.clientHeight; if (b !== br || h !== ho) { br = b; ho = h; R.setPixelRatio(Math.min(2, devicePixelRatio, stil && spar ? 1 : 2)); R.setSize(b, h, false); cam.aspect = b / h; cam.updateProjectionMatrix(); }
+    const b = canvas.clientWidth, h = canvas.clientHeight; if (b !== br || h !== ho) { br = b; ho = h; R.setPixelRatio(stil?.punktdichte?.(devicePixelRatio) ?? Math.min(2, devicePixelRatio, stil && spar ? 1 : 2)); R.setSize(b, h, false); cam.aspect = b / h; cam.updateProjectionMatrix(); }
     anim?.(t); dreh.rotation.y = w; const a = 5.4 * fern * Math.max(1, 1.15 / cam.aspect); cam.position.set(0, blick.y + a * Math.sin(hoch), a * Math.cos(hoch)); cam.lookAt(blick);
     if (stil) stil.male(sc, cam, 0, 0, b, h, { x: 0, y: 0, dx: 0, dy: 0, seite: 0 }); else R.render(sc, cam);
   });

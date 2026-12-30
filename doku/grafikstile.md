@@ -22,7 +22,7 @@ verschiedene Stile zeigen. Ohne Stil darf sich an Battle kein Bildpunkt ändern.
 | `app/app.js` | `zieheAn()` lädt den Stil vor der ersten Karte, `stilwahl()` ist die Auswahl, `wechsle()` sichert und lädt neu |
 | `ansicht/stile/verzeichnis.js` | Liste der Stile, lädt Datei und Kleid erst bei Auswahl |
 | `ansicht/stile/<kennung>.js` | der Stil: `export const kleid` und `export function macheStil(werte)` |
-| `ansicht/stile/gemeinsam/` | `geruest` (Zeichnen, Stoffe, Licht), `grund` (Lichtrechnung, Farben, Rauschen), `filter`, `formen` (Bewuchs), `schrift` (Schilder), `stempel` (Punktmuster), `wirkung` (Rauch, Treffer) |
+| `ansicht/stile/gemeinsam/` | `geruest` (Zeichnen, Stoffe, Licht), `grund` (Lichtrechnung, Farben, Rauschen), `filter`, `formen` (Bewuchs), `schrift` (Schilder), `stempel` (Punktmuster), `wirkung` (Rauch, Treffer, `splitter` für fliegende Brocken) |
 | `ansicht/karte.js`, `gegenueber.js`, `vitrine.js` | fragen den Stil an den Einhängepunkten, sonst gilt das gewohnte Aussehen |
 
 Eine Stildatei ändert beim Laden die Lichtrechnung von three.js für die ganze Seite (`tauscheShader`). Deshalb lädt ein Wechsel
@@ -49,6 +49,19 @@ Muster, die am Bildschirm hängen, schwimmen beim Schieben der Karte über den B
 
 Tiefenunschärfe trifft leicht Felder und Schilder. `papier.js` rechnet darum auch hier auf die Kartenebene zurück und macht nur unscharf,
 was neben der Karte liegt.
+
+## Festes Pixelraster
+
+Beispiel `feinpixel.js`. Drei Dinge halten das Raster beim Schieben ruhig:
+
+- `raster` im Gerüst zeichnet grob und vergrössert hart, die Kamera rastet dabei auf ganze Rasterpunkte ein. Als Funktion
+  `(leinwand, dichte) => kante` richtet es sich nach Bildschirmgrösse und Punktdichte, damit ein Punkt auf dem Handy nicht zu klein wird.
+- `g.anker` zählt die Schritte der Kamera in Rasterpunkten. Streumuster auf dem Bildschirm (Dithering) damit verschieben, dann wandern sie mit.
+- Bodenmuster an der Welt festmachen: `feinpixel/muster.js` hat kleine Pixelbilder (Halme, Steine, Risse) und `must()`, das sie nach
+  Entfernung in Zweierstufen setzt. Feine Linien in Rasterpunkten messen (`dFdx`/`dFdy`), nicht in Weltmassen.
+
+Farben erst in Stufen wählen, dann im Filter auf die Tafel legen (`feinpixel/farben.js`). Rauch und Feuer je Rasterpunkt im Shader rechnen,
+vergrösserte Bilder geben ungleiche Punkte.
 
 ## Was macheStil liefert
 
@@ -82,6 +95,7 @@ Das Feld misst 1,5 in der Tiefe und `S3` in der Breite. Geländearten: `E` Ebene
 | `orbital(sc, ort)` | ersetzt den Lichtstrahl: `{ auf(t), ab(t), weg() }`, t von 0 bis 1 |
 | `sockel`, `vitrine({ sc, dreh, boden, grund, sonne, hemi, cam })` | Farbe des Sockels und letzter Schliff der Einzelansicht |
 | `dichte`, `ruettle`, `merke`, `hoehe`, `facetten` | gröberes Gelände, Beispiel in `indie.js` |
+| `punktdichte(d)` | Bildpunkte je CSS-Punkt, `d` ist die des Geräts. Für Stile mit Pixelraster, damit das Vergrössern glatt aufgeht |
 | `raste(form, liste)` | Bewuchs und Mauern vor dem Aufstellen umrechnen, liefert `[form, liste]`. `voxel.js` stellt sie damit auf das Würfelraster |
 
 Bauwerke laufen über `lade` und `faerbe`. Die Modelle heissen `bunker` (Hauptquartier), `stellung` (Bunker), `ruine` (Labor), `fabrik`,

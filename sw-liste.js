@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29d",
- "stand": "4ef4fc348d",
+ "stand": "5f1e58654e",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -17,7 +17,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/karte.js",
-   "978779e4b3377eb1ea376a4eac8a064626766a44e2e0b0fece1474c9eeab8053"
+   "a503ed7639621c1b0690df921e91d823da8e44da1cf71208a1b58286ddb9e607"
   ],
   [
    "ansicht/modelle.js",
@@ -40,6 +40,18 @@ self.BATTLE = {
    "a130e3a665cc2fd4984bd3380b9292a8dff94c46f749b297f6f9cc4a520ac04c"
   ],
   [
+   "ansicht/stile/feinpixel.js",
+   "2f455e93fd37e6e1ed75c218edb686df5e77ecdcf21721df358f0912ea80935f"
+  ],
+  [
+   "ansicht/stile/feinpixel/farben.js",
+   "66d296d2e202feb7ed199cef664682aa5cbd98ffa0f905af2620fc918dd7789c"
+  ],
+  [
+   "ansicht/stile/feinpixel/muster.js",
+   "12da9aad6beb077e2361849daf78c4259e88fff55b63ccf3baf889c9681ac34a"
+  ],
+  [
    "ansicht/stile/gemeinsam/filter.js",
    "743510d0247da403d1d59534158e3af654ba284965370bdd9426808dc602ae96"
   ],
@@ -49,7 +61,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/gemeinsam/geruest.js",
-   "eecd6769b17318b4190b4b0c274b4daababed5715f764735567d452d8ebcb71a"
+   "55779164c7f0d2fe881060bae8ef7995f3d6cdf03e0b70205cf3bf70fcb2898f"
   ],
   [
    "ansicht/stile/gemeinsam/grund.js",
@@ -65,7 +77,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/gemeinsam/wirkung.js",
-   "075bcff4233e78ac26b78719bdaeb1d7e3891e54fcca5e84aef7c20eb2ecf4bd"
+   "2fb561077f1afc46927cd94d35edf3ee41ded50cbc95efbd8f0601b18a4ae2dd"
   ],
   [
    "ansicht/stile/indie.js",
@@ -101,7 +113,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/verzeichnis.js",
-   "20b1968d1b5838de9e66fc88f50f2e7933b266df21a8945aa4dc16d2dd9590cd"
+   "17191bf6d864fbb5b98adea7b557b8ef79458bd50c299158c8d929ebdfaf6455"
   ],
   [
    "ansicht/stile/vorlage.js",
@@ -109,7 +121,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/voxel.js",
-   "5eef76ca8ddf11666e84740ddd9df3d5e14435d836ac57833945c5ea88849eb1"
+   "6a0ae0b98bbf63f3b31c0204799cea7454e6cdb6a50a0601b595c7b557b2cdf0"
   ],
   [
    "ansicht/stile/voxel/figuren.js",
@@ -125,7 +137,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/vitrine.js",
-   "ca83c8b85e564498c50a79d30b24898ba4fa61eb31498cefcad6e22c59659bc0"
+   "4d3b92b05bcac9afdba129b797fdf6d03790ef1e00de49c2d568b36e14a0d6f0"
   ],
   [
    "app/app.js",

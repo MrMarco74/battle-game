@@ -481,7 +481,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   const uebersicht = () => { fahrt = new T.Vector3(0, .4, 0); zoomZiel = 1; };
   const blicke = (x, y) => { const [a, b] = pos(x, y); fahrt = new T.Vector3(a, .4, b); };
   const groesse = () => {
-    const b = canvas.parentElement.getBoundingClientRect(); R.setPixelRatio(Math.min(stil && spar ? 1 : leicht ? 1.5 : 2, devicePixelRatio)); R.setSize(b.width, b.height, false); cam.aspect = b.width / b.height; cam.setViewOffset(b.width, b.height, 0, 32, b.width, b.height);
+    const b = canvas.parentElement.getBoundingClientRect(); R.setPixelRatio(stil?.punktdichte?.(devicePixelRatio) ?? Math.min(stil && spar ? 1 : leicht ? 1.5 : 2, devicePixelRatio)); R.setSize(b.width, b.height, false); cam.aspect = b.width / b.height; cam.setViewOffset(b.width, b.height, 0, 32, b.width, b.height);
     const t = Math.tan(cam.fov * Math.PI / 360); basis = Math.max((W * S3 + 1.4) / (2 * t * cam.aspect), (H * 1.5) * 1.12 / (2 * t));
   };
   const beo = new ResizeObserver(groesse); beo.observe(canvas.parentElement); groesse();

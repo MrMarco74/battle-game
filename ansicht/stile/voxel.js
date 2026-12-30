@@ -1,9 +1,9 @@
 // Voxel: eine Welt aus kleinen Würfeln, klar beleuchtet, mit spiegelndem Wasser. Aufbau siehe doku/grafikstile.md.
 // Formen: voxel/wuerfel.js (Baukasten), voxel/figuren.js (Einheiten, Gebäude, Bewuchs), voxel/gelaende.js (Boden aus Würfelsäulen).
 import * as T from 'three';
-import { lin, RAUSCH_GLATT, bild, zufall, tauscheShader, stoffBild } from './gemeinsam/grund.js';
+import { lin, RAUSCH_GLATT, bild, tauscheShader, stoffBild } from './gemeinsam/grund.js';
 import { KOPF, AUS } from './gemeinsam/filter.js';
-import { schrumpfe } from './gemeinsam/wirkung.js';
+import { schrumpfe, splitter } from './gemeinsam/wirkung.js';
 import { macheGeruest } from './gemeinsam/geruest.js';
 import { FUGEN, wuerfel, saeulen, wurf } from './voxel/wuerfel.js';
 import { EINHEITEN, HAEUSER, FORMEN, BAUM, bewuchs } from './voxel/figuren.js';
@@ -199,14 +199,9 @@ export function macheStil(werte) {
   const feuer = (n, s, saat) => haufen(n, s, (i, j, k, r) => { const w = wurf(i + saat, j * 3, k * 5); return r < n * .62 + w * n * .42 && (r < n * .62 || w > .55) && GLUT[Math.min(4, Math.max(0, Math.floor(2.1 - (i + j + k) / n * .9 + (wurf(i + saat >> 1, j >> 1, k >> 1) - .5) * 2.5)))]; });
   const blitz = feuer(5, 13, 3), treffer = feuer(6, 11, 11);
   const wirkung = schrumpfe({ tone: (c, hell) => c.lerp(weiss, hell ? .9 : .7), dreh: false }), stern = macheLaut(treffer);
-  /** Fliegende Würfel. zeige(x) stellt sie auf den Zeitpunkt 0 bis 1 */
-  function splitter(S, ort, n, kraft, saat = 5) {
-    const rn = zufall(saat + Math.round(ort.x * 90 + ort.z * 170) ** 2 % 9973 + 1), I = new T.InstancedMesh(kasten, std({ emissive: '#ffffff', emissiveIntensity: .12 }), n), D = new T.Object3D(), F = ['#fff2b0', '#ffc83a', '#ff8a2a', '#e8562a', '#4a4550', '#6d6772'].map(f => new T.Color(f));
-    const L = Array.from({ length: n }, (_, i) => { I.setColorAt(i, F[rn() * F.length | 0]); const v = kraft * (.35 + rn() * .8); return [rn() * 6.283, v, 2 + rn() * 3.2 * kraft, .6 + rn() * 1.7, rn() * 6]; }); I.frustumCulled = false; I.castShadow = true; S.add(I);
-    return { zeige(x) { L.forEach(([w, v, h, k, d], i) => { D.position.set(ort.x + Math.cos(w) * v * x * 1.5, Math.max(ort.y + .06, ort.y + h * x - 5.2 * x * x), ort.z + Math.sin(w) * v * x * 1.5); D.rotation.set(d * x, d * x * .7, 0); D.scale.setScalar(k * (x > .65 ? (1 - x) / .35 : 1) + .001); D.updateMatrix(); I.setMatrixAt(i, D.matrix); }); I.instanceMatrix.needsUpdate = true; }, weg() { I.removeFromParent(); I.material.dispose(); I.dispose(); } };
-  }
+  const fliege = (S, ort, n, kraft, saat) => splitter(S, ort, n, kraft, { form: kasten, stoff: std({ emissive: '#ffffff', emissiveIntensity: .12 }), farben: ['#fff2b0', '#ffc83a', '#ff8a2a', '#e8562a', '#4a4550', '#6d6772'], saat });
   /** Grosser Treffer: Feuerball aus Würfeln, dazu fliegen echte Würfel */
-  const laut = async (S, ort, waffe, dauer, gr = 1) => { const s = splitter(S, new T.Vector3(ort.x, ort.y - 1.2, ort.z), leicht ? 18 : 34, gr * .9); s.zeige(0); await Promise.all([stern(S, ort, waffe, dauer, gr), dauer(760, x => s.zeige(x))]); s.weg(); };
+  const laut = async (S, ort, waffe, dauer, gr = 1) => { const s = fliege(S, new T.Vector3(ort.x, ort.y - 1.2, ort.z), leicht ? 18 : 34, gr * .9); s.zeige(0); await Promise.all([stern(S, ort, waffe, dauer, gr), dauer(760, x => s.zeige(x))]); s.weg(); };
   const mitWerten = (m, u, kopf) => { m.uniforms = { ...m.uniforms, ...u }; m.fragmentShader = m.fragmentShader.replace('varying vec3 vO;', kopf + 'varying vec3 vO;'); return m; };
   /** Satellit: ein Ring aus Bodenwürfeln wächst um das Ziel, darin ein Fadenkreuz */
   async function satellit(sc, ort, { farbe, dauer }) {
@@ -220,7 +215,7 @@ export function macheStil(werte) {
     [[.32, 1, '#ffffff', '#fff3b0', 14], [.58, .6, '#ffe27a', '#ffb52e', 11], [.92, .28, '#ff9a34', '#e8562a', 7]].forEach(([r, dicht, a, b, v], i) => {
       const m = new T.Mesh(new T.BoxGeometry(2 * r, 40, 2 * r), mitWerten(roh(`vec3 q=vec3(vO.x,vO.y+zeit*${v}.,vO.z)*4.,n=normalize(cross(dFdx(vO),dFdy(vO)));vec3 z=floor(q-n*.02);float h=hs(z.xz*1.7+z.y*3.1),w=hs(vec2(floor(z.y/3.),${i}.));if(h>${dicht.toFixed(2)}*(.7+.6*w)*ta)discard;vec3 e=mix(${lin(a)},${lin(b)},h*${i ? '1.6' : '.5'})*(abs(n.x)>.5?.86:1.);e*=1.-.25*step(.42,max(abs(fract(q.y)-.5),0.));gKante=vec4(.5,.5,0.,1.);gl_FragColor=vec4(e*1.25,1.);`, { side: i ? T.DoubleSide : T.FrontSide }), { ta: t }, 'uniform float ta;')); G.add(m);
     });
-    return { auf(x) { t.value = Math.min(1.4, x * 2); const s = .35 + .75 * Math.min(1, x * 1.6); G.scale.set(s, 1, s); }, ab(x) { brocken ??= splitter(sc, ort, leicht ? 40 : 110, 2.3, 77); brocken.zeige(Math.min(1, .12 + x * .88)); t.value = 1.4 - 1.3 * x; const s = 1.1 - x * .75; G.scale.set(s, 1, s); }, weg() { G.removeFromParent(); for (const m of G.children) { m.geometry.dispose(); m.material.dispose(); } brocken?.weg(); } };
+    return { auf(x) { t.value = Math.min(1.4, x * 2); const s = .35 + .75 * Math.min(1, x * 1.6); G.scale.set(s, 1, s); }, ab(x) { brocken ??= fliege(sc, ort, leicht ? 40 : 110, 2.3, 77); brocken.zeige(Math.min(1, .12 + x * .88)); t.value = 1.4 - 1.3 * x; const s = 1.1 - x * .75; G.scale.set(s, 1, s); }, weg() { G.removeFromParent(); for (const m of G.children) { m.geometry.dispose(); m.material.dispose(); } brocken?.weg(); } };
   }
 
   // ---- Zweikampf und Einzelansicht ----

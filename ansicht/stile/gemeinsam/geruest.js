@@ -13,7 +13,8 @@ import { STEMPEL } from './stempel.js';
  *   filter    { erst, dann }: Bildfilter als Shadertext, erst darf fehlen
  *   tafeln    [Tag, Nacht], Farbtafeln für den Filter (uniform farben), darf fehlen
  *   lichter   [hell am Tag, Schatten am Tag, hell bei Nacht, Schatten bei Nacht, Hintergrund]
- *   raster    0: volle Auflösung. Sonst zeichnet das Gerüst in ein Bild von etwa raster x raster Punkten und vergrössert hart
+ *   raster    0: volle Auflösung. Sonst zeichnet das Gerüst in ein Bild von etwa raster x raster Punkten und vergrössert hart. Statt der
+ *             Zahl geht auch eine Funktion (Leinwand, Bildpunkte je CSS-Punkt), die die Kantenlänge eines Rasterpunkts in Bildpunkten liefert
  *   flach     Facetten statt runder Flächen
  *   weich     Radius weicher Schatten, 0: hart
  *   modelle   'voll', 'mittel' (gröbere Stufe) oder 'bewuchs' (nur Bäume und Felsen gröber)
@@ -25,12 +26,12 @@ import { STEMPEL } from './stempel.js';
  */
 export function macheGeruest(kennung, { seite: SEITE, filter: bildfilter, tafeln = null, lichter, raster = 0, flach = false, weich = 0, modelle = 'voll', formen = {}, dateien = [], rauschen = RAUSCH }, { R, W, H, S3, zelle, spar = false }) {
   R.toneMapping = T.NoToneMapping; if (weich) R.shadowMap.type = T.PCFShadowMap; if (raster) R.domElement.style.imageRendering = 'pixelated';
-  const zeit = { value: 0 }, wert = { value: 0 }, pv = { value: new T.Matrix4() }, aufl = { value: new T.Vector2() }, pkt = { value: .02 }, blende = { value: 0 }, alleU = { zeit, wert, pv, aufl, pkt };
+  const zeit = { value: 0 }, wert = { value: 0 }, pv = { value: new T.Matrix4() }, aufl = { value: new T.Vector2() }, pkt = { value: .02 }, anker = { value: new T.Vector2() }, blende = { value: 0 }, alleU = { zeit, wert, pv, aufl, pkt, anker };
 
   // ---- Zeichnen ----
   const quad = new T.Mesh(new T.PlaneGeometry(2, 2), null), vorn = new T.Scene(), kam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad.frustumCulled = false; vorn.add(quad);
   const V2 = () => ({ value: new T.Vector2() }), V = v => ({ value: v });
-  const U = { tF: V(null), tK: V(null), tD: V(null), nah: V(1), fern: V(2), gr: V(1), seite: V(0), wert, zeit, ist: V(0), duell: V(0), blitz: blende, px: V2(), aufl: V2(), ecke: V2(), versatz: V2(), schnitt: V(new T.Vector4()), farben: V(tafeln?.[0]), faktor: V(1), ganz: V2(), ganzPx: V2(), zurueck: V(new T.Matrix4()) }, U2 = { ...U, tF: V(null) };
+  const U = { tF: V(null), tK: V(null), tD: V(null), nah: V(1), fern: V(2), gr: V(1), seite: V(0), wert, zeit, ist: V(0), duell: V(0), blitz: blende, anker, px: V2(), aufl: V2(), ecke: V2(), versatz: V2(), schnitt: V(new T.Vector4()), farben: V(tafeln?.[0]), faktor: V(1), ganz: V2(), ganzPx: V2(), zurueck: V(new T.Matrix4()) }, U2 = { ...U, tF: V(null) };
   const stoff = (f, u) => f && new T.ShaderMaterial({ vertexShader: QUER, fragmentShader: f.replace(/\/\/.*$/gm, '').replace(/\/\*[^]*?\*\//g, ''), uniforms: u, depthTest: false, depthWrite: false, toneMapped: false }), erst = stoff(bildfilter.erst, U), dann = stoff(bildfilter.dann, erst ? U2 : U);
   let ziel = null, neben = null;
   const flaechen = (b, h) => {
@@ -40,7 +41,7 @@ export function macheGeruest(kennung, { seite: SEITE, filter: bildfilter, tafeln
   };
   const A = new T.Vector3(), B = new T.Vector3(), C4 = new T.Vector4(), canvas = R.domElement;
   /** Kantenlänge eines Rasterpunkts in Bildpunkten */
-  const faktor = () => raster ? Math.max(1, Math.round(Math.sqrt(canvas.width * canvas.height) / raster)) : 1;
+  const faktor = () => typeof raster === 'function' ? raster(canvas, R.getPixelRatio()) : raster ? Math.max(1, Math.round(Math.sqrt(canvas.width * canvas.height) / raster)) : 1;
   /** Schilder in eigener Auflösung: ganze Bildpunkte je Rasterpunkt, linke untere Ecke auf dem Raster */
   function schilder(sc, cam, pb, ph, f) {
     let da = false; const D = cam.projectionMatrix.elements[5] * ph / 2, mitte = Math.max(1, (cam.position.y - .4) / .7956) / D;
@@ -57,9 +58,10 @@ export function macheGeruest(kennung, { seite: SEITE, filter: bildfilter, tafeln
   function male(sc, cam, x, y, b, h, teil = null) {
     const p = R.getPixelRatio(), f = faktor(), pb = Math.max(4, Math.round(b * p)), ph = Math.max(4, Math.round(h * p)), zb = Math.ceil(pb / f), zh = Math.ceil(ph / f); flaechen(zb, zh); zeit.value = performance.now() / 1000;
     const E = cam.projectionMatrix.elements[5]; cam.updateMatrixWorld();
-    if (!teil) { // Karte: Kamera auf das Punktraster rücken, sonst flimmern Pixelkanten beim Verschieben
+    anker.value.set(0, 0);
+    if (!teil) { // Karte: Kamera auf das Punktraster rücken, sonst flimmern Pixelkanten beim Verschieben. anker zählt die Schritte, damit Streumuster mitwandern
       pkt.value = Math.max(1, (cam.position.y - .4) / .7956) / (E * zh / 2);
-      if (raster) { const e = cam.matrixWorld.elements; for (const i of [0, 4]) { A.set(e[i], e[i + 1], e[i + 2]); const a = cam.position.dot(A); cam.position.addScaledVector(A, Math.round(a / pkt.value) * pkt.value - a); } cam.updateMatrixWorld(); }
+      if (raster) { const e = cam.matrixWorld.elements; for (const i of [0, 4]) { A.set(e[i], e[i + 1], e[i + 2]); const a = cam.position.dot(A); cam.position.addScaledVector(A, Math.round(a / pkt.value) * pkt.value - a); anker.value.setComponent(i / 4, ((Math.round(a / pkt.value) % 64) + 64) % 64); } cam.updateMatrixWorld(); }
     }
     pv.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); U.zurueck.value.copy(pv.value).invert(); aufl.value.set(zb, zh); const mitSchild = !teil && schilder(sc, cam, pb, ph, f);
     const schere = R.getScissorTest(); R.setScissorTest(false); R.setRenderTarget(ziel); R.render(sc, cam);
@@ -116,5 +118,5 @@ export function macheGeruest(kennung, { seite: SEITE, filter: bildfilter, tafeln
     raster: [0x000000, 0], betont: m => { m.defines = { VORN: 1 }; return m; },
     weg() { ziel?.dispose(); neben?.dispose(); erst?.dispose(); dann.dispose(); arten.dispose(); einfarbig.dispose(); for (const g of fertig.values()) g.isObject3D ? g.traverse(m => { m.geometry?.dispose(); m.material?.dispose(); }) : g.dispose(); quad.geometry.dispose(); },
   };
-  return { zeit, wert, pkt, blende, faktor, std, eigen, roh, bodenStoff, HEX, wahl, macheLaut, stil };
+  return { zeit, wert, pkt, anker, blende, faktor, std, eigen, roh, bodenStoff, HEX, wahl, macheLaut, stil };
 }

@@ -6,6 +6,7 @@ export const STILE = [
   { kennung: 'tusche', name: 'Tusche', text: 'Feine Federstriche und gedeckte Wasserfarben auf rauem Papier.', fertig: true, laden: () => import('./tusche.js') },
   { kennung: 'papier', name: 'Papier', text: 'Ein Diorama aus Tonpapier und Pappe auf dem Holztisch.', fertig: true, laden: () => import('./papier.js') },
   { kennung: 'voxel', name: 'Voxel', text: 'Eine Welt aus kleinen Würfeln mit klarem Licht und spiegelndem Wasser.', fertig: true, laden: () => import('./voxel.js') },
+  { kennung: 'feinpixel', name: 'Feine Pixel', text: 'Detailreiche Pixelgrafik mit fester Farbtafel, Streumustern und dunklen Konturen.', fertig: true, laden: () => import('./feinpixel.js') },
   { kennung: 'comic', name: 'Comic', text: 'Kräftige Tuschelinien, zwei Lichtstufen und Rasterpunkte wie im gedruckten Heft.', fertig: false, laden: () => import('./comic.js') },
   { kennung: 'pixel', name: 'Pixel Art', text: 'Grobe Punkte, feste Farbtafel und dunkle Umrisse.', fertig: false, laden: () => import('./pixel.js') },
   { kennung: 'indie', name: 'Diorama', text: 'Kleine Spielzeugwelt mit weichen Formen, zarten Farben und Tiefenunschärfe.', fertig: false, laden: () => import('./indie.js') },
