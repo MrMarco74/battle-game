@@ -5,7 +5,8 @@ import { readFileSync } from 'node:fs';
 import { macheRegeln } from '../regeln/regeln.js';
 import { macheBot } from '../regeln/bot.js';
 import { mangel } from '../app/staende.js';
-import { abstand } from '../regeln/hex.js';
+import { abstand, nachbarn } from '../regeln/hex.js';
+import { richtungZu, WAFFEN } from '../app/schlagwahl.js';
 const lies = p => JSON.parse(readFileSync(new URL('../daten/' + p, import.meta.url)));
 const D = { einheiten: lies('einheiten.json'), gelaende: lies('gelaende.json'), technik: lies('technik.json') }, R = macheRegeln(D), bot = macheBot(D, R);
 let id;
@@ -120,4 +121,20 @@ test('Computer: verlässt die Linie der Stäbe, Felder daneben gelten als sicher
 test('Computer: feuert auch Laser und Komet und trifft damit nicht die eigenen Leute', () => {
   const klumpen = reihe('geschuetz', [[7, 6], [6, 6], [8, 6], [7, 7], [7, 5]]), eigene = [[6, 5], [6, 7], [8, 5], [8, 7], [5, 6]].map(([x, y]) => () => e('haubitze', 'A', x, y, { gefahren: true }));
   for (const p of ['maschinen', 'pflanzen']) { assert.ok(plan(mitHq(feld(p, klumpen))), p); assert.equal(plan(mitHq(feld(p, [...klumpen, ...eigene]))), undefined, p); }
+});
+
+test('Bedienung: Ein Tipp in jede der sechs Richtungen legt genau die Linie, die durch das getippte Feld geht', () => {
+  const z = feld('menschen', []);
+  for (const ziel of [{ x: 6, y: 6 }, { x: 6, y: 7 }]) nachbarn(ziel.x, ziel.y).forEach(([x, y], i) => {
+    const r = richtungZu(ziel, { x, y }); assert.equal(r, i % 3);
+    assert.ok(R.schlagfelder(z, { waffe: 'staebe', ...ziel, richtung: r }).some(f => f.x === x && f.y === y), `${x},${y}`);
+  });
+  assert.equal(richtungZu({ x: 6, y: 6 }, { x: 12, y: 7 }), 0, 'weit weg zählt die Himmelsrichtung');
+  for (const w of ['staebe', 'laser', 'komet', 'undefined']) assert.ok(WAFFEN[w].name && WAFFEN[w].gemeldet && WAFFEN[w].ruf, w);
+});
+
+test('Kronwerk: Jede Seite hat eine Weltraumwaffe und ein eigenes Kontrollzentrum in Reichweite, punktgleich verteilt', () => {
+  const k = lies('karten/kronwerk.json'); assert.deepEqual(k.orbital, { A: 1, B: 1 }); assert.equal(k.zentrum.length, 2);
+  const [a, b] = k.zentrum, hq = s => k.gebaeude.find(g => g.art === 'hq' && g.seite === s), weg = (p, q) => abstand(p.x, p.y, q.x, q.y);
+  assert.equal(weg(a, hq('A')), weg(b, hq('B'))); assert.equal(weg(a, hq('B')), weg(b, hq('A')));
 });

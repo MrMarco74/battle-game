@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29-see-probe",
- "stand": "c1dd751efd",
+ "stand": "536002ef1a",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -53,7 +53,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/bleistift/bilder.js",
-   "4d3e4a7d4ef513547666891196ba34b961a934c00de92073793731a6e4c48d2e"
+   "ec456cc8ebedca93bc74fa2c64d39d8dc5c0f9297df9c1e0df5ccd8306686cc1"
   ],
   [
    "ansicht/stile/bleistift/boden.js",
@@ -249,7 +249,7 @@ self.BATTLE = {
   ],
   [
    "app/app.js",
-   "a5c1894119b412f035a7c33f1401ff9aa47315e5367562578b3297ef04483798"
+   "1c1a09d781dd91e49c55c9c8799621d932edba1a07dc845a82fb670ef120c0f9"
   ],
   [
    "app/clips.js",
@@ -277,7 +277,7 @@ self.BATTLE = {
   ],
   [
    "app/missionen.js",
-   "678a736da867f41ab4f049e23770104faf9ab3492e41a2b3ce886b4a8adff711"
+   "fa9aae5e82b8f8a3469c1ac4b4b172aa874bc333eb316c12f0616cb769067869"
   ],
   [
    "app/pwa.js",

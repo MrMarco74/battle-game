@@ -644,7 +644,7 @@ const hilfetext = () => `<h2>So geht Battle</h2><ul>
 <li><b>Abfangjäger und Bomber.</b> Abfangjäger und Abfangdrohne holen andere Flieger vom Himmel. Bomber und Bombendrohne treffen Schiffe und Bodentruppen hart, können sich gegen Flieger aber nicht wehren. Alle vier starten in der Fabrik oder vom Träger.</li>
 <li><b>Träger.</b> Bis zu drei Flieger landen darauf (grünes Feld), werden betankt und jede Runde um ${D.einheiten.traeger.deck} LP repariert. Ab der nächsten Runde: Träger antippen, „Start“. Geht ein Schiff unter, ist alles an Bord verloren.</li>
 <li><b>Treibstoff.</b> Flieger halten über tiefem Meer (dunkelblau) ${R.TREIBSTOFF} Runden durch. Endet eine Runde dort mit leerem Tank, stürzt der Flieger ab. Über Land, Strand, flachem Wasser und auf dem Träger ist er sofort wieder voll. Rote Felder und „⚠“ warnen dich vor dem Zug.</li>
-<li><b>Probe: Kronwerk.</b> Nur auf dieser Karte gibt es Sondergebäude und Sondereinheiten. Dort wählst du auch die Partei, die Pflanzen eingeschlossen. Pflanzen und Maschinen bekommen zum Ausgleich jede Runde etwas zusätzliches Material.</li>
+<li><b>Probe: Kronwerk.</b> Nur auf dieser Karte gibt es Sondergebäude und Sondereinheiten. Dort wählst du auch die Partei, die Pflanzen eingeschlossen. Zwei Kontrollzentren stehen auf der Karte, von dort rufst du die Weltraumwaffe deiner Partei. Pflanzen und Maschinen bekommen zum Ausgleich jede Runde etwas zusätzliches Material.</li>
 <li><b>Sondergebäude (R, KS, U).</b> Rüstungswerk der Menschen: repariert Einheiten daneben jede Runde um ${R.WERKSTATT} LP. Kernschmiede der Maschinen: Wracks bringen doppelt Material. Mutterbaum der Pflanzen: Im Umkreis von ${R.NACHTWACHE} Feldern schlafen Pflanzen nachts nicht. Für jede andere Partei ist es nur eine Fabrik.</li>
 <li><b>Sondereinheiten.</b> Halte dein Sondergebäude ${R.HALTEN} Runden am Stück, dann kannst du dort Landkreuzer, Schreiter oder Urbaum bauen. Bezahlt wird sofort, der Bau dauert ${R.BAUZEIT} Runden, und der Gegner sieht ihn. Fällt das Gebäude vorher, ist das Material weg. Es gibt immer nur eine je Partei. Geht sie verloren, greifen eigene Einheiten in ${R.SCHOCK.radius} Feldern Umkreis eine Runde lang um ${R.SCHOCK.abzug} % schwächer an. Keine von ihnen trifft Flieger.</li>
 <li><b>Doppelschuss und Einwurzeln.</b> Dem Landkreuzer gibst du nacheinander zwei Ziele. Den Urbaum tippst du an und wählst „Einwurzeln“.</li>
@@ -825,9 +825,9 @@ function kartenwahl(bot) {
   if (bot) { const b = knopf('', () => { mitNebel = !mitNebel; sag(); }), sag = () => { b.innerHTML = `<b>${mitNebel ? '☑' : '☐'} Nebel des Krieges</b><span>${mitNebel ? 'Gegner siehst du nur in Sichtweite. Der Computer auch.' : 'Beide Seiten sehen die ganze Karte.'}</span>`; b.setAttribute('aria-pressed', mitNebel); }; sag(); $('wahlen').before(b); b.className = 'nebelwahl'; }
 }
 const PARTEITEXT = {
-  menschen: 'Landkreuzer: schießt zweimal je Runde. Rüstungswerk: repariert, was daneben steht.',
-  maschinen: 'Schreiter: steigt über Gebirge, Sperren und Minen. Kernschmiede: mehr Material aus Wracks.',
-  pflanzen: 'Urbaum: lässt Wald wachsen und heilt. Mutterbaum: hält Pflanzen nachts wach.',
+  menschen: 'Landkreuzer: schießt zweimal je Runde. Rüstungswerk: repariert, was daneben steht. Weltraumwaffe: Wolframstäbe.',
+  maschinen: 'Schreiter: steigt über Gebirge, Sperren und Minen. Kernschmiede: mehr Material aus Wracks. Weltraumwaffe: Orbitallaser.',
+  pflanzen: 'Urbaum: lässt Wald wachsen und heilt. Mutterbaum: hält Pflanzen nachts wach. Weltraumwaffe: Saatkomet.',
 };
 /** Nur auf Karten mit freier Parteiwahl: erst die eigene, dann die gegnerische. ich ist die Seite des Spielers, zu zweit fängt A an. */
 function parteiwahl(k, bot, erste = null) {

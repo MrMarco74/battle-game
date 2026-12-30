@@ -74,7 +74,7 @@ Das fertige Paket `Battle-<Datum>.zip` hängt an den Releases. Entpacken, `ANLEI
 - `app/` Bedienung, Übergabe, Spielstände, Aktualisieren
 - `app/fern.js`, `app/fernspiel.js` Fernpartie: Dateiformat und Verschlüsselung, Oberfläche
 - `sw.js`, `sw-liste.js`, `manifest.json` Installation als App und Spielen ohne Netz
-- `doku/` Bilder für diese README, Anleitung für Grafikstile, Regeln zum Rundenbeginn
+- `doku/` Bilder für diese README, Anleitung für Grafikstile, Regeln zum Rundenbeginn, [Weltraumwaffen](doku/weltraumwaffen.md)
 - `modelle/`, `toene/`, `bilder/` Kopien aus `battle-assets`, geholt mit `werkzeuge/modelle_holen.sh`
 
 Kein Bauschritt, keine Pakete: Der Ordner wird so ausgeliefert, wie er ist.
