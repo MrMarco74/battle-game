@@ -15,9 +15,8 @@ export function clipZu(e, vorher, seite, einheiten) {
   }
   return null;
 }
-/** Das eroberte Gebiet gehört ans Ende eines Aktes, aber nur gegen Maschinen und nur, wenn dort kein eigener Film läuft. */
-export function clipNachMission(m, M) {
-  const letzte = M.filter(q => q.akt === m.akt && !q.neben).at(-1);
-  return m === letzte && !m.filmSieg && !m.gegner ? 'gebiet_erobert' : null;
-}
+/** Kurzer Clip nach dem Sieg, steht als clipSieg an der Mission. Ein eigener Film (filmSieg) geht vor. */
+export const clipNachMission = m => (m.filmSieg ? null : m.clipSieg ?? null);
+/** Beim allerersten Mal läuft die lange Fassung <name>_lang, sofern es eine gibt, danach der kurze Clip. je sind alle je gezeigten Clips. */
+export const fassung = (name, { filme, je }) => (filme[`${name}_lang`] && !je.includes(`${name}_lang`) ? `${name}_lang` : name);
 export const mussSpielen = (name, { an, gesehen }) => an && !gesehen.includes(name);

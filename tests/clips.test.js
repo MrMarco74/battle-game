@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { clipZu, clipNachMission, mussSpielen } from '../app/clips.js';
-import { FILME, MISSIONEN } from '../app/missionen.js';
+import { clipZu, clipNachMission, fassung, mussSpielen } from '../app/clips.js';
+import { FILME, FUNDTEXT, MISSIONEN } from '../app/missionen.js';
 const E = JSON.parse(readFileSync(new URL('../daten/einheiten.json', import.meta.url)));
 const vorher = {
   gebaeude: [{ art: 'zentrum', x: 3, y: 4 }, { art: 'fabrik', x: 1, y: 1 }],
@@ -23,8 +23,11 @@ test('Legende: nur eigene Menschen und nur der höchste Rang', () => {
   assert.equal(zu(auf(1, 4), 'A'), 'legende'); assert.equal(zu(auf(1, 3), 'A'), null); assert.equal(zu(auf(1, 4), 'B'), null);
   assert.equal(zu(auf(2, 4), 'A'), null); assert.equal(zu(auf(3, 4), 'B'), null); assert.equal(zu(auf(9, 4), 'A'), null);
 });
-test('Erobertes Gebiet: nur am Aktende gegen Maschinen, wo kein Film läuft', () => {
-  assert.deepEqual(MISSIONEN.filter(m => clipNachMission(m, MISSIONEN)).map(m => m.datei), ['m3']);
+test('Erobertes Gebiet: genau einmal, nach der Einnahme eines HQ der Maschinen, wo kein eigener Film läuft', () => {
+  const L = MISSIONEN.filter(m => clipNachMission(m)); assert.deepEqual(L.map(m => m.datei), ['m4']);
+  for (const m of L) { assert.equal(clipNachMission(m), 'gebiet_erobert'); assert.ok(!m.neben && !m.gegner && /feindliche HQ/.test(m.auftrag)); }
+  for (const m of MISSIONEN.filter(q => q.clipSieg)) { assert.ok(FILME[m.clipSieg]?.kurz); assert.ok(!m.filmSieg); }
+  assert.equal(clipNachMission({ clipSieg: 'gebiet_erobert', filmSieg: 'wecker' }), null);
 });
 test('Schalter und Gedächtnis', () => {
   assert.equal(mussSpielen('legende', { an: true, gesehen: [] }), true);
@@ -34,6 +37,33 @@ test('Schalter und Gedächtnis', () => {
 test('Zu jedem Film gibt es beide Fassungen, Clips bleiben klein (der Orbitalschlag ist eine Filmsequenz von rund 24 s)', () => {
   for (const [n, f] of Object.entries(FILME)) for (const e of ['', '_hoch']) {
     const u = new URL(`../intro/${n}${e}.mp4`, import.meta.url); assert.ok(existsSync(u), `${n}${e}.mp4 fehlt`);
-    if (f.kurz) assert.ok(statSync(u).size < (n === 'orbitalschlag' ? 4e6 : 1.6e6), `${n}${e}.mp4 ist zu groß`);
+    if (f.kurz) assert.ok(statSync(u).size < (n === 'orbitalschlag' ? 4e6 : n.endsWith('_lang') ? 3.5e6 : 1.6e6), `${n}${e}.mp4 ist zu groß`);
   }
+});
+test('Lange Fassung nur beim allerersten Mal, danach der kurze Clip', () => {
+  const lang = Object.keys(FILME).filter(n => n.endsWith('_lang')); assert.equal(lang.length, 7);
+  for (const l of lang) {
+    const n = l.slice(0, -5), je = []; assert.ok(FILME[n]?.kurz && FILME[l].kurz, n); assert.equal(FILME[l].name, FILME[n].name); assert.equal(FILME[l].text[0][1], FILME[n].text[0][1]);
+    je.push(fassung(n, { filme: FILME, je })); assert.deepEqual(je, [l]);
+    je.push(fassung(n, { filme: FILME, je })); assert.deepEqual(je, [l, n]);
+    assert.equal(fassung(n, { filme: FILME, je }), n);
+    assert.equal(fassung(n, { filme: FILME, je: [n] }), l, 'alte Spielstände kennen nur den kurzen Clip und sehen den langen noch einmal');
+    assert.equal(fassung(n, { filme: FILME, je: lang.filter(x => x !== l) }), l, 'andere Filme zählen nicht');
+  }
+  assert.equal(fassung('orbitalschlag', { filme: FILME, je: [] }), 'orbitalschlag');
+});
+test('Archiv-Film: nach dem Sieg in Mission 5, vor dem grünen Tal, Untertitel in der Reihenfolge des Drehbuchs', () => {
+  assert.deepEqual(MISSIONEN.filter(m => m.filmSieg === 'archiv' || m.film === 'archiv').map(m => m.datei), ['m5']);
+  const m5 = MISSIONEN.find(m => m.datei === 'm5'), haupt = MISSIONEN.filter(m => !m.neben), folgt = haupt[haupt.indexOf(m5) + 1];
+  assert.equal(m5.filmSieg, 'archiv'); assert.equal(folgt.datei, 'm6'); assert.equal(folgt.film, 'tal');
+  const T = FILME.archiv.text, worte = T.filter(([, z]) => z); assert.equal(worte.length, 8); assert.match(worte.at(-1)[1], /Jahrtausende/);
+  for (const [, z] of worte.slice(0, -1)) assert.doesNotMatch(z, /Jahrtausend/);
+  T.forEach(([s], i) => assert.ok(i === 0 || s > T[i - 1][0], `Zeile ${i}`));
+  assert.match(m5.sieg.join(' '), /Jahrtausende/); // wer den Film überspringt, erfährt es hier
+});
+test('Vor dem Archiv verrät nichts, wie lange der Krieg schon dauert', () => {
+  const m5 = MISSIONEN.findIndex(m => m.datei === 'm5'), vorher = MISSIONEN.slice(0, m5 + 1), filme = [...new Set(['intro', ...Object.keys(FILME).filter(n => FILME[n].kurz), ...vorher.flatMap(m => [m.film, m.datei === 'm5' ? null : m.filmSieg, m.clipSieg]).filter(Boolean)])];
+  const texte = [...vorher.flatMap(m => [m.name, m.auftrag, m.lohn, m.niederlage, ...(m.neu ?? []), ...m.vor, ...(m.datei === 'm5' ? [] : [...m.sieg, FUNDTEXT[m.datei]])]), ...filme.flatMap(n => FILME[n].text.map(([, z]) => z))].filter(Boolean);
+  assert.ok(texte.length > 100);
+  for (const t of texte) assert.doesNotMatch(t, /jahrhundert|jahrtausend|(\d|hundert|tausend)e? jahre/i);
 });
