@@ -1,11 +1,15 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29-see-probe",
- "stand": "723b017047",
+ "stand": "6cba7b93bd",
  "dateien": [
   [
    "ansicht/abzeichen.js",
    "fd68aaea5370e386b0d80f9cac4e404666814aa9a40f817d65943b281d60e7d0"
+  ],
+  [
+   "ansicht/asphalt.js",
+   "ee5d2911694aea21a2264594c4ce3275634594ab688247923230835522702d6f"
   ],
   [
    "ansicht/beleben.js",
@@ -13,27 +17,215 @@ self.BATTLE = {
   ],
   [
    "ansicht/gegenueber.js",
-   "0b9c19d383fed26ef9bf82b2a4596cdb056397d1663f4e29dc82d73ad6697d1f"
+   "a818ee2dbee10621ecf9bf5d32eebbe271a78f85f5ce2465d9148cb9206b1d7c"
   ],
   [
    "ansicht/karte.js",
-   "d485ad1309ed6e27e38be8f907a26741e2e4ba650c9dc3ade96e7e5243f1e2ee"
+   "17f7bd8fe0169830c845bcc49ba462542442bcdfcce48ec8ef6168786df0bd61"
   ],
   [
    "ansicht/klang.js",
    "de203bfab34314ec7ca6152f39076b97986996ea6f61c7391096a55505ad4a80"
   ],
   [
+   "ansicht/modelle.js",
+   "009197389d8a2b838a80a0d9f1bb4014160c415e94d384dc8de294f89627fab3"
+  ],
+  [
    "ansicht/rand.js",
    "59960a17e4a5fe9bbfe9bf90d0370118a212ffc6e9bd69f097e11f65b2b6d5b0"
   ],
   [
+   "ansicht/ruinen.js",
+   "72d18c4f43528b0132c5a5effb89abce6925b392b5eafa340b000b4aca52e919"
+  ],
+  [
+   "ansicht/stadtbau.js",
+   "f4363091842fe768c25f86bb8fb6f289c79dd95174b819c49b1cb5ffc9dd05c7"
+  ],
+  [
+   "ansicht/stile/amiga.js",
+   "aea5d658dc6cad839c357dd00db1e06b7840dc8c3edea97c4175aeaf44e4f7fc"
+  ],
+  [
+   "ansicht/stile/bleistift.js",
+   "79cf764ef38b349253701fba534f4febcbb077124970590ab4ecde5ad09d3632"
+  ],
+  [
+   "ansicht/stile/comic.js",
+   "fdc4c6b4635b20df503cb4633d5844b6835204d587c2f5feaea9e75818ccd3e9"
+  ],
+  [
+   "ansicht/stile/comic/bilder.js",
+   "a82c4fe413d9096131a6a4384a22c0e18e8843d85c254c3922dbbe0766c795d1"
+  ],
+  [
+   "ansicht/stile/comic/boden.js",
+   "85f1f237a053166694b55925e973df8a59bc059e8eed279917f75bcaf337e3f2"
+  ],
+  [
+   "ansicht/stile/feinpixel.js",
+   "611a7f5eb1bf8d586d7b695b4ee7aa3c59c718399ddbb20882a6d669c06ed328"
+  ],
+  [
+   "ansicht/stile/feinpixel/farben.js",
+   "649eb55815b312360a93dd021677f466aef4cac038314c97207cabb36a092b1a"
+  ],
+  [
+   "ansicht/stile/feinpixel/muster.js",
+   "cb636a882c3e63ce99cfe0ed36dc509e1d56f0dda8b54c6787aa76a9b33d15b2"
+  ],
+  [
+   "ansicht/stile/gemeinsam/filter.js",
+   "1f0e6651bdec9270a39dcd55618222cadead2746467f5e1d9c23de2df76a9063"
+  ],
+  [
+   "ansicht/stile/gemeinsam/formen.js",
+   "a70e045c2b7d2c312624965945a5d4e1df569d66d8373697d2a5706ee7b1057c"
+  ],
+  [
+   "ansicht/stile/gemeinsam/geruest.js",
+   "5b39a6ea6242dab2eecb13e89d7196785bb3501cf0f5bf8dc327aa8db4985f5d"
+  ],
+  [
+   "ansicht/stile/gemeinsam/grund.js",
+   "4925d037fab6ec0a9e51c01d4e84fb4cb2e202ca5e6ddd2f9b1262bcf798961c"
+  ],
+  [
+   "ansicht/stile/gemeinsam/muster.js",
+   "f68119ef24cd038ab71fdb6c192441784ea5b7f0371b1261e2b5046a9cdd804f"
+  ],
+  [
+   "ansicht/stile/gemeinsam/ruine.js",
+   "1ce88e3fa9f966dee2ded5d01475031e897307c88388d51b3e897ceaab50b2ca"
+  ],
+  [
+   "ansicht/stile/gemeinsam/schrift.js",
+   "19091d452437c43ef9540c30bee2fc5d5d2de9ea67f33cdf744b1c453ad3f2c7"
+  ],
+  [
+   "ansicht/stile/gemeinsam/stempel.js",
+   "40525c724df41186694f8549b547b36e5418099df8f7aeaeeeccdfdc039de4fa"
+  ],
+  [
+   "ansicht/stile/gemeinsam/strasse.js",
+   "9f3a4ffaee75b39883e8df4902332aa845c6c6d5c060a7ab2425895c864abbe3"
+  ],
+  [
+   "ansicht/stile/gemeinsam/tafel.js",
+   "00076ce0ae9f7339d130f87184d28810ca3216f1d94c2bb287e846456baab112"
+  ],
+  [
+   "ansicht/stile/gemeinsam/ufer.js",
+   "e15fa1c80c0bd70690c6989c807aaed516c121682ebef3519e4d92dc3d73c09a"
+  ],
+  [
+   "ansicht/stile/gemeinsam/wirkung.js",
+   "2fb561077f1afc46927cd94d35edf3ee41ded50cbc95efbd8f0601b18a4ae2dd"
+  ],
+  [
+   "ansicht/stile/indie.js",
+   "6fc1fd4342746e71517159bcd6c565339e4685e7c966ee8af46f7bbff4963a84"
+  ],
+  [
+   "ansicht/stile/indie/figuren.js",
+   "df2d1f7b06ead884b135ddbf38b6e3fb8fb1742b168a47c14db67591e23f1fb9"
+  ],
+  [
+   "ansicht/stile/indie/gelaende.js",
+   "eeb47deb650dd86e4411c1f2b54ea9164d01e817040675edaa7bc1e64bea26d9"
+  ],
+  [
+   "ansicht/stile/indie/spielzeug.js",
+   "0b0d055a43e01cfb4693e2ce0629cb8389fa08a3853454ba429dab91d3759f16"
+  ],
+  [
+   "ansicht/stile/papier.js",
+   "c0b250d7aa2b18144392261148ad9e289322a439bc441cb7db54db39aec6a500"
+  ],
+  [
+   "ansicht/stile/papier/figuren.js",
+   "39ef6b83c922f0690778718e4d14e862c3c84de497c21fc3c68c28a097436a31"
+  ],
+  [
+   "ansicht/stile/papier/gelaende.js",
+   "eaf45d52b0f8293b6032b934d8c2eb69128b8a0edee1f2cee5da56b1797b33a4"
+  ],
+  [
+   "ansicht/stile/papier/pappe.js",
+   "0f29069afec3976e15d63991d1e54edca099650d0a2c41e0f43d8a4c7d1ebd43"
+  ],
+  [
+   "ansicht/stile/pixel.js",
+   "b36730b4742b71583539a37fa6300dffabac78d692fe7ef4e61cd9a5c17b9eef"
+  ],
+  [
+   "ansicht/stile/pixel/farben.js",
+   "b76ea3d371799c685d1d088952018ef03ad2434a6f38866a395481ab7b272893"
+  ],
+  [
+   "ansicht/stile/pixel/kleid.js",
+   "289982802311d58bb9b516b9d32b5624bd7b11b63a7994d477c85dcbd7682bc0"
+  ],
+  [
+   "ansicht/stile/pixel/muster.js",
+   "18b0ec686e6039f7239685a961aebed2fcf74ac8c3b7cdac20660263da62fcd7"
+  ],
+  [
+   "ansicht/stile/pixel/schilder.js",
+   "2888e6a3b5f2733771325e223aee787de58edc9914478660f144b3a24d7d6ae8"
+  ],
+  [
+   "ansicht/stile/terminal.js",
+   "666bbdae84bd386a27b34dcca95778e03cdfcf162d035a569c6f5c1e4be58730"
+  ],
+  [
+   "ansicht/stile/tusche.js",
+   "93072d9eaf0cafb3a167f260722809180c498ee30a55b01f0716de99af44f58c"
+  ],
+  [
+   "ansicht/stile/verzeichnis.js",
+   "b020eca71dc1ae18fafe9ff6d4acc017aa9647e656c371ddc4353a2d36b95b74"
+  ],
+  [
+   "ansicht/stile/vorlage.js",
+   "d60138fce9820be66080b3f66d594d9f0279eaceb28a37a9f99008d052925f78"
+  ],
+  [
+   "ansicht/stile/voxel.js",
+   "6fe779ef94c50dbf0514ac897d881328d9c1cf646e94e3a3653fe5488439b87c"
+  ],
+  [
+   "ansicht/stile/voxel/figuren.js",
+   "acf97d428f43c3d402f99184ae32d824486e34bc0d18be09b6492fc29fcbad95"
+  ],
+  [
+   "ansicht/stile/voxel/gelaende.js",
+   "c13e58a99f28602cc672caa2bee2ce4dcced3eaf88ba156f5fede4eb5ad8d595"
+  ],
+  [
+   "ansicht/stile/voxel/ruinen.js",
+   "03a9252ce77c8312a9fada11c8f4ea6da482a86509e2d88afc54c958f167b688"
+  ],
+  [
+   "ansicht/stile/voxel/wuerfel.js",
+   "262717731877819379755cbc23c09b92c09f04fadf9c4cb2319f56f637d3c93d"
+  ],
+  [
+   "ansicht/stilland.js",
+   "ce05018e6cd81b3d4e9f1b66e8c60cade91284546b26d43eeb4f0eb786ce683b"
+  ],
+  [
+   "ansicht/strassen.js",
+   "d795b4bdb03b7a1090e1d1f45d5fd9d8f1db6243ff0b7625f4f649c00d5b82c2"
+  ],
+  [
    "ansicht/vitrine.js",
-   "1da3d261f953ca7afcec4195ccfc73a000d9a2731f699caa01d192151a99ab24"
+   "4d3b92b05bcac9afdba129b797fdf6d03790ef1e00de49c2d568b36e14a0d6f0"
   ],
   [
    "app/app.js",
-   "bf4b74fbc5cf4e0745bf5c9241d293cc5a502ff9025960bfa07802f2ec1f1bb7"
+   "2075b5ad57142d3a101f155edba7e096b091bc32c999c65f2f5e917cad8a21e6"
   ],
   [
    "app/clips.js",
@@ -49,11 +241,15 @@ self.BATTLE = {
   ],
   [
    "app/fernspiel.js",
-   "fec7c932f5b7a64baaf90b8132081f430d9665aac135c6cc0f49ee0f5e5d750a"
+   "741758b4375d3139ead7cc7e81f8ebf6032aaa897948d99d3ef64403b31646f4"
   ],
   [
    "app/fortschritt.js",
    "070a6c842eab8d74fee2a269073dad4cdc0bc8ed891abc852a0ac41591ea4f06"
+  ],
+  [
+   "app/grafikstil.js",
+   "795588b125db68eb28e794cb608dbd6e0f6b0aa6be27c520010bc2a7ac0db96e"
   ],
   [
    "app/missionen.js",
@@ -69,7 +265,7 @@ self.BATTLE = {
   ],
   [
    "app/stil.css",
-   "c86e067b1e0df0efe6539749ce98df3cf29632212699e9c525dd42cbadeb1cf3"
+   "34e964fa3730b1eb02e64f2e99eddc8b8c4828bb5748c591922e45e774b80a69"
   ],
   [
    "app/ton.js",

@@ -68,10 +68,11 @@ Das fertige Paket `Battle-<Datum>.zip` hängt an den Releases. Entpacken, `ANLEI
 - `regeln/bot.js` Computergegner, sieht nur die offene Stellung und rechnet mit dem Regelkern
 - `daten/` Einheiten, Gelände, Karten
 - `ansicht/` 3D-Darstellung mit three.js r170 aus `lib/`
+- `ansicht/stile/` wählbare Grafikstile, siehe [Einen Grafikstil bauen](doku/grafikstile.md)
 - `app/` Bedienung, Übergabe, Spielstände, Aktualisieren
 - `app/fern.js`, `app/fernspiel.js` Fernpartie: Dateiformat und Verschlüsselung, Oberfläche
 - `sw.js`, `sw-liste.js`, `manifest.json` Installation als App und Spielen ohne Netz
-- `doku/` Bilder für diese README
+- `doku/` Bilder für diese README, Anleitung für Grafikstile
 - `modelle/`, `toene/`, `bilder/` Kopien aus `battle-assets`, geholt mit `werkzeuge/modelle_holen.sh`
 
 Kein Bauschritt, keine Pakete: Der Ordner wird so ausgeliefert, wie er ist.
@@ -80,6 +81,7 @@ Kein Bauschritt, keine Pakete: Der Ordner wird so ausgeliefert, wie er ist.
     node werkzeuge/turnier.mjs 40 mittel mittel    Bot gegen Bot, für die Balance
     node werkzeuge/karte.mjs [--bild ORDNER] [Karte]  Karten prüfen, Weglängen und Vorschaubild
     node werkzeuge/liste.mjs  Dateiliste der App erneuern, nach jeder Änderung nötig
+    python3 werkzeuge/stilbilder.py standard ORDNER  Prüfbilder aller Szenen, auch je Grafikstil
     blender -b --factory-startup -P werkzeuge/fernmodelle.py -- modelle    Fernmodelle neu erzeugen, wenn sich ein _leicht-Modell ändert
     werkzeuge/vorschau.sh     Stand auf den Vorschau-Server legen
     werkzeuge/paket.sh        Windows-Paket nach dist/ bauen

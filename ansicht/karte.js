@@ -7,7 +7,12 @@ import { rang, RAENGE } from '../regeln/erfahrung.js';
 import { winkel } from './abzeichen.js';
 import { abstand, nachbarn } from '../regeln/hex.js';
 import { macheGegenueber } from './gegenueber.js';
+import { macheAsphalt } from './asphalt.js';
+import { BREITE } from './strassen.js';
+import { macheStadt } from './stadtbau.js';
 import { DUNKEL, lagetisch, SAUM } from './rand.js';
+import { fassungen } from './modelle.js';
+import { stilland } from './stilland.js';
 
 const S3 = Math.sqrt(3), HP = Math.PI / 2;
 const cl = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -28,8 +33,10 @@ const SCHWER = new Set(['panzer', 'raketen', 'flak', 'depot', 'roboter', 'geschu
 const SONDER = new Set(['landkreuzer', 'schreiter', 'urbaum']); // ragen über ihr Feld: höheres Schild, doppelter Ring
 export const FARBE = { A: '#5aa0f2', B: '#f0553c', F: '#5fd0a8' }; // F: Verbündete der Seite A
 const lager = u => (u.freund ? 'F' : u.seite);
+/** Buchstabe am Gebäude und an Marken */
+const BAUZEICHEN = { hq: 'HQ', fabrik: 'F', mine: 'M', labor: 'L', damm: 'D', bunker: 'B', zentrum: 'K', fund: '?', ziel: '★', hafen: 'S', ruestungswerk: 'R', kernschmiede: 'KS', mutterbaum: 'U', festung: 'FS' };
 
-export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {}, titel = u => u.typ, gelaende = {}, raender = () => ({ oben: 0, unten: 0 }) }) {
+export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {}, titel = u => u.typ, gelaende = {}, raender = () => ({ oben: 0, unten: 0 }), macheStil = null, spar = false }) {
   const W = zustand.breite, H = zustand.hoehe;
   const schuesseln = []; let besitz = zustand.gebaeude;
   // Auf grossen Karten ebenso nah heranfahren wie auf der kleinsten
@@ -43,6 +50,10 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   // Die Bodenfläche endet kurz hinter dem Spielrand, dort beginnt der Rahmen
   const BX = 2 * (RX + SAUM), BZ = 2 * (RZ + SAUM);
   const ladeCache = {};
+  // Straßen sind ein Band im Boden, daneben liegt gewöhnliches Land, zwischen Häusern Stadtboden
+  const asphalt = macheAsphalt(zustand, { bx: BX, bz: BZ, mx, mz, fb, leicht });
+  const strasse = (x, z, luft = .1) => asphalt !== null && asphalt.abstand(x, z) < BREITE + luft;
+  const stadt = new Set(); if (asphalt) for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) if (cell(c, r) === 'P' && nachbarn(c, r).filter(n => 'RT'.includes(cell(...n))).length > 1) stadt.add(c + ',' + r);
   let sd = 7; const rn = () => (sd = sd * 16807 % 2147483647) / 2147483647;
 
   // Krater nur dort, wo sie keine Einheit in ein Loch stellen: flach und klein
@@ -63,7 +74,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
       const c0 = Math.round(X / S3 + mx - (r & 1 ? .5 : 0));
       for (let k = c0 - 2; k <= c0 + 2; k++) {
         const [a, b] = pos(k, r), e = Math.exp(-((X - a) ** 2 + (Z - b) ** 2) * 3.2), t = cell(k, r);
-        w += e; h += e * HOEHE[t]; q[t] = (q[t] || 0) + e;
+        w += e; h += e * HOEHE[t]; q[t] = (q[t] || 0) + e; if (t === 'P' && stadt.has(k + ',' + r)) q.stadt = (q.stadt || 0) + e;
       }
     }
     h /= w; const m = (q.G || 0) / w, n = fb(x * 2.2, z * 2.2); h += (n - .47) * .22 * (1 - .85 * ((q.P || 0) + (q.R || 0)) / w);
@@ -75,10 +86,17 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     if (!klick) { const d = cl((Math.max(Math.abs(x) - RX, Math.abs(z) - RZ) + .2) / SAUM, 0, 1); if (d && h > .8) h += (.8 + (h - .8) * .25 - h) * d; }
     return { h, m, cr, q, n, W: w };
   }
-  const HY = (x, z) => at(x, z).h;
 
   const R = new T.WebGLRenderer({ canvas, antialias: true });
   R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.toneMapping = T.ACESFilmicToneMapping;
+  // Straßen zeichnet der Stil als Band in den Boden (strasse), darunter kennt er nur das Land daneben: in der Stadt Ruinen, sonst Ebene
+  const land = (c, r) => { const t = cell(c, r); return t !== 'P' || !asphalt ? stilland(t) : stadt.has(cl(c, 0, W - 1) + ',' + cl(r, 0, H - 1)) ? 'R' : 'E'; };
+  const stil = macheStil?.({ R, W, H, S3, zelle: land, strasse: asphalt, gruen: Boolean(zustand.gruen), leicht, spar }) ?? null; // null: gewohntes Aussehen
+  // Einhängepunkte für Stoffe und Formen, die im gewohnten Aussehen aus dem Code kommen. Liefert der Stil nichts, bleibt alles, wie es ist.
+  const stoff = (was, normal, wert) => stil?.stoff?.(was, normal, wert) ?? normal;
+  const duenner = L => (spar ? L.filter((_, i) => i % 2 === 0) : L); // Sparstufe: halber Bewuchs
+  const flaeche = (was, farbe, deckkraft) => stoff(was, flach(farbe, deckkraft), farbe);
+  const HY = (x, z) => stil?.hoehe?.(x, z) ?? at(x, z).h; // grob gerasterter Boden liefert seine eigene Höhe
   const sc = new T.Scene(); sc.background = new T.Color(); sc.fog = new T.Fog(0, 34, 70);
   const cam = new T.PerspectiveCamera(30, .56, .3, 140);
   {
@@ -89,6 +107,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     })));
     sc.environment = new T.PMREMGenerator(R).fromScene(es).texture;
   }
+  const umgebung = sc.environment; // der Stil schaltet sie ab, freigegeben wird sie trotzdem
   const hemi = new T.HemisphereLight(), sun = new T.DirectionalLight();
   sun.castShadow = true; sun.shadow.mapSize.setScalar(leicht ? 1024 : 2048); sun.shadow.bias = -.0005; sun.shadow.normalBias = .04;
   Object.assign(sun.shadow.camera, { left: -LICHT, right: LICHT, top: LICHT, bottom: -LICHT, far: 70 }); sc.add(hemi, sun);
@@ -103,7 +122,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     g.putImageData(d, 0, 0); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = 8; return t;
   };
   const dirt = tex(leicht ? 256 : 512, (x, y) => 90 + fb(x / 14, y / 14, 5) * 150 + (hs(x, y) - .5) * 50, 9);
-  const dichte = leicht ? 6.5 : 10;
+  const dichte = stil?.dichte ?? (leicht ? 6.5 : 10);
   // Nach der Zündung ist der Boden ringsum verbrannt, in Strahlen nach außen ausgefranst
   const brand = (x, z) => {
     if (!nullpunkt) return 0;
@@ -111,7 +130,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     return cl(1.65 - d / 7 + t * 1.6 + (fb(x * .8 + 3, z * .8) - .47) * .6, 0, 1);
   };
   const G = new T.PlaneGeometry(BX, BZ, BX * dichte | 0, BZ * dichte | 0); G.rotateX(-HP);
-  const P = G.attributes.position, C = new Float32Array(P.count * 3), SW = new Float32Array(P.count * 4), AB = new Float32Array(P.count * 2);
+  const P = G.attributes.position, C = new Float32Array(P.count * 3), SW = new Float32Array(P.count * 4), AB = new Float32Array(P.count * 2); stil?.ruettle?.(G);
   for (let i = 0; i < P.count; i++) {
     const x = P.getX(i), z = P.getZ(i), a = at(x, z); P.setY(i, a.h);
     const dry = cl((fb(x * .7 + 20, z * .7) - .44) * 5, 0, 1), asche = brand(x, z), burn = Math.max(cl(a.cr * 1.5, 0, .85), asche, cl((a.q.K || 0) / a.W * 1.3, 0, .9)), wet = cl((.24 - a.h) * 4, 0, 1);
@@ -119,16 +138,16 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     const rand = 1 - .72 * cl(Math.max(Math.abs(x) - RX, Math.abs(z) - RZ) / 1.2, 0, 1);
     const k = (.62 + fb(x * 2 + 5, z * 2, 4) * .85) * (1 - burn * .8) * (1 - wet * .5) * rand;
     const q = v => (a.q[v] || 0) / a.W, sh = v => cl((v - .5 + (a.n - .47) * .9) * 3 + .5, 0, 1);
-    SW.set([cl((q('E') + q('W') * 1.2) * (1 - dry * .85) * (1 - burn), 0, 1), sh(a.m), sh(q('S') + q('A') + q('N')), nullpunkt ? 0 : sh(q('V'))], i * 4);
-    // Stadt: Pflaster kühl und dunkel, Schutt heller
-    const pf = sh(q('P')), sb = sh(q('R') + q('T')), g = m => m * (1 - pf * .42), st = (1 - pf * .3) * (1 + sb * .12);
+    SW.set([cl((q('E') + q('P') - q('stadt') + q('W') * 1.2) * (1 - dry * .85) * (1 - burn), 0, 1), sh(a.m), sh(q('S') + q('A') + q('N')), nullpunkt ? 0 : sh(q('V'))], i * 4);
+    // Stadt: Schutt heller
+    const sb = sh(q('R') + q('T') + q('stadt')), st = 1 + sb * .12;
     // Grossflächig mal rötlicher, mal fahler, mal dunkler
     const rot = 1 + (fb(x * .13 + 70, z * .13) - .47) * .35, hell = 1 + (fb(x * .19, z * .19 + 90) - .47) * .9;
-    C.set([g(k) * st * hell * rot, g(k * .98) * st * (1 + pf * .1 + asche * .12) * hell, g(k * .94) * st * (1 + pf * .3 + sb * .14 + asche * .4) * hell / rot], i * 3);
+    C.set([k * st * hell * rot, k * .98 * st * (1 + asche * .12) * hell, k * .94 * st * (1 + sb * .14 + asche * .4) * hell / rot], i * 3);
     // Zweite Abtastung in Flecken, Stadtboden
-    AB.set([cl((fb(x * .55 + 33, z * .55 + 12) - .47) * 5 + .5, 0, 1), sh(q('P') + (q('R') + q('T')) * .75)], i * 2);
+    AB.set([cl((fb(x * .55 + 33, z * .55 + 12) - .47) * 5 + .5, 0, 1), sh((q('R') + q('T') + q('stadt')) * .75)], i * 2);
   }
-  G.setAttribute('color', new T.BufferAttribute(C, 3)); G.setAttribute('sw', new T.BufferAttribute(SW, 4)); G.setAttribute('ab', new T.BufferAttribute(AB, 2)); G.computeVertexNormals();
+  G.setAttribute('color', new T.BufferAttribute(C, 3)); G.setAttribute('sw', new T.BufferAttribute(SW, 4)); G.setAttribute('ab', new T.BufferAttribute(AB, 2)); G.computeVertexNormals(); stil?.merke?.(G);
   const ground = new T.Mesh(G, new T.MeshStandardMaterial({ vertexColors: true, map: dirt, bumpMap: dirt, bumpScale: 1.6, roughness: 1 }));
   // Die Bodenbilder passen an den Rändern nicht ganz zusammen: einen Streifen überblenden, erst quer, dann hoch
   const nahtlos = (q, quer = true) => {
@@ -141,12 +160,13 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     const t = TL.load(`${modelle}boden/${f}.jpg`, t => { t.image = nahtlos(t.image); t.needsUpdate = true; }); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = leicht ? 4 : 8; U5['t_' + f] = { value: t };
   }
   const gruen = Boolean(zustand.gruen); // üppiges Land statt Steppe, Sand und Fels bleiben kahl
-  ground.material.customProgramCacheKey = () => 'boden' + gruen;
+  ground.material.customProgramCacheKey = () => 'boden' + gruen + (asphalt ? 'strasse' : '');
   ground.material.onBeforeCompile = s => {
-    Object.assign(s.uniforms, U5);
+    Object.assign(s.uniforms, U5, asphalt?.uniforms);
     s.vertexShader = 'attribute vec4 sw;attribute vec2 ab;varying vec4 vS;varying vec2 vA;varying vec3 vP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvS=sw;vA=ab;vP=position;');
-    s.fragmentShader = 'uniform sampler2D t_erde,t_gras,t_fels,t_sand,t_seuche;varying vec4 vS;varying vec2 vA;varying vec3 vP;\n' + s.fragmentShader.replace('#include <map_fragment>', `vec2 q=vP.xz*.23,q2=mat2(.8,.6,-.6,.8)*q*.63+.37;vec3 nn=abs(normalize(cross(dFdx(vP),dFdy(vP))));nn=pow(nn,vec3(3.));nn/=nn.x+nn.y+nn.z;vec3 e=mix(texture2D(t_erde,q).rgb,texture2D(t_erde,q2).rgb,vA.x);vec3 g=texture2D(t_gras,q*1.25).rgb;e=mix(e,g*1.35,smoothstep(.25,.75,vS.x+dot(g,vec3(.6))-.18));e=mix(e,${leicht ? 'texture2D(t_sand,q2*1.2).rgb' : 'mix(texture2D(t_sand,q2*1.2).rgb,texture2D(t_sand,q*.55).rgb,vA.x)'}*.8,vS.z);e=mix(e,texture2D(t_seuche,q*1.1).rgb*1.9,vS.w);${gruen ? 'e=mix(e,vec3(.32,.52,.18)*(.1+dot(e,vec3(.75))),.8*(1.-vS.z));' : ''}e=mix(e,vec3(dot(e,vec3(.37)))*vec3(1.12,1.,.86),vA.y*.75);vec2 pl=abs(fract(q2*4.6)-.5);e*=1.-.3*vA.y*vA.x*smoothstep(.465,.495,max(pl.x,pl.y));vec3 f=texture2D(t_fels,vP.zy*.3).rgb*nn.x+texture2D(t_fels,vP.xz*.3).rgb*nn.y+texture2D(t_fels,vP.xy*.3).rgb*nn.z;e=mix(e,f*1.25,vS.y);diffuseColor.rgb*=e*1.55;`);
+    s.fragmentShader = (asphalt ? 'uniform sampler2D t_strasse;' : '') + 'uniform sampler2D t_erde,t_gras,t_fels,t_sand,t_seuche;varying vec4 vS;varying vec2 vA;varying vec3 vP;\n' + s.fragmentShader.replace('#include <map_fragment>', `vec2 q=vP.xz*.23,q2=mat2(.8,.6,-.6,.8)*q*.63+.37;vec3 nn=abs(normalize(cross(dFdx(vP),dFdy(vP))));nn=pow(nn,vec3(3.));nn/=nn.x+nn.y+nn.z;vec3 e=mix(texture2D(t_erde,q).rgb,texture2D(t_erde,q2).rgb,vA.x);vec3 g=texture2D(t_gras,q*1.25).rgb;e=mix(e,g*1.35,smoothstep(.25,.75,vS.x+dot(g,vec3(.6))-.18));e=mix(e,${leicht ? 'texture2D(t_sand,q2*1.2).rgb' : 'mix(texture2D(t_sand,q2*1.2).rgb,texture2D(t_sand,q*.55).rgb,vA.x)'}*.8,vS.z);e=mix(e,texture2D(t_seuche,q*1.1).rgb*1.9,vS.w);${gruen ? 'e=mix(e,vec3(.32,.52,.18)*(.1+dot(e,vec3(.75))),.8*(1.-vS.z));' : ''}e=mix(e,vec3(dot(e,vec3(.37)))*vec3(1.12,1.,.86),vA.y*.75);vec2 pl=abs(fract(q2*4.6)-.5);e*=1.-.3*vA.y*vA.x*smoothstep(.465,.495,max(pl.x,pl.y));vec3 f=texture2D(t_fels,vP.zy*.3).rgb*nn.x+texture2D(t_fels,vP.xz*.3).rgb*nn.y+texture2D(t_fels,vP.xy*.3).rgb*nn.z;e=mix(e,f*1.25,vS.y);${asphalt?.shader ?? ''}diffuseColor.rgb*=e*1.55;`);
   };
+  if (stil) { ground.material = stil.boden(); ground.geometry = stil.facetten?.(G) ?? G; }
   ground.receiveShadow = ground.castShadow = true; sc.add(ground);
   const wb = tex(256, (x, y) => fb(x / 20, y / 11, 4) * 255, 7);
   wb.repeat.set(7 * BX / LX, 7 * BZ / LZ);
@@ -158,8 +178,9 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     meerG.setAttribute('color', new T.BufferAttribute(F, 3));
   }
   const water = new T.Mesh(meerG, new T.MeshStandardMaterial({ color: zustand.meer ? 0xffffff : 0x24382f, vertexColors: Boolean(zustand.meer), roughness: .2, metalness: .35, transparent: true, opacity: .86, bumpMap: wb, bumpScale: 1.6 }));
-  water.rotation.x = -HP; water.position.y = .13; sc.add(water);
-  const tischLicht = lagetisch({ sc, W, H, S3, fb, leicht, boden: G, hx: BX / 2, hz: BZ / 2, rau: dirt });
+  water.rotation.x = -HP; water.position.y = .13; sc.add(water); if (stil) { water.material = stil.wasser(); water.receiveShadow = true; }
+  const vorTisch = sc.children.length;
+  const tischLicht = lagetisch({ sc, W, H, S3, fb, leicht, boden: G, hx: BX / 2, hz: BZ / 2, rau: dirt }); stil?.tisch(sc.children.slice(vorTisch));
 
   // ---- Raster und Markierungen folgen dem Gelände ----
   const ringG = (c, r, s, wd, voll = false) => {
@@ -176,24 +197,27 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setIndex(ix); return g;
   };
   const flach = (c, o) => new T.MeshBasicMaterial({ color: c, transparent: true, opacity: o, side: T.DoubleSide, depthWrite: false, toneMapped: false, fog: false });
-  { const L = []; for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) L.push(ringG(c, r, 1, .035)); sc.add(new T.Mesh(buendel(L), flach(0x120d08, .38))); }
+  { const L = []; for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) L.push(ringG(c, r, 1, .035)); sc.add(new T.Mesh(buendel(L), flach(...(stil?.raster ?? [0x120d08, .38])))); }
   const marken = new T.Group(); sc.add(marken);
+  // Große Ruinen werden durchscheinend, wenn sie eine Einheit, ein Gebäude oder ein markiertes Feld verdecken
+  const ruinen = macheStadt(zustand, { mx, mz, boden: HY, textur: U5.t_fels.value, leicht: leicht || Boolean(stil && spar), bau: stil?.ruine }); let gewaehlt = [], stellungen = [], sichtNeu = true, sichtVon = ''; if (ruinen) sc.add(ruinen.netz);
+  const wichtig = () => { const L = new Map(); for (const f of [...gewaehlt, ...besitz, ...stellungen]) L.set(f.x + ',' + f.y, pos(f.x, f.y)); return [...L.values(), ...[...einheiten.values()].map(e => [e.g.position.x, e.g.position.z])]; };
   const leere = g => { for (const m of [...g.children]) { m.geometry?.dispose(); if (m.isSprite) m.material.map?.dispose(); m.material.dispose(); g.remove(m); } };
   /** gruppen: [{ felder:[{x,y}], farbe, voll }], linien: [{ von:[x,y], nach:[x,y], farbe }] */
   function markiere(gruppen = [], linien = []) {
-    leere(marken);
+    leere(marken); gewaehlt = gruppen.flatMap(g => g.felder); sichtNeu = true;
     for (const { felder, farbe, staerke = .3, rand = .95 } of gruppen) {
       if (!felder.length) continue;
-      const a = new T.Mesh(buendel(felder.map(f => ringG(f.x, f.y, .92, 0, true))), flach(farbe, staerke));
-      const b = new T.Mesh(buendel(felder.map(f => ringG(f.x, f.y, .94, .07))), flach(farbe, rand));
+      const a = new T.Mesh(buendel(felder.map(f => ringG(f.x, f.y, .92, 0, true))), flaeche('feld', farbe, staerke));
+      const b = new T.Mesh(buendel(felder.map(f => ringG(f.x, f.y, .94, .07))), flaeche('feldrand', farbe, rand));
       a.renderOrder = 1; b.renderOrder = 2; marken.add(a, b);
     }
     for (const { punkte, farbe, hoch = .35 } of linien) {
       const p = []; for (let i = 0; i < punkte.length - 1; i++) { const [a, b] = pos(...punkte[i]), [c, d] = pos(...punkte[i + 1]); for (let t = 0; t < 1; t += .125) { const x = a + (c - a) * t, z = b + (d - b) * t; p.push(new T.Vector3(x, Math.max(HY(x, z), .14) + hoch, z)); } }
       const [x, z] = pos(...punkte.at(-1)); p.push(new T.Vector3(x, Math.max(HY(x, z), .14) + hoch, z));
-      const m = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(p), p.length * 2, .08, 5), new T.MeshBasicMaterial({ color: farbe, transparent: true, opacity: .95, depthTest: false, toneMapped: false, fog: false }));
+      const m = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(p), p.length * 2, .08, 5), new T.MeshBasicMaterial({ color: farbe, transparent: true, opacity: .95, depthTest: false, toneMapped: false, fog: false })); stil?.betont(m.material);
       const k = new T.Mesh(new T.ConeGeometry(.17, .4, 8), m.material.clone()), n = p.length; k.position.copy(p[n - 1]); k.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), p[n - 1].clone().sub(p[n - 3] ?? p[0]).normalize());
-      m.renderOrder = k.renderOrder = 5; marken.add(m, k);
+      stil?.betont(k.material); m.renderOrder = k.renderOrder = 5; marken.add(m, k);
     }
   }
 
@@ -202,7 +226,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   // Fernfassung: Aus der Höhe gesehen reichen auf dem Handy Modelle mit einem Fünftel der Dreiecke
   let fern = false; const wechsel = []; // [Netz, nahe Form, ferne Form]
   const tausche = w => { w[0].geometry = fern ? w[2] : w[1]; };
-  const fernLader = n => { return leicht ? (ladeCache[n + '_fern'] ??= new GLTFLoader().loadAsync(`${modelle}${n}_fern.glb`).catch(() => null)) : Promise.resolve(null); };
+  const fernLader = n => { return leicht && !stil?.eigene(n) ? (ladeCache[n + '_fern'] ??= new GLTFLoader().loadAsync(`${modelle}${n}_fern.glb`).catch(() => null)) : Promise.resolve(null); };
   // Bewuchs liegt in Kacheln, damit nur gezeichnet wird, was im Bild ist. Eintrag: x, y, z, Drehung, Breite, Höhe, Kippung x, Kippung z, Farbe, Tiefe
   const KACHEL = 13;
   const inst = (g, m, L, sh = true) => {
@@ -211,6 +235,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     return [...K.values()].map(l => kachel(g, m, l, sh));
   };
   const kachel = (g, m, L, sh) => {
+    if (stil?.raste) [g, L] = stil.raste(g, L);
     const I = new T.InstancedMesh(g, m, L.length);
     L.forEach((q, i) => { D.position.set(q[0], q[1], q[2]); D.rotation.set(q[6] || 0, q[3], q[7] || 0); D.scale.set(q[4], q[5], q[9] ?? q[4]); D.updateMatrix(); I.setMatrixAt(i, D.matrix); if (q[8]) I.setColorAt(i, q[8]); });
     I.castShadow = sh; I.receiveShadow = true; I.computeBoundingSphere(); sc.add(I); schatten(); return I;
@@ -226,11 +251,11 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     const gebiet = (x, z, o = 0) => cl((fb(x * .15 + 30 + o, z * .15 + 60, 2) - .2) / .35, 0, 1);
     for (let i = 0; i < (leicht ? 6000 : 22000); i++) {
       const x = (rn() - .5) * (LX - 6), z = (rn() - .5) * (LZ - 7), a = at(x, z); if (a.h < .24 || a.cr > .35 || a.m > .5) continue;
-      if ((a.q.S || 0) / a.W > .4 && rn() > .06) continue; if (((a.q.P || 0) + (a.q.R || 0) + (a.q.T || 0)) / a.W > .45 && rn() > .05) continue; if (fb(x * 1.1 + 50, z * 1.1) < (gruen ? .2 : .4) && rn() > .2) continue;
+      if ((a.q.S || 0) / a.W > .4 && rn() > .06) continue; if (strasse(x, z, .04) && rn() > .03) continue; if (((a.q.stadt || 0) + (a.q.R || 0) + (a.q.T || 0)) / a.W > .45 && rn() > .05) continue; if (fb(x * 1.1 + 50, z * 1.1) < (gruen ? .2 : .4) && rn() > .2) continue;
       const o = gebiet(x, z, 40), col = new T.Color().setHSL(.09 + o * .06 + rn() * .05, .22 + rn() * .2, .15 + (1 - o) * .06 + rn() * .15); if (gruen) col.setHSL(.2 + o * .07 + rn() * .07, .45 + rn() * .25, .13 + rn() * .16); if ((a.q.V || 0) / a.W > .5) col.setHSL(.84 + rn() * .08, .3, .2 + rn() * .12);
       gr.push([x, a.h - .02, z, rn() * 6.3, (.8 + rn() * .9) * (gruen ? 1.25 : 1), (.06 + rn() * .12) * (.75 + o * .6), 0, 0, col]);
     }
-    for (let i = 0; i < (leicht ? 400 : 1200); i++) { const x = (rn() - .5) * (LX - 6), z = (rn() - .5) * (LZ - 7), a = at(x, z), k = (.02 + rn() ** 4 * .11) * (a.m > .4 ? 1.8 : 1); st.push([x, a.h, z, rn() * 6, k, k * .8, rn(), rn(), new T.Color().setHSL(.09, .12, .5 + rn() * .35)]); }
+    for (let i = 0; i < (leicht ? 400 : 1200); i++) { const x = (rn() - .5) * (LX - 6), z = (rn() - .5) * (LZ - 7), a = at(x, z), k = (.02 + rn() ** 4 * .11) * (a.m > .4 ? 1.8 : 1); if (k > .035 && strasse(x, z)) continue; st.push([x, a.h, z, rn() * 6, k, k * .8, rn(), rn(), new T.Color().setHSL(.09, .12, .5 + rn() * .35)]); }
     // Mitte jedes Feldes bleibt frei, damit Einheiten sichtbar sind
     const amRand = (x, z) => { const a = rn() * 6.283, d = .56 + rn() * .3; return [x + Math.cos(a) * d, z + Math.sin(a) * d]; };
     // Welche Bäume wo stehen: grünes Land Laub und etwas Kiefer, Steppe Kiefer in zwei Arten und dürre Haine
@@ -238,7 +263,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     const strauch = gruen ? 'busch' : 'trockenbusch';
     for (let r = -2; r < H + 2; r++) for (let c = -2; c < W + 2; c++) {
       const t = cell(c, r), [x, z] = pos(c, r), innen = c >= 0 && r >= 0 && c < W && r < H; if (!innen && rn() > .5) continue;
-      const rand = (n, k, hoch, l, hu) => { const [X, Z] = amRand(x, z); if (HY(X, Z) >= .25) pflanze(n, X, Z, k, hoch, l, hu); };
+      const rand = (n, k, hoch, l, hu) => { const [X, Z] = amRand(x, z); if (HY(X, Z) >= .25 && !strasse(X, Z, .16)) pflanze(n, X, Z, k, hoch, l, hu); };
       if (t === 'W') {
         // Hohe Bäume hinten in der Mitte (dort verdecken sie nur die Lücke zwischen den Feldern dahinter), mittlere seitlich, kleine vorn.
         // Laubbäume haben breite Kronen und mehr Dreiecke, davon stehen weniger auf einem Feld.
@@ -255,7 +280,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
       if (t === 'V' && nullpunkt) { if (rn() < .4) rand(rn() < .5 ? 'totbaum' : 'stamm', .07 + rn() * .05, .7, .35, .3); if (rn() < .5) rand('fels', .05 + rn() * .06, .8, .3, .4); } // Verbrannt: Stümpfe und Brocken, kein Bewuchs
       else if (t === 'V') { for (let i = 0; i < 3; i++) rand('pilze', .07 + rn() ** 2 * .15, .8 + rn() * .5); if (rn() < .2) rand(rn() < .6 ? 'totbaum' : 'stamm', .1 + rn() * .04, 1, .2, .6); }
       // Freies Land: Büsche in Gruppen, dazwischen einzelne Steine
-      if (t === 'E' || t === 'S') {
+      if (t === 'E' || t === 'S' || (t === 'P' && !stadt.has(c + ',' + r))) {
         const dicht = gebiet(x, z, 120); if (rn() < (t === 'S' ? .12 : .1 + dicht * .35)) for (let i = 0; i <= (rn() < dicht * .6 ? 1 : 0); i++) rand(t === 'S' ? 'trockenbusch' : strauch, .08 + rn() * .1, .8 + rn() * .4, .1, .8 + rn() * .35);
         if (rn() < (t === 'S' ? .16 : .1)) rand(rn() < .6 ? 'felsplatte' : 'fels', .05 + rn() ** 2 * .07, .8, .3, .85 + rn() * .3); if (!innen && rn() < .12) rand(gruen ? 'laubbaum' : 'totbaum', .13, 1, .1);
       }
@@ -270,11 +295,12 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
       /** Bauteil im Haus: a quer, b tief, d Drehung, h Höhe, u Unterkante, Breite, Tiefe, Kippung. Gespiegelte Häuser drehen es um 180 Grad. */
       const teil = (L, a, b, d, h, f, { u = 0, br = 1, ti = 1, kz = 0, kx = 0 } = {}) => { const s = Math.sin(dw), k = Math.cos(dw); L.push([x + a * sp * k + b * s, y + u, z - a * sp * s + b * k, (sp < 0 ? Math.PI - d : d) + dw, br, h, kx, kz, f(), ti]); };
       const wand = (a, b, d, h, f, u = 0, offen = .65) => teil(h > .4 && rn() < offen ? fenster : rn() < .55 ? bruch : mauern, a, b, d, h, f, { u });
-      const wahl = L => hsl(...L[rn() * L.length | 0]), schutt = (n, f, k = 1) => { for (let i = 0; i < n; i++) { const [X, Z] = amRand(x, z), g = (.08 + rn() ** 2 * .2) * k; platten.push([X, HY(X, Z), Z, rn() * 6, g, g * (.5 + rn()), (rn() - .5) * .9, (rn() - .5) * .9, f()]); } };
+      const wahl = L => hsl(...L[rn() * L.length | 0]), schutt = (n, f, k = 1) => { for (let i = 0; i < n; i++) { const [X, Z] = amRand(x, z), g = (.08 + rn() ** 2 * .2) * k; if (strasse(X, Z, g * .5)) continue; platten.push([X, HY(X, Z), Z, rn() * 6, g, g * (.5 + rn()), (rn() - .5) * .9, (rn() - .5) * .9, f()]); } };
       const stufe = () => .8 + rn() * .4;
-      if (t === 'R') {
+      if (t === 'R' && ruinen?.frei.has(c + ',' + r)) schutt(4, wahl(rn() < .5 ? BETON : ZIEGEL)); // hier steht eines der großen Gebäude
+      else if (t === 'R') {
         // Nie derselbe Haustyp wie links und in der Reihe dahinter
-        const v = [[c - 1, r], [c - 1 + (r & 1), r - 1], [c + (r & 1), r - 1]].map(q => bauart.get(q + '')), frei = [0, 0, 1, 2, 3, 4, 4, 5, 6].filter(q => !v.includes(q)), art = frei[rn() * frei.length | 0]; bauart.set([c, r] + '', art);
+        const v = [[c - 1, r], [c - 1 + (r & 1), r - 1], [c + (r & 1), r - 1]].map(q => bauart.get(q + '')), frei = ({ industrie: [2, 3, 3, 5, 6], zentrum: [0, 1, 1, 2, 4, 5] }[ruinen?.viertel.get(c + ',' + r)] ?? [0, 0, 1, 2, 3, 4, 4, 5, 6]).filter(q => !v.includes(q)), art = frei[rn() * frei.length | 0]; bauart.set([c, r] + '', art);
         if (art === 0) { // Wohnhaus: Putz, eine lange und eine kurze Seite
           const f = wahl(PUTZ), h = .6 + rn() * .22; for (let i = 0; i < 4; i++) wand(-.51 + i * .34, -.56, 0, h * stufe(), f); for (let i = 0; i < 3; i++) wand(.68, -.39 + i * .34, HP, h * (1 - i * .27) * stufe(), f); wand(-.68, -.39, HP, h * .7 * stufe(), f); if (rn() < .5) teil(mauern, -.3, .55, 0, .14, f); schutt(3, f);
         } else if (art === 1) { // Eckhaus: hinten steht die Ecke noch zwei Stockwerke hoch
@@ -302,26 +328,31 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
         const art = rn() * 4 | 0, f = wahl(rn() < .5 ? ZIEGEL : PUTZ), g = wahl(BETON), holz = hsl(...HOLZ);
         if (art === 0) schutt(9, g, 1.15); else if (art === 1) { schutt(5, f); for (let i = 0; i < 4; i++) { const w = i * 1.57 + rn() * .5; teil(mauern, Math.cos(w) * .68, Math.sin(w) * .68, HP - w + (rn() - .5) * .7, .06, holz, { u: .08 + rn() * .05, br: 1.3 + rn(), ti: .8, kz: (rn() - .5) * .2 }); } } else if (art === 2) { for (let i = 0; i < 4; i++) if (rn() < .8) teil(bruch, -.51 + i * .34, -.58, rn() < .5 ? 0 : Math.PI, .1 + rn() * .16, f); teil(bruch, .68, -.35, HP, .2, f); teil(mauern, .68, 0, HP, .1, f); schutt(5, f); } else { schutt(4, g); schutt(9, wahl(ZIEGEL), .6); }
       } else {
-        // Strasse: Bordsteine, etwas Schutt, selten eine schiefe Laterne hinten im Feld
-        if (rn() < .4) schutt(1 + rn() * 2, wahl(rn() < .5 ? BETON : ZIEGEL), .6); const f = wahl(BETON);
-        if (rn() < .35) for (let i = 0; i < 3; i++) if (rn() < .8) teil(mauern, .8, -.34 + i * .37, HP, .1, f, { ti: 1.1 });
-        if (rn() < .15) { const m = hsl(.55, .08, .13), kz = (rn() - .5) * .3, h = .95; teil(mauern, .12, -.8, 0, h, m, { br: .09, ti: .4, kz }); if (rn() < .7) teil(mauern, .12 - Math.sin(kz) * h - .1, -.8, 0, .03, m, { u: Math.cos(kz) * h - .03, br: .7, ti: .5, kz }); }
+        // Straße: am Rand der Fahrbahn Reste vom Bordstein und selten eine schiefe Laterne, in der Stadt etwas Schutt
+        const f = wahl(BETON), haus = stadt.has(c + ',' + r); if (haus) schutt(2 + rn() * 3, wahl(rn() < .5 ? BETON : ZIEGEL), .7);
+        const kante = (a, d) => { const X = x + a, Z = z + d, e = .05, A = asphalt.abstand; return Math.abs(A(X, Z) - BREITE - .07) < .03 ? [X, Z, Math.atan2(A(X + e, Z) - A(X - e, Z), A(X, Z + e) - A(X, Z - e))] : null; };
+        if (rn() < (haus ? .7 : .25)) for (let i = 0; i < 40; i++) { const q = kante((rn() - .5) * 1.5, (rn() - .5) * 1.5); if (q) mauern.push([q[0], HY(q[0], q[1]) - .06, q[1], q[2], .5 + rn() * .5, .1, 0, 0, f(), .9]); }
+        if (rn() < .22) for (let i = 0; i < 60; i++) {
+          const q = kante((rn() - .5) * 1.4, -.35 - rn() * .5); if (!q) continue; const m = hsl(.55, .08, .13), kz = (rn() - .5) * .3, h = .95, y = HY(q[0], q[1]) - .06;
+          mauern.push([q[0], y, q[1], 0, .09, h, 0, kz, m(), .4]); if (rn() < .7) mauern.push([q[0] - Math.sin(kz) * h - Math.sin(q[2]) * .1, y + Math.cos(kz) * h - .03, q[1] - Math.cos(q[2]) * .1, q[2] + HP, .7, .03, 0, 0, m(), .5]); break; // der Arm zeigt zur Fahrbahn
+        }
       }
     }
     const quader = (b, h, t, X = 0, Y = 0) => new T.BoxGeometry(b, h, t).translate(X, Y + h / 2, 0).toNonIndexed();
     const eins = L => { const g = new T.BufferGeometry(); for (const n of ['position', 'normal', 'uv']) g.setAttribute(n, new T.Float32BufferAttribute(L.flatMap(q => [...q.attributes[n].array]), L[0].attributes[n].itemSize)); return g; };
     // Rötliche Mauern bekommen Ziegelfugen, alle werden zum Boden hin dunkler
-    const putz = std(0xffffff, { map: U5.t_fels.value }); putz.customProgramCacheKey = () => 'mauer';
+    let putz = std(0xffffff, { map: U5.t_fels.value }); putz.customProgramCacheKey = () => 'mauer';
     putz.onBeforeCompile = s => {
       s.vertexShader = 'varying vec2 vM,vN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvM=vec2(position.x*length(instanceMatrix[0].xyz)+position.z*length(instanceMatrix[2].xyz),position.y*length(instanceMatrix[1].xyz));vN=vM*1.3+instanceMatrix[3].xz*.7+vec2(0.,position.z*length(instanceMatrix[2].xyz));');
       s.fragmentShader = 'varying vec2 vM,vN;\n' + s.fragmentShader.replace('#include <map_fragment>', 'float mt=dot(texture2D(map,vN).rgb,vec3(.33));diffuseColor.rgb*=(.45+mt*2.6)*mix(.55,1.,smoothstep(0.,.35,vM.y))*mix(1.,.45,smoothstep(.12,.3,mt)*smoothstep(.2,.7,vM.y));if(vColor.r>vColor.g*1.58){vec2 zi=vM/vec2(.13,.062);zi.x+=.5*mod(floor(zi.y),2.);vec2 fu=abs(fract(zi)-.5);diffuseColor.rgb*=mix(1.15,.45,max(smoothstep(.36,.46,fu.y),smoothstep(.42,.48,fu.x)));}');
     };
+    if (stil) putz = stil.mauer();
     if (mauern.length) inst(eins([quader(.36, 1, .08)]), putz, mauern);
     if (bruch.length) { const g = quader(.36, 1, .08), v = g.attributes.position; for (let i = 0; i < v.count; i++) if (v.getX(i) > 0 && v.getY(i) > .5) v.setY(i, .5); g.computeVertexNormals(); inst(eins([g]), putz, bruch); }
     if (fenster.length) inst(eins([quader(.36, .34, .08), quader(.1, .4, .08, -.13, .34), quader(.1, .4, .08, .13, .34), quader(.36, .26, .08, 0, .74)]), putz, fenster);
     if (platten.length) inst(eins([quader(1.3, .16, .9)]), putz, platten, !leicht);
-    inst(bl, std(0xffffff, { side: T.DoubleSide }), gr, false);
-    inst(new T.IcosahedronGeometry(1, 1), std(0xffffff, { flatShading: true, map: U5.t_fels.value }), st, !leicht);
+    inst(bl, stil?.grasStoff() ?? std(0xffffff, { side: T.DoubleSide }), stil ? duenner(stil.gras(gr)) : gr, false);
+    inst(new T.IcosahedronGeometry(1, 1), stil?.steinStoff() ?? std(0xffffff, { flatShading: true, map: U5.t_fels.value }), stil ? duenner(stil.steine(st)) : st, !leicht);
     const um = (n, L) => L.length && lader(n, true).then(q => { q.scene.updateMatrixWorld(true); q.scene.traverse(m => { if (!m.isMesh || m.name === 'schuessel') return; if (m.name === 'glut') glutM.push(m.material); const g = m.geometry.clone().applyMatrix4(m.matrixWorld), I = inst(g, m.material, L, m.name !== 'glut');
       fernLader(n).then(f => { const o = f?.scene.getObjectByName(m.name); if (!o?.isMesh) return; f.scene.updateMatrixWorld(true); const fg = o.geometry.clone().applyMatrix4(o.matrixWorld); for (const k of I) { const w = [k, g, fg]; wechsel.push(w); tausche(w); } }); }); licht(); });
     for (const [n, L] of Object.entries(wuchs)) um(n, L);
@@ -338,7 +369,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   }
   function lader(n, immerLeicht = false) {
     const f = n + (leicht || immerLeicht ? '_leicht' : '');
-    return ladeCache[f] ??= new GLTFLoader().loadAsync(`${modelle}${f}.glb`);
+    return ladeCache[f] ??= stil ? stil.lade(n, ...fassungen(modelle, stil.kennung, n, leicht || immerLeicht)) : new GLTFLoader().loadAsync(`${modelle}${f}.glb`);
   }
 
   // ---- Schilder ----
@@ -347,6 +378,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   function schildBild(seite, lp, zeichen, matt, rg = 0) {
     const key = [seite, lp, zeichen, matt, rg].join(); if (schildTex.has(key)) return schildTex.get(key);
     const c = document.createElement('canvas'); c.width = 268; c.height = 80; const g = c.getContext('2d');
+    if (stil) { stil.schild(g, seite, FARBE[seite], lp, zeichen, matt, rg, winkel); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; schildTex.set(key, t); return t; }
     if (rg) { g.globalAlpha = matt ? .55 : 1; g.fillStyle = '#14110d'; g.beginPath(); g.roundRect(194, 5, 70, 70, 14); g.fill(); g.lineWidth = 4; g.strokeStyle = '#ffc94d'; g.stroke(); winkel(g, 229, 40, rg); }
     g.globalAlpha = matt ? .55 : 1; g.fillStyle = '#14110dd8'; g.beginPath(); g.roundRect(4, 8, 184, 64, 14); g.fill(); g.lineWidth = 5; g.strokeStyle = FARBE[seite]; g.stroke();
     g.fillStyle = FARBE[seite]; g.beginPath(); if (seite !== 'B') { g.moveTo(34, 20); g.lineTo(54, 58); g.lineTo(14, 58); } else { g.moveTo(34, 16); g.lineTo(54, 40); g.lineTo(34, 64); g.lineTo(14, 40); } g.fill();
@@ -361,13 +393,13 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   function neu(u) {
     const g = new T.Group(), h = new T.Group(), e = { g, h, typ: u.typ, seite: u.seite, anim: null, flug: SCHWEBT[u.typ] ?? 0 };
     h.position.y = e.flug; h.scale.setScalar(1.12); h.rotation.y = u.seite === 'A' ? HP : -HP; g.add(h);
-    const ring = new T.Mesh(new T.RingGeometry(.68, .77, 40), flach(FARBE[lager(u)], .9)); ring.rotation.x = -HP; ring.position.y = .14; g.add(ring); e.ring = ring;
-    if (SONDER.has(u.typ)) { const r2 = new T.Mesh(new T.RingGeometry(.82, .87, 40), flach(FARBE[lager(u)], .9)); r2.rotation.x = -HP; r2.position.y = .14; g.add(r2); }
-    if (e.flug) { const l = new T.Mesh(new T.CylinderGeometry(.015, .015, e.flug, 4), flach(FARBE[lager(u)], .7)); l.position.y = e.flug / 2; g.add(l); }
+    const ring = new T.Mesh(new T.RingGeometry(.68, .77, 40), flaeche('einheitenring', FARBE[lager(u)], .9)); ring.rotation.x = -HP; ring.position.y = .14; g.add(ring); e.ring = ring;
+    if (SONDER.has(u.typ)) { const r2 = new T.Mesh(new T.RingGeometry(.82, .87, 40), flaeche('einheitenring', FARBE[lager(u)], .9)); r2.rotation.x = -HP; r2.position.y = .14; g.add(r2); }
+    if (e.flug) { const l = new T.Mesh(new T.CylinderGeometry(.015, .015, e.flug, 4), flaeche('stiel', FARBE[lager(u)], .7)); l.position.y = e.flug / 2; g.add(l); }
     e.schild = new T.Sprite(new T.SpriteMaterial({ depthTest: false, transparent: true, toneMapped: false, fog: false })); e.schild.scale.set(1.605, .48, 1); e.schild.center.set(96 / 268, .5); e.schild.position.y = (u.typ === 'urbaum' ? 2.4 : SONDER.has(u.typ) ? 2.05 : 1.55) + e.flug * .8; e.schild.renderOrder = 10; g.add(e.schild);
     lader(u.typ).then(q => {
       const o = q.scene.clone(); o.scale.setScalar(GROESSE[u.typ] ?? .21);
-      o.traverse(m => { if (!m.isMesh) return; m.castShadow = m.name !== 'glut'; m.receiveShadow = true; m.material = m.material.clone(); if (m.name === 'glut') glutM.push(m.material); });
+      o.traverse(m => { if (!m.isMesh) return; m.castShadow = m.name !== 'glut'; m.receiveShadow = true; m.material = m.material.clone(); stil?.faerbe(m.material, FARBE[lager(u)]); if (m.name === 'glut') glutM.push(m.material); });
       h.add(o); e.anim = belebe(u.typ, k => o.getObjectByName(k), u.id); licht(); schatten();
       fernLader(u.typ).then(f => { if (!f) return; e.wechsel = []; o.traverse(m => { const q = m.isMesh && f.scene.getObjectByName(m.name); if (q?.isMesh) { const w = [m, m.geometry, q.geometry]; e.wechsel.push(w); tausche(w); } }); });
     });
@@ -380,24 +412,24 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   };
   function wrack(w) {
     const k = w.x + ',' + w.y; wrackWeg(k); const g = new T.Group(), [x, z] = pos(w.x, w.y); g.position.set(x + .3, bodenY(x + .3, z - .35) - .04, z - .35); g.rotation.set(.35, w.x + w.y, .5); sc.add(g); wracks.set(k, g);
-    lader(w.typ).then(q => { const o = q.scene.clone(); o.scale.setScalar((GROESSE[w.typ] ?? .21) * .8); o.traverse(m => { if (!m.isMesh) return; if (m.name === 'glut') { m.visible = false; return; } m.castShadow = true; m.material = m.material.clone(); m.material.color.set(0x4a3a30); }); g.add(o); schatten(); });
+    lader(w.typ).then(q => { const o = q.scene.clone(); o.scale.setScalar((GROESSE[w.typ] ?? .21) * .8); o.traverse(m => { if (!m.isMesh) return; if (m.name === 'glut') { m.visible = false; return; } m.castShadow = true; m.material = m.material.clone(); m.material.color.set(0x4a3a30); m.material = stoff('wrack', m.material, w.typ); }); g.add(o); schatten(); });
   }
   const wrackWeg = k => { if (wracks.has(k)) { sc.remove(wracks.get(k)); wracks.delete(k); schatten(); } };
 
   // ---- Nebel: dunkle Felder und graue Schattenfiguren an den letzten bekannten Orten ----
   const dunst = new T.Group(), spuren = new Map(); sc.add(dunst); let dunstStand = '';
-  const frage = (() => { const c = document.createElement('canvas'); c.width = c.height = 80; const g = c.getContext('2d'); g.fillStyle = '#14110dd8'; g.strokeStyle = '#c9c4ba'; g.lineWidth = 5; g.beginPath(); g.arc(40, 40, 34, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#f0ebe0'; g.font = '700 50px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 40, 43); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; })();
+  const frage = (() => { const c = document.createElement('canvas'); c.width = c.height = 80; const g = c.getContext('2d'); g.fillStyle = '#14110dd8'; g.strokeStyle = '#c9c4ba'; g.lineWidth = 5; g.beginPath(); g.arc(40, 40, 34, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#f0ebe0'; g.font = '700 50px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 40, 43); stil?.zeichnung?.(c, 'frage'); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; })();
   function geist(q) { // Umriss einer Einheit, die nicht mehr zu sehen ist
     const g = new T.Group(), h = new T.Group(), [x, z] = pos(q.x, q.y), flug = SCHWEBT[q.typ] ?? 0; g.position.set(x, bodenY(x, z), z); h.position.y = flug; h.scale.setScalar(1.12); h.rotation.y = q.seite === 'A' ? HP : -HP; g.add(h);
-    const ring = new T.Mesh(new T.RingGeometry(.6, .68, 40), flach('#c9c4ba', .55)); ring.rotation.x = -HP; ring.position.y = .14; ring.renderOrder = 3; g.add(ring);
+    const ring = new T.Mesh(new T.RingGeometry(.6, .68, 40), flaeche('spurring', '#c9c4ba', .55)); ring.rotation.x = -HP; ring.position.y = .14; ring.renderOrder = 3; g.add(ring);
     const s = new T.Sprite(new T.SpriteMaterial({ map: frage, depthTest: false, transparent: true, opacity: .9, toneMapped: false, fog: false })); s.scale.set(.52, .52, 1); s.position.y = 1.55 + flug * .8; s.renderOrder = 9; g.add(s);
-    lader(q.typ).then(f => { const o = f.scene.clone(); o.scale.setScalar(GROESSE[q.typ] ?? .21); const m = new T.MeshStandardMaterial({ color: 0xa8a49c, roughness: 1, transparent: true, opacity: .42, depthWrite: false }); o.traverse(k => { if (k.isMesh) { k.material = m; k.castShadow = false; k.renderOrder = 3; } }); h.add(o); });
+    lader(q.typ).then(f => { const o = f.scene.clone(); o.scale.setScalar(GROESSE[q.typ] ?? .21); const m = stil?.geist() ?? new T.MeshStandardMaterial({ color: 0xa8a49c, roughness: 1, transparent: true, opacity: .42, depthWrite: false }); o.traverse(k => { if (k.isMesh) { k.material = m; k.castShadow = false; k.renderOrder = 3; } }); h.add(o); });
     sc.add(g); return g;
   }
   /** bild: { felder: [{x,y}], spuren: [{id,typ,seite,x,y,her}] } oder null für freie Sicht */
   function nebel(bild) {
     const key = bild ? bild.felder.map(f => f.x + ',' + f.y).join(' ') : '';
-    if (key !== dunstStand) { dunstStand = key; leere(dunst); if (key) { const m = new T.Mesh(buendel(bild.felder.map(f => ringG(f.x, f.y, 1, 0, true))), flach(0x10141c, .5)); m.renderOrder = 1; dunst.add(m); } }
+    if (key !== dunstStand) { dunstStand = key; leere(dunst); if (key) { const m = new T.Mesh(buendel(bild.felder.map(f => ringG(f.x, f.y, 1, 0, true))), stil?.schleier() ?? flach(0x10141c, .5)); m.renderOrder = 1; dunst.add(m); } }
     const da = new Map((bild?.spuren ?? []).map(q => [`${q.id},${q.typ},${q.x},${q.y}`, q]));
     for (const [k, e] of [...spuren]) if (!da.has(k)) { sc.remove(e); spuren.delete(k); }
     for (const [k, q] of da) if (!spuren.has(k)) spuren.set(k, geist(q));
@@ -414,18 +446,20 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     }
     for (const id of [...einheiten.keys()]) if (!da.has(id)) weg(id);
     const wd = new Set(z.wracks.map(w => w.x + ',' + w.y)); for (const k of [...wracks.keys()]) if (!wd.has(k)) wrackWeg(k); for (const w of z.wracks) if (!wracks.has(w.x + ',' + w.y)) wrack(w);
-    zeigeBauten(z); zeigeStellungen(z); zeigeJungwald(z); zeigeSprengkopf(z);
+    zeigeBauten(z); zeigeStellungen(z); zeigeJungwald(z); zeigeSprengkopf(z); sichtNeu = true;
   }
   // Staumauer: Pfeiler und Wand zwischen See und Dammkrone, über die Breite des Flussbetts
   let mauer = null; { const d = zustand.gebaeude.find(g => g.art === 'damm'); if (d) {
     mauer = new T.Group(); const L = []; let a = d.x, b = d.x; const E0 = x => zustand.gelaende[d.y][x] === 'E'; while (a > 0 && E0(a - 1)) a--; while (b < W - 1 && E0(b + 1)) b++; a = Math.max(a, 3); b = Math.min(b, 8);
-    const mat = new T.MeshStandardMaterial({ color: 0x9a948a, roughness: .95 }), [x0, z0] = pos(a, d.y), [x1] = pos(b, d.y), l = x1 - x0 + S3, h = 2.2, oben = 1.15;
+    const mat = stoff('damm', new T.MeshStandardMaterial({ color: 0x9a948a, roughness: .95 })), [x0, z0] = pos(a, d.y), [x1] = pos(b, d.y), l = x1 - x0 + S3, h = 2.2, oben = 1.15;
     const wand = new T.Mesh(new T.BoxGeometry(l, h, .32), mat); wand.position.set((x0 + x1) / 2, oben - h / 2, z0 - .98); L.push(wand);
     for (let i = 0; i <= b - a + 1; i++) { const q = new T.Mesh(new T.BoxGeometry(.34, h, .6), mat); q.position.set(x0 - S3 / 2 + i * S3, oben + .2 - h / 2, z0 - .98); L.push(q); }
     for (const m of L) { m.castShadow = m.receiveShadow = true; mauer.add(m); } sc.add(mauer);
   } }
   // Minen und Panzersperren: einfache Formen aus Code
-  const dunkel = new T.MeshStandardMaterial({ color: 0x17140f, roughness: 1 }), stahl = new T.MeshStandardMaterial({ color: 0x6b5a4a, roughness: .7, metalness: .35 });
+  const dunkel = stoff('mine', new T.MeshStandardMaterial({ color: 0x17140f, roughness: 1 })), stahl = stoff('stahl', new T.MeshStandardMaterial({ color: 0x6b5a4a, roughness: .7, metalness: .35 }));
+  /** Eigene Form des Stils mitten aufs Feld: 'mine' oder 'sperre'. false: der Stil hat keine */
+  const eigeneForm = (g, was, s) => { const f = stil?.form?.(was, s); if (!f) return false; const [x, y] = pos(s.x, s.y); f.position.set(x, bodenY(x, y), y); f.traverse(m => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); g.add(f); return true; };
   const block = (geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; return m; };
   // Hafen: Kai, Lagerhaus und Kran hinten auf dem Feld, vorn bleibt Platz für Schiff oder Trupp
   { const beton = new T.MeshStandardMaterial({ color: 0x8d8778, roughness: .95 }), rost = new T.MeshStandardMaterial({ color: 0x8a4a2c, roughness: .8, metalness: .2 }), tuer = new T.MeshStandardMaterial({ color: 0x4a5a5c, roughness: .8 });
@@ -456,14 +490,14 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   }
   /** Minen (nur die bekannten, der Aufrufer filtert) und Panzersperren. */
   function zeigeStellungen(z) {
-    const k = JSON.stringify([z.minen, z.sperren]); if (k === hindernisStand) return; hindernisStand = k;
+    const k = JSON.stringify([z.minen, z.sperren]); if (k === hindernisStand) return; hindernisStand = k; stellungen = [...(z.minen ?? []), ...(z.sperren ?? [])]; sichtNeu = true;
     for (const g of [...hindernisse.children]) { g.userData.eigen?.forEach(m => { m.geometry.dispose(); m.material.dispose(); }); hindernisse.remove(g); }
     for (const s of z.sperren ?? []) {
-      const g = new T.Group(); for (const i of [-1, 0, 1]) { const x = pos(s.x, s.y)[0] + i * .46, y = pos(s.x, s.y)[1] + (i ? .1 : -.16), h = HY(x, y) + .2; for (const [a, c] of [[.95, 0], [-.95, 0], [0, .95]]) { const m = block(FORM.igel, stahl, x, h, y); m.rotation.set(a, i * .6, c); g.add(m); } } hindernisse.add(g);
+      const g = new T.Group(); if (!eigeneForm(g, 'sperre', s)) for (const i of [-1, 0, 1]) { const x = pos(s.x, s.y)[0] + i * .46, y = pos(s.x, s.y)[1] + (i ? .1 : -.16), h = HY(x, y) + .2; for (const [a, c] of [[.95, 0], [-.95, 0], [0, .95]]) { const m = block(FORM.igel, stahl, x, h, y); m.rotation.set(a, i * .6, c); g.add(m); } } hindernisse.add(g);
     }
     for (const s of z.minen ?? []) {
-      const g = new T.Group(), [x0, z0] = pos(s.x, s.y); for (const [dx, dz] of [[-.36, .2], [.36, .24], [0, -.34]]) { const x = x0 + dx, y = z0 + dz, h = Math.max(HY(x, y), .1) + .05; g.add(block(FORM.teller, dunkel, x, h, y), block(FORM.knopf, stahl, x, h + .05, y)); }
-      const r = new T.Mesh(buendel([ringG(s.x, s.y, .82, .06)]), flach(FARBE[s.seite], .8)); g.add(r); g.userData.eigen = [r]; hindernisse.add(g);
+      const g = new T.Group(), [x0, z0] = pos(s.x, s.y); if (!eigeneForm(g, 'mine', s)) for (const [dx, dz] of [[-.36, .2], [.36, .24], [0, -.34]]) { const x = x0 + dx, y = z0 + dz, h = Math.max(HY(x, y), .1) + .05; g.add(block(FORM.teller, dunkel, x, h, y), block(FORM.knopf, stahl, x, h + .05, y)); }
+      const r = new T.Mesh(buendel([ringG(s.x, s.y, .82, .06)]), flaeche('minenring', FARBE[s.seite], .8)); g.add(r); g.userData.eigen = [r]; hindernisse.add(g);
     }
     schatten();
   }
@@ -496,14 +530,14 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     const L = z.ziel?.art === 'erreichen' ? [...z.gebaeude, { art: 'ziel', x: z.ziel.x, y: z.ziel.y }, ...(z.ziel.anzahl ? nachbarn(z.ziel.x, z.ziel.y).map(([x, y]) => ({ art: 'rand', x, y })) : [])] : [...z.gebaeude]; if (z.fund && !z.fund.gesichert) L.push({ art: 'fund', x: z.fund.x, y: z.fund.y }); const k = JSON.stringify([L, z.geflutet, L.some(g => g.bau) && z.runde]); if (k === fahnenStand) return; fahnenStand = k; leere(fahnen);
     if (z.flut) { // Flutzone: vorher nur ein blauer Rand, danach Wasser
       const F = z.flut.flatMap((r, y) => [...r].flatMap((c, x) => (c === '#' ? [[x, y]] : [])));
-      const m = new T.Mesh(buendel(F.map(([x, y]) => (z.geflutet ? ringG(x, y, 1, 0, true) : ringG(x, y, .9, .1)))), flach(z.geflutet ? '#2f5f70' : '#3fa9ff', z.geflutet ? .85 : .75)); m.renderOrder = 1; fahnen.add(m);
+      const m = new T.Mesh(buendel(F.map(([x, y]) => (z.geflutet ? ringG(x, y, 1, 0, true) : ringG(x, y, .9, .1)))), flaeche(z.geflutet ? 'flut' : 'flutzone', z.geflutet ? '#2f5f70' : '#3fa9ff', z.geflutet ? .85 : .75)); m.renderOrder = 1; fahnen.add(m);
     }
     if (mauer) mauer.visible = !z.geflutet;
     if (z.strahlung) { // Verstrahltes Land: gelbe Ränder, ganz zart gefüllt
       const F = z.strahlung.flatMap((r, y) => [...r].flatMap((c, x) => (c === '#' ? [[x, y]] : [])));
-      fahnen.add(new T.Mesh(buendel(F.map(([x, y]) => ringG(x, y, .92, .09))), flach('#e8d92c', .8)), new T.Mesh(buendel(F.map(([x, y]) => ringG(x, y, .8, 0, true))), flach('#b8c020', .1)));
+      fahnen.add(new T.Mesh(buendel(F.map(([x, y]) => ringG(x, y, .92, .09))), flaeche('strahlrand', '#e8d92c', .8)), new T.Mesh(buendel(F.map(([x, y]) => ringG(x, y, .8, 0, true))), flaeche('strahlung', '#b8c020', .1)));
     }
-    for (const g of L) { const c = g.art === 'ziel' || g.art === 'rand' ? '#ffc25a' : g.art === 'fund' ? '#8fe0ff' : g.seite ? FARBE[g.seite] : '#d8d0c0'; const m = new T.Mesh(buendel([ringG(g.x, g.y, .99, .1)]), flach(c, g.art === 'rand' ? .4 : .9)); fahnen.add(m); if (g.art === 'rand') continue; const t = document.createElement('canvas'); t.width = t.height = 96; const q = t.getContext('2d'); const zf = g.art === 'ziel'; q.fillStyle = zf ? c : '#14110dd8'; q.beginPath(); q.arc(48, 48, 42, 0, 7); q.fill(); q.lineWidth = 6; q.strokeStyle = zf ? '#14110d' : c; q.stroke(); q.fillStyle = zf ? '#14110d' : c; q.font = `700 ${zf ? 60 : 34}px system-ui`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText({ hq: 'HQ', fabrik: 'F', mine: 'M', labor: 'L', damm: 'D', bunker: 'B', zentrum: 'K', fund: '?', ziel: '★', hafen: 'S', ruestungswerk: 'R', kernschmiede: 'KS', mutterbaum: 'U', festung: 'FS' }[g.art], 48, 50); const s = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(t), depthTest: false, transparent: true, toneMapped: false, fog: false })); const [x, y] = pos(g.x, g.y); s.position.set(x + .62, 1.0, y - .62 * (g.seite === 'A' ? -1 : 1)); s.scale.setScalar(zf ? 1.1 : .6); if (zf) s.position.set(x, 1.4, y); s.renderOrder = 9; fahnen.add(s); if (g.bau) fahnen.add(bauschild(g, Math.max(0, g.bau.fertig - z.runde))); }
+    for (const g of L) { const c = g.art === 'ziel' || g.art === 'rand' ? '#ffc25a' : g.art === 'fund' ? '#8fe0ff' : g.seite ? FARBE[g.seite] : '#d8d0c0'; const m = new T.Mesh(buendel([ringG(g.x, g.y, .99, .1)]), flaeche(g.art === 'ziel' || g.art === 'rand' || g.art === 'fund' ? g.art : 'baurand', c, g.art === 'rand' ? .4 : .9)); fahnen.add(m); if (g.art === 'rand') continue; const t = document.createElement('canvas'); t.width = t.height = 96; const q = t.getContext('2d'); const zf = g.art === 'ziel', zeichen = BAUZEICHEN[g.art]; q.fillStyle = zf ? c : '#14110dd8'; q.beginPath(); q.arc(48, 48, 42, 0, 7); q.fill(); q.lineWidth = 6; q.strokeStyle = zf ? '#14110d' : c; q.stroke(); q.fillStyle = zf ? '#14110d' : c; q.font = `700 ${zf ? 60 : 34}px system-ui`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(zeichen, 48, 50); stil?.zeichnung?.(t, 'bau', zeichen, c, zf); const s = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(t), depthTest: false, transparent: true, toneMapped: false, fog: false })); const [x, y] = pos(g.x, g.y); s.position.set(x + .62, 1.0, y - .62 * (g.seite === 'A' ? -1 : 1)); s.scale.setScalar(zf ? 1.1 : .6); if (zf) s.position.set(x, 1.4, y); s.renderOrder = 9; fahnen.add(s); if (g.bau) fahnen.add(bauschild(g, Math.max(0, g.bau.fertig - z.runde))); }
   }
 
   // ---- Licht ----
@@ -512,7 +546,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   function licht() {
     sc.background.copy(mxc(...DUNKEL)); sc.fog.color.copy(sc.background); sun.color.copy(mxc(0xffd9a4, 0x9db8f0)); sun.intensity = li(4.6, 2.6); sun.position.set(li(-15, 11), li(17, 19), li(3, -9));
     hemi.color.copy(mxc(0xc4c0b8, 0x6a86b8)); hemi.groundColor.copy(mxc(0x6a5238, 0x1c1814)); hemi.intensity = li(1.7, 1.8); sc.environmentIntensity = li(.55, .16); R.toneMappingExposure = li(1.05, 1.3);
-    tischLicht(n); for (const m of glutM) m.emissiveIntensity = .9 + n * 2.2; schatten();
+    tischLicht(n); for (const m of glutM) m.emissiveIntensity = .9 + n * 2.2; stil?.licht(n, { sc, hemi, sun }); schatten();
   }
   const nacht = (an, sofort) => { nt = an ? 1 : 0; if (sofort) { n = nt; licht(); } };
 
@@ -543,7 +577,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   const uebersicht = () => { fahrt = new T.Vector3(0, .4, 0); zoomZiel = 1; };
   const blicke = (x, y) => { const [a, b] = pos(x, y); fahrt = new T.Vector3(a, .4, b); };
   const groesse = () => {
-    const b = canvas.parentElement.getBoundingClientRect(); R.setPixelRatio(Math.min(leicht ? 1.5 : 2, devicePixelRatio)); R.setSize(b.width, b.height, false); cam.aspect = b.width / b.height; cam.setViewOffset(b.width, b.height, 0, 32, b.width, b.height);
+    const b = canvas.parentElement.getBoundingClientRect(); R.setPixelRatio(stil?.punktdichte?.(devicePixelRatio) ?? Math.min(stil && spar ? 1 : leicht ? 1.5 : 2, devicePixelRatio)); R.setSize(b.width, b.height, false); cam.aspect = b.width / b.height; cam.setViewOffset(b.width, b.height, 0, 32, b.width, b.height);
     const t = Math.tan(cam.fov * Math.PI / 360); basis = Math.max((W * S3 + 1.4) / (2 * t * cam.aspect), (H * 1.5) * 1.12 / (2 * t));
   };
   const beo = new ResizeObserver(groesse); beo.observe(canvas.parentElement); groesse();
@@ -553,36 +587,36 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   let tempo = 1, abbruch = false; const laufend = new Set();
   const dauer = (ms, f) => new Promise(r => { if (abbruch) { f(1); return r(); } laufend.add({ t: 0, ms, f, r }); });
   const text = async (x, y, s, farbe, gr = 1) => {
-    const c = document.createElement('canvas'); c.width = 384; c.height = 96; const g = c.getContext('2d'); g.font = '800 68px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 12; g.strokeStyle = '#14110d'; g.strokeText(s, 192, 48); g.fillStyle = farbe; g.fillText(s, 192, 48);
+    const c = document.createElement('canvas'); c.width = 384; c.height = 96; const g = c.getContext('2d'); g.font = '800 68px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 12; g.strokeStyle = '#14110d'; g.strokeText(s, 192, 48); g.fillStyle = farbe; g.fillText(s, 192, 48); stil?.zeichnung?.(c, 'text', s, farbe);
     const o = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(c), transparent: true, depthTest: false, toneMapped: false, fog: false })); o.scale.set(2.56 * gr, .64 * gr, 1); o.renderOrder = 20; const [a, b] = pos(x, y); sc.add(o);
     await dauer(900, t => { o.position.set(a, 1.9 + t * .8, b); o.material.opacity = 1 - t ** 3; }); sc.remove(o); o.material.map.dispose(); o.material.dispose();
   };
   const wolke = async (p, farbe, gr, ms, hell = false, S = sc) => {
-    const o = new T.Sprite(new T.SpriteMaterial({ map: sT, color: farbe, transparent: true, depthWrite: false, depthTest: !hell, toneMapped: !hell, blending: hell ? T.AdditiveBlending : T.NormalBlending })); o.position.copy(p); o.renderOrder = 6; S.add(o);
-    await dauer(ms, t => { o.scale.setScalar(gr * (.35 + t * .8)); o.position.y = p.y + t * .35; o.material.opacity = 1 - t * t; }); S.remove(o); o.material.dispose();
+    const o = new T.Sprite(new T.SpriteMaterial({ map: stil ? (hell ? stil.blitz : stil.rauch) : sT, color: farbe, transparent: true, depthWrite: false, depthTest: !hell, toneMapped: !hell, blending: hell && !stil ? T.AdditiveBlending : T.NormalBlending })); o.position.copy(p); o.renderOrder = stil ? 8 - gr * .1 : 6; S.add(o);
+    await dauer(ms, t => { o.scale.setScalar(gr * (.35 + t * .8)); o.position.y = p.y + t * .35; o.material.opacity = 1 - t * t; stil?.wirkung(o, t, gr, hell); }); S.remove(o); o.material.dispose();
   };
   const blitz = (p, gr, ms, S = sc) => { wolke(p, 0xfff0c0, gr, ms, true, S); wolke(p, 0xff9030, gr * 1.5, ms * 1.6, true, S); };
   const truemmer = async (p, S = sc) => {
-    const g = new T.InstancedMesh(new T.TetrahedronGeometry(.09), new T.MeshStandardMaterial({ color: 0x2e2620 }), 18), L = Array.from({ length: 18 }, () => [Math.random() * 6.3, .8 + Math.random() * 1.6, 2 + Math.random() * 2.5]); g.frustumCulled = false; S.add(g);
+    const g = new T.InstancedMesh(new T.TetrahedronGeometry(.09), stoff('truemmer', new T.MeshStandardMaterial({ color: 0x2e2620 })), 18), L = Array.from({ length: 18 }, () => [Math.random() * 6.3, .8 + Math.random() * 1.6, 2 + Math.random() * 2.5]); g.frustumCulled = false; S.add(g);
     await dauer(900, t => { L.forEach(([a, w, h], i) => { D.position.set(p.x + Math.cos(a) * w * t, p.y + h * t - 3.6 * t * t, p.z + Math.sin(a) * w * t); D.rotation.set(t * 9 + i, t * 7, 0); D.scale.setScalar(1); D.updateMatrix(); g.setMatrixAt(i, D.matrix); }); g.instanceMatrix.needsUpdate = true; }); S.remove(g); g.geometry.dispose(); g.material.dispose();
   };
   /** Ein Schusswechsel in Nahansicht: heranfahren, zielen, schiessen, Einschlag. */
   async function kampf(e, b, waffe, getroffen, laut = waffe, aufschlag = 'treffer') {
     const p = e.g.position.clone(), q = b.g.position.clone(), L = p.distanceTo(q); p.y += .7 + e.flug; q.y += .5 + b.flug;
     fahrt = p.clone().lerp(q, .55); fahrt.y = .4; zoomZiel = cl((L * .062 + .16) * MASS, NAH, .8); richte(e, q.x - p.x, q.z - p.z); schatten();
-    const kreis = [e, b].map((x, i) => { const m = new T.Mesh(new T.RingGeometry(.84, .98, 40), flach(i ? '#ff6a4a' : '#ffe08a', 1)); m.rotation.x = -HP; m.position.copy(x.g.position); m.position.y += .16; m.renderOrder = 4; sc.add(m); return m; });
+    const kreis = [e, b].map((x, i) => { const m = new T.Mesh(new T.RingGeometry(.84, .98, 40), flaeche('kampfring', i ? '#ff6a4a' : '#ffe08a', 1)); m.rotation.x = -HP; m.position.copy(x.g.position); m.position.y += .16; m.renderOrder = 4; sc.add(m); return m; });
     await dauer(750, t => kreis.forEach(m => m.scale.setScalar(1.7 - .7 * Math.min(1, t * 1.6))));
     ton('schuss', laut);
     const bogenschuss = waffe === 'rakete' || waffe === 'sporen', n = waffe === 'mg' ? 5 : waffe === 'dorn' || bogenschuss ? 3 : 1, farbe = waffe === 'strahl' ? 0xff5038 : waffe === 'dorn' ? 0xc8f060 : waffe === 'sporen' ? 0xe080e8 : 0xffd070, richtung = q.clone().sub(p).normalize(), start = p.clone().addScaledVector(richtung, .55), bogen = bogenschuss ? L * .22 + .3 : 0, flug = bogenschuss ? 420 + L * 55 : 130 + L * 32;
     dauer(260, t => { e.h.position.x = -richtung.x * .16 * Math.sin(t * Math.PI); e.h.position.z = -richtung.z * .16 * Math.sin(t * Math.PI); });
     const schuss = async i => {
       await dauer(1 + i * (bogenschuss ? 130 : 80), () => {}); if (waffe !== 'dorn' && waffe !== 'sporen') blitz(start, waffe === 'mg' ? .8 : 1.6, 150);
-      const m = new T.Mesh(new T.CylinderGeometry(.045, .045, waffe === 'strahl' ? 1.1 : .45, 6), new T.MeshBasicMaterial({ color: farbe, toneMapped: false, fog: false })), ort = t => { const x = start.clone().lerp(q, t); x.y += Math.sin(t * Math.PI) * bogen; return x; }; sc.add(m); let rauch = 0;
+      const m = new T.Mesh(new T.CylinderGeometry(.045, .045, waffe === 'strahl' ? 1.1 : .45, 6), stoff('geschoss', new T.MeshBasicMaterial({ color: farbe, toneMapped: false, fog: false }), waffe)), ort = t => { const x = start.clone().lerp(q, t); x.y += Math.sin(t * Math.PI) * bogen; return x; }; sc.add(m); let rauch = 0;
       await dauer(flug, t => { const a = ort(t); m.position.copy(a); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), ort(Math.min(1, t + .03)).sub(ort(Math.max(0, t - .03))).normalize()); if (bogenschuss && t > rauch) { rauch += .14; wolke(a, waffe === 'sporen' ? 0xb070c0 : 0xb8b0a4, .55, 600); } });
       sc.remove(m); m.geometry.dispose(); m.material.dispose(); blitz(q, waffe === 'mg' ? .9 : 2, 200);
     };
     await Promise.all(Array.from({ length: n }, (_, i) => schuss(i)));
-    ton(aufschlag); getroffen(); wolke(q, 0x4a4038, 1.8, 1100);
+    ton(aufschlag); getroffen(); wolke(q, 0x4a4038, 1.8, 1100); stil?.laut(sc, q.clone().add(new T.Vector3(.9, 1.7, 0)), laut, dauer, .95 * (L * .06 + .75));
     await dauer(420, t => { b.h.position.x = Math.sin(t * 40) * .1 * (1 - t); b.h.position.z = Math.cos(t * 33) * .07 * (1 - t); });
     e.h.position.x = e.h.position.z = b.h.position.x = b.h.position.z = 0;
     await dauer(850, () => {}); kreis.forEach(m => { sc.remove(m); m.geometry.dispose(); m.material.dispose(); });
@@ -591,7 +625,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
 
   // ---- Gegenüberstellung, auf Wunsch statt der Nahansicht auf der Karte ----
   let gross = false;
-  const duell = macheGegenueber({ R, eltern: canvas.parentElement, umgebung: sc.environment, texturen: U5, lader, dauer, wolke, blitz, truemmer, ton, groesse: GROESSE, schwebt: SCHWEBT, gruen, leicht });
+  const duell = macheGegenueber({ R, eltern: canvas.parentElement, umgebung, texturen: U5, lader, dauer, wolke, blitz, truemmer, ton, groesse: GROESSE, schwebt: SCHWEBT, gruen, leicht, stil });
   const kaempfer = u => {
     const feld = cell(u.x, u.y), bau = bauten.get(u.x + ',' + u.y)?.art, g = gelaende[bau === 'bunker' ? 'B' : feld], r = u.rang ?? rang(u);
     return { id: u.id, typ: u.typ, seite: u.seite, lp: u.lp, feld, bau, name: titel(u), farbe: FARBE[lager(u)], zusatz: [r ? RAENGE[r] : '', g ? g.name + (g.deckung ? `, Deckung ${g.deckung}` : '') : ''].filter(Boolean).join(' · ') };
@@ -651,7 +685,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
       else if (v.art === 'entkommen') { melde?.(v); blicke(v.x, v.y); zoomZiel = NAH; const [x, z] = pos(v.x, v.y); for (let i = 0; i < 5; i++) { wolke(new T.Vector3(x + Math.random() - .5, .6, z + Math.random() - .5), 0x8a8074, 2.2, 1100); await dauer(90, () => {}); } weg(v.id); await text(v.x, v.y, 'Entkommen', '#ffc25a', 1.4); }
       else if (v.art === 'satellit') {
         const k = bauten.find(g => g.art === 'zentrum' && g.seite === v.seite), [fx, fy] = v.x !== undefined ? [v.x, v.y] : k ? [k.x, k.y] : [W >> 1, H >> 1], farbe = v.einsatz === 'orbital' ? '#ff7050' : v.einsatz === 'stoerung' ? '#d890e0' : v.einsatz === 'aufklaerung' ? '#8fe0ff' : '#a8e07a';
-        melde?.(v); ton('satellit'); blicke(fx, fy); const [x, z] = pos(fx, fy);
+        melde?.(v); ton('satellit'); blicke(fx, fy); const [x, z] = pos(fx, fy); stil?.satellit?.(sc, new T.Vector3(x, bodenY(x, z), z), { einsatz: v.einsatz, farbe, dauer });
         if (v.x !== undefined && v.id === undefined) for (const r of v.einsatz === 'orbital' ? [2, 1, 0] : [1, 2, 3]) { const F = []; for (let b = 0; b < H; b++) for (let a = 0; a < W; a++) if (abstand(fx, fy, a, b) === r) F.push({ x: a, y: b }); markiere([{ felder: F, farbe, staerke: .4, rand: .6 }]); await dauer(260, () => {}); }
         else if (v.plus !== 0) wolke(new T.Vector3(x, .5, z), 0xb8b0a4, 2, 900);
         if (v.id !== undefined && u) lpNeu(v.id, v.lp);
@@ -676,10 +710,10 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
       else if (v.art === 'fund') { melde?.(v); blicke(v.x, v.y); ton('repariert'); zeigeBauten({ ...vorher, gebaeude: bauten, fund: null }); await text(v.x, v.y, 'Fund!', '#8fe0ff', 1.5); }
       else if (v.art === 'einschlag') {
         melde?.(v); blicke(v.x, v.y); zoomZiel = NAH; const [x, z] = pos(v.x, v.y); await dauer(700, () => {});
-        const strahl = new T.Group(), lagen = [[.18, 0xffffff, .9], [.42, 0xffc070, .35], [.8, 0xff7038, .18]].map(([radius, color, opacity]) => { const m = new T.Mesh(new T.CylinderGeometry(radius, radius, 40, 24, 1, true), new T.MeshBasicMaterial({ color, transparent: true, opacity, blending: T.AdditiveBlending, depthWrite: false })); m.userData.voll = opacity; strahl.add(m); return m; }); strahl.position.set(x, 20, z); sc.add(strahl);
-        ton('orbital'); await dauer(500, t => { strahl.scale.set(.2 + t * 1.6, 1, .2 + t * 1.6); });
+        const eigen = stil?.orbital?.(sc, new T.Vector3(x, bodenY(x, z), z)), strahl = new T.Group(), lagen = eigen ? [] : [[.18, 0xffffff, .9], [.42, 0xffc070, .35], [.8, 0xff7038, .18]].map(([radius, color, opacity]) => { const m = new T.Mesh(new T.CylinderGeometry(radius, radius, 40, 24, 1, true), new T.MeshBasicMaterial({ color, transparent: true, opacity, blending: T.AdditiveBlending, depthWrite: false })); m.userData.voll = opacity; strahl.add(m); return m; }); strahl.position.set(x, 20, z); sc.add(strahl);
+        ton('orbital'); await dauer(500, t => { strahl.scale.set(.2 + t * 1.6, 1, .2 + t * 1.6); eigen?.auf(t); });
         for (const r of [0, 1, 2]) { if (!r) ton('explosion'); for (let b = 0; b < H; b++) for (let a = 0; a < W; a++) if (abstand(v.x, v.y, a, b) === r) { const [p, q] = pos(a, b), o = new T.Vector3(p, .5, q); if (r < 2) { blitz(o, 4, 300); truemmer(o); } wolke(o, 0x3a342e, 2.8, 1600); } await dauer(180, () => {}); }
-        await dauer(350, t => { for (const m of lagen) m.material.opacity = m.userData.voll * (1 - t); }); sc.remove(strahl); for (const m of lagen) { m.geometry.dispose(); m.material.dispose(); }
+        await dauer(350, t => { for (const m of lagen) m.material.opacity = m.userData.voll * (1 - t); eigen?.ab(t); }); sc.remove(strahl); eigen?.weg(); for (const m of lagen) { m.geometry.dispose(); m.material.dispose(); }
         const heil = q => abstand(v.x, v.y, q.x, q.y) > 2; minen = minen.filter(heil); sperren = sperren.filter(heil); zeigeStellungen({ minen, sperren });
         for (const q of v.treffer) if (U.has(q.id)) lpNeu(q.id, q.lp); await text(v.x, v.y, v.treffer.length ? v.treffer.length + ' getroffen' : 'Niemand getroffen', '#ff8a70', 1.5);
       }
@@ -706,7 +740,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
         const ziel = Math.max(...vorher.flut.flatMap((r, y) => (r.includes('#') ? [y] : [])));
         for (let y = v.y + 1; y <= ziel; y++) { // Die Welle läuft Reihe für Reihe das Flussbett hinunter
           const r = [...vorher.flut[y]].flatMap((c, i) => (c === '#' ? [i] : [])); if (!r.length) continue; blicke(r[r.length >> 1], y); ton('treffer');
-          const m = new T.Mesh(buendel(r.map(i => ringG(i, y, 1, 0, true))), flach('#2f5f70', .85)); m.renderOrder = 1; fahnen.add(m);
+          const m = new T.Mesh(buendel(r.map(i => ringG(i, y, 1, 0, true))), flaeche('flut', '#2f5f70', .85)); m.renderOrder = 1; fahnen.add(m);
           for (const i of r) { const [a, b] = pos(i, y); wolke(new T.Vector3(a, .5, b), 0xdfe8ea, 1.9, 900); }
           for (const id of v.ids) { const w = U.get(id); if (w?.y === y) weg(id); }
           await dauer(260, () => {});
@@ -734,7 +768,8 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     // Breite eines Feldes in Bildpunkten entscheidet, mit etwas Spiel gegen Hin- und Herspringen
     const feld = S3 * canvas.clientHeight / (2 * Math.tan(cam.fov * Math.PI / 360) * D1);
     if (leicht && fern !== feld < (fern ? 58 : 52)) { fern = !fern; wechsel.forEach(tausche); for (const e of einheiten.values()) e.wechsel?.forEach(tausche); }
-    R.render(sc, cam);
+    if (ruinen) { const von = [cam.position.x, cam.position.y, cam.position.z].map(q => q.toFixed(1)).join(); if (sichtNeu || (von !== sichtVon && fc % 5 === 0) || (laufend.size && fc % 5 === 0)) { sichtNeu = false; sichtVon = von; ruinen.sicht(wichtig(), cam.position.toArray()); } if (ruinen.schritt(d) && stil) schatten(); }
+    if (stil) stil.male(sc, cam, 0, 0, canvas.clientWidth, canvas.clientHeight); else R.render(sc, cam);
   });
   licht();
 
@@ -754,7 +789,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     weg() {
       duell.weg(); beo.disconnect(); R.setAnimationLoop(null);
       sc.traverse(o => { o.geometry?.dispose(); for (const m of [o.material ?? []].flat()) { for (const t of Object.values(m)) if (t?.isTexture) t.dispose(); m.dispose(); } if (o.isInstancedMesh) o.dispose(); });
-      for (const u of Object.values(U5)) u.value.dispose(); sc.environment.dispose(); R.dispose();
+      for (const u of Object.values(U5)) u.value.dispose(); (sc.environment ?? umgebung).dispose(); stil?.weg(); asphalt?.uniforms.t_strasse.value.dispose(); R.dispose();
     },
   };
 }
