@@ -10,6 +10,8 @@ import { STOFF, filter, rauschbild } from './bleistift/filter.js';
 import { boden as BODEN, wellen, DUELL } from './bleistift/boden.js';
 import { SEITE, schild, zeichnung, tafel, rauchbild, feuerbild } from './bleistift/bilder.js';
 import { KLEID } from './bleistift/kleid.js';
+import { sonderplaene, flaechenHand } from './gemeinsam/sonderplaene.js';
+import { spielzeug, S as SEITENFARBE } from './indie/spielzeug.js';
 
 export const kleid = KLEID;
 
@@ -91,6 +93,11 @@ export function macheStil(werte) {
     if (BUNT[w] && 'color' in normal) normal.color.set(BUNT[w]);
   };
 
+  /** Der Hafen steht sonst als dunkler Klotz da. Einheiten, Bauten und Sprengkopf kommen aus den Modelldateien, nur er hat keine */
+  const GRAU = { D: '#8a8a90', D2: '#a8a8ae', M: '#d0d0d0', H: '#ffffff', GLAS: '#c4c4c4', GELB: '#ececec', ROT: '#dcdcdc', GR: '#dcdcdc', GR2: '#c4c4c4', HOLZ: '#b0b0b0', BLUETE: '#ffffff', BETON: '#f0f0f0', DACH: '#b4b4b4' };
+  let hafenNetz = null;
+  const form = was => { if (was !== 'hafen') return null; if (!hafenNetz) { const b = spielzeug(); sonderplaene(flaechenHand((k, ...a) => k.kugel(...a), GRAU.GELB), SEITENFARBE, GRAU).FORMEN.hafen(b); eigene.push(hafenNetz = b.netz()); } return new T.Mesh(hafenNetz, std({ vertexColors: true, flatShading: false })); };
+
   // ---- Wirkungen ----
   const rauch = rauchbild(), blitz = feuerbild(41, 13, null), treffer = feuerbild(7, 16, '#d23a2c'), laut = macheLaut(treffer);
   const wirkung = schrumpfe({ tone: c => c.set('#ffffff') });
@@ -114,7 +121,7 @@ export function macheStil(werte) {
 
   // ---- Zweikampf und Einzelansicht ----
   const duellBoden = feld => { const hart = 'RPTGH'.includes(feld), ton = { V: .82, W: .9, P: .86, R: .92, '~': .94 }[feld] ?? 1;
-    return eigen({ roughness: .2, side: T.DoubleSide, flatShading: false }, `duell${feld}${einzeln}${gruen}`, `vec2 p=vec2(vP.x,-vP.y);${STRICHE}${hart || feld === '~' ? '' : 'p.y*=.42;p.x-=p.y*.12;'}float tu=0.,e=${ton.toFixed(2)};${feld === '~' ? `p*=.8;${wellen('9.').replace('float be', 'float te=e;float be').replace(',e=mix', ';e=te*mix')}` : hart ? DUELL.steine('1.1', '.4') + DUELL.punkte('2.3', '.2', 0) : feld === 'S' ? DUELL.punkte('2.2', '.5', 0) : feld === 'V' ? DUELL.punkte('1.3', '.6', 1) : DUELL.halme(einzeln ? '2.2' : '1.75', '.4')}
+    return eigen({ roughness: .2, side: T.DoubleSide, flatShading: false }, `duell${feld}${einzeln}${gruen}`, `vec2 p=vec2(vP.x,-vP.y);${STRICHE}${hart || feld === '~' ? '' : 'p.y*=.42;p.x-=p.y*.12;'}float tu=0.,e=${ton.toFixed(2)};${feld === '~' ? `p*=.8;${wellen('9.').replace('float be', 'float te=e;float be').replace(',tu=0.,e=mix', ';e=te*mix')}` : hart ? DUELL.steine('1.1', '.4') + DUELL.punkte('2.3', '.2', 0) : feld === 'S' ? DUELL.punkte('2.2', '.5', 0) : feld === 'V' ? DUELL.punkte('1.3', '.6', 1) : DUELL.halme(einzeln ? '2.2' : '1.75', '.4')}
       tu*=smoothstep(22.,7.,vP.y);e-=.1*smoothstep(.55,.75,ns(p*vec2(.16,.5)+3.));diffuseColor.rgb=vec3(e);gDirekt=tu${feld === '~' ? '+2.' : ''};`); };
   /** Himmel hinter jeder Hälfte: zwei Hügelketten, Wolken als Kringel, leicht schraffiert; y zählt vom Horizont aufwärts */
   function himmel(sc, dir) {
@@ -131,7 +138,7 @@ export function macheStil(werte) {
   }
 
   return {
-    ...stil, boden, wasser, tisch, merke, gras, steine, mauer, ruine, schleier, geist, stoff, wirkung, laut, rauch, blitz, satellit, orbital, duellBoden, himmel, schild, zeichnung, tafel, grasStoff: () => new T.MeshBasicMaterial({ side: T.DoubleSide }),
+    ...stil, boden, wasser, tisch, merke, gras, steine, mauer, ruine, schleier, geist, stoff, wirkung, laut, rauch, blitz, satellit, orbital, duellBoden, himmel, schild, zeichnung, tafel, form, grasStoff: () => new T.MeshBasicMaterial({ side: T.DoubleSide }),
     raster: [0x26262c, .28], sockel: '#fbfbfb', vitrine({ dreh }) { podest = dreh; },
     male(...a) {
       if (podest) { drall.value.set(Math.cos(podest.rotation.y), Math.sin(podest.rotation.y)); const t = podest.children.find(m => m.geometry?.type === 'PlaneGeometry' && m.material.isMeshStandardMaterial && m.material.map); if (t) wimpel(t); }

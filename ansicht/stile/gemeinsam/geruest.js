@@ -130,7 +130,7 @@ export function macheGeruest(kennung, { seite: SEITE, filter: bildfilter, tafeln
   const roh = (fragment, o = {}) => new T.ShaderMaterial({ uniforms: alleU, vertexShader: 'varying vec3 vO;void main(){vO=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `layout(location = 1) out highp vec4 gKante;uniform float zeit,wert;varying vec3 vO;${rauschen}${STEMPEL.replace(/\/\*\*.*\n/, '')}void main(){gKante=vec4(.5,.5,0.,0.);${fragment}}`, ...o });
 
   // ---- Modelle ----
-  const fertig = new Map(), einfarbig = std({ vertexColors: true }), HAUS = /^(bunker|fabrik|festung|kernschmiede|mine|mutterbaum|ruestungswerk|ruine|sprengkopf|stellung|zentrum)$/, WUCHS = /baum|kiefer|busch|fels|stamm|pilze/;
+  const fertig = new Map(), einfarbig = std({ vertexColors: true }), HAUS = /^(bunker|fabrik|festung|kernschmiede|mine|mutterbaum|ruestungswerk|ruine|sprengkopf|stellung|zentrum)$/, WUCHS = /(?<!ur)baum|kiefer|busch|fels|stamm|pilze/; // der Urbaum ist eine Einheit
   async function lade(n, laden, stufe, eigen) {
     if (formen[n]) { if (!fertig.has(n)) fertig.set(n, formen[n]()); if (fertig.get(n).isObject3D) return { scene: fertig.get(n).clone() }; const s = new T.Group(), m = new T.Mesh(fertig.get(n), einfarbig); m.name = n; s.add(m); return { scene: s }; }
     const q = await (dateien.includes(n) ? eigen().catch(laden) : modelle === 'mittel' || modelle === 'bewuchs' && WUCHS.test(n) ? stufe('_leicht').catch(laden) : laden()); // die mittlere Stufe zeigt gröbere Flächen, hält aber auch im Zweikampf

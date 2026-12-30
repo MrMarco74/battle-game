@@ -195,6 +195,8 @@ Bauplan und Netz kommen aus `ansicht/ruinen.js` und `ansicht/stadtbau.js`, siehe
 - Sondereinheiten, Schiffe, Sondergebäude, Hafen und Sprengkopf stehen als gemeinsame Pläne in `gemeinsam/sonderplaene.js`. `voxel`, `papier` und `indie` bauen
   sie mit ihrem Baukasten und ihren Farben (`SONDER` am Ende der `figuren.js`). Kommt eine neue Einheit dazu, dort einen Plan ergänzen: Ohne ihn zeigen
   diese drei Stile das gewohnte Modell, fast schwarz und fremd im Bild.
+- Der Bleistift zeichnet Einheiten, Bauten und Sprengkopf aus den Modelldateien. Nur der Hafen kommt aus `sonderplaene.js` (Haken `form`), weil er keine
+  Modelldatei hat und sonst als dunkler Klotz dasteht. Namen, die auf `baum` enden, gelten im Gerüst als Bewuchs; der Urbaum ist dort ausgenommen.
 - Aus Dateien: `modelle/stile/<kennung>/<name>.glb`, dazu **immer** `<name>_leicht.glb`, und die Namen in `dateien: ['panzer', …]`.
   Gleicher Ursprung, gleiche Blickrichtung und Grösse wie `modelle/<name>.glb`. Fehlt eine Datei, kommt das gewohnte Modell.
   Geladen wird erst bei gewähltem Stil.
