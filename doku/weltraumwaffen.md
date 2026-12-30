@@ -35,3 +35,30 @@ Gewonnen ist dann die geräumte Stellung.
 Namen, Texte und Richtungswahl stehen in `app/schlagwahl.js`, die Einschläge auf der Karte in `ansicht/weltraum.js`, die Filme in `WAFFENFILM` (`app/clips.js`).
 Eigene leuchtende Körper zeichnen Strahl und Sporen, weil jeder Grafikstil die Farbe seiner Wolken selbst bestimmt.
 
+## Messung
+
+Computer gegen Computer, Spieler auf Mittel, je 60 Partien mit gleichen Startwerten. Vorher galt für alle der Schlag 100 / 100 / 50.
+
+| Der Marsch nach Norden (`d1`) | vorher | Runden (Median) | mit Wolframstäben | Runden (Median) |
+|---|---|---|---|---|
+| gegen Leicht | 59:1 | 11 | 60:0 | 11 |
+| gegen Mittel | 46:14 | 22 | 49:11 | 23 |
+| gegen Schwer | 19:41 | 36 | 20:40 | 36 |
+
+Die Mission blieb so schwer wie zuvor, deshalb ist ihre Karte unverändert.
+
+Kronwerk, Mittel gegen Mittel, je Paarung 40 Partien (jede Seite 20 mal zuerst):
+
+| Paarung | ohne Weltraumwaffen | mit |
+|---|---|---|
+| Menschen : Maschinen | 23:17 | 26:14 |
+| Menschen : Pflanzen | 25:15 | 27:13 |
+| Maschinen : Pflanzen | 18:22 | 20:20 |
+
+| Waffe | gerufen in | Runde (Mittel) | Schaden je Schlag in Material | ohne Treffer |
+|---|---|---|---|---|
+| Wolframstäbe | 80 von 80 | 6,0 | 256 | 46 von 79 |
+| Orbitallaser | 72 von 80 | 8,0 | 425 | 19 von 72 |
+| Saatkomet | 43 von 80 | 13,6 | 41 | 34 von 43 |
+
+Der Saatkomet ist im Computertest der schwächste Schlag. Sein Wert liegt im verseuchten Boden und im Ableger, die hier nicht mitzählen.
