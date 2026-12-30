@@ -66,9 +66,13 @@ export function pruefe(karte, D) {
     }
     if (!b.seite && z.A !== null && z.B !== null && Math.abs(z.A - z.B) >= 3) hinweise.push(`${b.art} ${ort(b)}: Die ${NAME[z.A < z.B ? 'A' : 'B']} sind ${Math.abs(z.A - z.B)} Züge früher da`);
   }
+  // Ein verlassenes Schiff braucht Land daneben, das ein Einnehmer erreicht, sonst bringt es niemand in Gang
+  for (const u of karte.einheiten.filter(u => u.verlassen)) {
+    if (!nachbarn(u.x, u.y).some(([x, y]) => (D.gelaende[karte.gelaende[y]?.[x]]?.kosten.fuss ?? null) !== null && Q[u.seite].some(w => w.felder.has(x + ',' + y)))) fehler.push(`Verlassenes Schiff ${ort(u)}: Kein Einnehmer kommt daneben`);
+  }
   const ziel = karte.ziel;
   if (ziel) {
-    const s = ziel.seite, g = s === 'A' ? 'B' : 'A', da = (x, y, t) => karte.einheiten.some(u => u.seite === s && D.einheiten[u.typ].antrieb !== 'luft' && wege(alle, D, [[u.x, u.y]], D.einheiten[u.typ].antrieb).has(x + ',' + y));
+    const s = ziel.seite, g = s === 'A' ? 'B' : 'A', da = (x, y, t) => karte.einheiten.some(u => u.seite === s && D.einheiten[u.typ].antrieb !== 'luft' && (!ziel.wer || ziel.wer === 'herz' || u.typ === ziel.wer) && wege(alle, D, [[u.x, u.y]], D.einheiten[u.typ].antrieb, D.einheiten[u.typ].antrieb !== 'schiff' && setztUeber(karte, D, s)).has(x + ',' + y));
     if (ziel.art === 'erreichen' && !da(ziel.x, ziel.y)) fehler.push(`Ziel ${ort(ziel)} ist am Boden nicht erreichbar`);
     if (ziel.art === 'hq') {
       const hq = zeiten.find(z => z.art === 'hq' && z.seite === g);

@@ -1,0 +1,59 @@
+{
+  "name": "Die Bohrinsel",
+  "breite": 13,
+  "hoehe": 13,
+  "nebel": true,
+  "ausbau": true,
+  "technik": {"B": ["zielrechner", "haertung"]},
+  "material": {"A": 300, "B": 0},
+  "gesperrt": {"A": ["traeger", "abfangjaeger", "bomber", "uboot"], "B": ["schwarmtraeger", "abfangdrohne", "bombendrohne", "tauchdrohne"]},
+  "ziel": {"art": "halten", "seite": "A", "runde": 14},
+  "wellen": [
+    {"seite": "B", "runde": 4, "einheiten": [{"typ": "schwimmdrohne", "x": 0, "y": 6}, {"typ": "drohne", "x": 0, "y": 4}]},
+    {"seite": "B", "runde": 7, "einheiten": [{"typ": "kreuzer", "x": 6, "y": 0}, {"typ": "schwimmdrohne", "x": 8, "y": 0}, {"typ": "schwimmdrohne", "x": 4, "y": 0}]},
+    {"seite": "B", "runde": 10, "einheiten": [{"typ": "drohne", "x": 12, "y": 6}, {"typ": "drohne", "x": 12, "y": 5}]}
+  ],
+  "gelaende": [
+    "~A~~MMMMMMM~A",
+    "AEA~MMMMM~~AE",
+    "AEEA~MMMM~AEA",
+    "~AA~M~~MM~~A~",
+    "M~~~~~A~~MM~~",
+    "MMM~PPTP~MMMM",
+    "MMM~PTPPP~MMM",
+    "MM~APPPPA~MMM",
+    "MMM~PPPTP~MMM",
+    "MMM~PTPP~MMMM",
+    "MMMM~~A~~MMMM",
+    "MMMMM~~MMMMMM",
+    "MMMMMMMMMMMMM"
+  ],
+  "gebaeude": [
+    {"art": "hq", "seite": "A", "x": 6, "y": 7},
+    {"art": "mine", "seite": "A", "x": 5, "y": 8},
+    {"art": "mine", "seite": "A", "x": 7, "y": 6},
+    {"art": "hafen", "seite": "A", "x": 5, "y": 10}
+  ],
+  "einheiten": [
+    {"typ": "sturm", "seite": "A", "x": 5, "y": 7},
+    {"typ": "kundschafter", "seite": "A", "x": 7, "y": 7},
+    {"typ": "panzer", "seite": "A", "x": 6, "y": 5},
+    {"typ": "panzer", "seite": "A", "x": 4, "y": 7},
+    {"typ": "flak", "seite": "A", "x": 6, "y": 8},
+    {"typ": "raketen", "seite": "A", "x": 7, "y": 8},
+    {"typ": "zerstoerer", "seite": "A", "x": 6, "y": 11},
+    {"typ": "kanonenboot", "seite": "A", "x": 8, "y": 9},
+    {"typ": "kanonenboot", "seite": "A", "x": 3, "y": 9},
+    {"typ": "ponton", "seite": "B", "x": 1, "y": 0},
+    {"typ": "ponton", "seite": "B", "x": 2, "y": 3},
+    {"typ": "ponton", "seite": "B", "x": 10, "y": 3},
+    {"typ": "ponton", "seite": "B", "x": 11, "y": 0},
+    {"typ": "greifer", "seite": "B", "x": 1, "y": 1},
+    {"typ": "jaeger", "seite": "B", "x": 2, "y": 2},
+    {"typ": "jaeger", "seite": "B", "x": 0, "y": 2},
+    {"typ": "greifer", "seite": "B", "x": 12, "y": 1},
+    {"typ": "jaeger", "seite": "B", "x": 10, "y": 2},
+    {"typ": "schwimmdrohne", "seite": "B", "x": 5, "y": 1},
+    {"typ": "schwimmdrohne", "seite": "B", "x": 8, "y": 1}
+  ]
+}

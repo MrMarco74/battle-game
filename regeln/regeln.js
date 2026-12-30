@@ -182,7 +182,7 @@ export function macheRegeln(D) {
     if (unterAuge(z, seite, x, y)) return true;
     const dicht = wald && 'WR'.includes(z.gelaende[y][x]) && !gebaeudeAuf(z, x, y), stadt = wald && z.gelaende.some(r => r.includes('R'));
     const frei = q => !stadt || !verdeckt(z, q.x, q.y, x, y);
-    return z.einheiten.some(u => u.seite === seite && u.in === null && abstand(u.x, u.y, x, y) <= (dicht ? 1 : weitblick(z, u)) && (fliegt(u) || frei(u)))
+    return z.einheiten.some(u => u.seite === seite && u.in === null && !u.verlassen && abstand(u.x, u.y, x, y) <= (dicht ? 1 : weitblick(z, u)) && (fliegt(u) || frei(u)))
       || z.gebaeude.some(g => g.seite === seite && g.art !== 'bunker' && abstand(g.x, g.y, x, y) <= (dicht || gestoert(z, seite, g.x, g.y) ? 1 : SICHT_BAU) && frei(g));
   }
   /** Sieht diese Seite die Einheit? Wer zuletzt geschossen hat (blitz), hat sich verraten. */
@@ -271,7 +271,8 @@ export function macheRegeln(D) {
       runde: 1, phase: 1, naechsteId: karte.einheiten.length + 1, sieger: null, grund: null,
     };
     // Missionsziel, optional: { art: 'erreichen' | 'halten' | 'hq' | 'flut', seite, runde, x?, y?, anzahl?, retten? }
-    // wer: 'herz' zählt beim Erreichen die verbündeten Wurzelherzen statt der eigenen Einheiten.
+    // wer: 'herz' zählt beim Erreichen die verbündeten Wurzelherzen statt der eigenen Einheiten, 'traeger' nur die eigenen Träger.
+    // Eine Einheit mit verlassen (und freund) liegt still, sieht nichts und ist kein Ziel, bis ein eigener Einnehmer daneben steht.
     // flut: mindestens anzahl Gegner mit der Flut treffen. retten: So viele verbündete Wurzelherzen müssen leben.
     if (karte.ziel) z.ziel = { ...karte.ziel };
     if (karte.partei) z.partei = { ...karte.partei };
@@ -319,7 +320,7 @@ export function macheRegeln(D) {
     if (was === 'boden') return !fliegt(u) && !schwimmt(u) && !anBord(z, u).length;
     return (was ?? '-') === (T(u).alsTrupp ?? u.typ);
   };
-  const kannEinsteigen = (z, u, v) => v.seite === u.seite && !traegtKopf(z, u) && !traegtKopf(z, v) && passt(z, u, v) && anBord(z, v).length < (T(v).plaetze ?? 1);
+  const kannEinsteigen = (z, u, v) => v.seite === u.seite && !v.verlassen && !traegtKopf(z, u) && !traegtKopf(z, v) && passt(z, u, v) && anBord(z, v).length < (T(v).plaetze ?? 1);
 
   /** Von (x, y) an Strand oder Hafen in ein eigenes Boot, das nebenan im flachen Wasser liegt. */
   const watet = (z, u, x, y, v) => Boolean(v) && T(v).traegt === 'boden' && amUfer(z, x, y) && z.gelaende[v.y][v.x] === '~' && kannEinsteigen(z, u, v);
@@ -327,7 +328,7 @@ export function macheRegeln(D) {
   /** Erreichbare Felder: [{ x, y, kosten, weg, einsteigen }]. */
   function erreichbar(z, id) {
     const u = einheit(z, id);
-    if (!u || u.in !== null || u.wurzelt || schlaeft(z, u)) return [];
+    if (!u || u.in !== null || u.wurzelt || u.verlassen || schlaeft(z, u)) return [];
     const max = traegtKopf(z, u) ? Math.ceil(T(u).bewegung / 2) : T(u).bewegung, start = u.y * z.breite + u.x;
     const beste = new Map([[start, { k: 0, von: null }]]), offen = [start], fertig = new Set(), boote = new Map();
     // Einmal eintragen statt für jedes Feld alle Einheiten durchzusehen
@@ -396,10 +397,13 @@ export function macheRegeln(D) {
   }
 
   const treiben = (z, seite) => z.einheiten.filter(u => u.seite === seite && u.in === null && !fliegt(u) && inFlut(z, u.x, u.y));
-  /** Lebende Wurzelherzen der Verbündeten. */
-  const gerettet = z => z.einheiten.filter(u => u.freund && T(u).treibt).length;
+  /** Ziele auf See: ziel.wer nennt statt 'herz' eine Schiffsart. Dann zählt nur dieses Schiff, und nur mit Besatzung. */
+  const schiffsziel = z => (z.ziel?.wer && z.ziel.wer !== 'herz' ? z.ziel.wer : null);
+  const imSchiffsziel = (z, u) => u.seite === z.ziel.seite && u.typ === schiffsziel(z) && !u.verlassen;
+  /** Was überleben muss: lebende Wurzelherzen der Verbündeten oder die Schiffe aus ziel.wer. */
+  const gerettet = z => z.einheiten.filter(u => (schiffsziel(z) ? imSchiffsziel(z, u) : u.freund && T(u).treibt)).length;
   /** Eigene Bodeneinheiten am Missionsziel, mit anzahl auch auf den Nachbarfeldern. Beim Ziel „flut“: Gegner in der Flutzone. */
-  const amZiel = z => (z.ziel?.art === 'flut' ? treiben(z, gegner(z.ziel.seite)).length : z.ziel?.art !== 'erreichen' ? 0 : z.einheiten.filter(u => u.seite === z.ziel.seite && (z.ziel.wer === 'herz' ? u.freund && T(u).treibt : !u.freund) && u.in === null && !fliegt(u)
+  const amZiel = z => (z.ziel?.art === 'flut' ? treiben(z, gegner(z.ziel.seite)).length : z.ziel?.art !== 'erreichen' ? 0 : z.einheiten.filter(u => u.seite === z.ziel.seite && (z.ziel.wer === 'herz' ? u.freund && T(u).treibt : schiffsziel(z) ? imSchiffsziel(z, u) : !u.freund && !schwimmt(u)) && u.in === null && !fliegt(u)
     && abstand(u.x, u.y, z.ziel.x, z.ziel.y) <= (z.ziel.anzahl ? 1 : 0)).length);
 
   /** Geleit (ziel.wer = 'herz'): Ein Wurzelherz wandert nur, solange eine eigene Kampfeinheit in der Nähe ist. */
@@ -593,7 +597,7 @@ export function macheRegeln(D) {
   };
   const feuerbereit = (u, z) => u.in === null && u.lp > 0 && bewaffnet(u) && !(T(u).artillerie && u.gefahren) && !schlaeft(z, u);
   const lauert = (u, z) => feuerbereit(u, z) && !T(u).artillerie;
-  const kannTreffen = (z, u, v) => v.in === null && v.seite !== u.seite && angriffswert(u, v) > 0 && inReichweite(z, u, v) && sieht(z, u.seite, v);
+  const kannTreffen = (z, u, v) => v.in === null && !v.verlassen && v.seite !== u.seite && angriffswert(u, v) > 0 && inReichweite(z, u, v) && sieht(z, u.seite, v);
 
   function schaden(z, u, v, gezielt = true) {
     let deckung = fliegt(v) ? 0 : gelaendeAuf(z, v.x, v.y).deckung;
@@ -819,6 +823,15 @@ export function macheRegeln(D) {
       E.push({ art: 'eingenommen', id: u.id, x: g.x, y: g.y, seite: zs });
     }
 
+    // Verlassene Schiffe: Wer Gebäude einnehmen kann, geht vom Feld daneben an Bord und bringt das Schiff wieder in Gang
+    for (const v of z.einheiten.filter(w => w.verlassen && w.seite === zs)) {
+      const u = eigene().find(w => w !== v && !w.freund && T(w).einnehmen && abstand(w.x, w.y, v.x, v.y) === 1);
+      if (!u) continue;
+      delete v.verlassen; delete v.freund;
+      lauf.verdient(u.id, EP.einnehmen);
+      E.push({ art: 'bemannt', id: v.id, von: u.id, x: v.x, y: v.y, typ: v.typ, seite: zs, lp: v.lp });
+    }
+
     // Funde sichern: eine eigene Bodeneinheit steht nach dem Kampf auf dem Feld
     const F = z.fund, finder = F && !F.gesichert && zs === 'A' && eigene().find(u => !u.freund && !fliegt(u) && u.x === F.x && u.y === F.y);
     if (finder) { F.gesichert = true; E.push({ art: 'fund', id: finder.id, x: F.x, y: F.y }); }
@@ -908,7 +921,7 @@ export function macheRegeln(D) {
     const erreicht = Z?.art === 'erreichen' && amZiel(z) >= (Z.anzahl ?? 1);
     if (gezuendet) siegt(zs, zs === 'A' ? 'festung' : 'lager');
     else if (hq) siegt(zs, 'hauptquartier');
-    else if (Z?.retten && gerettet(z) < Z.retten) siegt(gegner(Z.seite), 'herzen');
+    else if (Z?.retten && gerettet(z) < Z.retten) siegt(gegner(Z.seite), schiffsziel(z) ? 'schiff' : 'herzen');
     else if (flut) siegt(Z.seite, 'flut');
     else if (erreicht) siegt(Z.seite, 'erreicht');
     else if (erledigt(zs)) siegt(as, 'vernichtet');
@@ -1033,9 +1046,9 @@ export function macheRegeln(D) {
         if (von < bis) E.push(e.art === 'bewegt' ? { ...e, weg: e.weg.slice(von, bis + 1) } : e);
         if (!da.has(e.id)) L.push({ ...am.get(e.id), in: null, x: e.weg[von][0], y: e.weg[von][1] });
         if (!zeigt.has(e.id)) E.push({ art: 'verschwunden', id: e.id });
-      } else if (['eingestiegen', 'geborgen', 'verseucht', 'verstrahlt', 'repariert', 'befoerdert', 'gebaut', 'gewachsen', 'getrieben', 'bau_blockiert', 'verhindert', 'abgestuerzt'].includes(e.art)) {
+      } else if (['eingestiegen', 'geborgen', 'verseucht', 'verstrahlt', 'repariert', 'befoerdert', 'gebaut', 'gewachsen', 'getrieben', 'bau_blockiert', 'verhindert', 'abgestuerzt', 'bemannt'].includes(e.art)) {
         const s = e.art === 'bau_blockiert' ? vorher.gebaeude.find(g => g.x === e.x && g.y === e.y)?.seite : null;
-        if (e.art === 'bau_blockiert' ? s === seite : !fremd(e.id) || zeigt.has(e.id)) E.push(e);
+        if (e.art === 'bau_blockiert' ? s === seite : !fremd(e.id) || zeigt.has(e.id)) E.push(e.art === 'bemannt' && fremd(e.von) && !zeigt.has(e.von) ? { ...e, von: null } : e); // Wer an Bord ging, sieht nur, wer hinsieht
       } else if (['vermint', 'gesperrt', 'geraeumt'].includes(e.art) && fremd(e.id) && !zeigt.has(e.id)) {
         const { id, ...rest } = e; E.push(rest); // Die Sperre ist zu sehen, der Pionier nicht
       } else if (e.art === 'eingewurzelt' && fremd(e.id) && !zeigt.has(e.id)) {
@@ -1059,7 +1072,7 @@ export function macheRegeln(D) {
   }
 
   return {
-    T, neuePartie, amZiel, gerettet, linie, inFlut, kannZuenden, misstraut, schlaeft, karg, erste, ziehende, angreifende, wieder, istNacht, einheit, aufFeld, gebaeudeAuf, gelaendeAuf,
+    T, neuePartie, amZiel, gerettet, schiffsziel, linie, inFlut, kannZuenden, misstraut, schlaeft, karg, erste, ziehende, angreifende, wieder, istNacht, einheit, aufFeld, gebaeudeAuf, gelaendeAuf,
     geleitet, erreichbar, aussteigen, baubar, plane, planung, ziele, schaden, feuerbereit, lauert, fliegt, bewaffnet, loeseAuf, gibAuf, sicht, sieht, siehtFeld, weitblick, wahrnehmung,
     schrittkosten, sperreAuf, imBunker, weite, kenntMine, pionierarbeit, STELLUNG, MINE,
     einsaetze, satellitAb, satellitPause, imSchlag, SCHLAG, unterAuge, gestoert, SATELLIT,

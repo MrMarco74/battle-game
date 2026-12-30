@@ -66,7 +66,7 @@ export function stelleAuf(kampagne, zustand, karte = null, technik = {}) {
   z.benannt[kampagne.seite] = kampagne.benannt;
   const zu = z.ausbau ? nochGesperrt(kampagne, technik).filter(n => !karte?.frei?.includes(n)) : [];
   zu.push(...(kampagne.verloren ?? [])); // Verlorene Sondereinheiten kommen nicht wieder
-  if (zu.length) z.gesperrt = { ...z.gesperrt, [kampagne.seite]: zu };
+  if (zu.length) z.gesperrt = { ...z.gesperrt, [kampagne.seite]: [...new Set([...(z.gesperrt?.[kampagne.seite] ?? []), ...zu])] }; // Was die Karte sperrt, bleibt gesperrt
   z.material[kampagne.seite] += kampagne.vorrat ?? 0;
   if (karte?.misstrauen && (kampagne.funde ?? []).length < FUNDE) z.misstrauen = karte.misstrauen;
   return { zustand: z, reserve };

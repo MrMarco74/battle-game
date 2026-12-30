@@ -1,0 +1,63 @@
+{
+  "name": "Der Leuchtturm",
+  "breite": 12,
+  "hoehe": 15,
+  "nebel": true,
+  "ausbau": true,
+  "technik": {"B": ["zielrechner", "haertung"]},
+  "material": {"A": 0, "B": 0},
+  "gesperrt": {"A": ["abfangjaeger", "bomber", "uboot"], "B": ["abfangdrohne", "bombendrohne", "tauchdrohne"]},
+  "ziel": {"art": "erreichen", "seite": "A", "runde": 26, "x": 8, "y": 3, "anzahl": 2},
+  "zentrum": [
+    {"x": 9, "y": 2, "seite": "B"}
+  ],
+  "minen": [
+    {"x": 5, "y": 7, "seite": "B"}
+  ],
+  "wellen": [
+    {"seite": "B", "runde": 8, "einheiten": [{"typ": "schwimmdrohne", "x": 0, "y": 2}, {"typ": "spinne", "x": 9, "y": 1}]}
+  ],
+  "gelaende": [
+    "MMMMMM~~G~~M",
+    "MMMMM~GGEG~M",
+    "MMMMM~GEEEG~",
+    "MMMM~GEEEEG~",
+    "MMMM~AEEGA~~",
+    "MMMM~~GA~~MM",
+    "MMMM~AA~~~~~",
+    "MM~~GA~~~GG~",
+    "MM~AEA~~AWA~",
+    "M~AWG~M~~A~M",
+    "M~AA~~MMM~~M",
+    "~A~~MMM~~MMM",
+    "AEA~~MM~A~~M",
+    "EEEA~M~AEA~M",
+    "WEEEA~M~A~~M"
+  ],
+  "gebaeude": [
+
+  ],
+  "einheiten": [
+    {"typ": "kundschafter", "seite": "A", "x": 1, "y": 13},
+    {"typ": "sturm", "seite": "A", "x": 2, "y": 13},
+    {"typ": "sturm", "seite": "A", "x": 1, "y": 12},
+    {"typ": "pionier", "seite": "A", "x": 3, "y": 14},
+    {"typ": "panzer", "seite": "A", "x": 2, "y": 14},
+    {"typ": "panzer", "seite": "A", "x": 0, "y": 13},
+    {"typ": "raketen", "seite": "A", "x": 1, "y": 14},
+    {"typ": "landungsboot", "seite": "A", "x": 4, "y": 12},
+    {"typ": "landungsboot", "seite": "A", "x": 3, "y": 11},
+    {"typ": "kanonenboot", "seite": "A", "x": 5, "y": 13},
+    {"typ": "kanonenboot", "seite": "A", "x": 4, "y": 11},
+    {"typ": "zerstoerer", "seite": "A", "x": 6, "y": 14},
+    {"typ": "hubschrauber", "seite": "A", "x": 0, "y": 14},
+    {"typ": "roboter", "seite": "B", "x": 7, "y": 3},
+    {"typ": "spinne", "seite": "B", "x": 6, "y": 4},
+    {"typ": "greifer", "seite": "B", "x": 8, "y": 2},
+    {"typ": "geschuetz", "seite": "B", "x": 8, "y": 1},
+    {"typ": "spinne", "seite": "B", "x": 5, "y": 8},
+    {"typ": "jaeger", "seite": "B", "x": 4, "y": 8},
+    {"typ": "schwimmdrohne", "seite": "B", "x": 9, "y": 6},
+    {"typ": "abwehr", "seite": "B", "x": 9, "y": 3}
+  ]
+}

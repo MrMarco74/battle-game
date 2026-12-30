@@ -682,6 +682,10 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, getaucht = () =
       else if (v.art === 'befoerdert') { u.rang = v.rang; melde?.(v); if (!e) continue; ton('repariert'); blicke(u.x, u.y); lpNeu(v.id, u.lp); await text(u.x, u.y, RAENGE[v.rang] + '!', '#ffc25a'); }
       else if (v.art === 'gewachsen') { u.rang = v.rang; melde?.(v); if (!e) continue; blicke(u.x, u.y); lpNeu(v.id, u.lp); await text(u.x, u.y, 'Gewachsen', '#b8e070'); }
       else if (v.art === 'getrieben') { const w = { id: v.id, typ: v.typ, seite: v.seite ?? 'B', freund: v.freund, x: v.x, y: v.y, lp: 100, in: null }; U.set(v.id, w); melde?.(v); const a = neu(w); setze(a, ...pos(v.x, v.y)); lpNeu(v.id, 100); blicke(v.x, v.y); schatten(); await text(v.x, v.y, 'Neuer Trieb', '#b8e070'); }
+      else if (v.art === 'bemannt') { // Aus dem verlassenen Schiff wird ein eigenes
+        if (e) weg(v.id); const w = { ...u, id: v.id, typ: v.typ, seite: v.seite, freund: undefined, verlassen: undefined, x: v.x, y: v.y, lp: v.lp, in: null }; U.set(v.id, w); melde?.(v); ton('befehl'); blicke(v.x, v.y);
+        const a = neu(w); setze(a, ...pos(v.x, v.y)); lpNeu(v.id, v.lp); schatten(); await text(v.x, v.y, 'An Bord!', '#a8e07a', 1.4);
+      }
       else if (v.art === 'uebergelaufen') {
         if (e) weg(v.id); const w = { ...u, id: v.id, typ: v.typ, seite: v.seite, freund: true, x: v.x, y: v.y, lp: v.lp, ep: v.ep, in: null }; U.set(v.id, w); melde?.(v); ton('befehl'); blicke(v.x, v.y);
         const a = neu(w); setze(a, ...pos(v.x, v.y)); lpNeu(v.id, v.lp); schatten(); await text(v.x, v.y, 'Läuft über!', '#a8e07a', 1.4);
