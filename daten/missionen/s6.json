@@ -8,10 +8,10 @@
   "material": {"A": 600, "B": 0},
   "wellen": [
     {"seite": "B", "runde": 9, "einheiten": [{"typ": "roboter", "x": 2, "y": 1}, {"typ": "greifer", "x": 15, "y": 1}, {"typ": "bombendrohne", "x": 13, "y": 0}]},
-    {"seite": "B", "runde": 16, "einheiten": [{"typ": "roboter", "x": 13, "y": 1}, {"typ": "jaeger", "x": 3, "y": 1}, {"typ": "greifer", "x": 9, "y": 0}, {"typ": "abfangdrohne", "x": 7, "y": 0}]}
+    {"seite": "B", "runde": 16, "einheiten": [{"typ": "roboter", "x": 13, "y": 1}, {"typ": "jaeger", "x": 3, "y": 1}, {"typ": "abfangdrohne", "x": 7, "y": 0}]}
   ],
   "gesperrt": {"A": [], "B": []},
-  "ziel": {"art": "hq", "seite": "A", "runde": 36},
+  "ziel": {"art": "hq", "seite": "A", "runde": 40},
   "bunker": [
     {"x": 5, "y": 5, "seite": "B"},
     {"x": 12, "y": 5, "seite": "B"}
@@ -79,7 +79,6 @@
     {"typ": "kanonenboot", "seite": "A", "x": 11, "y": 11},
     {"typ": "uboot", "seite": "A", "x": 8, "y": 10},
     {"typ": "greifer", "seite": "B", "x": 5, "y": 5},
-    {"typ": "greifer", "seite": "B", "x": 12, "y": 5},
     {"typ": "roboter", "seite": "B", "x": 4, "y": 4},
     {"typ": "roboter", "seite": "B", "x": 13, "y": 4},
     {"typ": "roboter", "seite": "B", "x": 8, "y": 2},
@@ -88,7 +87,6 @@
     {"typ": "abwehr", "seite": "B", "x": 9, "y": 2},
     {"typ": "abwehr", "seite": "B", "x": 4, "y": 2},
     {"typ": "jaeger", "seite": "B", "x": 2, "y": 4},
-    {"typ": "jaeger", "seite": "B", "x": 15, "y": 4},
     {"typ": "kreuzer", "seite": "B", "x": 4, "y": 8},
     {"typ": "schwimmdrohne", "seite": "B", "x": 9, "y": 8},
     {"typ": "schwimmdrohne", "seite": "B", "x": 14, "y": 8},

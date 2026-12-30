@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29-see-probe",
- "stand": "65f8872f85",
+ "stand": "c207110316",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -273,7 +273,7 @@ self.BATTLE = {
   ],
   [
    "app/missionen.js",
-   "850e1ee9876637c4dbf02e1ecb10b36cf92c30ea619229a29bf40d5ae99c194f"
+   "5e48bd7aa86bb90c2ab04990db1e2643b82b61fb26fbf3d03ddb6e4ac6f5c6cf"
   ],
   [
    "app/pwa.js",
@@ -305,7 +305,7 @@ self.BATTLE = {
   ],
   [
    "app/welt.js",
-   "bb138dfee3761a99f5a1e48ec835f5f991f46e5ca31910350087e5a9f74949d1"
+   "5ad78b00db026b27628a4a7f5561e67696e0c66fd98daf75b2926b7ba398322c"
   ],
   [
    "bilder/schriftzug.webp",
@@ -505,7 +505,7 @@ self.BATTLE = {
   ],
   [
    "daten/missionen/s6.json",
-   "3189a7755841d3cea911630807e4623c14de6c685e482c63b2954006adafdc98"
+   "36b66a2cc81c5b6983169e5072a4e0edd018f788ed9589bf0f409114ccf3ce88"
   ],
   [
    "daten/missionen/t1.json",
@@ -517,7 +517,7 @@ self.BATTLE = {
   ],
   [
    "daten/missionen/t3.json",
-   "1948551ff9613dc6ada46aaeac96b657a8fc3dc6dd8635e4950708c867cffcfb"
+   "6577163649723b775885978d6b78d21210dff4e469e613622c62a4195f623f56"
   ],
   [
    "daten/technik.json",

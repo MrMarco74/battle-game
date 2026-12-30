@@ -7,7 +7,7 @@ import { neueKampagne, stelleAuf } from '../regeln/kampagne.js';
 import { AKTE, FILME, MISSIONEN, STUECKE } from '../app/missionen.js';
 import { hebeAn, lage, naechste, nachSieg } from '../app/fortschritt.js';
 import { kampagneGut, packe, entpacke, mangel } from '../app/staende.js';
-import { ORTE, besitz } from '../app/welt.js';
+import { ORTE, besitz, namensplatz } from '../app/welt.js';
 
 const ort = p => new URL('../' + p, import.meta.url), lies = p => JSON.parse(readFileSync(ort(`daten/${p}.json`)));
 const D = { einheiten: lies('einheiten'), gelaende: lies('gelaende'), technik: lies('technik') }, R = macheRegeln(D);
@@ -66,4 +66,10 @@ test('Ein laufender Einsatz in d1 oder m10 lässt sich weiter öffnen', () => {
 });
 test('Weltkarte: Das Meer trennt Akt 4 und 5 vom Festland, nur die Küste liegt noch im Süden', () => {
   for (const m of MISSIONEN) assert.equal(ORTE[m.datei].y < 0, (m.akt === 3 && m.datei !== 's1') || m.akt === 4, m.datei);
+});
+test('Weltkarte: Im Norden verdeckt kein Name die Marke eines Nachbarn', () => {
+  for (const m of MISSIONEN.filter(m => m.akt >= 3)) {
+    const o = ORTE[m.datei], p = namensplatz(m.datei, m.name, NAMEN), halb = m.name.length * 1.05;
+    for (const n of NAMEN) if (n !== m.datei) assert.ok(Math.abs(ORTE[n].x - o.x - p.x) > halb + 2.9 || Math.abs(ORTE[n].y - o.y - p.y + 1.3) > 4.4, `${m.name} über ${n}`);
+  }
 });

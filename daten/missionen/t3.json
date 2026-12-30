@@ -48,7 +48,6 @@
     {"typ": "schwimmdrohne", "seite": "B", "x": 9, "y": 6},
     {"typ": "schwimmdrohne", "seite": "B", "x": 3, "y": 3},
     {"typ": "schwimmdrohne", "seite": "B", "x": 8, "y": 8},
-    {"typ": "schwimmdrohne", "seite": "B", "x": 6, "y": 12},
     {"typ": "drohne", "seite": "B", "x": 7, "y": 5}
   ]
 }

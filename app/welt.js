@@ -97,6 +97,13 @@ function zeichneNarbe(s, wo, felder, gebiet) {
   } else for (const r of [4.4, 6.2]) neu('ellipse', { cx: o.x, cy: o.y, rx: r, ry: r * .85, class: 'ring' }, g);
   return g;
 }
+/** Platz für den Namen eines Orts: darunter, sonst darüber oder seitlich versetzt, damit er keine Marke der Nachbarn verdeckt. */
+export function namensplatz(n, text, namen) {
+  const o = ORTE[n], halb = text.length * 1.1, andere = namen.filter(m => m !== n).map(m => ORTE[m]);
+  const frei = (dx, dy) => o.x + dx - halb > 0 && o.x + dx + halb < BREITE && andere.every(a => Math.abs(a.x - o.x - dx) > halb + 3.2 || Math.abs(a.y - o.y - dy + 1.3) > 4.8);
+  for (const weg of [0, 3, 6, 9, 12, 15]) for (const y of [6.9, -4.3]) for (const x of [weg, -weg]) if (weg < halb && frei(x, y)) return { x, y };
+  return { x: 0, y: 6.9 };
+}
 /** Baut die Karte. frisch ist ein gerade erobertes Gebiet, das sichtbar die Farbe wechselt. */
 export function weltkarte(k, M, { frisch = null, gewaehlt = null, tippe }) {
   const da = M.filter(m => ORTE[m.datei]), namen = ['bunker', ...da.map(m => m.datei)], { wem, felder } = gebiete(namen), jetzt = besitz(k, M), vor = { ...jetzt };
@@ -133,7 +140,7 @@ export function weltkarte(k, M, { frisch = null, gewaehlt = null, tippe }) {
     if (z === 'offen') neu('circle', { r: 4, class: 'puls' }, t);
     neu('circle', { r: 6, class: 'griff' }, t); neu(m?.neben ? 'rect' : 'circle', m?.neben ? { x: -2.4, y: -2.4, width: 4.8, height: 4.8, transform: 'rotate(45)', class: 'knopf' } : { r: n === 'bunker' ? 3.2 : 2.9, class: 'knopf' }, t);
     neu('text', { y: 1.35, class: 'zeichen' }, t).textContent = n === 'bunker' ? '▲' : z === 'erledigt' ? '✓' : z === 'offen' ? '★' : z === 'verloren' ? '✕' : '?';
-    if (z !== 'gesperrt') neu('text', { y: 6.9, class: 'name' }, t).textContent = o.name ?? m.name;
+    if (z !== 'gesperrt') neu('text', { ...namensplatz(n, o.name ?? m.name, namen), class: 'name' }, t).textContent = o.name ?? m.name;
     t.dataset.ort = n;
     t.onclick = () => tippe(n); t.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tippe(n); } };
   }
