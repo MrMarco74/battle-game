@@ -73,7 +73,7 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende
     const k = z.sprengkopf; if (k && !k.gezuendet && (k.traeger === null || k.verborgen) && !(k.verborgen && k.weg) && k.x != null) { const [x, y] = mitte(k.x, k.y); F.setze(T, 'sprengkopf', x, y - 1, k.verborgen ? { lut: LUT.geist, punkte: 2 } : { schreib: tiefe, grenze: y - 1 }); }
     // Nebel über unbeobachtete Felder, am Rand gerastert; jenseits des Spielrands wird es ebenfalls dunkel
     const dunkel = new Set((nebelBild?.felder ?? []).map(f => f.x + ',' + f.y)), N = LUT.nebel, M = LUT.matt;
-    for (let y = -RAND; y < H + RAND; y++) for (let x = -RAND; x < W + RAND; x++) {
+    for (let y = -RAND - 1; y <= H + RAND; y++) for (let x = -RAND - 1; x <= W + RAND; x++) {
       const [a, b] = mitte(x, y), innen = drin(x, y); if (innen && !dunkel.has(x + ',' + y)) continue;
       for (const [dy, von, bis] of SECHSECK) { const Y = b + dy; if (Y < 0 || Y >= KH) continue; for (let X = Math.max(0, a + von), i = Y * KW + X; X <= Math.min(KW - 1, a + bis); X++, i++) F.p[i] = innen ? N[F.p[i]] : N[N[F.p[i]]]; }
       if (innen) NACHBARN[y & 1].forEach(([p, q], s) => { if (!drin(x + p, y + q) || dunkel.has((x + p) + ',' + (y + q))) return; const [c, d] = mitte(x + p, y + q); for (let i = 0; i < RAND1.length; i++) if (KANTE1[i] === (s + 3) % 6) { const [u, v] = RAND1[i], w = RICHTUNG[s]; for (let t = 0; t < 6; t++) { const X = c + u + Math.round(w[0] / 48 * t), Y = d + v + Math.round(w[1] / 40 * t); if ((X + Y) & 1 && (t < 3 || X & 1)) { const j = Y * KW + X; if (j >= 0 && j < F.p.length) F.p[j] = M[F.p[j]]; } } } });
@@ -89,7 +89,7 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende
   function legeMarken() {
     markenAlt = false; marken.p.set(karte.p);
     for (const { felder, farbe, staerke = .3, rand = .95 } of gruppen) {
-      const da = new Set(felder.map(f => f.x + ',' + f.y)), n = nummer(farbe), t = tonung(farbe, Math.min(.42, staerke * .7)), einzeln = felder.length === 1;
+      const da = new Set(felder.map(f => f.x + ',' + f.y)), n = nummer(farbe), einzeln = felder.length === 1, t = tonung(farbe, einzeln ? .16 : Math.min(.42, staerke * .7));
       for (const f of felder) if (drin(f.x, f.y)) faerbe(marken, f.x, f.y, t);
       for (const f of felder) if (drin(f.x, f.y)) { const [a, b] = mitte(f.x, f.y); for (const [L, K] of [[RAND1, KANTE1], [RAND2, KANTE2]]) L.forEach(([dx, dy], i) => { const [p, q] = NACHBARN[f.y & 1][K[i]], aussen = !da.has((f.x + p) + ',' + (f.y + q)); if (einzeln || aussen ? rand > .5 || (dx + dy) & 1 : L === RAND1 && ((dx + dy) % 4 + 4) % 4 < 2) marken.punkt(a + dx, b + dy, n); }); if (einzeln && staerke >= .3) for (const [dx, dy] of RAND3) marken.punkt(a + dx, b + dy, SCHWARZ); }
     }
@@ -113,7 +113,7 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende
   const rahmenOben = () => (pult.breit() ? eltern.getBoundingClientRect().top : 0);
   /** Hält den Ausschnitt auf der Karte; ist sie kleiner als das Fenster, steht sie in der Mitte. */
   function halteDrin(p = null) {
-    const k = dpr / z, bw = (breit - frei.l - frei.r) * k, bh = (hoch - frei.o - frei.u) * k, dx = (frei.l - frei.r) / 2 * k, dy = (frei.o - frei.u) / 2 * k, x0 = RAND * B - 8, x1 = KW - RAND * B - 16, y0 = RAND * RH - 6, y1 = KH - RAND * RH;
+    const k = dpr / z, bw = (breit - frei.l - frei.r) * k, bh = (hoch - frei.o - frei.u) * k, dx = (frei.l - frei.r) / 2 * k, dy = (frei.o - frei.u) / 2 * k, x0 = RAND * B - 8, x1 = KW - RAND * B - 16, y0 = RAND * RH - 6, y1 = KH - RAND * RH + 8;
     const eng = ([x, y]) => [x1 - x0 <= bw ? (x0 + x1) / 2 - dx : cl(x, x0 + bw / 2 - dx, x1 - bw / 2 - dx), y1 - y0 <= bh ? (y0 + y1) / 2 - dy : cl(y, y0 + bh / 2 - dy, y1 - bh / 2 - dy)];
     if (p) return eng(p); [vx, vy] = eng([vx, vy]); if (ziel) ziel = eng(ziel);
   }
@@ -127,17 +127,20 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende
   const groesse = () => { const b = eltern.getBoundingClientRect(); breit = b.width || 1; hoch = b.height || 1; dpr = devicePixelRatio || 1; raenderNeu(); z = cl(z, 1, groesst()); masse(); halteDrin(); };
   const uebersicht = () => {
     raenderNeu(); z = cl(Math.max(passt(), dpr >= 2 ? Math.round(dpr) : 2), 1, groesst()); masse(); folgt = true;
-    // Passt nicht alles ins Bild, zählt die Gegend der eigenen Einheiten
+    mitteEigene(); bildAlt = true;
+  };
+  /** Passt nicht alles ins Bild, zählt die Gegend der eigenen Einheiten */
+  const mitteEigene = () => {
     const E = [...einheiten.values()].filter(e => e.u.seite === ziehende(stand)), m = i => E.reduce((s, e) => s + (i ? e.y : e.x), 0) / E.length; ziel = null; [vx, vy] = halteDrin(E.length ? [m(0), m(1)] : [KW / 2, KH / 2]); bildAlt = true;
   };
-  const blicke = (x, y) => { raenderNeu(); ziel = halteDrin(mitte(x, y)); };
+  const blicke = (x, y) => { folgt = false; raenderNeu(); ziel = halteDrin(mitte(x, y)); };
   const nah = () => { if (z < gut()) { z = gut(); masse(); halteDrin(); } };
 
   // ---- Finger und Maus ----
   const ps = new Map(); let tipp = null, zwei = null, aufTipp = null;
   canvas.addEventListener('pointerdown', e => { ps.set(e.pointerId, [e.clientX, e.clientY]); canvas.setPointerCapture(e.pointerId); zwei = null; tipp = ps.size === 1 ? [e.clientX, e.clientY, performance.now()] : null; });
   canvas.addEventListener('pointermove', e => {
-    const o = ps.get(e.pointerId); if (!o) return; if (tipp && Math.hypot(e.clientX - tipp[0], e.clientY - tipp[1]) > 9) tipp = null; if (!tipp) ziel = null;
+    const o = ps.get(e.pointerId); if (!o) return; if (tipp && Math.hypot(e.clientX - tipp[0], e.clientY - tipp[1]) > 9) tipp = null; if (!tipp) { ziel = null; folgt = false; }
     const dx = e.clientX - o[0], dy = e.clientY - o[1]; ps.set(e.pointerId, [e.clientX, e.clientY]);
     if (ps.size === 1 && !tipp) { raenderNeu(); vx -= dx * dpr / z; vy -= dy * dpr / z; halteDrin(); bildAlt = true; }
     if (ps.size === 2) { const [a, b] = [...ps.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; zwei ??= { d, z, m }; vx -= (m[0] - zwei.m[0]) * dpr / z; vy -= (m[1] - zwei.m[1]) * dpr / z; zwei.m = m; raenderNeu(); stufe(zwei.z * d / zwei.d, m); halteDrin(); bildAlt = true; }
@@ -145,7 +148,7 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende
   const los = e => { ps.delete(e.pointerId); zwei = null; if (e.type === 'pointerup' && tipp && performance.now() - tipp[2] < 600) aufTipp?.(feldVon(...punktVon(e.clientX, e.clientY))); tipp = null; };
   canvas.addEventListener('pointerup', los); canvas.addEventListener('pointercancel', los);
   canvas.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault(); }, { passive: false }); // sonst träfe der nachgereichte Klick einen Knopf im frisch geöffneten Blatt
-  let rad = 0; canvas.addEventListener('wheel', e => { e.preventDefault(); rad += e.deltaY; if (Math.abs(rad) > 60) { raenderNeu(); ziel = null; stufe(z - Math.sign(rad), [e.clientX, e.clientY]); rad = 0; } }, { passive: false });
+  let rad = 0; canvas.addEventListener('wheel', e => { e.preventDefault(); rad += e.deltaY; if (Math.abs(rad) > 60) { raenderNeu(); ziel = null; folgt = false; stufe(z - Math.sign(rad), [e.clientX, e.clientY]); rad = 0; } }, { passive: false });
 
   // ---- Farbtafel ----
   const pal = new Uint32Array(256).fill(0xff000000); let n = 0, nt = 0, glanz = 0;
@@ -168,11 +171,11 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende
   const WINKEL = (F, x, y, r, s) => { const c = hell(NR.gelb[1]); if (r > 3) return F.text(x + 2 * s, y - 2 * s, '★', c, { s }); for (let i = 0; i < r; i++) for (const [a, b] of [[0, 2], [1, 1], [2, 0], [3, 1], [4, 2]]) { F.kasten(x + a * s, y + (b + i * 2) * s, s, 2 * s, SCHWARZ); F.kasten(x + a * s, y + (b + i * 2) * s, s, s, c); } };
   /** Schild unter der Einheit: Lebenspunkte als Zahl und Balken, daneben Rang und Befehl */
   function maleSchild(F, e) {
-    if (e.blass) return; const s = cl(Math.round(11 * dpr / (5 * z)), 1, 2), R = LACK_RING[lager(e.u)] ?? NR.beton, x = Math.round(e.x), y = Math.round(e.y) + 12, lp = Math.max(0, Math.round(e.lp)), zi = String(lp).length * 4 * s, bw = s > 1 ? 12 : 15, w = zi + bw + 3 * s + 1, l = x - (w >> 1), h = 7 * s;
-    F.kasten(l - 1, y - 1, w + 2, h + 2, SCHWARZ); F.kasten(l, y, w, h, e.matt ? NR.stahl[1] : hell(NR.stahl[1])); zahl(F, l + s, y + s, lp, hell(lp < 35 ? NR.rot[4] : e.matt ? NR.stahl[6] : NR.hell[0]), s);
-    const q = l + zi + s + 1, v = Math.max(lp ? 1 : 0, Math.round(bw * lp / 100)); F.kasten(q, y + 2 * s - 1, bw, 3 * s + 1, NR.stahl[0]); F.kasten(q, y + 2 * s - 1, v, 3 * s + 1, hell(R[2])); F.kasten(q, y + 2 * s - 1, v, s, hell(R[3]));
+    if (e.blass) return; const s = cl(Math.round(11 * dpr / (5 * z)), 1, 2), R = LACK_RING[lager(e.u)] ?? NR.beton, x = Math.round(e.x), y = Math.round(e.y) + 12, lp = Math.max(0, Math.round(e.lp)), voll = s > 1 && lp > 99, zi = voll ? 0 : String(lp).length * 4 * s, bw = s > 1 ? voll ? 20 : 12 : 15, w = zi + bw + 3 * s + 1, l = x - (w >> 1), h = voll ? 6 : 7 * s; // Auf dem Handy steht die Zahl nur bei angeschlagenen Einheiten
+    F.kasten(l - 1, y - 1, w + 2, h + 2, SCHWARZ); F.kasten(l, y, w, h, e.matt ? NR.stahl[1] : hell(NR.stahl[1])); if (!voll) zahl(F, l + s, y + s, lp, hell(lp < 35 ? NR.rot[4] : e.matt ? NR.stahl[6] : NR.hell[0]), s);
+    const q = l + zi + s + 1, v = Math.max(lp ? 1 : 0, Math.round(bw * lp / 100)), o = voll ? y + 1 : y + 2 * s - 1, d = voll ? 4 : 3 * s + 1; F.kasten(q, o, bw, d, NR.stahl[0]); F.kasten(q, o, v, d, hell(R[2])); F.kasten(q, o, v, s, hell(R[3]));
     if (e.rang) WINKEL(F, l - 7 * s, y + (e.rang > 2 ? -2 : 0), e.rang, s);
-    if (e.zeichen) { const c = { '✓': NR.gras[6], '!': NR.gelb[1], '➤': NR.rot[3], '✕': NR.stahl[6], '◉': NR.gelb[1], '≈': NR.wasser[5], '+': NR.hell[0] }[e.zeichen] ?? NR.hell[0], a = l + w + 1; F.kasten(a, y - 1, 7 * s, h + 2, SCHWARZ); F.text(a + 3 * s, y, e.zeichen, hell(c), { s, umriss: null }); }
+    if (e.zeichen) { const c = { '✓': NR.gras[6], '!': NR.gelb[1], '➤': NR.rot[3], '✕': NR.stahl[6], '◉': NR.gelb[1], '≈': NR.wasser[5], '+': NR.hell[0] }[e.zeichen] ?? NR.hell[0], a = l + w + 1; F.kasten(a, y - 1, 7 * s, 7 * s + 2, SCHWARZ); F.text(a + 3 * s, y, e.zeichen, hell(c), { s, umriss: null }); }
   }
   /** Kleine Tafel mit Text, etwa der Buchstabe am Gebäude */
   function tafelchen(F, x, y, t, grund, schrift = hell(NR.hell[0])) { const s = cl(Math.round(10 * dpr / (7 * z)), 1, 2), f = new Flaeche(1, 1), b = f.text(-999, -999, t, 0, { s, umriss: null }) + 4 * s; x = Math.round(x - b / 2); F.kasten(x - 1, y - 1, b + 2, 9 * s + 2, SCHWARZ); F.kasten(x, y, b, 9 * s, grund); F.kasten(x, y, b, 1, grund + 1); F.text(x + 2 * s, y + s, t, schrift, { s, umriss: null, links: true }); }
@@ -200,7 +203,8 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende
     for (const l of [...laufend]) { l.t = abbruch ? 1 : Math.min(1, l.t + d * tempo / l.ms); l.f(l.t); bildAlt = true; if (l.t >= 1) { laufend.delete(l); l.r(); } }
     if (n !== nt) { n = nt > n ? Math.min(1, n + d / 1500) : Math.max(0, n - d / 1500); palette(); bildAlt = true; }
     if (ziel) { const k = Math.min(1, d * .007); vx += (ziel[0] - vx) * k; vy += (ziel[1] - vy) * k; if (Math.hypot(ziel[0] - vx, ziel[1] - vy) < .6) { [vx, vy] = ziel; ziel = null; } bildAlt = true; }
-    const tk = Math.floor(uhr / 260); if (tk !== takt) { takt = tk; if (boden?.wasser) { glanz = tk % 4; palette(); bildAlt = true; } if (linien.length || gruppen.length || [...einheiten.values()].some(e => e.flug || e.tief)) bildAlt = true; }
+    const tk = Math.floor(uhr / 260); if (tk !== takt) { takt = tk; if (folgt && !ps.size) { const u = frei.u, o = frei.o; raenderNeu(); if (frei.u > u || frei.o > o) mitteEigene(); } // Leisten öffnen sich erst nach der Übersicht
+      if (boden?.wasser) { glanz = tk % 4; palette(); bildAlt = true; } if (linien.length || gruppen.length || [...einheiten.values()].some(e => e.flug || e.tief)) bildAlt = true; }
     if (steht || !T || !bildAlt) return; bildAlt = false; const t0 = performance.now(); male(); last = last * .9 + (performance.now() - t0) * .1; pult.zeichne({ vx, vy, w: breit * dpr / z, h: hoch * dpr / z });
   }
 
@@ -252,7 +256,7 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende
     const gruenT = '#a8e07a', rotT = '#ff8a70', gelbT = '#ffe08a', kopf = q => { stand.sprengkopf = { ...stand.sprengkopf, ...q }; for (const e of einheiten.values()) e.traegtKopf = traegt(stand.sprengkopf, e.id); karteAlt = true; }, ohne = (L, v) => (L ?? []).filter(q => q.x !== v.x || q.y !== v.y);
     for (const [i, v] of ereignisse.entries()) {
       const u = U.get(v.id), e = einheiten.get(v.id); if (!u && ['repariert', 'befoerdert', 'gewachsen', 'verseucht', 'verstrahlt', 'eingestiegen'].includes(v.art)) continue; // im Nebel erst danach aufgetaucht
-      if (!abbruch) await davor?.(v); bildAlt = true;
+      if (!abbruch) await davor?.(v); bildAlt = true; if (e) pult.waehle(e);
       switch (v.art) {
         case 'bewegt': case 'ausgestiegen': {
           const a = e ?? neuDa(u); if (!e) { [a.x, a.y] = mitte(...v.weg[0]); innen.delete(v.id); lp(v.aus); lp(v.id); } melde?.(v); blicke(...v.weg.at(-1)); nah(); await dauer(250); ton('fahren', v.weg.length * .24 / tempo, u.seite, !LEICHT.has(u.typ), u.typ);

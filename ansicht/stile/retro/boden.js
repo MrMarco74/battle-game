@@ -40,11 +40,11 @@ export function maleBoden({ W, H, gelaende, gruen = false, gebaeude = [], sperre
   const art = (x, y) => gelaende[y < 0 ? 0 : y >= H ? H - 1 : y][x < 0 ? 0 : x >= W ? W - 1 : x];
   const um = (x, y) => NACHBARN[y & 1].map(([a, b]) => [x + a, y + b]);
   // Straßen und Bauplätze nehmen den Boden der Umgebung an
-  const BX = W + 2 * RAND + 6, feldKlasse = new Uint8Array(BX * (H + 2 * RAND + 8)), tiefsee = new Uint8Array(feldKlasse.length), kf = (x, y) => (y + RAND + 3) * BX + x + RAND + 3;
+  const BX = W + 2 * RAND + 6, feldKlasse = new Uint8Array(BX * (H + 2 * RAND + 8)), tiefsee = new Float32Array(feldKlasse.length), kf = (x, y) => (y + RAND + 3) * BX + x + RAND + 3;
   for (let y = -RAND - 3; y < H + RAND + 4; y++) for (let x = -RAND - 3; x < W + RAND + 3; x++) {
     const t = art(x, y); let c = KLASSE[t];
     if (t === 'P' || (bau.has(x + ',' + y) && !'~MN'.includes(t))) { const z = [0, 0, 0, 0, 0, 0, 0]; for (const [a, b] of um(x, y)) { const q = art(a, b), e = KLASSE[q]; if (e !== undefined && e !== 5) z[e === 1 || e === 2 ? 0 : e] += q === 'E' ? 1.1 : 1; } if (z[6] >= 1 && t === 'P') z[6] += 1; c = z.indexOf(Math.max(...z)); if (!Math.max(...z)) c = t === 'P' ? 6 : 0; }
-    feldKlasse[kf(x, y)] = c ?? 0; tiefsee[kf(x, y)] = t === 'M' ? 1 : 0;
+    feldKlasse[kf(x, y)] = c ?? 0; tiefsee[kf(x, y)] = t === 'M' ? Math.min(1, um(x, y).filter(q => art(...q) === 'M').length / 3) : 0; // einzelne tiefe Felder geben keine Flecken
   }
   const da = [0, 0, 0, 0, 0, 0, 0]; for (const c of feldKlasse) da[c] = 1;
   const see = new Float32Array(w * h), g = new Float32Array(7);
@@ -101,14 +101,16 @@ export function maleBoden({ W, H, gelaende, gruen = false, gebaeude = [], sperre
   return { w, h, p: o, klasse: kl, dinge: dinge(), wasser: hatWasser };
 
   function strassen() {
-    const d = new Float32Array(w * h).fill(99), strich = new Uint8Array(w * h); let gibt = false;
+    const d = new Float32Array(w * h).fill(99), strich = new Uint8Array(w * h), muster = new Map(); let gibt = false;
     const P = (x, y) => art(x, y) === 'P' && x >= -RAND && y >= -RAND && x < W + RAND && y < H + RAND;
     for (let y = -RAND; y < H + RAND; y++) for (let x = -RAND; x < W + RAND; x++) {
       if (!P(x, y)) continue; gibt = true; const [a, b] = mitte(x, y), an = um(x, y).flatMap(([p, q], i) => (P(p, q) && !((x < 0 || x >= W || y < 0 || y >= H) && (p < 0 || p >= W || q < 0 || q >= H)) ? [i] : [])), pk = [];
       const gerade = an.length === 2 && ![1, 5].includes(Math.abs(an[0] - an[1])); if (gerade) { const p = RICHTUNG[an[0]], q = RICHTUNG[an[1]]; for (let i = 0; i < 24; i++) { const t = i / 23; pk.push([((1 - t) ** 2 * p[0] + t * t * q[0]) / 2, ((1 - t) ** 2 * p[1] + t * t * q[1]) / 2, (t > .2 && t < .42) || (t > .58 && t < .8)]); } }
       else for (const i of an.length ? an : [0, 3]) for (let k = 0; k < 14; k++) pk.push([RICHTUNG[i][0] / 26 * k, RICHTUNG[i][1] / 26 * k, false]);
       for (const i of an) if (an.includes((i + 1) % 6)) { const [p, q] = [0, 1].map(k => (RICHTUNG[i][k] + RICHTUNG[(i + 1) % 6][k]) / 3); pk.push([p, q, false], [p * .7, q * .7, false]); } // drei Straßenfelder im Dreieck: Platz statt Loch
-      for (let Y = Math.max(0, b - 30); Y < Math.min(h, b + 30); Y++) for (let X = Math.max(0, a - 38); X < Math.min(w, a + 38); X++) { const i = Y * w + X; let m = d[i]; for (const [p, q, s] of pk) { const e = Math.hypot(X - a - p, (Y - b - q) * 1.4846); if (e < m) m = e; if (s && e < 1.1) strich[i] = 1; } d[i] = m; }
+      const art_ = an.join(); let u = muster.get(art_); // Abstände je Straßenform nur einmal rechnen
+      if (!u) { muster.set(art_, u = { d: new Float32Array(76 * 60), s: new Uint8Array(76 * 60) }); for (let Y = 0, i = 0; Y < 60; Y++) for (let X = 0; X < 76; X++, i++) { let m = 99; for (const [p, q, s] of pk) { const e = Math.hypot(X - 38 - p, (Y - 30 - q) * 1.4846); if (e < m) m = e; if (s && e < 1.1) u.s[i] = 1; } u.d[i] = m; } }
+      for (let Y = Math.max(0, b - 30); Y < Math.min(h, b + 30); Y++) for (let X = Math.max(0, a - 38); X < Math.min(w, a + 38); X++) { const i = Y * w + X, k = (Y - b + 30) * 76 + X - a + 38; if (u.d[k] < d[i]) d[i] = u.d[k]; if (u.s[k]) strich[i] = 1; }
     }
     if (!gibt) return;
     for (let i = 0, y = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {

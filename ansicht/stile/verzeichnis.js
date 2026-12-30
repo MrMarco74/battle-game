@@ -3,6 +3,7 @@
 //   fertig   nur diese Stile stehen im Menü, über die Adresse gehen alle
 //   spar     'leicht': auf Handys gilt die Sparstufe, solange niemand etwas anderes einstellt
 export const STILE = [
+  { kennung: 'retro', name: 'Retro 2D', text: 'Sechseckfelder in Pixelgrafik von schräg oben, dazu ein Bedienpult aus Blech. Ohne 3D, sparsam auf dem Handy.', fertig: true, laden: () => import('./retro.js') },
   { kennung: 'tusche', name: 'Tusche', text: 'Feine Federstriche und gedeckte Wasserfarben auf rauem Papier.', fertig: true, laden: () => import('./tusche.js') },
   { kennung: 'papier', name: 'Papier', text: 'Ein Diorama aus Tonpapier und Pappe auf dem Holztisch.', fertig: true, laden: () => import('./papier.js') },
   { kennung: 'voxel', name: 'Voxel', text: 'Eine Welt aus kleinen Würfeln mit klarem Licht und spiegelndem Wasser.', fertig: true, laden: () => import('./voxel.js') },

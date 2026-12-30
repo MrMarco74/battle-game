@@ -254,3 +254,25 @@ Für Zeitmessungen taugt das Werkzeug nicht, die gehören auf ein echtes Gerät.
 - Auf Handy und Steam Deck flüssig, sonst mit Sparstufe.
 - Voreinstellung und andere Stile unverändert: `--gegen` meldet alles gleich.
 - `fertig: true`, Dateiliste erneuert, Tests grün.
+
+## Retro 2D: ein Stil mit eigener Karte
+
+`retro` ist der einzige Stil ohne 3D. `macheStil` liefert hier `null` und trägt stattdessen zwei Bauteile: `macheStil.ansicht`
+ersetzt `macheAnsicht`, `macheStil.vitrine` ersetzt `macheVitrine`. `app/app.js` fragt nur an diesen beiden Stellen danach.
+Beide erfüllen dieselbe Schnittstelle wie das 3D-Gegenstück (`zeige`, `nebel`, `markiere`, `spiele`, `blicke`, `punkt` …).
+
+| Datei in `ansicht/stile/retro/` | Aufgabe |
+|---|---|
+| `farben.js` | die Farbtafel: Farbreihen (Gras, Erde, Stahl …), von Hand gesetzt; `werkzeuge/retro/tafel.py` liest sie von hier |
+| `bild.js` | Fläche aus Farbnummern, Sechseckmaß (48 × 28 Punkte je Schritt), Bilder setzen, Zahlen und kleine Schrift |
+| `boden.js` | malt die Karte aus den Geländebuchstaben, reine Rechnung ohne Browser, gleiche Karte gibt gleiches Bild |
+| `ansicht.js`, `wirkung.js` | Karte, Einheiten, Bedienung, Schüsse und Explosionen |
+| `pult.js`, `vitrine.js` | Bedienpult mit Lagebild und Bild der Einheit, Einzelansicht |
+| `tafel.png`, `gross.png`, `tafel.json` | Bildtafeln: Farbnummern als Graustufen, dazu Ort und Fußpunkt jedes Bildes |
+
+- Gezeichnet wird nur in Farbnummern. Nebel, Nacht, Schatten, Lack und Treffer sind Tabellen von Nummer zu Nummer, nie Mischfarben.
+- Vergrößert wird nur ganzzahlig, der Browser glättet nichts (`image-rendering: pixelated`).
+- Tafeln neu bauen: `blender -b -t 3 -P werkzeuge/retro/rendern.py -- <ordner>` rendert die eigenen Modelle, `python3 werkzeuge/retro/tafel.py <ordner>` ordnet
+  jeden Punkt einer Farbreihe zu, zieht Umrisse und packt. Eine neue Einheit braucht Bilder in sechs Richtungen, `tests/retro.test.js` prüft das.
+- Ein neuer Geländebuchstabe gehört in `KLASSE` (`boden.js`) und `LAND` (`pult.js`).
+- Noch ohne Wirkung: „Gegenüberstellung im Kampf“. Die Gefechte laufen auf der Karte.

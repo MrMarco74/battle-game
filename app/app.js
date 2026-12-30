@@ -593,7 +593,7 @@ ${kann.length ? `<ul>${kann.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}<h3>B
   if (zurueck) reihe.append(knopf('◀', zeig(-1)), knopf('Zurück', () => { schliesse(); zurueck(); }, { haupt: true }), knopf('▶', zeig(1)));
   else reihe.append(knopf('Zurück zur Karte', () => { schliesse(); zu(); }, { haupt: true }));
   $('blatt').firstChild.append(reihe); ansicht?.halte(true);
-  const vitrine = macheVitrine($('vitrine'), name, { modelle: 'modelle/', leicht: istLeicht() || spar, rang: r, macheStil, spar, farbe: u?.freund ? '#5fd0a8' : s === 'A' ? '#5aa0f2' : '#f0553c', nacht: u && p && R.istNacht(p.zustand) ? 1 : 0 });
+  const vitrine = (macheStil?.vitrine ?? macheVitrine)($('vitrine'), name, { modelle: 'modelle/', leicht: istLeicht() || spar, rang: r, macheStil, spar, farbe: u?.freund ? '#5fd0a8' : s === 'A' ? '#5aa0f2' : '#f0553c', nacht: u && p && R.istNacht(p.zustand) ? 1 : 0 });
 }
 const technikVon = u => (u?.kann ?? []).map(k => D.technik[k]).filter(k => k?.fuer.includes(u.typ));
 function lexikon(zurueck) {
@@ -791,7 +791,7 @@ async function stelle(z) {
   const art = kartenart(z); if (ansicht && ansichtKarte === art) return;
   ansicht?.weg(); const c = document.createElement('canvas'); $('feld').replaceChildren(c);
   const leicht = istLeicht() || spar;
-  ansicht = macheAnsicht(c, z, { leicht, macheStil, spar, modelle: 'modelle/', ziehende: v => R.ziehende(v), getaucht: (v, u) => R.getaucht(v, u), ton, titel: voll, gelaende: D.gelaende, raender: () => ({ oben: $('kopf').hidden ? 0 : $('kopf').offsetHeight, unten: $('fuss').hidden ? 0 : $('fuss').offsetHeight }) }); ansicht.gross = grossAn(); ansichtKarte = art; ansicht.aufTipp = tippe;
+  ansicht = (macheStil?.ansicht ?? macheAnsicht)(c, z, { leicht, macheStil, spar, modelle: 'modelle/', ziehende: v => R.ziehende(v), getaucht: (v, u) => R.getaucht(v, u), ton, titel: voll, gelaende: D.gelaende, raender: () => ({ oben: $('kopf').hidden ? 0 : $('kopf').offsetHeight, unten: $('fuss').hidden ? 0 : $('fuss').offsetHeight }) }); ansicht.gross = grossAn(); ansichtKarte = art; ansicht.aufTipp = tippe;
   ansicht.nebel(z.blick ? null : nebelbild(z, blick())); ansicht.zeige(z === p.zustand ? offen() : z); ansicht.nacht(R.istNacht(z), true); await ansicht.bereit();
 }
 const auswahl = (id, L) => { for (const [titel, text, tu] of L) { const b = knopf('', tu); b.innerHTML = `<b>${titel}</b><br>${text}`; $(id).append(b); } };

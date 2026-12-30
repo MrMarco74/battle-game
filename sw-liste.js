@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29-see-probe",
- "stand": "445b81f7ea",
+ "stand": "cbee296540",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -196,6 +196,50 @@ self.BATTLE = {
    "2888e6a3b5f2733771325e223aee787de58edc9914478660f144b3a24d7d6ae8"
   ],
   [
+   "ansicht/stile/retro.js",
+   "576e1a546c1c4fdd1fd37550245211d7b8b893d81039e8c7d2f930ea21a60935"
+  ],
+  [
+   "ansicht/stile/retro/ansicht.js",
+   "5ec78d746f226f185af3cc1c7606b2689e8da4103a148df826595c1639db3304"
+  ],
+  [
+   "ansicht/stile/retro/bild.js",
+   "e96fa71d703476ab899a83e4676b6f4d4112fabf532818e7655ddc372f2d22eb"
+  ],
+  [
+   "ansicht/stile/retro/boden.js",
+   "21250841b1ed343a6e68cda04c2df7477845e8ebb4f72e17b4733f251bd0ec31"
+  ],
+  [
+   "ansicht/stile/retro/farben.js",
+   "2f3a02e272e166b9868d61654a893335e85d13fd7efa102b3af98d93ed5492a5"
+  ],
+  [
+   "ansicht/stile/retro/gross.png",
+   "b41cd4c067f58c4818e9324d1c1e805dcc986e48a369352f98a8549b3e372451"
+  ],
+  [
+   "ansicht/stile/retro/pult.js",
+   "ab08bf4e664357de7bf571b06f94c606725d02897317398e7f194f9d7e243114"
+  ],
+  [
+   "ansicht/stile/retro/tafel.json",
+   "e2336d5a1a3efad60aa467f5c9c8645b905353d1febceac50ecd717233d2cb5c"
+  ],
+  [
+   "ansicht/stile/retro/tafel.png",
+   "0fead88e2b241884a8364913de959eb21e48ecb310f7846288dbbd7f6fdb9254"
+  ],
+  [
+   "ansicht/stile/retro/vitrine.js",
+   "51434fbf24c144f64e7cd3d8b342759b39bb02d3f7880a829c4b6c878813cc51"
+  ],
+  [
+   "ansicht/stile/retro/wirkung.js",
+   "5f35c5af7de47df986b28bf3c25dd3c58d43d254f9ce6eca2f66d1177c1de61d"
+  ],
+  [
    "ansicht/stile/terminal.js",
    "fcdfa3c9d0927cffc89123f7755b5ec36cacc9af6faaed429e415d684bdfbb72"
   ],
@@ -205,7 +249,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/verzeichnis.js",
-   "ed065b2fcb6bb11d04afeb332da6959aa416477326e9d39cc35fed435e2934bd"
+   "2e1826ef4da98bc8ddab19f4ddd533269b7bc50633bf1bc8b28224457f530db9"
   ],
   [
    "ansicht/stile/vorlage.js",
@@ -245,7 +289,7 @@ self.BATTLE = {
   ],
   [
    "app/app.js",
-   "597873a822bafed2f17ea9b0ddbeaf5fe6937149eaf14f4d319851013ff61ac1"
+   "e0733116115ecc0df0342576494d7c69262ed0d6197d9509c12f9fc4dac06cfa"
   ],
   [
    "app/clips.js",
