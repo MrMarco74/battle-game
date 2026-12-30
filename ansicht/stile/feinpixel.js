@@ -105,8 +105,9 @@ export function macheStil(werte) {
   const FARBE = { laub: KRAUT[2], laub2: gruen ? '#2f6a36' : '#8a8440', nadel: gruen ? F.nadel[2] : '#4c6b3c', nadel2: gruen ? '#33764e' : '#5a7a42', busch: KRAUT[3], duerr: '#b88a48', fels: F.fels[3], holz: F.erde[2], tot: '#8a6a50', hut: F.seuche[4], stiel: '#ecd9c0' };
   const g = macheGeruest('feinpixel', {
     seite: SEITE, filter: { erst: ERST, dann: vergroessern(false) }, tafeln: [tafel, tafel], lichter: ['#ffffff', '#9298c4', '#ffffff', '#9298c4', F.tinte[1]], rauschen: RAUSCH_GLATT,
-    // Ein Punkt ist auf grossen Bildschirmen etwa zwei CSS-Punkte breit, auf Handys anderthalb
-    raster: (c, p) => Math.max(1, Math.round(p * Math.min(3, Math.sqrt(Math.min(c.width, c.height) / p / 225)))),
+    // Ein Punkt ist auf grossen Bildschirmen etwa zwei CSS-Punkte breit, auf Handys anderthalb. Sparsam wird aufgerundet:
+    // Bei einem Bildpunkt je Punkt ergäbe das Runden sonst ein feineres und teureres Raster als in der vollen Stufe
+    raster: (c, p) => Math.max(1, Math[spar ? 'ceil' : 'round'](p * Math.min(3, Math.sqrt(Math.min(c.width, c.height) / p / 225)))),
     formen: macheBewuchs({ F: FARBE, kugelstufe: leicht || spar ? 1 : 2, felsstufe: 1, kegelseiten: 9,
       laub: [[0, 3, 0, 1.4], [1.15, 2.5, .35, 1], [-1.15, 2.55, .3, 1.05], [.15, 2.3, 1.05, 1], [-.4, 3.8, .1, .95], [.7, 3.6, -.3, .85]],
       laub2: [[0, 4, 0, 1.05, 1.1], [.65, 3, .3, 1], [-.7, 2.9, .2, 1], [-.3, 4.8, .1, .75], [.1, 2.6, .8, .8]],

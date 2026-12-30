@@ -190,7 +190,9 @@ Im Kleid keinen Grund für `.gegner` setzen: Der Kasten bedeckt die ganze Hälft
 
 `spar` schaltet Bildpunkte je Punkt auf 1, halbiert den Bewuchs, nimmt die leichten Modelle und lässt die Kantenglättung weg. Der
 Stil darf bei `werte.spar` zusätzlich sparen (weniger Abtastungen im Filter). Im Menü heisst sie „Sparsam zeichnen“. Mit
-`spar: 'leicht'` im Verzeichnis ist sie auf Handys die Vorgabe.
+`spar: 'leicht'` im Verzeichnis ist sie auf Handys die Vorgabe. Stile mit Pixelraster prüfen beide Stufen auch bei
+hoher Punktdichte: Weil `punktdichte` in der Sparstufe kleiner ist, kann eine gerundete Rastergrösse dort feiner und teurer
+werden als in der vollen Stufe.
 
 ## Schalter in der Adresse
 
