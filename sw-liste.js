@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29-see-probe",
- "stand": "09f7b1e8e1",
+ "stand": "94ccca7ab0",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -13,11 +13,15 @@ self.BATTLE = {
   ],
   [
    "ansicht/gegenueber.js",
-   "5ac85cb1021ee62aca5e78fbd4f9cac1ba4c9c9be4279b332e5ae295f650b899"
+   "d160b579bccae9308530dfe3f8add262da308204f6b52a4732b15d66ffe052d0"
   ],
   [
    "ansicht/karte.js",
-   "393caa3a10b176883c71dec80cbcf3f56f753c10754c85ae650248380d68f6c6"
+   "32263a230ed273717d0d2a2bbc03a5007553f32cc321ab99ae6980fa7fafa497"
+  ],
+  [
+   "ansicht/klang.js",
+   "55d2d52c2ffed22fdafd7f074dc3e32f5512e8493612de79a3cbe07ef986b793"
   ],
   [
    "ansicht/rand.js",
@@ -65,7 +69,7 @@ self.BATTLE = {
   ],
   [
    "app/ton.js",
-   "e60e62b8846db0a5db251efbb58c053a7e4665248355f38d1352401729993cfd"
+   "ab0ded86618fe25bfc240235d1433d15c8efb49c4fb2013e8809035c1fed1155"
   ],
   [
    "app/version.js",
@@ -757,7 +761,7 @@ self.BATTLE = {
   ],
   [
    "toene/toene.bin",
-   "6aa513240dbb39d1a4e933140877cdf9c3ce5793c0353755bb71bfdca86174d9"
+   "72cbcaebb0277138a4cc610afe52b98b80f81f97bdaf9a3336161dea73a89206"
   ]
  ]
 };

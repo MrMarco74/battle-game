@@ -1,0 +1,13 @@
+// Welche Einheit wie klingt. Reine Zuordnung ohne Browser, damit sie sich prüfen lässt; abgespielt wird in app/ton.js.
+export const SCHIFFE = new Set(['traeger', 'zerstoerer', 'landungsboot', 'schwarmtraeger', 'kreuzer', 'ponton']);
+export const FAHRT = {
+  kundschafter: 'fuss', pionier: 'fuss', sturm: 'fuss', haubitze: 'kette', gelaende: 'rad', depot: 'rad', panzer: 'kette', raketen: 'kette', flak: 'kette', berger: 'kette', hubschrauber: 'hubschrauber', drohne: 'drohne',
+  ranke: 'wurzel', roller: 'wurzel', pflanze: 'wurzel', sporen: 'wurzel', peitsche: 'wurzel', samen: 'wurzel', herz: 'wurzel',
+  traeger: 'schiff', zerstoerer: 'schiff', landungsboot: 'boot', schwarmtraeger: 'schiffsturbine', kreuzer: 'schiffsturbine', ponton: 'boot',
+};
+/** Maschinen an Land laufen auf Beinen. */
+export const fahrKlang = typ => FAHRT[typ] ?? 'beine';
+const SCHWERE = new Set(['haubitze', 'belagerer']);
+export const schussKlang = (typ, waffe) => (SCHWERE.has(typ) ? 'haubitze' : SCHIFFE.has(typ) && waffe === 'kanone' ? 'schiffsgeschuetz' : waffe);
+export const trefferKlang = typ => (SCHIFFE.has(typ) ? 'schiffstreffer' : 'treffer');
+export const endeKlang = typ => (SCHIFFE.has(typ) ? 'untergang' : 'explosion');
