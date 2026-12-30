@@ -146,11 +146,12 @@ def ruhe(p): p.wait_for_load_state('networkidle'); p.wait_for_timeout(300); p.ev
 
 def ablauf(p, url, stil):
     """Wechsel des Stils in der App: die laufende Partie muss danach genau gleich weitergehen"""
+    p.goto(url); p.evaluate("localStorage.setItem('battle.grafikstil','standard')")
     p.goto(url + '?stilwahl'); p.wait_for_function('window.battle?.R', polling=50); partie(p); stand = p.evaluate('JSON.stringify(battle.p)'); gut = []
     pruefe = lambda was, wahr: gut.append((was, bool(wahr)))
     ziel = json.loads(p.evaluate("import('./ansicht/stile/verzeichnis.js').then(m=>JSON.stringify(m.finde('" + stil + "')))"))
     p.evaluate("document.getElementById('menue').click()"); drueck(p, 'Grafikstil'); k = p.locator('#stile button').filter(has=p.locator('b', has_text=re.compile('^' + re.escape(ziel['name']) + '$'))).first
-    pruefe('Standard ist vorgewählt', p.locator('#stile button').first.get_attribute('aria-pressed') == 'true')
+    pruefe('gespeicherte Wahl ist markiert', p.locator('#stile button').first.get_attribute('aria-pressed') == 'true')
     k.focus(); pruefe('Knopf nimmt den Fokus', k.evaluate('e=>document.activeElement===e'))
     with p.expect_navigation(): p.keyboard.press('Enter')
     def da():
@@ -163,7 +164,7 @@ def ablauf(p, url, stil):
     pruefe('Stil an und gespeichert', an() == stil and wahl() == stil)
     p.goto(url + '?stilwahl&stil=standard'); p.wait_for_function('window.battle?.R', polling=50); p.wait_for_selector('#blatt.titel'); pruefe('Adresse hat Vorrang und speichert nicht', an() is None and wahl() == stil)
     p.goto(url); p.wait_for_function('window.battle?.R', polling=50); p.wait_for_selector('#blatt.titel'); fertig = ziel['fertig']; pruefe('im Menü nur fertige Stile', (an() == stil) == fertig and (p.get_by_role('button', name='Grafikstil').count() > 0 or not fertig))
-    p.evaluate("localStorage.setItem('battle.grafikstil','gibtsnicht')"); p.goto(url + '?stilwahl'); p.wait_for_function('window.battle?.R', polling=50); p.wait_for_selector('#blatt.titel'); pruefe('unbekannte Wahl ergibt Standard', an() is None)
+    p.evaluate("localStorage.setItem('battle.grafikstil','gibtsnicht')"); p.goto(url + '?stilwahl'); p.wait_for_function('window.battle?.R', polling=50); p.wait_for_selector('#blatt.titel'); pruefe('unbekannte Wahl ergibt die Voreinstellung', an() == 'voxel')
     p.route(f'**/ansicht/stile/{stil}.js', lambda r: r.abort()); p.goto(url + '?stil=' + stil); p.wait_for_function('window.battle?.R', polling=50); p.wait_for_selector('#blatt.titel'); pruefe('fehlende Stildatei ergibt Standard', an() is None)
     return [w for w, ok in gut if not ok]
 

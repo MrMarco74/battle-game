@@ -1,20 +1,22 @@
 // Auswahl des Grafikstils: Was gilt gerade, was steht im Menü, was wird gespeichert. Kein Zugriff auf die Seite, damit Tests alles prüfen können.
 export const ORT = 'battle.grafikstil', SPAR = 'battle.grafikstil.spar', ZURUECK = 'battle.zurueck';
-export const STANDARD = { kennung: 'standard', name: 'Standard', text: 'Das gewohnte Aussehen von Battle.', fertig: true };
+export const STANDARD = { kennung: 'standard', name: 'Heute', text: 'Das ursprüngliche Aussehen von Battle.', fertig: true };
+/** Voreinstellung für alle, die noch nichts gewählt haben: im Browser am schnellsten bereit und am sparsamsten mit Speicher (Messung 30.12.2026) */
+export const VORGABE = 'voxel';
 
 /**
  * stile: Verzeichnis, adresse: location.search, lager: localStorage, handy: Gerät mit Fingerbedienung
- *   ?stil=<kennung>  gilt vor der gespeicherten Wahl, ohne sie zu ändern. standard zeigt das gewohnte Aussehen
+ *   ?stil=<kennung>  gilt vor der gespeicherten Wahl, ohne sie zu ändern. standard zeigt das ursprüngliche Aussehen
  *   ?spar, ?spar=0   Sparstufe an oder aus, ebenso ohne zu speichern
  *   ?stilwahl        Prüfschalter: zeigt auch unfertige Stile im Menü
  */
-export function macheAuswahl({ stile, adresse = '', lager = null, handy = false }) {
+export function macheAuswahl({ stile, adresse = '', lager = null, handy = false, vorgabe = VORGABE }) {
   const q = new URLSearchParams(adresse), alle = q.has('stilwahl');
   const lies = ort => { try { return lager?.getItem(ort) ?? null; } catch { return null; } };
   const waehlbar = () => { const L = stile.filter(s => s.fertig || alle); return L.length ? [STANDARD, ...L] : []; };
   const ausAdresse = () => { const k = q.get('stil'); return k === STANDARD.kennung ? STANDARD : stile.find(s => s.kennung === k) ?? null; };
-  /** Gespeicherte Wahl. Unbekannte und nicht mehr angebotene Stile gelten still als Standard */
-  const gespeichert = () => waehlbar().find(s => s.kennung === lies(ORT)) ?? STANDARD;
+  /** Gespeicherte Wahl. Unbekannte und nicht mehr angebotene Stile gelten still als Voreinstellung */
+  const gespeichert = () => { const L = waehlbar(), hol = k => L.find(s => s.kennung === k); return hol(lies(ORT)) ?? hol(vorgabe) ?? STANDARD; };
   const aktuell = () => ausAdresse() ?? gespeichert();
   return {
     aktuell, gespeichert,

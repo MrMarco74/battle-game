@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
-import { macheAuswahl, STANDARD, ORT, SPAR } from '../app/grafikstil.js';
+import { macheAuswahl, STANDARD, VORGABE, ORT, SPAR } from '../app/grafikstil.js';
 import { STILE, finde, kleidtext } from '../ansicht/stile/verzeichnis.js';
 
 const ort = p => new URL('../' + p, import.meta.url), lies = p => readFileSync(ort(p), 'utf8');
@@ -13,6 +13,12 @@ test('Ohne Angabe gilt Standard, die gespeicherte Wahl gilt beim nächsten Start
   const l = macheLager(); assert.equal(wahl('', l).aktuell(), STANDARD);
   assert.equal(wahl('', l).merke('eins'), true); assert.equal(wahl('', l).aktuell().kennung, 'eins');
   assert.equal(wahl('', l).merke('standard'), true); assert.equal(wahl('', l).aktuell(), STANDARD);
+});
+test('Voreinstellung: gilt ohne und bei ungültiger Wahl, eine gespeicherte Wahl und die Adresse gehen vor', () => {
+  const w = (a, o) => wahl(a, macheLager(o), { vorgabe: 'eins' }).aktuell().kennung;
+  assert.equal(w('', {}), 'eins'); assert.equal(w('', { [ORT]: 'gibtsnicht' }), 'eins'); assert.equal(w('', { [ORT]: 'standard' }), 'standard'); assert.equal(w('', { [ORT]: 'leicht' }), 'leicht'); assert.equal(w('?stil=standard', {}), 'standard');
+  assert.equal(wahl('', macheLager(), { vorgabe: 'roh' }).aktuell(), STANDARD);
+  const echt = STILE.find(s => s.kennung === VORGABE); assert.ok(echt?.fertig, VORGABE); assert.equal(macheAuswahl({ stile: STILE, lager: macheLager() }).aktuell(), echt);
 });
 test('Die Adresse hat Vorrang und ändert die gespeicherte Wahl nicht', () => {
   const l = macheLager({ [ORT]: 'eins' });
@@ -57,7 +63,7 @@ test('Verzeichnis und Stildateien passen zusammen', () => {
   }
   assert.equal(finde('gibtsnicht'), null); assert.equal(finde(null), null); assert.ok(!STILE.find(s => s.kennung === 'vorlage').fertig);
 });
-test('Die Voreinstellung lädt keine Stildatei', () => {
+test('Stildateien kommen nur auf Abruf', () => {
   // Stildateien ändern beim Laden die Shader der ganzen Seite. Nur das Verzeichnis darf sie holen, und nur auf Abruf.
   for (const v of ['app', 'ansicht', 'regeln']) for (const d of readdirSync(ort(v)).filter(d => d.endsWith('.js'))) for (const [, p] of lies(`${v}/${d}`).matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]*stile\/[^'"]*)['"]/g)) assert.match(p, /stile\/verzeichnis\.js$/, d);
   assert.doesNotMatch(lies('ansicht/stile/verzeichnis.js'), /^\s*(import|export .* from)\b/m);

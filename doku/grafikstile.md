@@ -18,7 +18,7 @@ verschiedene Stile zeigen. Ohne Stil darf sich an Battle kein Bildpunkt ändern.
 
 | Datei | Aufgabe |
 |---|---|
-| `app/grafikstil.js` | welche Wahl gilt: Adresse vor Speicher vor Standard, Sparstufe |
+| `app/grafikstil.js` | welche Wahl gilt: Adresse vor Speicher vor Voreinstellung (`VORGABE`, zurzeit Voxel), Sparstufe |
 | `app/app.js` | `zieheAn()` lädt den Stil vor der ersten Karte, `stilwahl()` ist die Auswahl, `wechsle()` sichert und lädt neu |
 | `ansicht/stile/verzeichnis.js` | Liste der Stile, lädt Datei und Kleid erst bei Auswahl |
 | `ansicht/stile/<kennung>.js` | der Stil: `export const kleid` und `export function macheStil(werte)` |
@@ -194,7 +194,7 @@ Stil darf bei `werte.spar` zusätzlich sparen (weniger Abtastungen im Filter). I
 
 ## Schalter in der Adresse
 
-`?stil=<kennung>` gilt vor der gespeicherten Wahl und ändert sie nicht, `?stil=standard` erzwingt das gewohnte Aussehen. `?spar` und
+`?stil=<kennung>` gilt vor der gespeicherten Wahl und ändert sie nicht, `?stil=standard` erzwingt das ursprüngliche Aussehen („Heute“). `?spar` und
 `?spar=0` ebenso. `?stilwahl` zeigt auch unfertige Stile im Menü.
 
 ## Prüfen
@@ -202,7 +202,7 @@ Stil darf bei `werte.spar` zusätzlich sparen (weniger Abtastungen im Filter). I
     python3 werkzeuge/stilbilder.py <kennung> <ziel>                  alle Szenen, etwa 3 Minuten
     python3 werkzeuge/stilbilder.py <kennung> <ziel> --szenen nacht,kampf
     python3 werkzeuge/stilbilder.py <kennung> <ziel> --spar
-    python3 werkzeuge/stilbilder.py standard <neu> --gegen <alt>      hat sich die Voreinstellung verändert?
+    python3 werkzeuge/stilbilder.py standard <neu> --gegen <alt>      hat sich „Heute“ verändert?
 
 Im Zielordner (ausserhalb des Repos) liegen die Bilder, `bogen.jpg` mit allen und `bericht.json` mit Zeichenaufrufen, Dreiecken und
 Fehlern der Konsole. Uhr und Zufall stehen still, zwei Läufe ergeben dieselben Bilder. Die Szene `wechsel` macht kein Bild, sie prüft den
