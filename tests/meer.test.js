@@ -194,12 +194,24 @@ test('Der Computergegner plant ohne Nebel genauso, ob ein unbemerktes U-Boot da 
 test('Der Computergegner greift mit U-Booten Schiffe an und beachtet dabei den Wert gegen Schiffe', () => {
   const z = stand([['uboot', 'B', 7, 5], ['traeger', 'A', 5, 5]]);
   assert.deepEqual(B.planeAngriff(z, 'mittel', 3), [{ id: 1, ziel: 2 }]);
+  const wahl = { ...insel([['uboot', 'A', 7, 11], ['kreuzer', 'B', 6, 13], ['schwimmdrohne', 'B', 8, 10], ['zerstoerer', 'A', 9, 13]]), phase: 2 };
+  for (const saat of [1, 3, 5, 7]) assert.equal(B.planeAngriff(wahl, 'schwer', saat).find(a => a.id === 1).ziel, 2, 'Der Torpedo gehört dem großen Schiff');
+});
+
+test('Auch beim Vorausdenken im Angriff verrät nichts ein unbemerktes U-Boot in der Nähe', () => {
+  for (const [saat, ...orte] of [[334, [4, 9], [8, 8], [11, 7], [6, 10], [7, 10], [9, 14]], [338, [6, 10], [3, 7], [5, 8], [4, 6], [4, 9], [3, 12]], [763, [0, 7], [7, 10], [3, 12], [5, 9], [6, 9], [4, 7]]]) {
+    const typen = [['kanonenboot', 'A'], ['zerstoerer', 'A'], ['traeger', 'A'], ['kreuzer', 'B'], ['schwimmdrohne', 'B'], ['tauchdrohne', 'B']];
+    const mit = { ...insel(typen.map((t, i) => [...t, ...orte[i]])), phase: 2 };
+    assert.equal(R.sieht(mit, 'A', hole(mit, 6)), false);
+    const ohne = { ...mit, einheiten: mit.einheiten.filter(u => u.id !== 6) };
+    assert.deepEqual(B.planeAngriff(mit, 'schwer', saat), B.planeAngriff(ohne, 'schwer', saat));
+  }
 });
 
 test('Ein U-Boot des Computers bleibt aus der Ortung eines Zerstörers, wenn dort nichts zu holen ist', () => {
   let nah = 0;
-  for (let saat = 1; saat <= 10; saat++) {
-    const z = insel([['uboot', 'A', 7, 14], ['kreuzer', 'B', 7, 7], ['kundschafter', 'A', 7, 18]]);
+  for (const lage of [[['uboot', 'A', 7, 14], ['kreuzer', 'B', 7, 7], ['kundschafter', 'A', 7, 18]], [['uboot', 'A', 8, 9], ['kreuzer', 'B', 7, 11], ['kanonenboot', 'A', 7, 5]]]) for (let saat = 1; saat <= 10; saat++) {
+    const z = insel(lage);
     const n = R.loeseAuf(z, B.planeZug(z, 'mittel', saat), []).zustand, u = hole(n, 1);
     if (R.geortet(n, 'B', u.x, u.y)) nah++;
   }
