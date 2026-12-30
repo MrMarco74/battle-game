@@ -240,6 +240,8 @@ Fehlern der Konsole. Uhr und Zufall stehen still, zwei Läufe ergeben dieselben 
 Wechsel mitten in der Partie. `CONTEXT_LOST_WEBGL` heisst meist, dass andere Programme die Grafikkarte belegen: betroffene Szenen mit `--szenen` wiederholen.
 Szenen für Sondereinheiten, Meer und Sprengkopf: `kronwerk`, `sonder`, `sonder_bauten`, `inselmeer`, `flotte`, `flotte_nacht`, `sprengkopf`, `sprengkopf_nah`, `festung`, `nullpunkt`
 und die Zweikämpfe `zweikampf_sonder`, `zweikampf_urbaum`, `zweikampf_schiff`, `zweikampf_traeger`.
+Szenen für U-Boote, Kanonenboote und Flugzeuge: `meeresakt`, `meeresakt_nacht`, `torpedo`, `zweikampf_uboot`, `zweikampf_flieger`, `zweikampf_drohnen`.
+Ein getauchtes Boot liegt tiefer, hat einen blassen Ring und das Zeichen ≈ am Schild. Stile mit eigener Schrift brauchen dafür das Zeichen in `gemeinsam/schrift.js`.
 Für Zeitmessungen taugt das Werkzeug nicht, die gehören auf ein echtes Gerät.
 
 ## Fertig heisst

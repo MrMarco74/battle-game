@@ -44,7 +44,7 @@ Noch nicht drin: Marine, spielbare Pflanzenwesen, Live-Partien über einen Serve
 | ![Weltkarte der Kampagne](doku/weltkarte.jpg) | ![Nebel bei Nacht](doku/nebel.jpg) |
 | ![Mission 9: Der Damm](doku/damm.jpg) | ![Mission 10: Die Steuermaschine](doku/mission10.jpg) |
 
-Auf drei Karten beginnen die Seiten abwechselnd eine Runde: [Wer die Runde beginnt](doku/rundenbeginn.md).
+Auf drei Karten beginnen die Seiten abwechselnd eine Runde: [Wer die Runde beginnt](doku/rundenbeginn.md). Schiffe, U-Boote und Flugzeuge gibt es vorerst nur auf der Probekarte Inselmeer: [Der Meeres-Akt](doku/meer.md).
 
 ## Fernpartie: zu zweit wie früher per Post
 
