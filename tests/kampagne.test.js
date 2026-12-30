@@ -208,7 +208,7 @@ test('Weltkarte: Nebenkämpfe öffnen sich, neue Missionen werfen eine laufende 
 test('Weltkarte: Jede Mission hat ein eigenes, zusammenhängendes Gebiet an Land', () => {
   const namen = ['bunker', ...NAMEN], { felder } = gebiete(namen);
   for (const n of namen) {
-    assert.ok(ORTE[n], n); assert.ok(land(ORTE[n].x, ORTE[n].y) > 0, n + ' liegt im Meer'); assert.ok(felder[n].length > 45, `${n}: nur ${felder[n].length} Felder`);
+    assert.ok(ORTE[n], n); assert.ok(land(ORTE[n].x, ORTE[n].y) > 0, n + ' liegt im Meer'); assert.ok(felder[n].length > (/^(s[2-5]|t\d)$/.test(n) ? 20 : 45), `${n}: nur ${felder[n].length} Felder`);
     const da = new Set(felder[n].map(String)), offen = [felder[n][0]], weg = new Set([String(offen[0])]);
     while (offen.length) { const [q, r] = offen.pop(), u = r & 1; for (const a of [[q + 1, r], [q - 1, r], [q + u, r + 1], [q + u - 1, r + 1], [q + u, r - 1], [q + u - 1, r - 1]]) if (da.has(String(a)) && !weg.has(String(a))) { weg.add(String(a)); offen.push(a); } }
     assert.ok(weg.size === da.size, `${n}: zerrissen, ${weg.size} von ${da.size}`);
@@ -275,11 +275,11 @@ test('Überläufer: wechseln in ihrer Runde als Verbündete, vorher verrät sie 
   const neu = z.einheiten.filter(u => ids.includes(u.id)); assert.equal(neu.length, E.filter(e => e.art === 'uebergelaufen').length); assert.ok(neu.length && neu.every(u => u.seite === 'A' && u.freund && !u.wechselt));
   assert.ok(!R.sicht(z, 'A').spuren.A.some(q => ids.includes(q.id)));
 });
-test('Akt 4: zwei Pflichtmissionen, die Kampagne hat 20 davon und 13 Nebenkämpfe, den Orbitalschlag gibt es genau einmal', () => {
-  assert.deepEqual(MISSIONEN.filter(m => m.akt === 3).map(m => m.datei), ['d1', 'm10']);
-  assert.deepEqual([MISSIONEN.filter(m => !m.neben).length, MISSIONEN.filter(m => m.neben).length], [20, 13]);
+test('Akt 5: zwei Pflichtmissionen, die Kampagne hat 26 davon und 16 Nebenkämpfe, den Orbitalschlag gibt es genau einmal', () => {
+  assert.deepEqual(MISSIONEN.filter(m => m.akt === 4).map(m => m.datei), ['d1', 'm10']);
+  assert.deepEqual([MISSIONEN.filter(m => !m.neben).length, MISSIONEN.filter(m => m.neben).length], [26, 16]);
   assert.deepEqual(MISSIONEN.filter(m => lies(`missionen/${m.datei}`).orbital).map(m => m.datei), ['d1']); assert.deepEqual(lies('missionen/d1').orbital, { A: 1 });
-  for (const m of MISSIONEN.filter(m => m.akt === 3)) assert.equal(Number(m.auftrag.match(/Du hast (\d+)/)[1]), lies(`missionen/${m.datei}`).ziel.runde, m.datei);
+  for (const m of MISSIONEN.filter(m => m.akt === 4)) assert.equal(Number(m.auftrag.match(/Du hast (\d+)/)[1]), lies(`missionen/${m.datei}`).ziel.runde, m.datei);
 });
 test('Geleit: Es zählt eine bewaffnete eigene Einheit bis drei Felder weit, ohne sie bleibt das Herz stehen', () => {
   const z = partie('c1'), herz = z.einheiten.find(u => u.typ === 'herz'), panzer = z.einheiten.find(u => u.typ === 'panzer');

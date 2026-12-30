@@ -14,7 +14,7 @@ import * as pwa from './pwa.js';
 import { PLAETZE, mangel, kampagneGut, packe, entpacke } from './staende.js';
 import { belohne, erforschbar, spezialitaeten, FUNDE, neueKampagne, stelleAuf, nachMission, fuerStufe, nachSprengkopf, nachVerlust, forsche, spezialisiere } from '../regeln/kampagne.js';
 import { macheFernspiel } from './fernspiel.js';
-import { AKTE, MISSIONEN, FILME, FUNDTEXT, folgeVon } from './missionen.js';
+import { AKTE, STUECKE, MISSIONEN, FILME, FUNDTEXT, folgeVon } from './missionen.js';
 import { clipZu, clipNachMission, fassung, mussSpielen } from './clips.js';
 import { hebeAn, erledigt, naechste, lage, bilanzVon, nachSieg, nachZuendung, SPRENGKOPF } from './fortschritt.js';
 import { ORTE, weltkarte, besitz } from './welt.js';
@@ -25,7 +25,7 @@ const hole = async p => { const r = await fetch(p, { cache: 'no-cache' }); if (!
 const PARTEI = { menschen: 'Menschen', maschinen: 'Maschinen', pflanzen: 'Pflanzen' };
 const SEITE = { A: { get name() { return PARTEI[p?.zustand?.partei?.A] ?? 'Menschen'; }, zeichen: '▲' }, B: { get name() { return mission(p?.kampagne?.mission)?.gegner ?? PARTEI[p?.zustand?.partei?.B] ?? 'Maschinen'; }, zeichen: '◆' } };
 const ABLAGE = `${VORSATZ}.partie`, KAMPAGNE = `${VORSATZ}.kampagne`, EINSATZ = `${VORSATZ}.kampagne.partie`;
-const GRUND = { hauptquartier: 'Das Hauptquartier ist gefallen.', vernichtet: 'Der Gegner hat weder Einheiten noch Fabriken.', rundengrenze: `Nach Runde ${RUNDEN_MAX} zählen Gebäude, dann der Wert der Einheiten.`, aufgegeben: 'Die Gegenseite hat aufgegeben.', erreicht: 'Das Ziel ist erreicht.', gehalten: 'Die Stellung ist gehalten.', flut: 'Die Flut hat das Flussbett leer gespült.', herzen: 'Zu viele Wurzelherzen sind verloren.', zeit: 'Die Zeit ist abgelaufen.', festung: 'Der Sprengkopf hat vor der Festung gezündet.', lager: 'Der Sprengkopf hat in deinem Lager gezündet.' };
+const GRUND = { hauptquartier: 'Das Hauptquartier ist gefallen.', vernichtet: 'Der Gegner hat weder Einheiten noch Fabriken.', rundengrenze: `Nach Runde ${RUNDEN_MAX} zählen Gebäude, dann der Wert der Einheiten.`, aufgegeben: 'Die Gegenseite hat aufgegeben.', erreicht: 'Das Ziel ist erreicht.', gehalten: 'Die Stellung ist gehalten.', flut: 'Die Flut hat das Flussbett leer gespült.', herzen: 'Zu viele Wurzelherzen sind verloren.', schiff: 'Das Schiff ist verloren.', zeit: 'Die Zeit ist abgelaufen.', festung: 'Der Sprengkopf hat vor der Festung gezündet.', lager: 'Der Sprengkopf hat in deinem Lager gezündet.' };
 const HELL = '#ffe08a', ROT = '#ff6a4a', BLAU = '#4fb4ff', GRUEN = '#8fe06a', GOLD = '#ffc25a';
 const KARTEN = [
   { datei: 'abhang', name: 'Der Abhang', text: 'Kurz. Keine Fabriken, gut zum Lernen.' },
@@ -114,7 +114,7 @@ const einheitText = u => {
   const kampf = t.boden || t.luft || t.see ? `Boden ${t.boden} · Luft ${t.luft}${t.see ? ` · See ${t.see}` : ''} · Weite ${w}` : 'unbewaffnet';
   if (u.in !== null) return `<b>${voll(u)}</b> · LP ${u.lp} · an Bord`;
   const z = p.schritt === 'zug' && !spielt ? plan().zustand : offen(), M = R.anBord(z, u), m = M.length ? ` (mit ${M.map(v => typ(v).name).join(', ')})` : t.plaetze > 1 && meine(u) ? ' (Deck leer)' : '', rest = meine(u) ? R.treibstoff(z, u) : null;
-  return `<b>${voll(u)}</b>${u.freund ? ' · verbündet' : ''}${u.ass ? ' · Ass' : ''}${rang(u) ? ` · ${RAENGE[rang(u)]}` : ''}${R.misstraut(p.zustand, u) ? ' · wartet ab' : R.schlaeft(p.zustand, u) ? ' · schläft' : ''}${u.wurzelt ? ' · verwurzelt' : ''}${t.taucht && meine(u) ? (R.getaucht(z, u) ? ' · getaucht' : ' · <b class="warnung">entdeckt</b>') : ''}${R.traegtKopf(z, u) ? ' · <b>trägt den Sprengkopf</b>' : ''}${u.schock ? ` · <b class="warnung">Moralschock −${R.SCHOCK.abzug} %</b>` : ''}${m} · LP ${u.lp} · ${kampf} · Panzerung ${t.panzerung}${rest === null ? '' : ` · <b>Treibstoff ${rest} von ${R.TREIBSTOFF}</b>`}`;
+  return `<b>${voll(u)}</b>${u.verlassen ? ' · verlassen' : u.freund ? ' · verbündet' : ''}${u.ass ? ' · Ass' : ''}${rang(u) ? ` · ${RAENGE[rang(u)]}` : ''}${R.misstraut(p.zustand, u) ? ' · wartet ab' : R.schlaeft(p.zustand, u) ? ' · schläft' : ''}${u.wurzelt ? ' · verwurzelt' : ''}${t.taucht && meine(u) ? (R.getaucht(z, u) ? ' · getaucht' : ' · <b class="warnung">entdeckt</b>') : ''}${R.traegtKopf(z, u) ? ' · <b>trägt den Sprengkopf</b>' : ''}${u.schock ? ` · <b class="warnung">Moralschock −${R.SCHOCK.abzug} %</b>` : ''}${m} · LP ${u.lp} · ${kampf} · Panzerung ${t.panzerung}${rest === null ? '' : ` · <b>Treibstoff ${rest} von ${R.TREIBSTOFF}</b>`}`;
 };
 
 // ---- Zustand für die Anzeige ----
@@ -247,7 +247,7 @@ const wenige = L => { const N = [...L].sort((a, b) => rang(b) - rang(a)), n = N.
 const kopfwarnung = z => { const L = gefaehrdet(z), q = laeuftZuender(z); return L.length ? `<br><b class="warnung">⚠ ${L.length === 1 ? 'Im Umkreis der Zündung steht' : 'Im Umkreis der Zündung stehen'} ${wenige(L)}. ${zuege(q.rest).replace(/^./, c => c.toUpperCase())}.</b>` : ''; };
 
 function kopf(z, text, seite) {
-  $('kopf').hidden = false; $('runde').textContent = `${laeuftZuender(z) ? `Zünder ${z.sprengkopf.rest} · ` : ''}Runde ${z.runde}${z.ziel ? `/${z.ziel.runde}` : ''}${z.beginn === 'wechsel' ? ` · ${SEITE[R.erste(z)].zeichen} beginnt` : ''}${z.ziel?.anzahl ? ` · ${z.ziel.art === 'flut' ? 'Flut' : '★'} ${R.amZiel(z)}/${z.ziel.anzahl}` : ''}${z.ziel?.retten ? ` · ♥ ${R.gerettet(z)}/${z.ziel.retten}` : ''}${p.zustand.wellen?.some(w => w.linie) ? ` · Türme ${R.linie(p.zustand)}` : ''}`;
+  $('kopf').hidden = false; $('runde').textContent = `${laeuftZuender(z) ? `Zünder ${z.sprengkopf.rest} · ` : ''}Runde ${z.runde}${z.ziel ? `/${z.ziel.runde}` : ''}${z.beginn === 'wechsel' ? ` · ${SEITE[R.erste(z)].zeichen} beginnt` : ''}${z.ziel?.anzahl ? ` · ${z.ziel.art === 'flut' ? 'Flut' : '★'} ${R.amZiel(z)}/${z.ziel.anzahl}` : ''}${z.ziel?.retten ? ` · ${R.schiffsziel(z) ? '⚓' : '♥'} ${R.gerettet(z)}/${z.ziel.retten}` : ''}${p.zustand.wellen?.some(w => w.linie) ? ` · Türme ${R.linie(p.zustand)}` : ''}`;
   const t = (z.runde - 1) % 6; $('tage').innerHTML = [0, 1, 2, 3, 4, 5].map(i => { const s = i < 4 ? '☀︎' : '☾'; return i === t ? `<b>${s}</b>` : s; }).join('');
   $('material').textContent = z.gebaeude.some(g => g.art === 'fabrik') && seite ? `${p.schritt === 'zug' && !spielt ? plan().frei : z.material[seite]} M` : '';
   $('lage').textContent = text; $('kopf').style.setProperty('--seite', seite ? `var(--${seite})` : 'var(--akzent)');
@@ -310,7 +310,7 @@ function zeichne() {
     zurueck.disabled = false;
   } else if (f?.freund) {
     gruppen.push({ felder: [f], farbe: GRUEN }, { felder: schussfelder(f), farbe: GRUEN, staerke: .15 });
-    fuss(`${einheitText(f)}<br>Entscheidet selbst. Ihr Befehl für diese Phase steht schon fest.`, [zurueck, ende], f);
+    fuss(`${einheitText(f)}<br>${f.verlassen ? 'Niemand ist an Bord. Stell einen Kundschafter- oder Sturmtrupp auf das Land direkt daneben, dann gehört das Schiff dir.' : 'Entscheidet selbst. Ihr Befehl für diese Phase steht schon fest.'}`, [zurueck, ende], f);
   } else if (f) {
     gruppen.push({ felder: [f], farbe: ROT });
     if (zugPhase) gruppen.push({ felder: schussfelder(f), farbe: ROT, staerke: .22 }); else gruppen.push({ felder: R.erreichbar(z, f.id), farbe: '#e8e0d0', staerke: .2 });
@@ -525,6 +525,7 @@ function bericht() {
     else if (e.art === 'gewachsen') L.push(`${n(e.id)} wächst: ${RAENGE[e.rang]}`);
     else if (e.art === 'getrieben') L.push(`${SEITE[e.seite ?? 'B'].zeichen} Neuer Trieb: ${D.einheiten[e.typ].name}`);
     else if (e.art === 'verstaerkung') L.push(`<b>${SEITE[e.seite].zeichen} Verstärkung trifft ein: ${e.einheiten.length} Einheiten</b>`);
+    else if (e.art === 'bemannt') L.push(`<b>${D.einheiten[e.typ].name} bemannt</b>: Das Schiff gehört jetzt dir`);
     else if (e.art === 'uebergelaufen') L.push(`<b>${n(e.id)} läuft zu ${e.seite === augen() ? 'uns' : 'den Menschen'} über</b>`);
     else if (e.art === 'fund') L.push(`<b>${n(e.id)} sichert einen Fund</b>`);
     else if (e.art === 'einschlag') L.push(`<b>Orbitalschlag: ${e.treffer.length ? `${e.treffer.length} ${e.treffer.length === 1 ? 'Einheit' : 'Einheiten'} getroffen` : 'niemand getroffen'}</b>`);
@@ -556,7 +557,7 @@ async function wiederhole(live = false) {
     bewegt: () => `${n(e.id)} bewegt sich`, hinterhalt: () => `${n(e.id)} stößt ${vorher.nebel ? 'im Nebel auf einen Gegner' : 'auf ein getauchtes Boot'}`, verhindert: () => `${n(e.id)} kommt nicht zu ihrem Befehl`, mine: () => `${n(e.id)} gerät auf eine Mine: −${e.schaden} LP`, vermint: () => `${n(e.id)} legt eine Mine`, gesperrt: () => `${n(e.id)} baut eine Panzersperre`, geraeumt: () => `${n(e.id)} räumt eine ${e.sperre ? 'Panzersperre' : 'Mine'}`, verschwunden: () => `${n(e.id)} ${D.einheiten[bekannt.find(u => u.id === e.id)?.typ]?.taucht ? 'taucht ab' : 'verschwindet im Nebel'}`, angriff: () => `${n(e.id)} ${e.gezielt ? 'trifft' : 'schießt aus der Lauer auf'} ${n(e.ziel)}: −${e.schaden} LP`,
     ...Object.fromEntries(Object.entries(SONDERSATZ).map(([a, f]) => [a, () => f(e, n)])),
     satellit: () => satSatz(e, n), zerstoert: () => `${D.einheiten[e.typ].name} zerstört${ladung(e, vorher)}`, abgestuerzt: () => `${n(e.id)} stürzt ab: kein Treibstoff mehr`, repariert: () => `${n(e.id)} ${e.auf === undefined ? 'repariert' : 'an Deck repariert'}: +${e.plus} LP`, verseucht: () => `${n(e.id)} leidet im verseuchten Land: −${e.schaden} LP`,
-    befoerdert: () => `${n(e.id)} steigt auf: ${RAENGE[e.rang]}`, eingenommen: () => 'Gebäude eingenommen', fund: () => `${n(e.id)} sichert einen Fund`, flut: () => 'Der Damm bricht!', einschlag: () => 'Orbitalschlag!', entkommen: () => `${n(e.id)} entkommt`, gewachsen: () => `${n(e.id)} wächst mit der Sonne`, verstaerkung: () => `${SEITE[e.seite].name}: Verstärkung trifft ein`, uebergelaufen: () => `${n(e.id)} läuft über`, getrieben: () => `Ein neuer Trieb: ${D.einheiten[e.typ].name}`, geborgen: () => `${n(e.id)} birgt ${e.wert} Material`, gebaut: () => `${D.einheiten[e.typ].name} gebaut`, eingestiegen: () => `${n(e.id)} steigt ein`, bau_blockiert: () => R.gebaeudeAuf(vorher, e.x, e.y)?.bau ? 'Die Sondereinheit wartet, bis das Feld frei ist' : `${R.gebaeudeAuf(vorher, e.x, e.y)?.art === 'hafen' ? 'Der Hafen' : 'Die Fabrik'} ist besetzt, es wird nichts gebaut`, ausgestiegen: () => `${n(e.id)} steigt aus`,
+    befoerdert: () => `${n(e.id)} steigt auf: ${RAENGE[e.rang]}`, eingenommen: () => 'Gebäude eingenommen', fund: () => `${n(e.id)} sichert einen Fund`, flut: () => 'Der Damm bricht!', einschlag: () => 'Orbitalschlag!', entkommen: () => `${n(e.id)} entkommt`, gewachsen: () => `${n(e.id)} wächst mit der Sonne`, verstaerkung: () => `${SEITE[e.seite].name}: Verstärkung trifft ein`, uebergelaufen: () => `${n(e.id)} läuft über`, bemannt: () => (e.von ? `${n(e.von)} geht an Bord` : 'Ein Schiff ist bemannt'), getrieben: () => `Ein neuer Trieb: ${D.einheiten[e.typ].name}`, geborgen: () => `${n(e.id)} birgt ${e.wert} Material`, gebaut: () => `${D.einheiten[e.typ].name} gebaut`, eingestiegen: () => `${n(e.id)} steigt ein`, bau_blockiert: () => R.gebaeudeAuf(vorher, e.x, e.y)?.bau ? 'Die Sondereinheit wartet, bis das Feld frei ist' : `${R.gebaeudeAuf(vorher, e.x, e.y)?.art === 'hafen' ? 'Der Hafen' : 'Die Fabrik'} ist besetzt, es wird nichts gebaut`, ausgestiegen: () => `${n(e.id)} steigt aus`,
   })[e.art]?.();
   let blitz = null; await stelle(vorher); // nach einer Zündung steht sonst schon der Krater da
   if (!ereignisse.length) { $('info').innerHTML = '<b>Zuschauen</b><br>In dieser Phase ist nichts passiert.'; await new Promise(r => setTimeout(r, 1200)); }
@@ -585,7 +586,7 @@ function details(name, { u = null, zurueck = null } = {}) {
   const schliesse = () => { vitrine.weg(); ansicht?.halte(false); };
   const zeig = d => () => { schliesse(); details(alle[(alle.indexOf(name) + d + alle.length) % alle.length], { zurueck }); };
   const r = u ? rang(u) : 0, ep = u?.ep ?? 0;
-  blatt(`<canvas id="vitrine" aria-label="${t.name}, mit dem Finger drehbar"></canvas><h2>${SEITE[s].zeichen} ${u ? voll(u) : t.name}</h2>${t.probe ? `<p><b>Probe:</b> Gibt es nur auf der Probekarte „${t.sonder ? 'Kronwerk' : 'Inselmeer'}“. Die Werte sind noch nicht endgültig.</p>` : ''}<p>${t.text}</p>${u ? `<p><b>${RAENGE[r]}</b>${r ? ` (+${bonus(u)} % Angriff und Verteidigung)` : ''} · ${abschuesse(u)}${u.missionen ? ` · ${u.missionen} Missionen überlebt` : ''}</p>` : ''}${technikVon(u).map(k => `<p>★ <b>${k.name}</b>: ${k.text}</p>`).join('')}<dl>
+  blatt(`<canvas id="vitrine" aria-label="${t.name}, mit dem Finger drehbar"></canvas><h2>${SEITE[s].zeichen} ${u ? voll(u) : t.name}</h2>${t.probe ? `<p><b>Probe:</b> Gibt es nur ${t.sonder ? 'auf der Probekarte „Kronwerk“' : 'in Akt 4 und auf der Probekarte „Inselmeer“'}. Die Werte sind noch nicht endgültig.</p>` : ''}<p>${t.text}</p>${u ? `<p><b>${RAENGE[r]}</b>${r ? ` (+${bonus(u)} % Angriff und Verteidigung)` : ''} · ${abschuesse(u)}${u.missionen ? ` · ${u.missionen} Missionen überlebt` : ''}</p>` : ''}${technikVon(u).map(k => `<p>★ <b>${k.name}</b>: ${k.text}</p>`).join('')}<dl>
 ${u ? balken('Erfahrung', r === 4 ? 1 : ep - SCHWELLEN[r], r === 4 ? 1 : SCHWELLEN[r + 1] - SCHWELLEN[r], r === 4 ? `${ep}, höchster Rang` : `${ep} von ${SCHWELLEN[r + 1]} bis ${RAENGE[r + 1]}`) : ''}${u ? balken('Zustand', u.lp, 100, `${u.lp} von 100 LP`) : ''}${balken('Gegen Boden', t.boden, 75, t.boden || 'keine')}${balken('Gegen Luft', t.luft, 65, t.luft || 'keine')}${t.see ? balken('Gegen Schiffe', t.see, 75) : ''}${u && meine(u) && R.treibstoff(p.zustand, u) !== null ? balken('Treibstoff', R.treibstoff(p.zustand, u), R.TREIBSTOFF, `${R.treibstoff(p.zustand, u)} von ${R.TREIBSTOFF} Runden`) : ''}${balken('Panzerung', t.panzerung, 65)}${balken('Bewegung', t.bewegung, 8, `${t.bewegung}, ${ANTRIEB[t.antrieb]}`)}${balken('Reichweite', b, 7, b ? (a === b ? `${a} Feld` : `${a} bis ${b} Felder`) : 'keine')}</dl>
 ${kann.length ? `<ul>${kann.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}<h3>Bewegungskosten je Feld</h3><ul class="wege">${wege}</ul>`, [], { seite: s });
   const reihe = document.createElement('div'); reihe.className = 'reihe unten';
@@ -628,7 +629,7 @@ const hilfetext = () => `<h2>So geht Battle</h2><ul>
 <li><b>Forschung.</b> In der Kampagne bringt jedes Labor (L), das du am Ende hältst, ein Projekt. Projekte verbessern Einheiten oder schalten neue frei: Pioniere, Sturmtrupp, Haubitze und Minen gibt es dort erst nach der Forschung. Eliten bekommen ab Akt 2 eine Spezialität, die du auswählst, Legenden eine zweite.</li>
 <li><b>Pflanzen</b> sind bei Tag stark und heilen sich, nachts schlafen sie. Auf Wüste und Gebirge sind sie schwach.</li>
 <li><b>Sieg.</b> Bring einen Kundschaftertrupp, eine Spinnendrohne oder einen anderen Einnehmer ins feindliche Hauptquartier (HQ), oder zerstöre alles. Nach Runde ${RUNDEN_MAX} wird gezählt.</li>
-<li><b>Probe: Inselmeer.</b> Nur auf dieser Karte gibt es Schiffe und tiefes Meer. Die nächsten fünf Punkte gelten nur dort.</li>
+<li><b>Auf dem Meer.</b> Schiffe und tiefes Meer gibt es in Akt 4 und auf der Probekarte „Inselmeer“. Die nächsten fünf Punkte gelten nur dort.</li>
 <li><b>Schiffe.</b> Du baust sie im Hafen. Das Landungsboot nimmt eine Bodeneinheit mit, auch einen Panzer: Fahr das Boot auf den Strand oder ins flache Wasser direkt daneben, zieh die Einheit vom Strand darauf und setz sie ab der nächsten Runde an einem anderen Strand ab. Zerstörer und Jagdkreuzer treffen Schiffe, Flieger und Ziele nah am Ufer. Kanonenboot und Schwimmdrohne sind billiger und beschießen vor allem die Küste.</li>
 <li><b>U-Boote (≈).</b> U-Boot und Tauchdrohne fahren getaucht. Der Gegner sieht sie nur direkt neben sich, neben seinem Hafen oder ${D.einheiten.zerstoerer.ortet} Felder um einen Zerstörer oder Jagdkreuzer. Hat ein Boot geschossen, auch beim Lauern, bleibt es für den nächsten Kampf entdeckt, auch wenn es wegfährt. Das Zeichen ≈ heißt: Dein Boot ist getaucht. Voll treffen nur Zerstörer und Jagdkreuzer, alle anderen halb. Stell deshalb immer einen davon neben deinen Träger.</li>
 <li><b>Abfangjäger und Bomber.</b> Abfangjäger und Abfangdrohne holen andere Flieger vom Himmel. Bomber und Bombendrohne treffen Schiffe und Bodentruppen hart, können sich gegen Flieger aber nicht wehren. Alle vier starten in der Fabrik oder vom Träger.</li>
@@ -776,7 +777,7 @@ async function aktualisiere() {
 }
 
 /** Jeder Akt hat sein eigenes Stück, Einzel- und Fernpartien bleiben ohne Musik. */
-const stueck = () => (p?.kampagne ? `mission${mission(p.kampagne.mission).akt + 1}` : false);
+const stueck = () => (p?.kampagne ? STUECKE[mission(p.kampagne.mission).akt] : false);
 async function buehne() {
   musik(stueck());
   if (kartenart(p.zustand) !== ansichtKarte) { blatt('<h2>Karte wird aufgebaut …</h2>', []); await new Promise(r => setTimeout(r, 30)); }
@@ -871,7 +872,7 @@ function kampagne(frisch = null) {
     knopf('Als Datei sichern', () => gibDatei(roh, 'Kampagne')), knopf('Neu beginnen', () => { try { localStorage.setItem(KAMPAGNE + '.defekt', roh); localStorage.removeItem(KAMPAGNE); } catch { return meldung('Nicht gespeichert', 'Der Browser hat keinen Platz mehr. Sichere den Stand zuerst als Datei.', () => kampagne()); } kampagne(); }), knopf('Zurück', start, { haupt: true })]);
   if (!k) {
     if (!navigator.connection?.saveData) bereite('intro'); // langer Film: lädt schon, während der Spieler die Stärke wählt
-    blatt(`<h2>Kampagne</h2><p>Vier Akte, von der ersten Erkundung bis zur letzten Schlacht. Wer überlebt, sammelt Erfahrung und kommt in die nächste mit. Wer fällt, ist verloren.</p><p>Wie stark soll der Gegner sein?</p><div class="karten" id="wahlen"></div>`, [...(alleFilme || liste(JE).length ? [knopf('Filme ansehen', filmliste)] : []), knopf('Zurück', start, { haupt: true })]);
+    blatt(`<h2>Kampagne</h2><p>Fünf Akte, von der ersten Erkundung bis zur letzten Schlacht. Wer überlebt, sammelt Erfahrung und kommt in die nächste mit. Wer fällt, ist verloren.</p><p>Wie stark soll der Gegner sein?</p><div class="karten" id="wahlen"></div>`, [...(alleFilme || liste(JE).length ? [knopf('Filme ansehen', filmliste)] : []), knopf('Zurück', start, { haupt: true })]);
     return auswahl('wahlen', [['Leicht', 'Für die Geschichte.', 'leicht'], ['Mittel', 'Verzeiht wenige Fehler.', 'mittel'], ['Schwer', 'Denkt voraus.', 'schwer']].map(([t, x, stufe]) => [t, x, () => {
       const n = { erledigt: [], stufe, stand: neueKampagne('A'), bilanz: {} }; try { localStorage.removeItem(EINSATZ); } catch { /* dann gibt es auch keinen */ } merke(n); speichereGesehen([]); film('intro', () => kampagne());
     }]));

@@ -36,8 +36,8 @@ Die ganze Geschichte mit mehr Bildern steht im Blogpost
 ## Was drin ist
 
 Stand: Probefassung mit drei Karten, 27 Einheiten, Nebel des Krieges, Stellungen, Satelliten, Fabriken, Bergwerken, Transport und der Kampagne auf einer Weltkarte:
-Akt 1 bis 4 (20 Pflichtmissionen und 13 Nebenkämpfe, Erfahrung, Forschung, Pflanzenwesen erst als Gegner, dann als Verbündete).
-Noch nicht drin: Marine, spielbare Pflanzenwesen, Live-Partien über einen Server.
+Akt 1 bis 5 (26 Pflichtmissionen und 16 Nebenkämpfe, Erfahrung, Forschung, Pflanzenwesen erst als Gegner, dann als Verbündete).
+Noch nicht drin: spielbare Pflanzenwesen, Live-Partien über einen Server.
 
 | | |
 |---|---|
