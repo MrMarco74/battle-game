@@ -3,8 +3,6 @@ import { macheRegeln, RUNDEN_MAX } from '../regeln/regeln.js';
 import { rang, bonus, RAENGE, SCHWELLEN, JE_RANG, nameVon, VETERAN } from '../regeln/erfahrung.js';
 import { macheBot } from '../regeln/bot.js';
 import { abstand } from '../regeln/hex.js';
-import { macheAnsicht } from '../ansicht/karte.js';
-import { macheVitrine } from '../ansicht/vitrine.js';
 import { STILE, ladeStil } from '../ansicht/stile/verzeichnis.js';
 import { macheAuswahl, ZURUECK } from './grafikstil.js';
 import { spiele as ton, tonAn, schalteTon, testeTon, musik, musikText, beiMusik, schalteMusik } from './ton.js';
@@ -653,9 +651,13 @@ const schalteGross = () => { try { localStorage.setItem(GROSS, grossAn() ? 'aus'
 // Grafikstil: eigene Wahl je Gerät. Er steht ab dem Laden fest, ein Wechsel lädt die Seite neu und kehrt in die laufende Partie zurück.
 const speicher = art => { try { return window[art]; } catch { return null; } };
 const stile = macheAuswahl({ stile: STILE, adresse: location.search, lager: speicher('localStorage'), handy: matchMedia('(pointer:coarse)').matches });
-let macheStil = null, spar = false;
+let macheStil = null, spar = false, macheAnsicht = null, macheVitrine = null;
+// Die 3D-Ansicht samt three.js lädt nur, wenn der Stil keine eigene Karte mitbringt. Sonst sofort, neben dem Stil her.
+const hole3d = async () => { const [k, v] = await Promise.all([import('../ansicht/karte.js'), import('../ansicht/vitrine.js')]); macheAnsicht = k.macheAnsicht; macheVitrine = v.macheVitrine; };
+const laedt3d = stile.aktuell().ohne3d ? null : hole3d(); laedt3d?.catch(() => { /* zieheAn meldet es */ });
 async function zieheAn() {
   try { macheStil = await ladeStil(stile.aktuell().kennung); spar = macheStil !== null && stile.spar(); } catch (e) { console.warn('Grafikstil lädt nicht, weiter mit Standard', e); }
+  if (laedt3d) await laedt3d; else if (!macheStil?.ansicht) await hole3d();
 }
 function wechsle(kennung, sparsam, zurueck, imSpiel) {
   if (imSpiel) { sichere(); if (speicherfehler) return meldung('Nicht gewechselt', 'Dieser Browser speichert nichts, deine Partie ginge beim Wechsel verloren.', zurueck); }

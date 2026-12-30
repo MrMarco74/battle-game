@@ -38,3 +38,7 @@ test('Retro 2D: jede Einheit steht in der Gegenüberstellung, Schrittbilder sind
 test('Retro 2D: je 20 Lebenspunkte eine Figur, wer lebt, zeigt mindestens eine', () => {
   assert.deepEqual([100, 81, 80, 21, 20, 1, 0, -5].map(l => figuren(l)), [5, 5, 4, 2, 1, 1, 0, 0]); assert.deepEqual([300, 1, 0].map(l => figuren(l, true)), [1, 1, 0]);
 });
+test('Retro 2D lädt kein three.js: weder app.js noch der Stil binden die 3D-Ansicht fest ein', () => {
+  const gesehen = new Set(), geh = p => { if (gesehen.has(p)) return; gesehen.add(p); for (const [, ziel] of readFileSync(ort(p), 'utf8').matchAll(/^import\s[^;]*?from '([^']+)'/gm)) { assert.notEqual(ziel, 'three', p); geh(new URL(ziel, 'file:///' + p).pathname.slice(1)); } };
+  geh('app/app.js'); geh('ansicht/stile/retro.js'); assert.ok(gesehen.has('ansicht/stile/retro/duell.js') && !gesehen.has('ansicht/karte.js'));
+});

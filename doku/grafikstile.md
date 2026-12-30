@@ -259,6 +259,7 @@ Für Zeitmessungen taugt das Werkzeug nicht, die gehören auf ein echtes Gerät.
 
 `retro` ist der einzige Stil ohne 3D. `macheStil` liefert hier `null` und trägt stattdessen zwei Bauteile: `macheStil.ansicht`
 ersetzt `macheAnsicht`, `macheStil.vitrine` ersetzt `macheVitrine`. `app/app.js` fragt nur an diesen beiden Stellen danach.
+`ohne3d: true` im Verzeichnis sorgt dafür, dass `karte.js`, `vitrine.js` und three.js gar nicht erst laden. Scheitert der Stil, kommen sie nach.
 Beide erfüllen dieselbe Schnittstelle wie das 3D-Gegenstück (`zeige`, `nebel`, `markiere`, `spiele`, `blicke`, `punkt` …).
 
 | Datei in `ansicht/stile/retro/` | Aufgabe |
