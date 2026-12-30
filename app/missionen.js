@@ -352,7 +352,7 @@ export const MISSIONEN = [
     sieg: ['Im Laderaum standen Kisten, in Wachstuch eingeschlagen, trocken wie am ersten Tag. Werkzeug, Pläne, und eine voller Kinderbücher.',
       'Der Ingenieur hat die Pläne genommen. Um die Bücher gab es Streit, zum ersten Mal seit Wochen.'],
     niederlage: 'Die Boote sind nicht zurückgekommen. Zwischen den Klippen fahren sie weiter ihre Runde, immer dieselbe.' },
-  { akt: 3, datei: 's6', name: 'Die Landung', auftrag: 'Lande am Strand der großen Insel und nimm mit einem Einnehmer das HQ der Strandfestung ein. Du hast 40 Runden.',
+  { akt: 3, datei: 's6', name: 'Die Landung', auftrag: 'Lande am Strand der großen Insel und nimm mit einem Einnehmer das HQ der Strandfestung ein. Du hast 50 Runden.',
     neu: ['<b>Der Strand.</b> Bunker, Sperren und Minen liegen direkt dahinter. Ein Felsen teilt ihn in zwei Hälften: Greif eine an, nicht beide.', '<b>Erst das Meer, dann der Himmel, dann der Sand.</b> Räum die Schiffe weg, bevor die Boote losfahren. Bomber und Kanonenboote nehmen danach die Stellungen am Ufer unter Feuer.', '<b>Nachschub.</b> In den Runden 9 und 16 kommen weitere Maschinen aus dem Hinterland.'],
     vor: ['Die große Insel ist keine Insel mehr, wenn man davorliegt. Sie hört links nicht auf und rechts auch nicht.',
       'Hinter dem Strand brennt das Licht, das wir seit dem Damm sehen. Zum ersten Mal kann man die einzelnen Lampen zählen.',

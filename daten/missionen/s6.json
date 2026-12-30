@@ -11,7 +11,7 @@
     {"seite": "B", "runde": 16, "einheiten": [{"typ": "roboter", "x": 13, "y": 1}, {"typ": "jaeger", "x": 3, "y": 1}, {"typ": "abfangdrohne", "x": 7, "y": 0}]}
   ],
   "gesperrt": {"A": [], "B": []},
-  "ziel": {"art": "hq", "seite": "A", "runde": 40},
+  "ziel": {"art": "hq", "seite": "A", "runde": 50},
   "bunker": [
     {"x": 5, "y": 5, "seite": "B"},
     {"x": 12, "y": 5, "seite": "B"}
