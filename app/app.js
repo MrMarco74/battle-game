@@ -10,7 +10,7 @@ import { VERSION } from './version.js';
 import { VORSATZ } from './vorsatz.js';
 import * as pwa from './pwa.js';
 import { PLAETZE, mangel, kampagneGut, packe, entpacke } from './staende.js';
-import { belohne, erforschbar, spezialitaeten, FUNDE, neueKampagne, stelleAuf, nachMission, nachSprengkopf, nachVerlust, forsche, spezialisiere } from '../regeln/kampagne.js';
+import { belohne, erforschbar, spezialitaeten, FUNDE, neueKampagne, stelleAuf, nachMission, fuerStufe, nachSprengkopf, nachVerlust, forsche, spezialisiere } from '../regeln/kampagne.js';
 import { macheFernspiel } from './fernspiel.js';
 import { AKTE, MISSIONEN, FILME, FUNDTEXT, folgeVon } from './missionen.js';
 import { hebeAn, erledigt, naechste, lage, bilanzVon, nachSieg, nachZuendung, SPRENGKOPF } from './fortschritt.js';
@@ -875,7 +875,7 @@ function besprechung(k, name) {
   if (einmal(scheu ? m.scheu.film : m.film, () => besprechung(k, name))) return;
   const folge = folgeVon(m, k), vor = [...(folge ? [folge.vor] : []), ...m.vor, ...(scheu ? [m.scheu.text] : [])];
   erzaehle(`<h2>${m.name}</h2>${absaetze(vor)}<p><b>Auftrag:</b> ${m.auftrag}</p>${m.warnung ? `<p class="ansage">${m.warnung}</p>` : ''}${neues({ neu: folge?.neu || m.neu ? [...(folge?.neu ? [folge.neu] : []), ...(m.neu ?? [])] : null })}`, [knopf('Los geht’s', () => sicher(async () => {
-    const karte = nachSprengkopf(await hole(`daten/missionen/${m.datei}.json`), k.sprengkopf), { zustand, reserve } = stelleAuf(k.stand, R.neuePartie(karte, m.datei), karte, D.technik);
+    const karte = nachSprengkopf(fuerStufe(await hole(`daten/missionen/${m.datei}.json`), k.stufe), k.sprengkopf), { zustand, reserve } = stelleAuf(k.stand, R.neuePartie(karte, m.datei), karte, D.technik);
     p = { bot: { seite: 'B', stufe: k.stufe, saat: Date.now() % 1000003 }, kampagne: { ...k, mission: name, reserve }, zustand, schritt: 'zug', zuege: [], angriffe: [], letzte: null };
     merke(k); wahl = ziel = fremd = null; sichere(); await buehne();
   }), { haupt: true }), knopf('Zurück', () => kampagne())]);

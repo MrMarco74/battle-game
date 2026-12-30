@@ -2,10 +2,12 @@
 // immer den gleichen Plan. Der Bot bekommt nur die offene Stellung, nie den verdeckten Plan der Gegenseite.
 import { nachbarn, abstand } from './hex.js';
 
+// kopf: wie die Seite ohne Uhr mit dem Sprengkopf umgeht. trupp: so viele Kämpfer decken ihn, wenn er liegt, jagd: so weit verfolgt er einen fremden Wagen,
+// vorsicht: Ab so viel erwartetem Verlust (Anteil am Wagenwert) hebt er ihn nicht auf.
 export const STUFEN = {
   leicht: { rauschen: 90, gefahr: 0.15, deckung: 0, auslassen: 25, hqSchutz: false, klugBauen: false, rueckzug: false },
   mittel: { rauschen: 12, gefahr: 0.7, deckung: 0.5, auslassen: 0, hqSchutz: true, klugBauen: true, rueckzug: true },
-  schwer: { rauschen: 4, gefahr: 0.7, deckung: 0.5, auslassen: 0, hqSchutz: true, klugBauen: true, rueckzug: true, vorausschau: true },
+  schwer: { rauschen: 4, gefahr: 0.7, deckung: 0.5, auslassen: 0, hqSchutz: true, klugBauen: true, rueckzug: true, vorausschau: true, kopf: { trupp: 10, jagd: 20, vorsicht: 0.7 } },
 };
 const gegner = s => (s === 'A' ? 'B' : 'A');
 const GEBAEUDEWERT = { hq: 2000, fabrik: 450, mine: 500, labor: 400, damm: 700, bunker: 60, zentrum: 420, hafen: 420, ruestungswerk: 600, kernschmiede: 600, mutterbaum: 600 };
@@ -83,7 +85,8 @@ export function macheBot(D, R) {
    * Aufträge am Sprengkopf. Führt aus, was sofort geht, und gibt zurück, wer wohin soll:
    * { ziel: Map id → { x, y, halt }, abzug(u, f): was es kostet, dort zu stehen, fremd, brauche }
    */
-  function kopfplan({ z, S, s, jetzt, befiehl, wege, frei, fertig, vermutet, w }) {
+  function kopfplan({ z, S, s, jetzt, befiehl, wege, frei, fertig, feinde, vermutet, w }) {
+    const K = z.ziel?.seite !== s ? S.kopf : null; // Wer keine Uhr gegen sich hat, muss nichts übereilen
     const q = z.sprengkopf, g = gegner(s), ziel = new Map(), radius = R.SPRENGKOPF.radius, brauche = [];
     const festung = R.sprengziel(z, s), kann = u => !fertig.has(u.id) && !(S.auslassen && w(100) < S.auslassen);
     const mach = (u, art) => { befiehl({ art, id: u.id }); fertig.add(u.id); };
@@ -126,7 +129,7 @@ export function macheBot(D, R) {
       return { ziel, brauche, fremd: festung, abzug: (u, f) => (u.id === traeger.id && kampf.length ? 60 * Math.max(0, front + 1 - wege(u, f.x, f.y, festung)) : 0) };
     }
     if (traeger) { // Der Gegner fährt ihn weg: hinterher
-      for (const u of kampf) if (wege(u, u.x, u.y, traeger) <= 12) ziel.set(u.id, { x: traeger.x, y: traeger.y, halt: Math.max(1, T(u).reichweite[1]), lp: traeger.lp });
+      for (const u of kampf) if (wege(u, u.x, u.y, traeger) <= (K?.jagd ?? 12)) ziel.set(u.id, { x: traeger.x, y: traeger.y, halt: Math.max(1, T(u).reichweite[1]), lp: traeger.lp });
       return { ziel, brauche, fremd: null, abzug: () => 0 };
     }
     if (!hier) return { ziel, brauche, fremd: festung, abzug: () => 0 };
@@ -139,14 +142,14 @@ export function macheBot(D, R) {
       if (!L.length) brauche.push('schaerft');
       for (const u of nahe(kampf, hier).slice(0, 5)) if (abstand(u.x, u.y, q.x, q.y) > 3) ziel.set(u.id, { ...wache, halt: 2 });
     } else if (festung) {
-      const L = nahe(wagen, hier), eins = !stoert && L.find(u => R.kannAufnehmen(jetzt, u.id) && kann(u));
+      const L = nahe(wagen, hier), eins = !stoert && L.find(u => R.kannAufnehmen(jetzt, u.id) && !(K && gefahr(jetzt, u, u.x, u.y, feinde) >= wert(u) * K.vorsicht) && kann(u));
       if (eins) mach(eins, 'aufnehmen');
       else if (L[0]) ziel.set(L[0].id, wache);
       if (!L.length) brauche.push('schleppt');
       const t = nahe(techniker.filter(u => u !== L[0]), hier)[0]; if (t) ziel.set(t.id, { ...wache, halt: 2 });
       if (!techniker.length) brauche.push('schaerft');
       // Liegt er in Feindesnähe, muss erst jemand hin, der schießen kann
-      for (const u of nahe(kampf, hier).slice(0, 4)) if (wege(u, u.x, u.y, hier) > 4) ziel.set(u.id, { ...wache, halt: 3 });
+      for (const u of nahe(kampf, hier).slice(0, K?.trupp ?? 4)) if (wege(u, u.x, u.y, hier) > 4) ziel.set(u.id, { ...wache, halt: 3 });
     }
     return { ziel, brauche, fremd: s === 'A' ? festung : null, abzug: () => 0 };
   }
@@ -218,7 +221,7 @@ export function macheBot(D, R) {
       if (wer) { if (wer !== da) befiehl({ art: 'zug', id: wer.id, x: baustelle.x, y: baustelle.y }); fertig.add(wer.id); }
     }
     // Der Sprengkopf geht vor. Eine Festung ohne ihn anzulaufen, bringt nichts.
-    const kopf = z.sprengkopf && !z.sprengkopf.gezuendet && !S.freund ? kopfplan({ z, S, s, jetzt, befiehl, wege, frei, fertig, vermutet, w }) : null;
+    const kopf = z.sprengkopf && !z.sprengkopf.gezuendet && !S.freund ? kopfplan({ z, S, s, jetzt, befiehl, wege, frei, fertig, feinde, vermutet, w }) : null;
     // Wer an eine Uhr gebunden ist, darf gegen Ende nicht mehr zaudern: Weg, Absetzen, Arbeit und Zünder brauchen ihre Runden.
     const eile = kopf && z.ziel?.seite === s && z.sprengkopf.rest === null ? Math.min(1, Math.max(0.35, (z.ziel.runde - z.runde - 8) / 16)) : 1;
     if (kopf && !z.gebaeude.some(g => g.art === 'hq' && g.seite !== s)) fremdes = kopf.fremd ?? eigenes ?? R.sprengziel(z, s);
