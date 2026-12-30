@@ -7,7 +7,7 @@
   "technik": {"B": ["zielrechner", "haertung"]},
   "material": {"A": 600, "B": 0},
   "gesperrt": {"A": ["uboot"], "B": ["tauchdrohne"]},
-  "ziel": {"art": "hq", "seite": "A", "runde": 40},
+  "ziel": {"art": "hq", "seite": "A", "runde": 48},
   "gelaende": [
     "MMMMMMMMMMM~GWG~",
     "MMMMMMMMM~~AEEEA",
@@ -77,7 +77,6 @@
     {"typ": "schwimmdrohne", "seite": "B", "x": 7, "y": 9},
     {"typ": "schwimmdrohne", "seite": "B", "x": 5, "y": 9},
     {"typ": "abfangdrohne", "seite": "B", "x": 13, "y": 3},
-    {"typ": "drohne", "seite": "B", "x": 11, "y": 2},
-    {"typ": "roboter", "seite": "B", "x": 14, "y": 3}
+    {"typ": "drohne", "seite": "B", "x": 11, "y": 2}
   ]
 }

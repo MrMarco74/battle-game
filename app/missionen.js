@@ -325,7 +325,7 @@ export const MISSIONEN = [
     sieg: ['Die Treppe hat zweihundertzwölf Stufen. Oben stand ein Stuhl mit Blick aufs Meer, und die Lehne war ganz blank gesessen.',
       'Das Radar gehört jetzt uns. Die Lampe haben wir angelassen.'],
     niederlage: 'Wir haben den Felsen nicht erreicht. Das Licht geht weiter an und aus, und bei jedem Mal sieht man uns kürzer.' },
-  { akt: 3, datei: 's4', name: 'Die Inselkette', auftrag: 'Nimm mit einem Einnehmer das feindliche HQ auf der Insel im Nordosten ein. Du hast 40 Runden.',
+  { akt: 3, datei: 's4', name: 'Die Inselkette', auftrag: 'Nimm mit einem Einnehmer das feindliche HQ auf der Insel im Nordosten ein. Du hast 48 Runden.',
     neu: ['<b>Flugplätze.</b> Die Fabriken (F) auf den Inseln haben kurze Startbahnen. Wer eine einnimmt, baut dort Flieger, ein ganzes Stück näher am Ziel.', '<b>Abfangjäger.</b> Er holt alles vom Himmel, was fliegt. Gegen Schiffe und Wagen taugt er kaum.', '<b>Bomber.</b> Er trifft Schiffe und Bodentruppen hart und kann sich gegen Flieger nicht wehren. Schick ihn nie ohne Abfangjäger.', '<b>Von Insel zu Insel.</b> Du musst nicht jede einnehmen. Die im Westen darfst du auch auslassen.'],
     vor: ['Fünf Inseln, wie Trittsteine. Auf dreien stehen Hallen, und vor den Hallen ist der Sand auffallend gerade.',
       '„Startbahnen“, sagt der Ingenieur. Er sagt es so, wie andere Leute Geburtstag sagen.',

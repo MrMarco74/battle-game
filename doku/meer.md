@@ -73,10 +73,10 @@ Zwei neue Einheiten auf einmal gibt es nur, wo sie zusammengehören.
 | `t1` | Die Bohrinsel (neben, ab `s2`) | Plattform 14 Runden halten; Lohn 250 Material | Frachtpontons |
 | `s3` | Der Träger | verlassenes Schiff bemannen und aufs Meer bringen, 32 Runden | Träger |
 | `t2` | Der Leuchtturm (neben, ab `s3`) | zwei Bodeneinheiten zum Turm, 26 Runden; Lohn Maschinenaugen | Radar (Kontrollzentrum) |
-| `s4` | Die Inselkette | HQ auf der letzten von fünf Inseln, 40 Runden | Flugplätze (Fabriken), Abfangjäger, Bomber |
+| `s4` | Die Inselkette | HQ auf der letzten von fünf Inseln, 48 Runden | Flugplätze (Fabriken), Abfangjäger, Bomber |
 | `s5` | Unter Wasser | Träger 15 Runden schützen | Tauchdrohnen, Zerstörer als Ortung |
 | `t3` | Das Wrack (neben, ab `s5`) | ein Trupp zum Wrack, 24 Runden; Lohn ein Forschungsprojekt | eigene U-Boote |
-| `s6` | Die Landung | HQ der Strandfestung, 40 Runden | alles zusammen |
+| `s6` | Die Landung | HQ der Strandfestung, 50 Runden | alles zusammen |
 
 ### Regeln dazu
 
@@ -97,7 +97,7 @@ Alle Kennungen sind geblieben, ein Stand wird nicht umgeschrieben.
 ### Messung
 
 Computer gegen Computer mit `node werkzeuge/turnier.mjs <Partien> <Stufe Spieler> <Stufe Gegner> <Mission>`. Siege Spieler : Maschinen, je 12 Partien,
-bei `s6` und `t3` Mittel gegen Mittel je 24.
+bei `s4`, `s6` und `t3` gegen Mittel und Schwer je 24 (Karten vom 31.12.). Die Spalten mit Leicht stammen bei diesen dreien von der Fassung davor.
 
 | Mission | Mittel – Leicht | Mittel – Mittel | Mittel – Schwer | Leicht – Mittel |
 |---|---|---|---|---|
@@ -106,14 +106,32 @@ bei `s6` und `t3` Mittel gegen Mittel je 24.
 | Die Bohrinsel | 12:0 | 12:0 | 11:1 | 1:11 |
 | Der Träger | 12:0 | 12:0 | 6:6 | 12:0 |
 | Der Leuchtturm | 12:0 | 10:2 | 3:9 | 3:9 |
-| Die Inselkette | 12:0 | 9:3 | 6:6 | 0:12 |
+| Die Inselkette | 12:0 | 21:3 | 23:1 | 0:12 |
 | Unter Wasser | 12:0 | 10:2 | 5:7 | 9:3 |
-| Das Wrack | 12:0 | 21:3 | 7:5 | 8:4 |
-| Die Landung | 12:0 | 23:1 | 5:7 | 0:12 |
+| Das Wrack | 12:0 | 20:4 | 15:9 | 8:4 |
+| Die Landung | 12:0 | 24:0 | 16:8 | 0:12 |
 
 Zum Vergleich ältere Missionen, Mittel – Mittel (8 Partien) und Mittel – Schwer (10 Partien): Das Signal 7:1 und 6:4, Das Sprengdepot 7:1 und 3:7,
 Der Damm 6:2 und 6:4, Der Marsch nach Norden 5:3 und 3:7, Die Steuermaschine 6:2 und 2:8. Die Zahlen sagen, wie der Computer spielt, nicht wie schwer es
-für Menschen ist. Das Wrack ist mit fünf Runden im Mittel sehr kurz.
+für Menschen ist.
+
+### Nachbesserung am 31.12.
+
+Je 24 Partien mit denselben Startwerten. Runden: Median aller Partien. Zeit: Niederlagen am Rundenlimit.
+
+| Mission | Gegner | vorher | Runden | Zeit | nachher | Runden | Zeit |
+|---|---|---|---|---|---|---|---|
+| Das Wrack | Mittel | 21:3 | 5 | 2 | 20:4 | 10 | 4 |
+| Das Wrack | Schwer | 14:10 | 9 | 1 | 15:9 | 12 | 9 |
+| Die Inselkette | Mittel | 15:9 | 33 | 7 | 21:3 | 24 | 1 |
+| Die Inselkette | Schwer | 9:15 | 40 | 15 | 23:1 | 25 | 0 |
+| Die Landung | Mittel | 23:1 | 28 | 1 | 24:0 | 28 | 0 |
+| Die Landung | Schwer | 10:14 | 40 | 14 | 16:8 | 44 | 8 |
+
+- **Das Wrack:** Neben dem Ziel sitzt eine Wache, der Spieler hat dafür zwei Trupps mehr und einen Zerstörer. Steht die Wache auf dem Zielfeld selbst, kommt der Computer fast nie hin.
+- **Die Inselkette:** 48 statt 40 Runden, und am feindlichen HQ steht ein Kampfroboter weniger. Das Limit allein half wenig: In 5 von 24 Partien lief der Computer
+  auch in 64 Runden vor dem HQ fest, obwohl er überlegen war. Gegen Schwer ist die Mission für ihn jetzt sehr leicht.
+- **Die Landung:** nur 50 statt 40 Runden. Gegen Schwer endet noch jede dritte Partie am Limit.
 
 ### Offen
 
