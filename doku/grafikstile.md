@@ -22,7 +22,7 @@ verschiedene Stile zeigen. Ohne Stil darf sich an Battle kein Bildpunkt ändern.
 | `app/app.js` | `zieheAn()` lädt den Stil vor der ersten Karte, `stilwahl()` ist die Auswahl, `wechsle()` sichert und lädt neu |
 | `ansicht/stile/verzeichnis.js` | Liste der Stile, lädt Datei und Kleid erst bei Auswahl |
 | `ansicht/stile/<kennung>.js` | der Stil: `export const kleid` und `export function macheStil(werte)` |
-| `ansicht/stile/gemeinsam/` | `geruest` (Zeichnen, Stoffe, Licht), `grund` (Lichtrechnung, Farben, Rauschen, `STRICHE` für gezeichnete Linien), `filter` (dazu `EBENE`: Bildpunkt zurück auf die Karte), `ufer` (Abstand zum Ufer, Rand der Flut), `formen` (Bewuchs), `schrift` (Schilder), `stempel` (Punktmuster), `wirkung` (Rauch, Treffer, `splitter` für fliegende Brocken) |
+| `ansicht/stile/gemeinsam/` | `geruest` (Zeichnen, Stoffe, Licht), `grund` (Lichtrechnung, Farben, Rauschen, `STRICHE` für gezeichnete Linien), `filter` (dazu `EBENE`: Bildpunkt zurück auf die Karte), `ufer` (Abstand zum Ufer, Rand der Flut), `formen` (Bewuchs), `schrift` (Schilder), `stempel` (Punktmuster), `wirkung` (Rauch, Treffer, `splitter` für fliegende Brocken), `tafel` (feste Farbtafel als Nachschlagetabelle), `muster` (kleine Pixelbilder auf dem Boden, Streumuster) |
 | `ansicht/karte.js`, `gegenueber.js`, `vitrine.js` | fragen den Stil an den Einhängepunkten, sonst gilt das gewohnte Aussehen |
 
 Eine Stildatei ändert beim Laden die Lichtrechnung von three.js für die ganze Seite (`tauscheShader`). Deshalb lädt ein Wechsel
@@ -55,16 +55,28 @@ was neben der Karte liegt.
 
 ## Festes Pixelraster
 
-Beispiel `feinpixel.js`. Drei Dinge halten das Raster beim Schieben ruhig:
+Beispiele `feinpixel.js` (fein) und `pixel.js` (grob). Drei Dinge halten das Raster beim Schieben ruhig:
 
 - `raster` im Gerüst zeichnet grob und vergrössert hart, die Kamera rastet dabei auf ganze Rasterpunkte ein. Als Funktion
   `(leinwand, dichte) => kante` richtet es sich nach Bildschirmgrösse und Punktdichte, damit ein Punkt auf dem Handy nicht zu klein wird.
 - `g.anker` zählt die Schritte der Kamera in Rasterpunkten. Streumuster auf dem Bildschirm (Dithering) damit verschieben, dann wandern sie mit.
-- Bodenmuster an der Welt festmachen: `feinpixel/muster.js` hat kleine Pixelbilder (Halme, Steine, Risse) und `must()`, das sie nach
+- Bodenmuster an der Welt festmachen: `gemeinsam/muster.js` macht aus kleinen Zeichnungen in Buchstaben (Halme, Steine, Risse, siehe
+  `pixel/muster.js`) eine Textur. Dazu gehört `must()`, das sie nach
   Entfernung in Zweierstufen setzt. Feine Linien in Rasterpunkten messen (`dFdx`/`dFdy`), nicht in Weltmassen.
 
-Farben erst in Stufen wählen, dann im Filter auf die Tafel legen (`feinpixel/farben.js`). Rauch und Feuer je Rasterpunkt im Shader rechnen,
+Farben erst in Stufen wählen, dann im Filter auf die Tafel legen (`tabelle()` und `TAFEL` aus `gemeinsam/tafel.js`, Farben je
+Stil in `pixel/farben.js`). Rauch und Feuer je Rasterpunkt im Shader rechnen,
 vergrösserte Bilder geben ungleiche Punkte.
+
+Bei groben Punkten reicht das nicht: Die Kanten von Figuren und Bäumen fallen bei jedem Schritt auf andere Punkte und kochen.
+`einrasten: true` im Gerüst **und** in `tauscheShader` rückt jede Einheit, jeden Baum und jede Mauer nur für das Zeichnen auf einen ganzen
+Rasterpunkt. Sie wandern dann als festes Pixelbild mit. Im Zweikampf ist es aus.
+
+Fallen:
+
+- Der Zweikampf klont die Stoffe, dabei geht `onBeforeCompile` verloren. Was dort steht, braucht einen einfachen Stoff aus `std()` oder ein eigenes `clone`.
+- Beim Vergleich versetzter Bilder springen eingerastete Figuren um einen ganzen Punkt. Die blosse Restabweichung fällt dadurch hoch aus,
+  obwohl das Bild ruhig ist. Darum auch vergleichen, ob die Form gleich bleibt, also jeden Ausschnitt mit seiner besten Verschiebung.
 
 ## Was macheStil liefert
 

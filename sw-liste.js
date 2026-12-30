@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29d",
- "stand": "ba918bd267",
+ "stand": "e16399d857",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -49,15 +49,15 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/feinpixel.js",
-   "c8351608842ae2b7044a3c160b81009075710eae0e3f7ab4b8930c27aeeee6c1"
+   "2c1ee11cb9e5e49be57093419520040ff5802d3e7ea33032a00525386e1271f9"
   ],
   [
    "ansicht/stile/feinpixel/farben.js",
-   "66d296d2e202feb7ed199cef664682aa5cbd98ffa0f905af2620fc918dd7789c"
+   "649eb55815b312360a93dd021677f466aef4cac038314c97207cabb36a092b1a"
   ],
   [
    "ansicht/stile/feinpixel/muster.js",
-   "12da9aad6beb077e2361849daf78c4259e88fff55b63ccf3baf889c9681ac34a"
+   "cb636a882c3e63ce99cfe0ed36dc509e1d56f0dda8b54c6787aa76a9b33d15b2"
   ],
   [
    "ansicht/stile/gemeinsam/filter.js",
@@ -69,11 +69,15 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/gemeinsam/geruest.js",
-   "55779164c7f0d2fe881060bae8ef7995f3d6cdf03e0b70205cf3bf70fcb2898f"
+   "9b57854b78e52e08d552519c928ad5d7376ef91a586fcbe527334529e9d43058"
   ],
   [
    "ansicht/stile/gemeinsam/grund.js",
-   "35afb9df722508c2778b67f2212792a9e99d48faba87158893f8403b00d7be7f"
+   "4925d037fab6ec0a9e51c01d4e84fb4cb2e202ca5e6ddd2f9b1262bcf798961c"
+  ],
+  [
+   "ansicht/stile/gemeinsam/muster.js",
+   "f68119ef24cd038ab71fdb6c192441784ea5b7f0371b1261e2b5046a9cdd804f"
   ],
   [
    "ansicht/stile/gemeinsam/schrift.js",
@@ -82,6 +86,10 @@ self.BATTLE = {
   [
    "ansicht/stile/gemeinsam/stempel.js",
    "40525c724df41186694f8549b547b36e5418099df8f7aeaeeeccdfdc039de4fa"
+  ],
+  [
+   "ansicht/stile/gemeinsam/tafel.js",
+   "00076ce0ae9f7339d130f87184d28810ca3216f1d94c2bb287e846456baab112"
   ],
   [
    "ansicht/stile/gemeinsam/ufer.js",
@@ -113,7 +121,23 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/pixel.js",
-   "a9b24abed3239cb6ce4a5770b3fef0099f540decfb8b55034a4848ac4cab8fa9"
+   "888a2f928aeb088fd1b4daa46da040e93d70d142acfa3b2367139efe20050819"
+  ],
+  [
+   "ansicht/stile/pixel/farben.js",
+   "b76ea3d371799c685d1d088952018ef03ad2434a6f38866a395481ab7b272893"
+  ],
+  [
+   "ansicht/stile/pixel/kleid.js",
+   "289982802311d58bb9b516b9d32b5624bd7b11b63a7994d477c85dcbd7682bc0"
+  ],
+  [
+   "ansicht/stile/pixel/muster.js",
+   "18b0ec686e6039f7239685a961aebed2fcf74ac8c3b7cdac20660263da62fcd7"
+  ],
+  [
+   "ansicht/stile/pixel/schilder.js",
+   "2888e6a3b5f2733771325e223aee787de58edc9914478660f144b3a24d7d6ae8"
   ],
   [
    "ansicht/stile/terminal.js",
@@ -125,7 +149,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/verzeichnis.js",
-   "9a10be72e60e7e085fda838aad410a977741f1c52490e78d591c6aa9fde9e547"
+   "c2da432d070f9306e11eef84f430c43c8002e7bac1a20e0f38d054cee75b1060"
   ],
   [
    "ansicht/stile/vorlage.js",

@@ -1,6 +1,6 @@
 // Gerüst der Grafikstile: Zeichnen in zwei Schritten, Stoffe, Modelle, Licht.
 import * as T from 'three';
-import { ARTEN, lin, RAUSCH, QUER } from './grund.js';
+import { ARTEN, lin, RAUSCH, QUER, rast } from './grund.js';
 import { STEMPEL } from './stempel.js';
 
 /**
@@ -21,10 +21,12 @@ import { STEMPEL } from './stempel.js';
  *   formen    eigene Formen je Modellname statt der Dateien: je eine Funktion, die ein Netz liefert (siehe formen.js) oder eine
  *             Gruppe mit benannten beweglichen Teilen und eigenen Stoffen (siehe papier/pappe.js)
  *   dateien   Namen mit eigener Modelldatei unter modelle/stile/<kennung>/ (<name>.glb, für Handys <name>_leicht.glb)
+ *   einrasten true: Einheiten und Wracks sitzen immer auf ganzen Rasterpunkten und wandern bei Kamerafahrten wie Pixelbilder mit, ohne
+ *             an den Kanten zu flimmern. Für Bäume und Ruinen dazu tauscheShader({ einrasten: true })
  *   rauschen  Shadertext mit hs() und ns(), für neue Stile RAUSCH_GLATT aus grund.js
  * Liefert Werkzeuge für die Stoffe des Stils und in stil die Haken, die für alle gleich sind.
  */
-export function macheGeruest(kennung, { seite: SEITE, filter: bildfilter, tafeln = null, lichter, raster = 0, flach = false, weich = 0, modelle = 'voll', formen = {}, dateien = [], rauschen = RAUSCH }, { R, W, H, S3, zelle, spar = false }) {
+export function macheGeruest(kennung, { seite: SEITE, filter: bildfilter, tafeln = null, lichter, raster = 0, flach = false, weich = 0, modelle = 'voll', formen = {}, dateien = [], einrasten = false, rauschen = RAUSCH }, { R, W, H, S3, zelle, spar = false }) {
   R.toneMapping = T.NoToneMapping; if (weich) R.shadowMap.type = T.PCFShadowMap; if (raster) R.domElement.style.imageRendering = 'pixelated';
   const zeit = { value: 0 }, wert = { value: 0 }, pv = { value: new T.Matrix4() }, aufl = { value: new T.Vector2() }, pkt = { value: .02 }, anker = { value: new T.Vector2() }, blende = { value: 0 }, alleU = { zeit, wert, pv, aufl, pkt, anker };
 
@@ -54,6 +56,16 @@ export function macheGeruest(kennung, { seite: SEITE, filter: bildfilter, tafeln
     });
     return da;
   }
+  /** Rückt jede Gruppe mit eigenem Ort (Einheit, Wrack) für dieses Bild auf den nächsten Rasterpunkt. Liefert die alten Orte */
+  function rueckeAufRaster(sc, cam, zb, zh) {
+    const alt = [], D = cam.projectionMatrix.elements[5] * zh / 2, e = cam.matrixWorld.elements;
+    for (const g of sc.children) {
+      if (!g.isGroup || !g.position.x && !g.position.z) continue; const tief = -A.copy(g.position).applyMatrix4(cam.matrixWorldInverse).z; if (tief < .1) continue;
+      B.copy(g.position).project(cam); alt.push([g, g.position.clone()]);
+      [[0, (B.x + 1) / 2 * zb], [4, (B.y + 1) / 2 * zh]].forEach(([i, s]) => g.position.addScaledVector(A.set(e[i], e[i + 1], e[i + 2]), (Math.floor(s) + .5 - s) * tief / D)); g.updateMatrixWorld(true); // auch die Schilder wandern mit
+    }
+    return alt;
+  }
   /** Wie R.render, x bis h in Bildpunkten der Seite. teil: { x, y, dx, dy, seite } für die schräge Trennung im Zweikampf */
   function male(sc, cam, x, y, b, h, teil = null) {
     const p = R.getPixelRatio(), f = faktor(), pb = Math.max(4, Math.round(b * p)), ph = Math.max(4, Math.round(h * p)), zb = Math.ceil(pb / f), zh = Math.ceil(ph / f); flaechen(zb, zh); zeit.value = performance.now() / 1000;
@@ -63,7 +75,7 @@ export function macheGeruest(kennung, { seite: SEITE, filter: bildfilter, tafeln
       pkt.value = Math.max(1, (cam.position.y - .4) / .7956) / (E * zh / 2);
       if (raster) { const e = cam.matrixWorld.elements; for (const i of [0, 4]) { A.set(e[i], e[i + 1], e[i + 2]); const a = cam.position.dot(A); cam.position.addScaledVector(A, Math.round(a / pkt.value) * pkt.value - a); anker.value.setComponent(i / 4, ((Math.round(a / pkt.value) % 64) + 64) % 64); } cam.updateMatrixWorld(); }
     }
-    pv.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); U.zurueck.value.copy(pv.value).invert(); aufl.value.set(zb, zh); const mitSchild = !teil && schilder(sc, cam, pb, ph, f);
+    pv.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); U.zurueck.value.copy(pv.value).invert(); aufl.value.set(zb, zh); rast.x = einrasten && !teil ? zb : 0; rast.y = zh; const alt = einrasten && !teil ? rueckeAufRaster(sc, cam, zb, zh) : null, mitSchild = !teil && schilder(sc, cam, pb, ph, f);
     const schere = R.getScissorTest(); R.setScissorTest(false); R.setRenderTarget(ziel); R.render(sc, cam);
     [U.tF.value, U.tK.value] = ziel.textures; U.tD.value = ziel.depthTexture; U.nah.value = cam.near; U.fern.value = cam.far; U.gr.value = Math.max(p, .75) * Math.max(.6, Math.min(1.5, Math.min(canvas.clientWidth, canvas.clientHeight) / 800)); U.px.value.set(1 / zb, 1 / zh); U.aufl.value.set(zb, zh); U.ecke.value.set(x * p, y * p); U.faktor.value = f; U.ganz.value.set(canvas.width, canvas.height); U.ganzPx.value.copy(U.ganz.value);
     U.ist.value = U.duell.value = teil ? 1 : 0; U.seite.value = teil?.seite ?? 0; if (teil) U.schnitt.value.set(teil.x * p, teil.y * p, teil.dx, teil.dy); if (tafeln) U.farben.value = tafeln[wert.value > .5 ? 1 : 0];
@@ -71,7 +83,7 @@ export function macheGeruest(kennung, { seite: SEITE, filter: bildfilter, tafeln
     if (erst) { quad.material = erst; R.setRenderTarget(neben); R.render(vorn, kam); U2.tF.value = neben.texture; }
     R.setRenderTarget(null); R.setViewport(x, y, b, h); R.setScissor(x, y, b, h); R.setScissorTest(schere || Boolean(teil)); const auto = R.autoClear; R.autoClear = false; quad.material = dann; R.render(vorn, kam);
     if (mitSchild) { const hg = sc.background, sa = R.shadowMap.autoUpdate; sc.background = null; R.shadowMap.autoUpdate = false; cam.layers.set(1); R.render(sc, cam); cam.layers.set(0); sc.background = hg; R.shadowMap.autoUpdate = sa; } // eine Hintergrundfarbe würde das Bild löschen
-    R.autoClear = auto; R.setScissorTest(schere);
+    R.autoClear = auto; R.setScissorTest(schere); if (alt) for (const [g, p] of alt) g.position.copy(p);
   }
 
   // ---- Stoffe ----

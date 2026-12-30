@@ -7,8 +7,10 @@ import { KOPF, GAMMA, vergroessern } from './gemeinsam/filter.js';
 import { splitter } from './gemeinsam/wirkung.js';
 import { macheGeruest } from './gemeinsam/geruest.js';
 import { macheUfer } from './gemeinsam/ufer.js';
-import { F, N, tabelle } from './feinpixel/farben.js';
-import { MUSTER, NR, musterbild } from './feinpixel/muster.js';
+import { TAFEL } from './gemeinsam/tafel.js';
+import { MUSTER } from './gemeinsam/muster.js';
+import { F, farbtabelle } from './feinpixel/farben.js';
+import { NR, bild } from './feinpixel/muster.js';
 
 const reihe = (n, L) => `vec3 ${n}[${L.length}]=vec3[${L.length}](${L.map(lin).join()});`;
 
@@ -30,7 +32,7 @@ tauscheShader({ bias: '.4', stoff: stoffBild(`vec3 wo=transpose(mat3(viewMatrix)
 T.ShaderChunk.common += '\nfloat fpKorn(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}\n';
 
 // ---- Bildfilter: Kontur aussen, Lichtkante oben, Farbtafel ----
-const ERST = KOPF + GAMMA + `uniform highp sampler3D farben;uniform vec2 anker;
+const ERST = KOPF + GAMMA + TAFEL + `uniform vec2 anker;
 float bay2(vec2 a){a=floor(a);return fract(a.x*.5+a.y*a.y*.75);}
 void main(){vec2 g=floor(gl_FragCoord.xy)+anker;float b=bay2(g*.5)*.25+bay2(g)+.03125;
   vec4 k0=texture2D(tK,vUv);float d0=ld(vUv),aussen=0.,innen=0.,rand=0.;vec3 f=texture2D(tF,vUv).rgb,fn=f;
@@ -40,7 +42,7 @@ void main(){vec2 g=floor(gl_FragCoord.xy)+anker;float b=bay2(g*.5)*.25+bay2(g)+.
   if(aussen>0.&&k0.a<.6)f=aussen>.55?mix(vec3(.004,.004,.008),fn,.06):fn*vec3(.12,.16,.22)+vec3(.003,.004,.008);
   else if(innen>0.)f*=k0.b>.55?.3:.42;else if(rand>0.)f=f*1.5+.03;
   f=srgb(f);float nacht=step(b,wert*1.05);
-  gl_FragColor=vec4(texture(farben,(floor(f*${N - 1}.+.5)+vec3(.5,.5,.5+nacht*${N}.))/vec3(${N}.,${N}.,${N * 2}.)).rgb,1.);}`;
+  gl_FragColor=vec4(tafel(f,nacht),1.);}`;
 
 // ---- Schilder: scharf in voller Auflösung, dunkel mit Rand in der Farbe der Seite ----
 const SEITE = { '#5aa0f2': F.blau[3], '#f0553c': F.rot[3], '#5fd0a8': F.minze[3] }, HELL = { '#5aa0f2': '#5cb0ff', '#f0553c': '#ff6347', '#5fd0a8': '#3fe0a8' };
@@ -97,7 +99,7 @@ button:focus-visible{outline:0;box-shadow:inset 0 0 0 4px #f7f5ea}
 
 export function macheStil(werte) {
   const { W, H, S3, gruen, leicht, spar } = werte, einzeln = W * H === 1, zf = v => v.toFixed(4), setze = (m, s) => { if (m) m.material = s; };
-  const eigene = [], merkeDir = o => { eigene.push(o); return o; }, tafel = merkeDir(tabelle()), muster = { value: merkeDir(musterbild()) };
+  const eigene = [], merkeDir = o => { eigene.push(o); return o; }, tafel = merkeDir(farbtabelle()), muster = { value: merkeDir(bild()) };
   const WIESE = gruen ? F.gras : F.steppe, KRAUT = gruen ? F.laub : ['#33402a', '#4f5a30', '#76783a', '#9c9444', '#c3b056', '#dfcb74'];
   const FARBE = { laub: KRAUT[2], laub2: gruen ? '#2f6a36' : '#8a8440', nadel: gruen ? F.nadel[2] : '#4c6b3c', nadel2: gruen ? '#33764e' : '#5a7a42', busch: KRAUT[3], duerr: '#b88a48', fels: F.fels[3], holz: F.erde[2], tot: '#8a6a50', hut: F.seuche[4], stiel: '#ecd9c0' };
   const g = macheGeruest('feinpixel', {

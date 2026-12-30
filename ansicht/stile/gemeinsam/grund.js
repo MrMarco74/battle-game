@@ -19,6 +19,15 @@ export const STRICHE = `float fw=max(length(fwidth(p))*.62,1e-4);
 `;
 export const QUER = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
 
+/** Rastermass für RASTPUNKT, setzt das Gerüst mit der Angabe einrasten. x = 0: aus */
+export const rast = { x: 0, y: 0 };
+/** Nach project_vertex: rückt jedes Stück einer Schar (Bäume, Ruinen, Steine) auf einen ganzen Rasterpunkt, damit seine Kanten bei Kamerafahrten nicht flimmern */
+const RASTPUNKT = `
+#ifdef USE_INSTANCING
+  if (rast.x > 0.) { vec4 ro = projectionMatrix * viewMatrix * modelMatrix * vec4(instanceMatrix[3].xyz, 1.); vec2 rs = (ro.xy / ro.w * .5 + .5) * rast; gl_Position.xy += (floor(rs) + .5 - rs) / rast * 2. * gl_Position.w; }
+#endif
+`;
+
 /** Gezeichnete Leinwand als Bild */
 export const bild = (b, h, f) => { const c = document.createElement('canvas'); c.width = b; c.height = h; f(c.getContext('2d')); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
 export const zufall = s => () => (s = s * 16807 % 2147483647) / 2147483647;
@@ -27,9 +36,9 @@ export const zufall = s => () => (s = s * 16807 % 2147483647) / 2147483647;
  * Ersetzt die Lichtrechnung von MeshStandardMaterial. Muss vor dem ersten Renderer laufen und gilt für die ganze Seite:
  * deshalb rufen die Stildateien es beim Laden auf, und ein Wechsel lädt die Seite neu.
  * bias: Unschärfe der Modellbilder (0: wie sie sind) · stoff: Shaderblock, setzt outgoingLight und gKante · sperre: Kante der übrigen
- * flachen Flächen ohne Bild · rest: Zusatz für ebendiese Flächen
+ * flachen Flächen ohne Bild · rest: Zusatz für ebendiese Flächen · einrasten: wie die gleichnamige Angabe im Gerüst
  */
-export function tauscheShader({ bias = 0, stoff, sperre = '0.', rest = '' }) {
+export function tauscheShader({ bias = 0, stoff, sperre = '0.', rest = '', einrasten = false }) {
   const K = T.ShaderChunk;
   K.common += '\nvarying float vKid;\n';
   K.project_vertex += `
@@ -39,6 +48,9 @@ export function tauscheShader({ bias = 0, stoff, sperre = '0.', rest = '' }) {
 #endif
   vKid = .1 + .9 * fract(sin(dot(ko, vec3(12.99, 7.82, 37.7))) * 437.58); }
 `;
+  if (einrasten) { // einfaches Objekt statt Vector2: Es wird nicht kopiert, alle Stoffe sehen dieselben Werte
+    T.ShaderLib.physical.uniforms.rast = { value: rast }; K.common += 'uniform vec2 rast;\n'; K.project_vertex += RASTPUNKT;
+  }
   K.fog_pars_fragment = 'layout(location = 1) out highp vec4 gKante;\nfloat gDirekt = 0., gLicht = 0.;\n';
   K.fog_fragment = '';
   if (bias) K.map_fragment = K.map_fragment.replace('vec4 sampledDiffuseColor = texture2D( map, vMapUv );', `#ifdef STANDARD\nvec4 sampledDiffuseColor = texture2D( map, vMapUv, ${bias} );\n#else\nvec4 sampledDiffuseColor = texture2D( map, vMapUv );\n#endif`);
