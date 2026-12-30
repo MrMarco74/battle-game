@@ -5,6 +5,7 @@ import { lin, RAUSCH_GLATT, bild, zufall, tauscheShader, stoffBild } from './gem
 import { KOPF, AUS } from './gemeinsam/filter.js';
 import { HAUFEN, schrumpfe } from './gemeinsam/wirkung.js';
 import { macheGeruest } from './gemeinsam/geruest.js';
+import { mittelstrich } from './gemeinsam/strasse.js';
 import { pappe } from './papier/pappe.js';
 import { EINHEITEN, HAEUSER, FORMEN, bewuchs } from './papier/figuren.js';
 import { gelaende } from './papier/gelaende.js';
@@ -106,7 +107,7 @@ export function macheStil(werte) {
   const g = macheGeruest('papier', {
     seite: leicht ? { '#5aa0f2': '#4b8fd8', '#f0553c': '#e2523a', '#5fd0a8': '#36ab87' } : SEITE, filter: { ...(spar ? {} : { erst: ECKEN }), dann: filter(spar, (W * S3 / 2 + 1.8).toFixed(2), (H * .75 + 1.6).toFixed(2)) },
     lichter: ['#fff3e0', '#9a8f9c', '#a3b4e6', '#4d5a8c', '#cdb18a'], weich: leicht ? 0 : 3, formen, rauschen: RAUSCHEN,
-  }, werte), { wert, std, eigen, roh, bodenStoff, HEX, wahl, macheLaut, stil } = g;
+  }, werte), { wert, std, eigen, roh, bodenStoff, aufWeg, macheRuine, HEX, wahl, macheLaut, stil } = g;
   const setze = (m, s) => { if (m) m.material = s; }, zf = v => v.toFixed(3);
 
   // ---- Pappe: Farbe je Fläche aus dem Bauplan, dazu die helle Schnittkante ----
@@ -135,7 +136,7 @@ export function macheStil(werte) {
     if(t1==4){lege(e,fleck(v,s,.7),fleck(v+z,s,.7),e2,fw);for(int i=0;i<4;i++){float a=float(i)*1.7+s*6.;vec2 o=vec2(cos(a),sin(a))*(.3+.2*hs(vec2(a,s)));float r=.07+.09*hs(vec2(s,a));lege(e,length(v-o)-r,length(v-o+z*.7)-r,i%2==0?${lin('#cdd06a')}:${lin('#d6a5d2')},fw);}}
     if(t1==6){float g=.866-gitter;lege(e,g-.68,g-.68+z.x*.6,e2,fw);float w=atan(v.y,v.x);e=mix(e,${lin('#a9713a')},ZUG(abs(g-.58),.012)*step(.5,fract(w*4.46))*.8);e*=1.+.35*wert;}
     if(t1==7||t1==9){for(int i=0;i<3;i++){float a=float(i)*2.1+s*6.;vec2 o=vec2(cos(a),sin(a))*.42,q=v-o;float c=cos(a*1.7),n=sin(a*1.7);mat2 M=mat2(c,n,-n,c);vec2 b=vec2(.3,.19)*(.7+.5*hs(vec2(a,s2)));vec2 k=abs(M*q)-b,k2=abs(M*(q+z*.7))-b;lege(e,max(k.x,k.y),max(k2.x,k2.y),i==1?e2*.94:e2,fw);}}
-    if(t1==8){vec2 q=v;float g=.866-gitter;lege(e,g-.74,g-.74+z.x*.5,e2,fw);e=mix(e,${lin(CREME)},ZUG(max(abs(q.y)-.03,abs(abs(q.x)-.42)-.17),.004+.004)*.95);}
+    ${aufWeg(`vec3 a=mix(${lin('#85848c')},${lin('#918f96')},step(.52,ns(p*1.1+5.)));lege(e,g.x-.055,weg(p+z*1.2).x-.055,${lin('#d8c39b')},fw);lege(e,g.x,weg(p+z*.4).x,a,fw);e=mix(e,${lin(CREME)},${mittelstrich('g', '.034')});`)}
   }
   diffuseColor.rgb=e;`);
   /** Der See ist gestuft: von aussen nach innen liegen die Blätter immer tiefer. d: Abstand zum Ufer, s: derselbe ein Stück zum Licht hin */
@@ -168,6 +169,7 @@ export function macheStil(werte) {
   const mauer = () => eigen({}, 'mauer', `{vec3 c=vColor.rgb;float mx=max(c.r,max(c.g,c.b));bool zi=c.r>c.g*1.58;vec3 e=zi?${lin('#cc8260')}:mix(${lin('#b9b0a2')},${lin('#efe2c9')},smoothstep(.08,.42,mx));e*=.84+.3*smoothstep(.03,.4,mx);
     if(zi){vec2 z=vM/vec2(.2,.1);z.x+=.5*mod(floor(z.y),2.);vec2 f=abs(fract(z)-.5),g=fwidth(z);e=mix(e,e*.74,max(smoothstep(.42-g.y,.44,f.y),smoothstep(.44-g.x,.46,f.x))*min(1.,.25/max(g.x,g.y)));}
     vec2 r=min(vU,1.-vU)*pkt/max(fwidth(vU),vec2(1e-4));float a=min(r.x,r.y);e=mix(e,mix(e,vec3(1.,.96,.88),.6),(1.-smoothstep(.008,.008+pkt,a))*min(1.,.016/pkt)*.8);diffuseColor.rgb=e;}`, { vertex: 'vU=uv;vM=vec2(position.x*length(instanceMatrix[0].xyz)+position.z*length(instanceMatrix[2].xyz),position.y*length(instanceMatrix[1].xyz));', kopf: 'varying vec2 vM,vU;', stelle: '#include <color_fragment>' });
+  const ruine = macheRuine(mauer, { farben: { rost: lin('#b8744c'), dunkel: lin('#584e5c'), kran: lin('#e6b23e'), stahl: lin('#93a3b0') }, vertex: 'vU=seite;', schnitt: lin('#f3e6cc') });
   const teile = {};
   /** Mine und Panzersperre als kleine Pappmodelle */
   const form = was => { if (!FORMEN[was]) return null; if (!teile[was]) { const b = pappe(); FORMEN[was](b); teile[was] = b.netz(); } return new T.Mesh(teile[was], papphaus ??= pappStoff('haus')); };
@@ -238,7 +240,7 @@ export function macheStil(werte) {
   }
 
   return {
-    ...stil, boden, wasser, tisch, gras, steine, mauer, schleier, geist, stoff, form, wirkung, laut, rauch, blitz, satellit, orbital, duellBoden, himmel, schild, zeichnung, tafel: null,
+    ...stil, boden, wasser, tisch, gras, steine, mauer, ruine, schleier, geist, stoff, form, wirkung, laut, rauch, blitz, satellit, orbital, duellBoden, himmel, schild, zeichnung, tafel: null,
     ...(land && { merke, hoehe: land.hoehe, facetten: land.netz }), raster: [0x3b2f28, .16], sockel: '#c79c68',
     weg() { stil.weg(); ufer.value?.dispose(); for (const f of [...eigene, ...Object.values(teile)]) f.dispose(); for (const t of [rauch, blitz, treffer]) t.dispose(); papp?.dispose(); papphaus?.dispose(); for (const m of Object.values(glut)) m.dispose(); },
   };

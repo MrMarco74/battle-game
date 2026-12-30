@@ -2,6 +2,8 @@
 import * as T from 'three';
 import { ARTEN, lin, RAUSCH, QUER, rast } from './grund.js';
 import { STEMPEL } from './stempel.js';
+import { wegStoff } from './strasse.js';
+import { ruinenStoff, schneidbar } from './ruine.js';
 
 /**
  * Gerüst für einen Stil: zeichnet die Szene in zwei Bilder zugleich, Farbe und „Kante“ (Normale xy, Kennzahl b, Sperre a), danach
@@ -26,7 +28,7 @@ import { STEMPEL } from './stempel.js';
  *   rauschen  Shadertext mit hs() und ns(), für neue Stile RAUSCH_GLATT aus grund.js
  * Liefert Werkzeuge für die Stoffe des Stils und in stil die Haken, die für alle gleich sind.
  */
-export function macheGeruest(kennung, { seite: SEITE, filter: bildfilter, tafeln = null, lichter, raster = 0, flach = false, weich = 0, modelle = 'voll', formen = {}, dateien = [], einrasten = false, rauschen = RAUSCH }, { R, W, H, S3, zelle, spar = false }) {
+export function macheGeruest(kennung, { seite: SEITE, filter: bildfilter, tafeln = null, lichter, raster = 0, flach = false, weich = 0, modelle = 'voll', formen = {}, dateien = [], einrasten = false, rauschen = RAUSCH }, { R, W, H, S3, zelle, strasse = null, spar = false }) {
   R.toneMapping = T.NoToneMapping; if (weich) R.shadowMap.type = T.PCFShadowMap; if (raster) R.domElement.style.imageRendering = 'pixelated';
   const zeit = { value: 0 }, wert = { value: 0 }, pv = { value: new T.Matrix4() }, aufl = { value: new T.Vector2() }, pkt = { value: .02 }, anker = { value: new T.Vector2() }, blende = { value: 0 }, alleU = { zeit, wert, pv, aufl, pkt, anker };
 
@@ -101,7 +103,14 @@ export function macheGeruest(kennung, { seite: SEITE, filter: bildfilter, tafeln
   ${runde('float d=distance(m,w);if(d<b1){b1=d;t1=t;m1=m;}')} int t2=t1;${runde('float l=distance(m,m1);if(l>.1){float d=dot((m+m1)*.5-w,(m-m1)/l);if(t!=t1&&d<grenze){grenze=d;t2=t;}vec2 e=(m+m1)*.5-p;d=dot(e,(m-m1)/l);gitter=min(gitter,abs(d));}')}
   float aus=max(abs(p.x)-${(W * S3 / 2 + .5).toFixed(2)},abs(p.y)-${(H * .75 + .3).toFixed(2)});vec3 nf=normalize(cross(dFdx(vP),dFdy(vP)));float steil=1.-abs(nf.y);`;
   /** Boden der Karte: code beginnt mit HEX(wackel) und setzt am Ende diffuseColor.rgb */
-  const bodenStoff = (code, { uniforms = {}, kopf = '' } = {}) => eigen({ roughness: .2 }, `boden${W},${H}`, code, { uniforms: { arten: { value: arten }, ...uniforms }, kopf: 'uniform sampler2D arten;' + kopf });
+  const weg = strasse && wegStoff(strasse);
+  /** Gibt einem Stoff aus eigen() die Funktion weg(p), auf Karten ohne Straßen unverändert. In bodenStoff steckt sie schon */
+  const mitWeg = m => { if (weg) { const vor = m.onBeforeCompile, key = m.customProgramCacheKey(); m.customProgramCacheKey = () => key + 'weg'; m.onBeforeCompile = s => { vor(s); Object.assign(s.uniforms, weg.uniforms); s.fragmentShader = weg.kopf + weg.code + s.fragmentShader; }; } return m; };
+  const bodenStoff = (code, { uniforms = {}, kopf = '' } = {}) => mitWeg(eigen({ roughness: .2 }, `boden${W},${H}`, code, { uniforms: { arten: { value: arten }, ...uniforms }, kopf: 'uniform sampler2D arten;' + kopf }));
+  /** Shadertext nur auf Karten mit Straßen. g ist dort das Ergebnis von weg(p), siehe strasse.js */
+  const aufWeg = code => (weg ? `{vec4 g=weg(p);${code}}` : '');
+  /** Haken ruine aus dem Mauerstoff des Stils. angaben: siehe ruinenStoff und schneidbar in ruine.js */
+  const macheRuine = (mauer, angaben) => ({ kleide(netz, haeuser, fort) { schneidbar(netz, ruinenStoff(mauer(), { einrasten, ...angaben }, haeuser), angaben, haeuser, fort); } });
   /** Freier Stoff ohne Licht, vO ist der Ort auf dem Objekt. gKante.a = 1 sperrt den Bildfilter */
   const roh = (fragment, o = {}) => new T.ShaderMaterial({ uniforms: alleU, vertexShader: 'varying vec3 vO;void main(){vO=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `layout(location = 1) out highp vec4 gKante;uniform float zeit,wert;varying vec3 vO;${rauschen}${STEMPEL.replace(/\/\*\*.*\n/, '')}void main(){gKante=vec4(.5,.5,0.,0.);${fragment}}`, ...o });
 
@@ -130,5 +139,5 @@ export function macheGeruest(kennung, { seite: SEITE, filter: bildfilter, tafeln
     raster: [0x000000, 0], betont: m => { m.defines = { VORN: 1 }; return m; },
     weg() { ziel?.dispose(); neben?.dispose(); erst?.dispose(); dann.dispose(); arten.dispose(); einfarbig.dispose(); for (const g of fertig.values()) g.isObject3D ? g.traverse(m => { m.geometry?.dispose(); m.material?.dispose(); }) : g.dispose(); quad.geometry.dispose(); },
   };
-  return { zeit, wert, pkt, anker, blende, faktor, std, eigen, roh, bodenStoff, HEX, wahl, macheLaut, stil };
+  return { zeit, wert, pkt, anker, blende, faktor, std, eigen, roh, bodenStoff, mitWeg, aufWeg, macheRuine, HEX, wahl, macheLaut, stil };
 }

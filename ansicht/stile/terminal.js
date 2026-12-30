@@ -2,6 +2,8 @@
 import * as T from 'three';
 import { HP, ARTEN, lin, RAUSCH, QUER, bild, zufall, tauscheShader } from './gemeinsam/grund.js';
 import { sammel, O } from './gemeinsam/formen.js';
+import { wegStoff, imStrich } from './gemeinsam/strasse.js';
+import { ruinenStoff, schneidbar } from './gemeinsam/ruine.js';
 
 tauscheShader({ sperre: 'diffuseColor.a', rest: '\n    if (diffuseColor.a < .7) outgoingLight *= .32;', stoff: `  { bool figur = metalness > .5, boden = roughness < .3;
     float s = .55 + .45 * smoothstep(.3, .34, gLicht);
@@ -79,7 +81,7 @@ function formen(leicht) {
 export const kleid = { css: '.quer .gegner+.gegner{border-left:0}.gegner{border-top:0;font-family:Terminal,monospace;font-size:22px;color:#b8ffd0;text-shadow:0 0 8px #2f8;padding:14px 18px}.gegner i{border-radius:0;background:#021a0c;border:1px solid var(--seite)}.gegner em{font-size:18px}.gegner:first-child{padding-right:44px}.gegner.treffer{animation:none}' };
 
 /** Alles, was die Ansichten vom Stil brauchen. zelle(c, r) nennt die Geländeart. */
-export function macheStil({ R, W, H, S3, zelle, gruen, leicht, spar = false }) {
+export function macheStil({ R, W, H, S3, zelle, strasse = null, gruen, leicht, spar = false }) {
   R.toneMapping = T.NoToneMapping;
   const zeit = { value: 0 }, wert = { value: 0 }; // Uhr und Nacht (0 bis 1) für alle eigenen Stoffe
 
@@ -124,16 +126,17 @@ export function macheStil({ R, W, H, S3, zelle, gruen, leicht, spar = false }) {
     if(d<b1){b1=d;t1=t;m1=m;q1=vec2(c,r);}}}
   float grenze=9.;int t2=t1;for(float r=r0-1.;r<=r0+1.;r++){float o=mod(r,2.)*.5,c0=floor(w.x/${S3}+${((W - .5) / 2).toFixed(3)}-o+.5);for(float c=c0-1.;c<=c0+1.;c++){vec2 m=vec2((c+o-${((W - .5) / 2).toFixed(3)})*${S3},(r-${((H - 1) / 2).toFixed(2)})*1.5);int t=int(texture2D(arten,(vec2(clamp(c,0.,${W - 1}.),clamp(r,0.,${H - 1}.))+.5)/vec2(${W}.,${H}.)).r*10.2+.5);if(t!=t1){float d=dot((m+m1)*.5-w,normalize(m-m1));if(d<grenze){grenze=d;t2=t;}}}}
 `;
+  const weg = strasse && wegStoff(strasse); // null auf Karten ohne Strassen
   const BODEN = HEX + `
   vec3 e=${wahl(BODENFARBE)};float hh=vP.y*(t1==2?3.2:4.),fw=max(fwidth(hh),.0001);float ln=(1.-smoothstep(.6,1.5,abs(fract(hh-.5)-.5)/fw))*(t1==2?1.:.3*step(.5,vP.y));
   vec2 g=abs(fract(p*4.)-.5),fg=max(fwidth(p*4.),vec2(.0001));float pkt=(1.-smoothstep(.06,.12,length(fract(p*4.+.5)-.5)))*.8;
   if(t1==3)ln=max(ln*.5,pkt);if(t1==1)ln=max(ln*.6,.5*(1.-smoothstep(.6,1.6,min(g.x/fg.x,9.)))*step(.5,fract(p.y*4.)));
   if(t1==4)ln=max(ln*.3,.8*(1.-smoothstep(.6,1.6,min(abs(fract((p.x+p.y)*2.6)-.5)/fwidth((p.x+p.y)*2.6),abs(fract((p.x-p.y)*2.6)-.5)/fwidth((p.x-p.y)*2.6)))));
   if(t1==9)ln=max(ln*.5,.8*(1.-smoothstep(.0,.05,abs(max(abs(fract(p.x*2.6)-.5),abs(fract(p.y*2.6+p.x)-.5))-.2)))*step(.5,hs(floor(vec2(p.x*2.6,p.y*2.6+p.x)))));
-  if(t1==8)ln=max(ln*.2,.55*step(abs(vP.z-m1.y),.03)*step(abs(abs(vP.x-m1.x)-.43),.2));
   float gz=1.-smoothstep(.6,1.6,grenze/fwidth(grenze));if(t1!=t2)ln=max(ln,gz*.8);
+  ${weg ? `{vec4 g=weg(p);float d=1.-smoothstep(.6,1.8,abs(g.x)/max(fwidth(g.x),1e-4));if(g.x<0.)ln=${imStrich('g')}?.7:0.;ln=max(ln,d*.9);}` : ''}
   diffuseColor.rgb=e*(ln*1.7+.05);gDirekt=1.;`;
-  const boden = () => eigen({ roughness: .2 }, `boden${W},${H},${gruen}`, '', BODEN, { arten: { value: arten } }, `uniform sampler2D arten;`);
+  const boden = () => eigen({ roughness: .2 }, `boden${W},${H},${gruen}${weg ? 'weg' : ''}`, '', BODEN, { arten: { value: arten }, ...weg?.uniforms }, `uniform sampler2D arten;${weg ? weg.kopf + weg.code : ''}`);
   const wasser = () => eigen({ roughness: .2 }, 'wasser', '', `
   vec2 p=vec2(vP.x,-vP.y);float s=abs(fract(p.y*2.6+sin(p.x*3.+zeit*.7)*.12)-.5);diffuseColor.rgb=${lin('#1ab4c8')}*(.04+.8*(1.-smoothstep(.0,1.6,s/fwidth(p.y*2.6)))*step(.45,ns(p*1.3+vec2(zeit*.15,0.))));gDirekt=1.;`);
 
@@ -173,6 +176,9 @@ export function macheStil({ R, W, H, S3, zelle, gruen, leicht, spar = false }) {
     m.onBeforeCompile = s => { alt(s); s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb=vColor.r>vColor.g*1.58?vec3(.16,.62,.2):vec3(.08,.6,.34);'); };
     return m;
   };
+
+  const RUINE = { farben: { rost: 'vec3(.3,.42,.1)', dunkel: 'vec3(.01,.05,.03)', kran: 'vec3(.6,.6,.1)', stahl: 'vec3(.08,.4,.42)' }, schnitt: 'vec3(.05,.3,.16)' };
+  const ruine = { kleide(netz, haeuser, fort) { schneidbar(netz, ruinenStoff(mauerStoff(), RUINE, haeuser), RUINE, haeuser, fort); } };
 
   // ---- Licht ----
   function licht(n, { sc, hemi, sun }) {
@@ -227,7 +233,7 @@ export function macheStil({ R, W, H, S3, zelle, gruen, leicht, spar = false }) {
   }
 
   return {
-    kennung: 'terminal', male, boden, wasser, tisch, lade, faerbe, eigene: n => Boolean(eigene[n]), gras, steine, grasStoff, steinStoff: () => std({ flatShading: true }), mauer: mauerStoff, licht, schleier, geist, schild, laut, wirkung, duellBoden, himmel,
+    kennung: 'terminal', male, boden, wasser, tisch, lade, faerbe, eigene: n => Boolean(eigene[n]), gras, steine, grasStoff, steinStoff: () => std({ flatShading: true }), mauer: mauerStoff, ruine, licht, schleier, geist, schild, laut, wirkung, duellBoden, himmel,
     raster: [0x2fe878, .42], rauch: wolkenbild, blitz: blitzbild, betont: m => { m.defines = { VORN: 1 }; return m; },
     weg() { ziel?.dispose(); for (const z of neben) z.dispose(); kante.dispose(); weich.dispose(); schirm.dispose(); arten.dispose(); wolkenbild.dispose(); blitzbild.dispose(); for (const t of laute.values()) t.dispose(); quad.geometry.dispose(); },
   };

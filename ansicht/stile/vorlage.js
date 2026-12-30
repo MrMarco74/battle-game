@@ -5,6 +5,7 @@ import { macheBewuchs } from './gemeinsam/formen.js';
 import { KOPF, AUS } from './gemeinsam/filter.js';
 import { HAUFEN, klumpen, schrumpfe } from './gemeinsam/wirkung.js';
 import { macheGeruest } from './gemeinsam/geruest.js';
+import { mittelstrich } from './gemeinsam/strasse.js';
 
 // ---- Lichtrechnung: a ist die Eigenfarbe, licht der Farbfaktor. Gilt für alle Stoffe aus std() und eigen() ----
 tauscheShader({ bias: '1.', stoff: stoffBild(`licht=mix(dunkel,hell,smoothstep(.05,.6,gLicht))*(.92+.1*oben);
@@ -45,11 +46,11 @@ export function macheStil(werte) {
     formen: macheBewuchs({ F: { laub: '#a9bf8e', laub2: '#b8c99a', licht: '#cad8ae', nadel: '#8fae94', nadel2: '#9cb89e', busch: '#b0c496', duerr: '#d8bd8c', fels: '#c9c3b8', holz: '#a88f74', tot: '#b3a28e', hut: '#c49ab8', stiel: '#f0e8da' }, kugelstufe: leicht ? 1 : 2,
       laub: [[0, 3, 0, 1.6], [1.1, 2.4, .4, 1]], laub2: [[0, 3.6, 0, 1.2, 1.3]] }),
     // dateien: ['panzer'] lädt modelle/stile/vorlage/panzer.glb statt modelle/panzer.glb
-  }, werte), { std, eigen, roh, bodenStoff, HEX, wahl, macheLaut } = g;
+  }, werte), { std, eigen, roh, bodenStoff, aufWeg, macheRuine, HEX, wahl, macheLaut } = g;
 
   // ---- Boden, Wasser, Tisch. Reihenfolge: Ebene, Wald, Gebirge, Sand, Seuche, Wasser, Bauplatz, Ruine, Strasse, Trümmer ----
   const ART = [gruen ? '#c3cf9f' : '#dfcfa2', gruen ? '#a8bb8c' : '#c6c795', '#c4beb4', '#ecdcb4', '#b9a5c4', '#cdbf9c', '#cfb594', '#cbc3b8', '#a8a49e', '#bfb0a0'];
-  const boden = () => bodenStoff(HEX('.3') + `vec3 e=${wahl(ART)};e*=1.-.18*step(gitter,.02);e*=1.-.25*smoothstep(.1,.5,steil);diffuseColor.rgb=e;`);
+  const boden = () => bodenStoff(HEX('.3') + `vec3 e=${wahl(ART)};${aufWeg(`float fw=length(fwidth(p));e=mix(e,mix(${lin('#a8a49e')},${lin('#f0e8da')},${mittelstrich('g')}),smoothstep(fw,-fw,g.x));`)}e*=1.-.18*step(gitter,.02);e*=1.-.25*smoothstep(.1,.5,steil);diffuseColor.rgb=e;`);
   const wasser = () => eigen({ roughness: .2, flatShading: false }, 'wasser', `vec2 p=vP.xy;diffuseColor.rgb=mix(${lin('#8fb6c2')},${lin('#a9c9d0')},smoothstep(.45,.55,ns(p*1.4+zeit*.12)));`);
   function tisch([schnitt, rahmen, marken, platte]) {
     const setze = (m, s) => { if (m) m.material = s; };
@@ -60,7 +61,9 @@ export function macheStil(werte) {
   // ---- Bewuchs: Listen aus karte.js, jede Zeile ein Halm oder Stein, [4] bis [6] Grösse, [8] Farbe ----
   const gras = L => L.filter((_, i) => i % 30 === 0).map(q => { q[4] *= 1.5; q[5] *= 1.3; q[8] = new T.Color('#a9b888'); return q; });
   const steine = L => L.filter((_, i) => i % 6 === 0).map(q => { q[8] = new T.Color('#cfc8bc'); return q; });
-  const mauer = () => std({ color: '#dcd4c6', vertexColors: false });
+  // Mauern: vM ist der Ort auf der Wand in Weltmaß, unten 0. Rötliche Eckfarben (vColor.r > vColor.g * 1.58) sind Ziegel. Große Ruinen nehmen denselben Stoff
+  const mauer = () => eigen({}, 'mauer', `diffuseColor.rgb=vColor.r>vColor.g*1.58?${lin('#d9b8a4')}:${lin('#dcd4c6')};`, { vertex: 'vM=vec2(position.x*length(instanceMatrix[0].xyz)+position.z*length(instanceMatrix[2].xyz),position.y*length(instanceMatrix[1].xyz));', kopf: 'varying vec2 vM;', stelle: '#include <color_fragment>' });
+  const ruine = macheRuine(mauer, { farben: { rost: lin('#c9a088'), dunkel: lin('#8a8078'), kran: lin('#e0c078'), stahl: lin('#b0b6bc') }, schnitt: lin('#f4eee2') });
 
   // ---- Nebel, letzte bekannte Position, eigene Stoffe und Formen ----
   const schleier = () => roh(`gl_FragColor=vec4(mix(${lin('#8f8c94')},${lin('#25273c')},wert),.6);`, { transparent: true, depthWrite: false, side: T.DoubleSide });
@@ -95,7 +98,7 @@ export function macheStil(werte) {
   const vitrine = ({ boden: b }) => b.scale.set(1.05, 1, 1.05);
 
   return {
-    ...g.stil, boden, wasser, tisch, gras, steine, mauer, schleier, geist, stoff, form, wirkung, laut, rauch, blitz, satellit, orbital, duellBoden, himmel, vitrine, schild, zeichnung, tafel: null,
+    ...g.stil, boden, wasser, tisch, gras, steine, mauer, ruine, schleier, geist, stoff, form, wirkung, laut, rauch, blitz, satellit, orbital, duellBoden, himmel, vitrine, schild, zeichnung, tafel: null,
     raster: [0x3a352e, .12], sockel: '#cfc6b6',
     weg() { g.stil.weg(); klotz.dispose(); for (const t of [rauch, blitz, treffer]) t.dispose(); },
   };

@@ -4,6 +4,7 @@ import { lin, RAUSCH_GLATT as RAUSCH, STRICHE, bild, zufall, tauscheShader, stof
 import { KOPF, AUS, EBENE } from './gemeinsam/filter.js';
 import { HAUFEN, kreis, schrumpfe } from './gemeinsam/wirkung.js';
 import { macheGeruest } from './gemeinsam/geruest.js';
+import { mittelstrich } from './gemeinsam/strasse.js';
 import { macheUfer, FLUTRAND, flutrand } from './gemeinsam/ufer.js';
 
 const PAPIER = '#efe6d2', TINTE = '#1f2427';
@@ -114,7 +115,7 @@ export function macheStil(werte) {
   const { W, H, gruen, leicht, spar } = werte, einzeln = W * H === 1;
   const g = macheGeruest('tusche', {
     seite: leicht ? { '#5aa0f2': '#62a0da', '#f0553c': '#e05c46', '#5fd0a8': '#4cba95' } : SEITE, filter: { dann: filter(spar) }, lichter: ['#fffaf0', '#8b8fa8', '#a8b5d8', '#566088', '#d9ccb0'], weich: leicht ? 0 : 1.6, modelle: 'bewuchs', rauschen: RAUSCH,
-  }, werte), { wert, std, eigen, roh, bodenStoff, HEX, wahl, macheLaut, stil } = g;
+  }, werte), { wert, std, eigen, roh, bodenStoff, aufWeg, macheRuine, HEX, wahl, macheLaut, stil } = g;
   const setze = (m, s) => { if (m) m.material = s; }, zf = v => v.toFixed(3);
 
   // ---- Abstand zum Ufer: aus dem Netz des Geländes gerechnet, für Wellenlinien und nassen Saum ----
@@ -129,12 +130,14 @@ export function macheStil(werte) {
   if(t1==3){float y=p.y*1.35+sin(p.x*1.7+floor(p.y*.7)*2.)*.2+ns(p*.8)*.9,d=abs(fract(y)-.5);tu=max(tu,ZUG(d*.74,.012)*smoothstep(.45,.6,ns(p*vec2(.8,1.6)+5.))*.55);e*=1.-.12*smoothstep(.0,.5,fract(y));${TUPFEN('2.7', '.2', false)}}
   if(t1==4){${TUPFEN('2.2', '.55', true)}e=mix(e,vec3(.5,.62,.3),.35*smoothstep(.55,.75,ns(p*1.7+60.)));}
   if(t1==6){${TUPFEN('3.1', '.3', false)}tu=max(tu,ZUG(abs(gitter-.17-.02*rau),.009)*.6);e=mix(e,e*.86,smoothstep(.1,.0,abs(gitter-.02)));e*=1.+.7*wert;}
-  if(t1==8){vec2 f=abs(fract(p*vec2(1.7,1.7)+vec2(floor(p.y*1.7)*.5,0.))-.5);tu=max(tu,ZUG((.5-max(f.x,f.y))/1.7,.008)*.55*smoothstep(.3,.5,ns(p*2.+4.)));vec2 v=w-m1;float s=ZUG(max(abs(v.y)-.035,abs(abs(v.x)-.43)-.2),.0+.012);e=mix(e,vec3(.86,.8,.66),s*.8);}
   if(t1==7){vec2 f=abs(fract(p*1.5+vec2(floor(p.y*1.5)*.5,0.))-.5);tu=max(tu,ZUG((.5-max(f.x,f.y))/1.5,.009)*.6*step(.42,ns(p*1.2)));}
   if(t1==9||t1==7){${TUPFEN('1.9', '.4', true)}}
   if(t1==2||steil>.3&&t1!=5&&t2!=5){vec3 f=mix(${lin('#c9baa2')},${lin('#8f8474')},smoothstep(.3,.7,ns(vec2(p.x+p.y,vP.y*2.)*1.3)));float y=vP.y*2.6+ns(p*1.6)*1.7,d=abs(fract(y)-.5);float z=ZUG(d*.3,.012)*smoothstep(.4,.55,ns(p*2.3+4.));float kl=t1==2?1.:smoothstep(.3,.36,steil);e=mix(e,f,kl);tu=max(tu*(1.-kl),z*kl*.7);}
   // Pigmentrand an der Grenze zweier Geländearten
   if(t1!=t2&&t1!=5&&t2!=5){e*=1.-.3*exp(-grenze*26.)-.1*exp(-grenze*5.);tu=max(tu,ZUG(grenze,.007+.008*rau)*.42*step(.3,ns(p*2.2+8.)));}
+  // Strasse: graue Lasur mit dunklem Pigmentrand, Federlinien am Rand, ausgesparter Strich
+  ${aufWeg(`float u=g.x+(g.z-.5)*.09+(rau-.5)*.025,k=smoothstep(.015,-.015,u);vec3 c=mix(${lin('#9b968f')},${lin('#757373')},smoothstep(.35,.62,ns(p*1.2+30.)));c*=1.-.3*exp(min(u,0.)*22.);c*=1.-.13*smoothstep(.03,.0,abs(abs(g.x+.19)-.0));
+  e*=mix(vec3(1.),vec3(.88,.82,.74),(1.-smoothstep(.0,.17,u))*.8);e=mix(e,c,k);tu*=1.-k;e=mix(e,vec3(.92,.86,.72),${mittelstrich('g', '.032')}*smoothstep(.25,.4,ns(p*5.)));tu=max(tu,k*smoothstep(.45,.85,g.w)*.5);tu=max(tu,ZUG(abs(u),.009+.013*rau)*(.5+.4*ns(p*2.)));`)}
   tu=max(tu,ZUG(gitter,.006+.012*rau)*(.34+.4*ns(p*1.8+70.)));
   // Ufer: nasser Saum und Federstrich
   float nass=texture2D(ufer,p/masse+.5).r;if(vP.y<.5&&(t1==5||t2==5)&&nass<2.){float o=step(.13,vP.y);e=mix(e,mix(${lin('#cdb57e')},${lin('#a58d5e')},smoothstep(.0,.3,.34-vP.y)),smoothstep(.5,.32,vP.y)*.85);tu=max(tu,o*ZUG(abs(nass-.05-.05*ns(p*3.)),.012+.014*rau)*.8);
@@ -171,6 +174,8 @@ export function macheStil(werte) {
   const mauer = () => eigen({ flatShading: false }, 'mauer', `{vec3 c=vColor.rgb;float mx=max(c.r,max(c.g,c.b));bool zi=c.r>c.g*1.58;vec3 e=zi?mix(${lin('#c48a62')},${lin('#a4694a')},ns(vM*3.)):mix(${lin('#d8ccb6')},${lin('#b3a692')},ns(vM*2.4+vP.xz));
     if(zi){vec2 z=vM/vec2(.17,.085);z.x+=.5*mod(floor(z.y),2.);vec2 f=abs(fract(z)-.5),g=fwidth(z);float l=max(smoothstep(.44-g.y,.46,f.y),smoothstep(.46-g.x,.48,f.x));e=mix(e,e*.42,l*min(1.,.4/max(g.x,g.y))*step(.35,ns(vM*7.)));}
     diffuseColor.rgb=e*(.82+.3*smoothstep(.02,.5,mx));}`, { vertex: 'vM=vec2(position.x*length(instanceMatrix[0].xyz)+position.z*length(instanceMatrix[2].xyz),position.y*length(instanceMatrix[1].xyz));', kopf: 'varying vec2 vM;', stelle: '#include <color_fragment>' });
+
+  const ruine = macheRuine(mauer, { farben: { rost: lin('#b0704e'), dunkel: lin('#4a4650'), kran: lin('#d9a94a'), stahl: lin('#8b98a2') }, schnitt: lin('#e9dcc2') });
 
   // ---- Nebel, letzte bekannte Position, eigene Stoffe ----
   const schleier = () => roh(`vec2 p=vO.xz;${STRICHE}float y=(p.x+p.y*1.15)*2.4+ns(p*1.1)*.7,l=ZUG(abs(fract(y)-.5)*.29,.012+.01*ns(p*2.));float n=ns(p*.7)*.6+ns(p*2.1)*.4;vec3 e=mix(mix(${lin('#75798a')},${lin('#5d6274')},n),mix(${lin('#1e2338')},${lin('#141829')},n),wert);gl_FragColor=vec4(mix(e,mix(${lin('#2b303c')},${lin('#070a16')},wert),l*.75),.66+.08*n);gKante=vec4(0.);`, { transparent: true, depthWrite: false, side: T.DoubleSide });
@@ -231,7 +236,7 @@ export function macheStil(werte) {
   }
 
   return {
-    ...stil, boden, wasser, tisch, merke, gras, steine, mauer, schleier, geist, stoff, wirkung, laut, rauch, blitz, satellit, orbital, duellBoden, himmel, schild, zeichnung, tafel: null,
+    ...stil, boden, wasser, tisch, merke, gras, steine, mauer, ruine, schleier, geist, stoff, wirkung, laut, rauch, blitz, satellit, orbital, duellBoden, himmel, schild, zeichnung, tafel: null,
     raster: [0x1f2427, .2], sockel: '#d8c8a4',
     weg() { stil.weg(); uferWeg(); for (const f of formen) f.dispose(); for (const t of [rauch, blitz, treffer]) t.dispose(); },
   };

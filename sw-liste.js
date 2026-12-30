@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29d",
- "stand": "3eb536cd9f",
+ "stand": "af24157ee2",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -9,7 +9,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/asphalt.js",
-   "269dca54911dc7418cf6febb63e545279f8c8a3eebf9756951024358af07046a"
+   "ee5d2911694aea21a2264594c4ce3275634594ab688247923230835522702d6f"
   ],
   [
    "ansicht/beleben.js",
@@ -21,7 +21,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/karte.js",
-   "99f7961784f81b9fc870da4b26eee00ede4e09619e18d184cdee85a042d2eacd"
+   "f7f9576a23be4ae3b0ad832035cafcf2104e4fc153f27f97903579084d1c88e9"
   ],
   [
    "ansicht/modelle.js",
@@ -37,19 +37,19 @@ self.BATTLE = {
   ],
   [
    "ansicht/stadtbau.js",
-   "64e9e9f4ddd8b516693abcee0d0c8a3d3a8a7fd26dc27c1f0aea18ae71c73fcf"
+   "f4363091842fe768c25f86bb8fb6f289c79dd95174b819c49b1cb5ffc9dd05c7"
   ],
   [
    "ansicht/stile/amiga.js",
-   "ad3eec879e1cbbd8468e5f20008e6a528e2dd9053f51ce20d69b2db11420bf8a"
+   "aea5d658dc6cad839c357dd00db1e06b7840dc8c3edea97c4175aeaf44e4f7fc"
   ],
   [
    "ansicht/stile/bleistift.js",
-   "07c7b8ba78a90ae1ca1e77938ccb25358ab7c882552389eb12ffb9ce6b223dc9"
+   "79cf764ef38b349253701fba534f4febcbb077124970590ab4ecde5ad09d3632"
   ],
   [
    "ansicht/stile/comic.js",
-   "1e3a1243a2b26296743cb802a72ad988159b8039abb53a21a1046417e72b45fb"
+   "fdc4c6b4635b20df503cb4633d5844b6835204d587c2f5feaea9e75818ccd3e9"
   ],
   [
    "ansicht/stile/comic/bilder.js",
@@ -57,11 +57,11 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/comic/boden.js",
-   "2b7297e44308c6c4e5ce20a2cc37e307481a7c038371b9c92cfd195751ab219b"
+   "85f1f237a053166694b55925e973df8a59bc059e8eed279917f75bcaf337e3f2"
   ],
   [
    "ansicht/stile/feinpixel.js",
-   "2c1ee11cb9e5e49be57093419520040ff5802d3e7ea33032a00525386e1271f9"
+   "94a9cec4181b5edfc917d53d5285185b3bedf7acd599ff04bcae8750364de0ac"
   ],
   [
    "ansicht/stile/feinpixel/farben.js",
@@ -81,7 +81,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/gemeinsam/geruest.js",
-   "9b57854b78e52e08d552519c928ad5d7376ef91a586fcbe527334529e9d43058"
+   "5b39a6ea6242dab2eecb13e89d7196785bb3501cf0f5bf8dc327aa8db4985f5d"
   ],
   [
    "ansicht/stile/gemeinsam/grund.js",
@@ -92,12 +92,20 @@ self.BATTLE = {
    "f68119ef24cd038ab71fdb6c192441784ea5b7f0371b1261e2b5046a9cdd804f"
   ],
   [
+   "ansicht/stile/gemeinsam/ruine.js",
+   "1ce88e3fa9f966dee2ded5d01475031e897307c88388d51b3e897ceaab50b2ca"
+  ],
+  [
    "ansicht/stile/gemeinsam/schrift.js",
    "19091d452437c43ef9540c30bee2fc5d5d2de9ea67f33cdf744b1c453ad3f2c7"
   ],
   [
    "ansicht/stile/gemeinsam/stempel.js",
    "40525c724df41186694f8549b547b36e5418099df8f7aeaeeeccdfdc039de4fa"
+  ],
+  [
+   "ansicht/stile/gemeinsam/strasse.js",
+   "9f3a4ffaee75b39883e8df4902332aa845c6c6d5c060a7ab2425895c864abbe3"
   ],
   [
    "ansicht/stile/gemeinsam/tafel.js",
@@ -113,11 +121,11 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/indie.js",
-   "34b67ca78c1e66b4411eb077d16a4f2281dfc55db03720d4e7a690a4ff7394df"
+   "f36b760ad53ad55ecfa086375e7f7eb654101cf3d12d52cc7748abb0be4f7f43"
   ],
   [
    "ansicht/stile/papier.js",
-   "f3ca8a528d98d8b7d9d1eaa59ff7fe56a42423df8554cfa247c1d174798d412b"
+   "c0b250d7aa2b18144392261148ad9e289322a439bc441cb7db54db39aec6a500"
   ],
   [
    "ansicht/stile/papier/figuren.js",
@@ -133,7 +141,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/pixel.js",
-   "888a2f928aeb088fd1b4daa46da040e93d70d142acfa3b2367139efe20050819"
+   "b36730b4742b71583539a37fa6300dffabac78d692fe7ef4e61cd9a5c17b9eef"
   ],
   [
    "ansicht/stile/pixel/farben.js",
@@ -153,11 +161,11 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/terminal.js",
-   "62059b805765635f1e3e774ed2fad8e0cee7d0d109704424c0c50ae075c287c7"
+   "d5ca4ac1a62776166bdb8855e88d19e07cdc396810b695ad64e633ff1c20c6e0"
   ],
   [
    "ansicht/stile/tusche.js",
-   "bc9f547b150b567a32768f470595f9683d364a2e53d3462e182e48f4d9aa5d2b"
+   "93072d9eaf0cafb3a167f260722809180c498ee30a55b01f0716de99af44f58c"
   ],
   [
    "ansicht/stile/verzeichnis.js",
@@ -165,11 +173,11 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/vorlage.js",
-   "9ce6b22106944ab7b6f898e4135b0a188a4bf0d8687af544a95a3db06ef65e93"
+   "d60138fce9820be66080b3f66d594d9f0279eaceb28a37a9f99008d052925f78"
   ],
   [
    "ansicht/stile/voxel.js",
-   "6a0ae0b98bbf63f3b31c0204799cea7454e6cdb6a50a0601b595c7b557b2cdf0"
+   "6fe779ef94c50dbf0514ac897d881328d9c1cf646e94e3a3653fe5488439b87c"
   ],
   [
    "ansicht/stile/voxel/figuren.js",
@@ -177,7 +185,11 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/voxel/gelaende.js",
-   "6d8fbf50c8b44865c8ff141a07cf969e496a98ac84ad89a330d2a442061d02c7"
+   "c13e58a99f28602cc672caa2bee2ce4dcced3eaf88ba156f5fede4eb5ad8d595"
+  ],
+  [
+   "ansicht/stile/voxel/ruinen.js",
+   "03a9252ce77c8312a9fada11c8f4ea6da482a86509e2d88afc54c958f167b688"
   ],
   [
    "ansicht/stile/voxel/wuerfel.js",

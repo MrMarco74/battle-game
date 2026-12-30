@@ -5,6 +5,7 @@ import { breite, pixelText, raster, kasten, wappen, winkelPx, platte } from './g
 import { KOPF, farbtafel, naechste, GAMMA, vergroessern } from './gemeinsam/filter.js';
 import { ball, HAUFEN, kachelbild } from './gemeinsam/wirkung.js';
 import { macheGeruest } from './gemeinsam/geruest.js';
+import { imStrich } from './gemeinsam/strasse.js';
 
 tauscheShader({ bias: '.3', stoff: stoffBild(`licht=mix(dunkel,hell,smoothstep(0.,.8,gLicht))*(.86+.24*oben);
       if(figur){ a=mix(mix(diffuse*.2,diffuse*1.7+.02,smoothstep(.1,.5,h)),vec3(.8),smoothstep(.62,.95,h)*.7);a=mix(a,satt*.8,bunt);a+=vec3(.3)*pow(max(0.,dot(normal,normalize(vec3(-.35,.75,.55)))),14.);licht=mix(licht,vec3(1.),.25); }
@@ -69,13 +70,12 @@ export function macheStil(werte) {
   const g = macheGeruest('amiga', {
     seite: SEITE, filter: { erst: AMIGA, dann: vergroessern(true) }, tafeln: [farbtafel(AMIGATAG), farbtafel(AMIGATAG.map(nachtfarbe))],
     lichter: ['#fff0d4', '#54546e', '#6c84bc', '#262c50', '#000000'], raster: 300, modelle: 'bewuchs',
-  }, werte), { zeit, wert, std, eigen, roh, bodenStoff, HEX, wahl, macheLaut } = g;
+  }, werte), { zeit, wert, std, eigen, roh, bodenStoff, aufWeg, macheRuine, HEX, wahl, macheLaut } = g;
 
   // ---- Boden und Tisch. Reihenfolge der Arten: Ebene, Wald, Gebirge, Sand, Seuche, Wasser, Bauplatz, Ruine, Strasse, Trümmer ----
   const BODEN = () => HEX('.5') + `vec3 e=${wahl(gruen ? ['#5a8040', '#3a5a34', '#8a8680', '#b09868', '#6a4478', '#a09070', '#8c6c48', '#86827c', '#5c5c60', '#7c6650'] : ['#a08452', '#66703c', '#8a8680', '#c0a878', '#6a4478', '#a09070', '#8c6c48', '#86827c', '#5c5c60', '#7c6650'])};
   float k=ns(p*7.)*.5+ns(p*19.)*.5,g=ns(p*.7+9.);e*=(.66+.62*k)*(.78+.5*g);e*=mix(vec3(1.),vec3(1.15,.95,.75),smoothstep(.5,.8,ns(p*1.3+60.))*(t1<2?1.:0.));if(t1==2)e*=.75+.6*ns(vec2(p.x*3.,vP.y*8.));
-  if(t1==8){vec2 f=fract(p*1.7);if(f.x<pkt*1.4||f.y<pkt*1.4)e*=.5;if(abs(p.y-m1.y)<pkt*1.1&&abs(abs(p.x-m1.x)-.43)<.2)e=${lin('#c8b468')};}
-  if(vP.y<.3&&(t1==5||t2==5))e=mix(${lin('#4a4436')},e,smoothstep(.15,.3,vP.y));if(t1!=t2&&t1!=5&&t2!=5)e*=mix(.6,1.,smoothstep(0.,.12,grenze));if(gitter<pkt*.6)e*=.5;if(aus>0.)e*=.5;diffuseColor.rgb=e;`;
+  if(vP.y<.3&&(t1==5||t2==5))e=mix(${lin('#4a4436')},e,smoothstep(.15,.3,vP.y));if(t1!=t2&&t1!=5&&t2!=5)e*=mix(.6,1.,smoothstep(0.,.12,grenze));${aufWeg(`if(g.x<.0){e=${lin('#5c5c60')}*(.6+.7*k);if(${imStrich('g', 'max(.03,pkt*.8)')})e=${lin('#c8b468')};}else if(g.x<.08)e*=.62;`)}if(gitter<pkt*.6)e*=.5;if(aus>0.)e*=.5;diffuseColor.rgb=e;`;
   const boden = () => bodenStoff(BODEN());
   const wasser = () => eigen({ roughness: .2, flatShading: false }, 'wasser', `vec2 p=vec2(vP.x,-vP.y);vec3 e;` + `float a=ns(p*vec2(1.2,3.4)+vec2(zeit*.3,0.)),b=ns(p*vec2(2.6,7.)-vec2(zeit*.4,zeit*.1));e=mix(${lin('#122a50')},${lin('#4a80a8')},smoothstep(.25,1.3,a+b*.6));e=mix(e,${lin('#c0dcdc')},step(.86,a*.5+b*.62));` + 'diffuseColor.rgb=e;');
   /** Ersatz für die Stoffe von Schnittkante, Rahmen, Beschriftung und Tisch, in der Reihenfolge von lagetisch() */
@@ -112,7 +112,7 @@ export function macheStil(werte) {
   }
 
   return {
-    ...g.stil, boden, wasser, tisch, gras, steine, mauer, schleier, geist, wirkung, laut, rauch, blitz, duellBoden, himmel,
+    ...g.stil, boden, wasser, tisch, gras, steine, mauer, ruine: macheRuine(mauer, { farben: { rost: lin('#8a5030'), dunkel: lin('#282428'), kran: lin('#c89c30'), stahl: lin('#68707c') }, schnitt: lin('#a8a094') }), schleier, geist, wirkung, laut, rauch, blitz, duellBoden, himmel,
     schild, zeichnung, tafel: (el, u) => tafel(el, u, g.faktor() / R.getPixelRatio()),
     weg() { g.stil.weg(); rauch.dispose(); blitz.dispose(); treffer.dispose(); },
   };

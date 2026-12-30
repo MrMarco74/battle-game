@@ -6,6 +6,7 @@ import { macheBewuchs } from './gemeinsam/formen.js';
 import { KOPF, GAMMA, vergroessern } from './gemeinsam/filter.js';
 import { splitter } from './gemeinsam/wirkung.js';
 import { macheGeruest } from './gemeinsam/geruest.js';
+import { imStrich } from './gemeinsam/strasse.js';
 import { macheUfer, flutrand, FLUTRAND } from './gemeinsam/ufer.js';
 import { TAFEL } from './gemeinsam/tafel.js';
 import { MUSTER } from './gemeinsam/muster.js';
@@ -56,7 +57,7 @@ export function macheStil(werte) {
     formen: macheBewuchs({ F: FARBE, kugelstufe: leicht || spar ? 1 : 2, felsstufe: 1,
       laub: [[0, 3, 0, 1.55], [1.2, 2.5, .35, 1.05], [-1.2, 2.55, .3, 1.1], [.15, 2.35, 1.05, 1.05], [-.45, 3.75, .25, .85]],
       laub2: [[0, 4, 0, 1.15, 1.2], [.6, 3, .3, 1.05], [-.65, 2.9, .2, 1.05], [-.3, 4.5, .3, .65]] }),
-  }, werte), { std, eigen, roh, bodenStoff, HEX, stil } = g;
+  }, werte), { std, eigen, roh, bodenStoff, aufWeg, macheRuine, HEX, stil } = g;
   /** Stoff mit Bodenzeichen. Die Funktionen stehen vor main, hinter dem Rauschen */
   const mit = (m, u = {}, kopf = '') => { const vor = m.onBeforeCompile; m.onBeforeCompile = s => { vor(s); Object.assign(s.uniforms, { muster }, u); s.fragmentShader = s.fragmentShader.replace('void main() {', kopf + MUSTER + REIH + 'void main() {'); }; return m; };
   const rohMit = (f, o, u = {}, kopf = '') => { const m = roh(f, o); m.uniforms = { ...m.uniforms, muster, anker: g.anker, ...u }; m.fragmentShader = m.fragmentShader.replace('varying vec3 vO;', kopf + 'varying vec3 vO;').replace('void main(){', MUSTER + REIH + 'void main(){'); return m; };
@@ -85,6 +86,7 @@ export function macheStil(werte) {
     float s=exp2(ceil(log2(${WEITE}*pkt))),y=vP.y;${ARTCODE}
     if((t1==5||t2==5)&&vP.y<.34)e=vP.y<.2?Sa[3]:vP.y<.27?Sa[4]:Sa[5];
     else if(t1!=t2&&t2!=5&&grenze<max(.05,pkt))e=A[t1*3]*.6;
+    ${aufWeg(`if(g.x<=0.){e=A[g.z>.6?24:25];k=reih(p,y,s,${NR.strich},9.);if(k>0)e=Ti[1];if(${imStrich('g', 'max(.04,pkt*.75)')})e=${lin(F.feuer[1])};if(g.x>-max(.045,pkt*1.05))e=Ti[4];}else if(g.x<max(.05,pkt*1.05))e=A[t1*3]*.55;`)}
     if(${PUNKTE('gitter', 'gn')}<.5)e*=vec3(.5,.55,.62);
     if(aus>0.)e*=vec3(.36,.4,.55);
     diffuseColor.rgb=e;`;
@@ -114,6 +116,8 @@ export function macheStil(werte) {
   const nichts = () => []; // Halme und Kiesel stecken als Zeichen im Boden
   const mauer = () => mit(eigen({}, 'mauer', `{${TI}${SA}vec3 c=vColor.rgb;bool zi=c.r>c.g*1.58;if(zi){vec2 z=vM/vec2(.24,.13);z.x+=.5*mod(floor(z.y),2.);vec2 f=fract(z);c=hs(floor(z)+3.)>.7?Sa[3]:Sa[2];if(fwidth(z.y)<.55&&(f.y<fwidth(z.y)||f.x<fwidth(z.x)))c=Sa[1];}else c=ns(vM*2.5+vP.xz)>.62?Ti[2]:Ti[3];diffuseColor.rgb=c;}`,
     { vertex: 'vM=vec2(position.x*length(instanceMatrix[0].xyz)+position.z*length(instanceMatrix[2].xyz),position.y*length(instanceMatrix[1].xyz));', kopf: 'varying vec2 vM;', stelle: '#include <color_fragment>' }));
+
+  const ruine = macheRuine(mauer, { farben: { putz: `(ns(vM*2.5+vP.xz)>.62?${lin(F.tinte[3])}:${lin(F.tinte[4])})`, rost: lin(F.sand[1]), dunkel: lin(F.tinte[1]), kran: lin(F.feuer[1]), stahl: lin(F.tinte[2]) }, schnitt: lin(F.tinte[5]) });
 
   /** Das Bild der Ruine zerfiele in Krümel: sie bekommt eine Ziegelfarbe. Kein eigener Shader, denn der Zweikampf kopiert den Stoff */
   let schutt = null; const lade = async (n, ...r) => { const q = await stil.lade(n, ...r); if (n === 'ruine') { schutt ??= merkeDir(std({ color: F.sand[2] })); q.scene.traverse(m => { if (m.isMesh) m.material = schutt; }); } return q; };
@@ -187,7 +191,7 @@ export function macheStil(werte) {
   const vitrine = ({ boden }) => { boden.material = mit(eigen({ roughness: .2 }, 'sockel', `{${TI}${NORMALE}vec2 z=floor(vP.xz*2.5);vec3 e=abs(nf.y)>.7?mod(z.x+z.y,2.)<.5?Ti[3]:Ti[4]:Ti[2];if(abs(nf.y)>.7&&max(abs(vP.x)*.866+abs(vP.z)*.5,abs(vP.z))>1.1)e=Ti[5];diffuseColor.rgb=e;}`)); };
 
   return {
-    ...stil, lade, boden, wasser, tisch, merke, gras: nichts, steine: nichts, mauer, schleier, geist, schild, zeichnung, tafel: (el, u) => tafel(el, u, g.faktor() / werte.R.getPixelRatio()), raster: [0, 0], stoff, rauch: leer, blitz: leer, wirkung, laut, satellit, orbital, duellBoden, himmel, vitrine,
+    ...stil, lade, boden, wasser, tisch, merke, gras: nichts, steine: nichts, mauer, ruine, schleier, geist, schild, zeichnung, tafel: (el, u) => tafel(el, u, g.faktor() / werte.R.getPixelRatio()), raster: [0, 0], stoff, rauch: leer, blitz: leer, wirkung, laut, satellit, orbital, duellBoden, himmel, vitrine,
     // Gerechnet wird ohnehin im groben Raster, nur Schilder und das Vergrössern brauchen die volle Auflösung
     punktdichte: d => Math.min(d, spar ? 2 : 3),
     weg() { stil.weg(); uferWeg(); for (const f of eigene) f.dispose(); },

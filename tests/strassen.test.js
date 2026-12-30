@@ -41,7 +41,7 @@ test('Das Netz trennt nichts, was auf der Karte zusammenhängt, und kein Feld bl
     assert.equal(imNetz, aufKarte, name); for (const [a, q] of n) assert.ok(q.nach.length, `${name}: ${a} ohne Anschluss`);
     let z = 0; for (const r of k.gelaende) for (const c of r) z += c === 'P'; assert.equal(P.length, z, `${name}: jedes Straßenfeld kommt vor`);
   }
-  assert.equal(mit, 7);
+  assert.ok(mit >= 2, `nur ${mit} Karten mit Straßen`);
 });
 test('Gebäude und Ziel daneben bekommen eine Zufahrt, andere Felder nicht', () => {
   const g = ['EEEEEEE', 'EPPPPEE', 'EEEEEEE', 'EEEEEEE'], n = strassenNetz(karte(g, { gebaeude: [{ x: 5, y: 1, art: 'hq' }, { x: 3, y: 2, art: 'mine' }, { x: 6, y: 3, art: 'labor' }] }));

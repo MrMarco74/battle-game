@@ -82,7 +82,8 @@ Fallen:
 
 `werte`: `R` (Renderer), `W`, `H` (Felder), `S3` (Feldbreite), `zelle(c, r)` (Geländeart), `gruen`, `leicht` (Handy), `spar`.
 Das Feld misst 1,5 in der Tiefe und `S3` in der Breite. Geländearten: `E` Ebene, `W` Wald, `G` Gebirge, `S` Sand, `V` Seuche,
-`~` Wasser, `H` Feld eines Gebäudes, `R` Ruine, `P` Strasse, `T` Trümmer.
+`~` Wasser, `H` Feld eines Gebäudes, `R` Ruine, `T` Trümmer. `P` (Strasse) kommt auf der Karte nicht als Fläche vor: Dort liefert `zelle` das Land
+darunter (`R` in der Stadt, sonst `E`), die Fahrbahn steht in `strasse` (siehe Strassen). Der Zweikampf (`duellBoden`) bekommt weiter `P`.
 
 **Pflicht** (`g.stil` aus dem Gerüst liefert die mit * schon)
 
@@ -111,10 +112,51 @@ Das Feld misst 1,5 in der Tiefe und `S3` in der Breite. Geländearten: `E` Ebene
 | `sockel`, `vitrine({ sc, dreh, boden, grund, sonne, hemi, cam })` | Farbe des Sockels und letzter Schliff der Einzelansicht |
 | `dichte`, `ruettle`, `merke`, `hoehe`, `facetten` | gröberes Gelände, Beispiel in `indie.js` |
 | `punktdichte(d)` | Bildpunkte je CSS-Punkt, `d` ist die des Geräts. Für Stile mit Pixelraster, damit das Vergrössern glatt aufgeht |
+| `ruine` | grosse Ruinen im Stoff des Stils, siehe unten. Ohne ihn sähen sie aus wie in der Voreinstellung |
 | `raste(form, liste)` | Bewuchs und Mauern vor dem Aufstellen umrechnen, liefert `[form, liste]`. `voxel.js` stellt sie damit auf das Würfelraster |
 
 Bauwerke laufen über `lade` und `faerbe`. Die Modelle heissen `bunker` (Hauptquartier), `stellung` (Bunker), `ruine` (Labor), `fabrik`,
 `mine`, `zentrum`. Kleine Wahl, grosse Wirkung: Farben der Parteien klar trennen, Rot nur für den Gegner.
+
+## Strassen
+
+Das Netz (Kurven, Kreuzungen, Enden, Zufahrten, Mittelstrich) rechnet `ansicht/strassen.js` einmal je Karte, siehe `doku/strassennetz.md`. Der
+Stil zeichnet nur, wie die Fahrbahn aussieht. `aufWeg(code)` aus dem Gerüst gibt auf Karten mit Strassen den GLSL-Teil zurück, sonst nichts.
+Darin ist `g = weg(p)`, `p` der Ort auf der Karte:
+
+| | |
+|---|---|
+| `g.x` | Abstand zum Fahrbahnrand, darauf negativ, in der Mitte −0,33 |
+| `g.y` | Mittelstrich. Bequemer: `mittelstrich('g', breite)` mit weichem Rand (braucht `fw`), `imStrich('g', breite)` als Bedingung für Pixelstile |
+| `g.z`, `g.w` | Flicken um 0,5 herum und Risse 0 bis 1 |
+
+    const boden = () => bodenStoff(HEX + `vec3 e=…; ${aufWeg(`if(g.x<0.)e=${lin('#8f8c8a')};if(${imStrich('g')})e=${lin('#f0e6c0')};`)} diffuseColor.rgb=e;`);
+
+- In der Machart des Stils: Lasur mit Pigmentrand (`tusche`), geklebte Papierstreifen (`papier`), Fläche mit Kontur (`comic`), Palette und
+  Muster im Raster (`feinpixel`, `pixel`), Säulen mit Randsteinen (`voxel`), nur Linien (`terminal`).
+- Nach den Geländearten und vor den Feldlinien zeichnen, damit das Feld auf der Strasse erkennbar bleibt.
+- Eine Kontur über das ganze Netz trägt weiter als feine Textur: Sie muss auch aus der Ferne und auf dem Handy zu sehen sein. Der Strich braucht in
+  Pixelstilen mindestens gut einen halben Rasterpunkt Breite, sonst zerfällt er.
+- Boden ohne `bodenStoff`: `mitWeg(eigen(…))` hängt `weg()` an (`indie`). Boden aus Geometrie: `werte.strasse.abstand(x, z)` (0 in der Mitte, `BREITE` am
+  Rand) und `.strich(x, z)`, Beispiel `voxel/gelaende.js`. Ohne Gerüst: `wegStoff()` aus `gemeinsam/strasse.js` (`terminal`).
+
+Auch unter dem Schleier ansehen (Mission a1 beginnt im Nebel): Er deckt rund drei Viertel, die Strasse braucht deshalb genug Abstand in der Helligkeit zur Stadt.
+
+## Grosse Ruinen
+
+Bauplan und Netz kommen aus `ansicht/ruinen.js` und `ansicht/stadtbau.js`, siehe `doku/grosse_ruinen.md`. Im Regelfall reicht eine Zeile:
+
+    const ruine = macheRuine(mauer, { farben: { rost: lin(…), dunkel: lin(…), kran: lin(…), stahl: lin(…) }, schnitt: lin(…) });
+
+- `mauer()` ist der Stoff der kleinen Ruinenmauern. Er muss mit `eigen` gebaut sein und `varying vec2 vM` kennen, den Ort auf der Wand in Weltmass. Putz, Beton
+  und Ziegel zeichnet er selbst, Ziegel an `vColor.r > vColor.g * 1.58`. Damit gelten Umriss, Schraffur, Schatten und Raster des Stils auch hier.
+- `farben`: Rost, dunkles Inneres hinter leeren Fenstern, gelber Kranstahl, grauer Stahl. `putz` nur, wenn die Mauerfarbe im Boden der Stadt unterginge (`pixel`). Das Innere dunkler als die Wand, sonst fehlen die Fenster.
+- `vertex`: weitere Werte des Mauerstoffs, `seite.xy` läuft je Fläche von 0 bis 1 (`papier`).
+- **Ausblenden**: Steht ein Gebäude vor einer Einheit, sinkt es auf den Sockel und zeigt eine Schnittfläche in der Farbe `schnitt`. Halbe Durchsicht oder das
+  Punktmuster der Voreinstellung ginge im Bildfilter unter und sähe nach Fehler aus. `schnitt` deutlich heller als die Wand wählen.
+- Eigene Form statt eigenem Stoff: `ruine` darf auch `ausrichten(p)` und `netz(haeuser)` haben, Beispiel `voxel/ruinen.js`. Das Netz braucht die Merkmale `haus`
+  und `fuss`, dann übernimmt `schneidbar()` aus `gemeinsam/ruine.js` das Ausblenden.
+- Prüfen: Szene `stadt`. Vor den Häusern muss jede Einheit samt Schild und Feld zu sehen sein, auch in der Sparstufe.
 
 ## Eigene Modelle
 
@@ -171,6 +213,7 @@ Für Zeitmessungen taugt das Werkzeug nicht, die gehören auf ein echtes Gerät.
 
 - Alle Szenen angesehen, keine Fehler in der Konsole.
 - Geländearten, Parteien, Verbündete und Gebäude sind auf einen Blick zu unterscheiden, auch nachts und auf dem Handy.
+- Strassen bilden ein Netz, das man auf einen Blick verfolgen kann, grosse Ruinen sind aus dem Stoff des Stils und geben den Blick auf Einheiten frei.
 - Schilder, Marken, Nebel, letzte Position, Minen, Sperren, Satellit, Orbitalschlag und Flut sind klar zu erkennen.
 - Zweikampf, Einzelansicht (mit Rangfahne) und Menüs passen zum Stil, jede Schrift ist lesbar.
 - Auf Handy und Steam Deck flüssig, sonst mit Sparstufe.

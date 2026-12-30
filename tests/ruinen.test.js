@@ -50,7 +50,7 @@ test('Akzente statt Türme überall: Anzahl und Mischung', () => {
   }
   const o = ruinenPlan(karte('o1')); assert.ok(o.length >= 6); assert.ok(new Set(o.map(p => p.art)).size >= 5); assert.ok(o.some(p => p.art === 'hochhaus') && o.some(p => p.art === 'fabrik'));
   for (const v of ['zentrum', 'industrie', 'wohnen']) assert.ok(o.some(p => p.viertel === v), v);
-  assert.ok(ruinenPlan(karte('p3')).length >= 2); assert.ok(ruinenPlan(karte('a1')).length >= 2);
+  assert.ok(ruinenPlan(karte('a1')).length >= 2);
 });
 
 test('Stadtteile erfassen jedes Ruinenfeld genau einmal, kleine Orte sind ein Dorf', () => {

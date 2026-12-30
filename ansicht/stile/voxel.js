@@ -7,6 +7,8 @@ import { schrumpfe, splitter } from './gemeinsam/wirkung.js';
 import { macheGeruest } from './gemeinsam/geruest.js';
 import { FUGEN, wuerfel, saeulen, wurf } from './voxel/wuerfel.js';
 import { EINHEITEN, HAEUSER, FORMEN, BAUM, bewuchs } from './voxel/figuren.js';
+import { ausrichten, ruinenNetz } from './voxel/ruinen.js';
+import { schneidbar } from './gemeinsam/ruine.js';
 import { gelaende, farben, breit, HOCH, WASSER } from './voxel/gelaende.js';
 
 const DUNKEL = '#1b202c', KLEIN = .0625; // KLEIN: Würfel von Bäumen, Mauern und Trümmern auf der Karte, halb so gross wie die des Bodens
@@ -164,6 +166,7 @@ export function macheStil(werte) {
 
   // ---- Nebel, letzte bekannte Position, eigene Stoffe ----
   const schleier = () => roh(`vec2 q=vO.xz/vec2(${zf(VX)},.125)+vec2(.5,0.),z=floor(q),b=floor(q/2.);float n=ns(b*.16+vec2(zeit*.06,3.)),h=hs(z);vec3 e=mix(mix(${lin('#6d768e')},${lin('#8790a8')},floor(n*4.)/3.),mix(${lin('#1b2340')},${lin('#2a345a')},floor(n*4.)/3.),wert)*fuge(vec3(q.x,0.,q.y),vec3(0.,1.,0.),.2,.1);gl_FragColor=vec4(e,.7+.08*h);gKante=vec4(0.);`, { transparent: true, depthWrite: false, side: T.DoubleSide });
+  const ruine = { ausrichten, netz: h => ruinenNetz(h, KLEIN), kleide(netz, haeuser, fort) { schneidbar(netz, wuerfelStoff('form'), { schnitt: lin('#e6dbc4'), stufe: KLEIN }, haeuser, fort); } };
   const geist = () => wuerfelStoff('geist', { color: '#dfe8f7', transparent: true, opacity: .62 });
   /** Flutwasser: über den gefluteten Feldern steht ein Würfel hoch Wasser, aus denselben Säulen wie der See */
   function flutwasser() {
@@ -252,7 +255,7 @@ export function macheStil(werte) {
   }
 
   return {
-    ...stil, boden, wasser, tisch, gras: nichts, steine: nichts, mauer, schleier, geist, stoff, form, wirkung, laut, rauch, blitz, satellit, orbital, duellBoden, vitrine, himmel, schild, zeichnung, tafel: null,
+    ...stil, boden, wasser, tisch, gras: nichts, steine: nichts, mauer, ruine, schleier, geist, stoff, form, wirkung, laut, rauch, blitz, satellit, orbital, duellBoden, vitrine, himmel, schild, zeichnung, tafel: null,
     ...(land && { hoehe: land.hoehe, facetten: G => merke(land.netz(G)), raste }), raster: [0x1b202c, 0], sockel: '#4a5470',
     weg() { stil.weg(); for (const f of eigene) f.dispose(); for (const t of [rauch, blitz, treffer]) t.dispose(); for (const m of [...Object.values(wst), ...Object.values(glut)]) m.dispose(); },
   };

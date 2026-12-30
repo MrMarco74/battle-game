@@ -77,7 +77,9 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
 
   const R = new T.WebGLRenderer({ canvas, antialias: true });
   R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.toneMapping = T.ACESFilmicToneMapping;
-  const stil = macheStil?.({ R, W, H, S3, zelle: cell, gruen: Boolean(zustand.gruen), leicht, spar }) ?? null; // null: gewohntes Aussehen
+  // Straßen zeichnet der Stil als Band in den Boden (strasse), darunter kennt er nur das Land daneben: in der Stadt Ruinen, sonst Ebene
+  const land = asphalt ? (c, r) => { const t = cell(c, r); return t !== 'P' ? t : stadt.has(cl(c, 0, W - 1) + ',' + cl(r, 0, H - 1)) ? 'R' : 'E'; } : cell;
+  const stil = macheStil?.({ R, W, H, S3, zelle: land, strasse: asphalt, gruen: Boolean(zustand.gruen), leicht, spar }) ?? null; // null: gewohntes Aussehen
   // Einhängepunkte für Stoffe und Formen, die im gewohnten Aussehen aus dem Code kommen. Liefert der Stil nichts, bleibt alles, wie es ist.
   const stoff = (was, normal, wert) => stil?.stoff?.(was, normal, wert) ?? normal;
   const duenner = L => (spar ? L.filter((_, i) => i % 2 === 0) : L); // Sparstufe: halber Bewuchs
@@ -173,7 +175,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   { const L = []; for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) L.push(ringG(c, r, 1, .035)); sc.add(new T.Mesh(buendel(L), flach(...(stil?.raster ?? [0x120d08, .38])))); }
   const marken = new T.Group(); sc.add(marken);
   // Große Ruinen werden durchscheinend, wenn sie eine Einheit, ein Gebäude oder ein markiertes Feld verdecken
-  const ruinen = macheStadt(zustand, { mx, mz, boden: HY, textur: U5.t_fels.value, leicht }); let gewaehlt = [], stellungen = [], sichtNeu = true, sichtVon = ''; if (ruinen) sc.add(ruinen.netz);
+  const ruinen = macheStadt(zustand, { mx, mz, boden: HY, textur: U5.t_fels.value, leicht: leicht || Boolean(stil && spar), bau: stil?.ruine }); let gewaehlt = [], stellungen = [], sichtNeu = true, sichtVon = ''; if (ruinen) sc.add(ruinen.netz);
   const wichtig = () => { const L = new Map(); for (const f of [...gewaehlt, ...besitz, ...stellungen]) L.set(f.x + ',' + f.y, pos(f.x, f.y)); return [...L.values(), ...[...einheiten.values()].map(e => [e.g.position.x, e.g.position.z])]; };
   const leere = g => { for (const m of [...g.children]) { m.geometry?.dispose(); if (m.isSprite) m.material.map?.dispose(); m.material.dispose(); g.remove(m); } };
   /** gruppen: [{ felder:[{x,y}], farbe, voll }], linien: [{ von:[x,y], nach:[x,y], farbe }] */
@@ -659,7 +661,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     // Breite eines Feldes in Bildpunkten entscheidet, mit etwas Spiel gegen Hin- und Herspringen
     const feld = S3 * canvas.clientHeight / (2 * Math.tan(cam.fov * Math.PI / 360) * D1);
     if (leicht && fern !== feld < (fern ? 58 : 52)) { fern = !fern; wechsel.forEach(tausche); for (const e of einheiten.values()) e.wechsel?.forEach(tausche); }
-    if (ruinen) { const von = [cam.position.x, cam.position.y, cam.position.z].map(q => q.toFixed(1)).join(); if (sichtNeu || (von !== sichtVon && fc % 5 === 0) || (laufend.size && fc % 5 === 0)) { sichtNeu = false; sichtVon = von; ruinen.sicht(wichtig(), cam.position.toArray()); } ruinen.schritt(d); }
+    if (ruinen) { const von = [cam.position.x, cam.position.y, cam.position.z].map(q => q.toFixed(1)).join(); if (sichtNeu || (von !== sichtVon && fc % 5 === 0) || (laufend.size && fc % 5 === 0)) { sichtNeu = false; sichtVon = von; ruinen.sicht(wichtig(), cam.position.toArray()); } if (ruinen.schritt(d) && stil) schatten(); }
     if (stil) stil.male(sc, cam, 0, 0, canvas.clientWidth, canvas.clientHeight); else R.render(sc, cam);
   });
   licht();
@@ -680,7 +682,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     weg() {
       duell.weg(); beo.disconnect(); R.setAnimationLoop(null);
       sc.traverse(o => { o.geometry?.dispose(); for (const m of [o.material ?? []].flat()) { for (const t of Object.values(m)) if (t?.isTexture) t.dispose(); m.dispose(); } if (o.isInstancedMesh) o.dispose(); });
-      for (const u of Object.values(U5)) u.value.dispose(); (sc.environment ?? umgebung).dispose(); stil?.weg(); R.dispose();
+      for (const u of Object.values(U5)) u.value.dispose(); (sc.environment ?? umgebung).dispose(); stil?.weg(); asphalt?.uniforms.t_strasse.value.dispose(); R.dispose();
     },
   };
 }

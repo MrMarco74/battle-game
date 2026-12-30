@@ -18,8 +18,12 @@ export function macheAsphalt(zustand, { bx, bz, mx, mz, fb, leicht }) {
   const t = new T.DataTexture(D, b, h); t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = leicht ? 2 : 8; t.needsUpdate = true;
   return {
     netz, uniforms: { t_strasse: { value: t } },
+    /** Größe des Bildes und Lage seiner Ecke in Weltmaß: Bildlage = (Ort + zw) / xy */
+    mass: new T.Vector4(b / dichte, h / dichte, bx / 2, bz / 2),
     /** Abstand zur Straßenmitte an einer Stelle der Karte, höchstens 1. Der Rand der Fahrbahn liegt bei BREITE. */
     abstand: (x, z) => { const u = Math.floor((x + bx / 2) * dichte), v = Math.floor((z + bz / 2) * dichte); return u < 0 || v < 0 || u >= b || v >= h ? 1 : abstand[v * b + u]; },
+    /** Stärke des Mittelstrichs an einer Stelle der Karte, 0 bis 1 */
+    strich: (x, z) => { const u = Math.floor((x + bx / 2) * dichte), v = Math.floor((z + bz / 2) * dichte); return u < 0 || v < 0 || u >= b || v >= h ? 0 : strich[v * b + u]; },
     // e ist die Bodenfarbe, f die Felsprobe, vP der Ort
     shader: `{vec4 s=texture2D(t_strasse,vP.xz/vec2(${(b / dichte).toFixed(4)},${(h / dichte).toFixed(4)})+vec2(${(bx / 2 / (b / dichte)).toFixed(5)},${(bz / 2 / (h / dichte)).toFixed(5)}));float r=s.r-${BREITE.toFixed(3)}+(s.b-.5)*.17,m=dot(f,vec3(.33));
 e=mix(e,vec3(.30,.25,.185)*(.55+m*1.6),(1.-smoothstep(-.02,.2,r))*.7);

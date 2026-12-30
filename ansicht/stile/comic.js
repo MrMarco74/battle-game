@@ -4,6 +4,7 @@ import { lin, RAUSCH_GLATT, STRICHE, tauscheShader, stoffBild } from './gemeinsa
 import { KOPF, AUS, EBENE } from './gemeinsam/filter.js';
 import { macheBewuchs } from './gemeinsam/formen.js';
 import { macheGeruest } from './gemeinsam/geruest.js';
+import { mittelstrich } from './gemeinsam/strasse.js';
 import { macheUfer, FLUTRAND, flutrand } from './gemeinsam/ufer.js';
 import { HILFEN, VORLAUF, FELS, farben, muster, wasserbild } from './comic/boden.js';
 import { lautbild, explosion, rauchwolke } from './comic/bilder.js';
@@ -115,15 +116,17 @@ export function macheStil(werte) {
       laub: [[0, 3.1, 0, 1.55], [1.25, 2.55, .35, 1.1], [-1.2, 2.6, .3, 1.15, .92, '#4bab36'], [.15, 2.45, 1.05, 1.1], [.2, 4, -.2, 1.05, .92, '#6fcf40']],
       laub2: [[0, 4.2, 0, 1.15, 1.25], [.6, 3.1, .3, 1.05], [-.65, 3, .2, 1.05, .92, '#79bf34'], [0, 2.7, .7, .9]],
     }),
-  }, werte), { wert, std, eigen, roh, bodenStoff, HEX, stil } = g;
+  }, werte), { wert, std, eigen, roh, bodenStoff, aufWeg, macheRuine, HEX, stil } = g;
   const setze = (m, s) => { if (m) m.material = s; }, zf = v => v.toFixed(3), weg = [], { merke, UFER, weg: uferWeg } = macheUfer(), FARBE = farben(gruen);
   const TINTELIN = 'vec3(.014,.007,.032)', male = (k = '.8') => `diffuseColor.rgb=mix(e,mix(${TINTELIN},e*e*.3,.35),clamp(tu,0.,1.)*${k});`;
 
   // ---- Boden und Wasser ----
   const boden = () => bodenStoff(HEX('.5') + STRICHE + VORLAUF + `vec3 e=vec3(1.);float rau=ns(p*5.);
-  ${[...'EWGSV~HRPT'].map((f, i) => `${i ? 'else ' : ''}if(t1==${i}){${muster(f, gruen)}}`).join('')}
+  ${[...'EWGSV~HRPT'].map((f, i) => (f === 'P' ? '' : `${i ? 'else ' : ''}if(t1==${i}){${muster(f, gruen)}}`)).join('')}
   if(steil>.28&&t1!=5&&t2!=5)${FELS}
   if(t1!=t2&&t1!=5&&t2!=5){e*=1.-.22*smoothstep(fw,-fw,grenze-.075);tu=max(tu,ZUG(grenze,.009+.022*rau)*.95);}
+  ${aufWeg(`float u=g.x+(rau-.5)*.03,k=smoothstep(fw,-fw,u),b=${mittelstrich('g', '.045')},ta=tu;vec3 a=e*mix(vec3(1.),vec3(.8,.74,.86),smoothstep(fw,-fw,u-.07));tu=0.;${muster('P', gruen)}
+  tu=max(tu,smoothstep(.35,.7,g.w)*.8);e=mix(a,mix(e,vec3(1.,.93,.6),b),k);tu=mix(ta,tu*(1.-b),k);tu=max(tu,ZUG(abs(u),.014+.016*rau));`)}
   float nass=texture2D(ufer,p/masse+.5).r;if(vP.y<.5&&(t1==5||t2==5)&&nass<2.){float o=step(.13,vP.y),k=smoothstep(.46,.44,vP.y+rau*.08);e=mix(e,mix(${lin('#ffe6a4')},${lin('#e0b56a')},smoothstep(.27,.25,vP.y)),k);tu*=1.-k;tu=max(tu,o*ZUG(abs(nass-.04),.018+.02*rau));tu=max(tu,ZUG(abs(vP.y+rau*.08-.45)*1.6,.012)*step(.4,ns(p*2.+3.)));
     float a=fract((p.x+p.y*.6)*4.6+ns(p*3.)*2.);tu=max(tu,o*ZUG(abs(a-.5)*.2,.012)*step(nass,.12+.22*ns(p*7.))*.8);}
   e*=mix(1.,.74,step(0.,aus));tu=max(tu,ZUG(abs(aus),.03)*.8);${male()}`.replace(/\/\/.*$/gm, ''), UFER);
@@ -149,6 +152,8 @@ export function macheStil(werte) {
     if(zi){vec2 z=vM/vec2(.19,.1);z.x+=.5*mod(floor(z.y),2.);vec2 i=floor(z),f=abs(fract(z)-.5),w=g/vec2(.19,.1);e*=hs(i+3.)<.3?.84:1.;float l=max(smoothstep(.42-w.y,.44,f.y),smoothstep(.46-w.x,.48,f.x));e=mix(e,e*.38,l*min(1.,.4/max(w.x,w.y)));}
     else{float y=vM.x*2.4+vM.y*1.1+ns(vM*3.)*1.6,d=abs(fract(y)-.5)/2.6,w=max(g.x,g.y);e=mix(e,e*.3,(1.-smoothstep(.01,.012+w*1.4,d))*min(1.,.03/w)*step(.62,ns(vM*1.6+9.)));}
     diffuseColor.rgb=e;}`, { vertex: 'vM=vec2(position.x*length(instanceMatrix[0].xyz)+position.z*length(instanceMatrix[2].xyz),position.y*length(instanceMatrix[1].xyz));', kopf: 'varying vec2 vM;', stelle: '#include <color_fragment>' });
+
+  const ruine = macheRuine(mauer, { farben: { rost: lin('#d8733a'), dunkel: lin('#453768'), kran: lin('#ffc928'), stahl: lin('#8fa3d4') }, schnitt: lin('#fff1cf') });
 
   // ---- Nebel, letzte bekannte Position, eigene Stoffe ----
   const schleier = () => roh(`vec2 p=vO.xz;${STRICHE}float n=ns(p*.55+zeit*.02)*.65+ns(p*1.5-zeit*.03)*.35,x=max(fwidth(n),1e-5),k=smoothstep(-x,x,n-.53),l=1.-smoothstep(.02,.02+fw*1.4,abs(n-.53)/x*fw*1.3);vec3 e=mix(mix(${lin('#4c4794')},${lin('#6a63bc')},k),mix(${lin('#0d0b30')},${lin('#1a1754')},k),wert);
@@ -226,7 +231,7 @@ export function macheStil(werte) {
   }
 
   return {
-    ...stil, boden, wasser, tisch, merke, gras: () => [], steine, mauer, schleier, geist, stoff, wirkung, laut, rauch, blitz, satellit, orbital, duellBoden, himmel, schild, zeichnung, tafel: null,
+    ...stil, boden, wasser, tisch, merke, gras: () => [], steine, mauer, ruine, schleier, geist, stoff, wirkung, laut, rauch, blitz, satellit, orbital, duellBoden, himmel, schild, zeichnung, tafel: null,
     raster: [0x1a1030, .3], sockel: '#ffd62e',
     weg() { stil.weg(); uferWeg(); for (const f of [...weg, ...laute.values()]) f.dispose(); },
   };

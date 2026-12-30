@@ -6,6 +6,7 @@ import { macheBewuchs } from './gemeinsam/formen.js';
 import { KOPF, GAMMA, vergroessern } from './gemeinsam/filter.js';
 import { splitter } from './gemeinsam/wirkung.js';
 import { macheGeruest } from './gemeinsam/geruest.js';
+import { imStrich } from './gemeinsam/strasse.js';
 import { macheUfer } from './gemeinsam/ufer.js';
 import { TAFEL } from './gemeinsam/tafel.js';
 import { MUSTER } from './gemeinsam/muster.js';
@@ -111,7 +112,7 @@ export function macheStil(werte) {
       laub2: [[0, 4, 0, 1.05, 1.1], [.65, 3, .3, 1], [-.7, 2.9, .2, 1], [-.3, 4.8, .1, .75], [.1, 2.6, .8, .8]],
       busch: [[0, .5, 0, .8], [.75, .4, .25, .6], [-.7, .42, .2, .65], [.1, .9, -.1, .5]],
       tanne: [[.7, 1.5, 1.7], [1.7, 1.25, 1.6], [2.7, .95, 1.5], [3.6, .65, 1.6]], tanne2: [[.6, 1.35, 1.8], [1.8, 1.05, 1.7], [2.9, .7, 1.8]] }),
-  }, werte), { std, eigen, roh, bodenStoff, HEX, macheLaut, stil } = g;
+  }, werte), { std, eigen, roh, bodenStoff, aufWeg, macheRuine, HEX, macheLaut, stil } = g;
   /** Stoff mit Bodenmustern. Die Funktionen kommen hinter das Rauschen, deshalb stehen sie vor main */
   const mit = (m, u = {}, kopf = '') => { const vor = m.onBeforeCompile; m.onBeforeCompile = s => { vor(s); Object.assign(s.uniforms, { muster }, u); s.fragmentShader = s.fragmentShader.replace('void main() {', kopf + MUSTER + 'void main() {'); }; return m; };
 
@@ -144,6 +145,7 @@ export function macheStil(werte) {
     float b=bay(),s=exp2(ceil(log2(15.*pkt))),y=vP.y;${ARTCODE}
     if((t1==5||t2==5)&&vP.y<.36)e=vP.y<.2?Sa[1]:vP.y<.27+.03*b?Sa[2]:Sa[3];
     else if(t1!=t2&&grenze<pkt*(1.+2.*b)&&t2!=5)e*=.62;
+    ${aufWeg(`if(g.x<.09&&g.x>0.){if(b>g.x*11.)e=E[g.x<.04?2:3];}else if(g.x<=0.){e=A[32+int(clamp(floor(1.9+(g.z-.5)*3.4+(b-.5)*.8),0.,3.))];k=must(p,y,s,${NR.tupf},.5,3.);if(k>0)e=A[32];if(g.w>.55)e=Ti[1];if(${imStrich('g', 'max(.032,pkt*.7)')}&&hs(floor(p/pkt))>.12)e=${lin(F.sand[3])};if(g.x>-pkt*1.4)e=hs(floor(p*5.))>.25?Ti[5]:Ti[3];}`)}
     float gi=${PUNKTE('gitter', 'gn')};if(gi<.5)e*=vec3(.3,.34,.42);
     if(aus>0.)e*=mix(vec3(.5,.52,.6),vec3(1.),step(aus,.35*b));
     diffuseColor.rgb=e;`;
@@ -174,6 +176,8 @@ export function macheStil(werte) {
   const nichts = () => []; // Halme und Kiesel stecken als Muster im Boden
   const mauer = () => mit(eigen({}, 'mauer', `{${reihe('E', ['#54302c', '#855040', '#a06a50', '#b98a6c'])}${reihe('P', ['#6b6058', '#8d8478', '#b3a999', '#d6cdbb'])}vec3 c=vColor.rgb;bool zi=c.r>c.g*1.58;float b=bay(),h=ns(vM*5.+vP.xz*3.);if(zi){vec2 z=vM/vec2(.19,.1);z.x+=.5*mod(floor(z.y),2.);float w=hs(floor(z)+3.);c=E[w>.75?3:w<.25?1:2];vec2 f=fract(z);if(fwidth(z.y)<.42&&(f.y<fwidth(z.y)||f.x<fwidth(z.x)))c=E[0];}else c=P[int(clamp(floor(1.6+(h-.5)*3.+(b-.5)*.7),0.,3.))];diffuseColor.rgb=c*(vM.y<.09?.6:1.);}`,
     { vertex: 'vM=vec2(position.x*length(instanceMatrix[0].xyz)+position.z*length(instanceMatrix[2].xyz),position.y*length(instanceMatrix[1].xyz));', kopf: 'varying vec2 vM;', stelle: '#include <color_fragment>' }));
+
+  const ruine = macheRuine(mauer, { farben: { rost: lin('#a0522f'), dunkel: lin(F.tinte[1]), kran: lin(F.feuer[2]), stahl: lin(F.fels[2]) }, schnitt: lin(F.tinte[5]) });
 
   // ---- Nebel, letzte bekannte Position ----
   const rohMit = (f, o, u = {}, kopf = '') => { const m = roh(f, o); m.uniforms = { ...m.uniforms, muster, anker: { value: null }, ...u }; m.fragmentShader = m.fragmentShader.replace('varying vec3 vO;', kopf + 'varying vec3 vO;').replace('void main(){', MUSTER + 'void main(){'); m.uniforms.anker = g.anker; return m; };
@@ -249,7 +253,7 @@ export function macheStil(werte) {
   const vitrine = ({ boden }) => { boden.material = mit(eigen({ roughness: .2 }, 'sockel', `{${reihe('Ti', F.tinte)}float b=bay();vec3 nf=normalize(cross(dFdx(vP),dFdy(vP)));vec2 z=floor(vP.xz*3.),f=fract(vP.xz*3.);float o=step(.7,abs(nf.y)),q=o>.5?3.1+(hs(z)-.5)*1.3+(ns(vP.xz*8.)-.5):2.2+(ns(vP.xz*4.+vP.y*9.)-.5);if(o>.5&&(f.x<fwidth(vP.x)*3.||f.y<fwidth(vP.z)*3.))q=2.;diffuseColor.rgb=Ti[int(clamp(floor(q+(b-.5)*.4),1.,5.))];}`)); };
 
   return {
-    ...stil, boden, wasser, tisch, merke, gras: nichts, steine: nichts, mauer, schleier, geist, schild, zeichnung, tafel: null, raster: [0, 0], stoff, rauch: leer, blitz: leer, wirkung, laut, satellit, orbital, duellBoden, himmel, vitrine,
+    ...stil, boden, wasser, tisch, merke, gras: nichts, steine: nichts, mauer, ruine, schleier, geist, schild, zeichnung, tafel: null, raster: [0, 0], stoff, rauch: leer, blitz: leer, wirkung, laut, satellit, orbital, duellBoden, himmel, vitrine,
     punktdichte: d => d / Math.ceil(d / (spar ? 1.34 : 2) - .01),
     weg() { stil.weg(); uferWeg(); for (const f of eigene) f.dispose(); },
   };

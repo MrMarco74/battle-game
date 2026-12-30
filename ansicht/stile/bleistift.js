@@ -6,6 +6,7 @@ import { gross, handText, strich, schraffur } from './gemeinsam/schrift.js';
 import { KOPF, AUS } from './gemeinsam/filter.js';
 import { HAUFEN, kritzel, kreis, schrumpfe, stern } from './gemeinsam/wirkung.js';
 import { macheGeruest } from './gemeinsam/geruest.js';
+import { imStrich } from './gemeinsam/strasse.js';
 
 tauscheShader({ bias: '1.6', sperre: 'diffuseColor.a', stoff: stoffBild(`float l=smoothstep(.12,.5,gLicht),ton=mix(.6,.985,l);
       if(figur){ float s=h<.24?.25:.86;a=mix(vec3(1.),diffuse/max(diffuse.r,max(diffuse.g,diffuse.b)),s)*mix(.4,1.,smoothstep(.12,.4,h));ton=mix(.72,1.,l); }
@@ -84,7 +85,7 @@ export function macheStil(werte) {
     formen: macheBewuchs({ F: FARBE, seiten: 8, kugelstufe: leicht ? 1 : 2,
     laub: [[0, 3, 0, 1.55], [1.2, 2.5, .35, 1.05], [-1.2, 2.55, .3, 1.1], [.15, 2.35, 1.05, 1.05], [.2, 3.9, -.2, 1]],
     laub2: [[0, 4, 0, 1.15, 1.2], [.6, 3, .3, 1.05], [-.65, 2.9, .2, 1.05], [0, 2.6, .7, .9]] }),
-  }, werte), { zeit, wert, std, eigen, roh, bodenStoff, HEX, macheLaut } = g;
+  }, werte), { zeit, wert, std, eigen, roh, bodenStoff, aufWeg, macheRuine, HEX, macheLaut } = g;
 
   // ---- Boden und Tisch. Reihenfolge der Arten: Ebene, Wald, Gebirge, Sand, Seuche, Wasser, Bauplatz, Ruine, Strasse, Trümmer ----
   const BODEN = () => HEX('.35') + `vec3 e=vec3(${['1.', '.93', '.95', '1.', '.8', '1.', '.95', '.96', '.86', '.93'].slice(0, -1).reduceRight((a, f, i) => `t1==${i}?${f}:${a}`, '.93')});
@@ -92,8 +93,8 @@ export function macheStil(werte) {
   if(t1==0||t1==1){float k=min(abs(zf.x+zf.y*.5),min(abs(zf.x-.03),abs(zf.x-zf.y*.6+.06)));st=step(abs(zf.y),.2)*step(k,.022)*step(t1==0?.72:.6,h);}
   if(t1==3)st=step(length(zf),.045+.03*h)*step(.35,h);if(t1==4)st=step(abs(length(zf)-.13-.1*h),.028)*step(.45,h);
   if(t1==7||t1==9)st=step(abs(max(abs(zf.x+zf.y*.4),abs(zf.y-zf.x*.3))-.12-.08*h),.022)*step(.6,h);if(t1==2)st=step(abs(fract(vP.y*3.4+ns(p*2.)*.9)-.5),.05)*step(.45,ns(p*2.6+4.));
-  if(t1==8){vec2 f=abs(fract(p*1.15)-.5);st=max(step(.485,max(f.x,f.y))*step(.35,ns(p*3.)),step(abs(p.y-m1.y),.03)*step(abs(abs(p.x-m1.x)-.43),.2));}
   float rauh=ns(p*5.);st=max(st*.85,step(gitter,.014+.01*rauh)*.36*step(.22,ns(p*2.2+8.)));if(t1!=t2)st=max(st,step(grenze,.03+.02*rauh)*.55);
+  ${aufWeg(`float u=g.x+(rauh-.5)*.03;if(u<.03){e=vec3(.88);st=max(step(abs(u),.02)*.85,step(gitter,.012)*.3);if(${imStrich('g')})st=.6;}`)}
   if(vP.y<.34&&(t1==5||t2==5)){float u=abs(fract((vP.y-.14)*11.)-.5);st=max(st,step(.38,u)*.75);e=vec3(1.);}
   if(st>.05){gDirekt=1.;e=vec3(1.-st*.8);}diffuseColor.rgb=e;`;
   const boden = () => bodenStoff(BODEN());
@@ -132,7 +133,7 @@ export function macheStil(werte) {
   }
 
   return {
-    ...g.stil, boden, wasser, tisch, gras, steine, mauer, schleier, geist, wirkung, laut, rauch, blitz, duellBoden, himmel,
+    ...g.stil, boden, wasser, tisch, gras, steine, mauer, ruine: macheRuine(mauer, { farben: { rost: 'vec3(.72)', dunkel: 'vec3(.3)', kran: 'vec3(.9)', stahl: 'vec3(.78)' }, schnitt: 'vec3(1.)' }), schleier, geist, wirkung, laut, rauch, blitz, duellBoden, himmel,
     schild, zeichnung, tafel, grasStoff: () => new T.MeshBasicMaterial({ side: T.DoubleSide }),
     weg() { g.stil.weg(); rauch.dispose(); blitz.dispose(); treffer.dispose(); },
   };

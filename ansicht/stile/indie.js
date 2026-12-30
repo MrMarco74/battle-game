@@ -5,6 +5,7 @@ import { macheBewuchs } from './gemeinsam/formen.js';
 import { KOPF, AUS } from './gemeinsam/filter.js';
 import { HAUFEN, klumpen, schrumpfe } from './gemeinsam/wirkung.js';
 import { macheGeruest } from './gemeinsam/geruest.js';
+import { mittelstrich } from './gemeinsam/strasse.js';
 
 tauscheShader({ bias: '4.', stoff: stoffBild(`licht=mix(dunkel,hell,smoothstep(0.,.75,gLicht))*(.93+.1*oben);
       if(figur){ a=mix(diffuse*.5,mix(diffuse,vec3(1.),.36),smoothstep(.16,.7,h));licht=mix(licht,vec3(1.),.2)*1.06; }
@@ -54,11 +55,12 @@ export function macheStil(werte) {
     formen: macheBewuchs({ F: FARBE, glatt: false, kegelseiten: 6, busch: [[0, .5, 0, .95]], tupfen: false, hutstufe: [7, 3],
     laub: [[0, 3, 0, 1.75, 1], [1.05, 2.3, .5, .95, 1, FARBE.licht]],
     laub2: [[0, 3.5, 0, 1.25, 1.6]] }),
-  }, werte), { zeit, wert, std, eigen, roh, macheLaut } = g;
+  }, werte), { zeit, wert, std, eigen, roh, mitWeg, aufWeg, macheRuine, macheLaut } = g;
 
   // ---- Boden und Tisch. Reihenfolge der Arten: Ebene, Wald, Gebirge, Sand, Seuche, Wasser, Bauplatz, Ruine, Strasse, Trümmer ----
   // Den Boden färbt facetten() je Dreieck
-  const boden = () => std({ vertexColors: true, roughness: .2 });
+  const boden = () => (werte.strasse ? mitWeg(eigen({ vertexColors: true, roughness: .2 }, 'bodenband', `#include <color_fragment>
+vec2 p=vP.xz;float fw=length(fwidth(p));${aufWeg(`diffuseColor.rgb=mix(diffuseColor.rgb,mix(${lin('#b4b2c4')},${lin('#fff4e0')},${mittelstrich('g')}),smoothstep(.02,-.02,g.x));`)}`, { stelle: '#include <color_fragment>' })) : std({ vertexColors: true, roughness: .2 }));
   const wasser = () => eigen({ roughness: .2, flatShading: false }, 'wasser', `vec2 p=vec2(vP.x,-vP.y);vec3 e;` + `float h=dreieck(p*1.5);e=mix(${lin('#7fcbd6')},${lin('#a5dfe0')},.5+.5*sin(h*40.+zeit*(.5+h)));e=mix(e,${lin('#6fbccf')},.5*ns(p*.35));` + 'diffuseColor.rgb=e;');
   // ---- Grob gerasterter Boden: dichte, ruettle, merke, hoehe und facetten greifen beim Bau der Karte ein ----
   const feldArt = (x, z) => { let best = 'E', d = 1e9; const r0 = Math.round(z / 1.5 + (H - 1) / 2); for (let r = r0 - 1; r <= r0 + 1; r++) { const o = Math.abs(r) % 2 * .5, c0 = Math.round(x / S3 + (W - .5) / 2 - o); for (let c = c0 - 1; c <= c0 + 1; c++) { const e = (x - (c + o - (W - .5) / 2) * S3) ** 2 + (z - (r - (H - 1) / 2) * 1.5) ** 2; if (e < d) { d = e; best = zelle(c, r); } } } return best; };
@@ -114,7 +116,7 @@ export function macheStil(werte) {
   }
 
   return {
-    ...g.stil, boden, wasser, tisch, gras, steine, mauer, schleier, geist, wirkung, laut, rauch, blitz, duellBoden, himmel,
+    ...g.stil, boden, wasser, tisch, gras, steine, mauer, ruine: macheRuine(mauer, { farben: { rost: lin('#e0a58c'), dunkel: lin('#8f7f9c'), kran: lin('#f4d58a'), stahl: lin('#b9c0d6') }, schnitt: lin('#fff4e6') }), schleier, geist, wirkung, laut, rauch, blitz, duellBoden, himmel,
     schild, zeichnung, tafel: null, ...grob, raster: [0xfffaf0, .4],
     weg() { g.stil.weg(); rauch.dispose(); blitz.dispose(); treffer.dispose(); },
   };
