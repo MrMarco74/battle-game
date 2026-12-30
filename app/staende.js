@@ -42,6 +42,7 @@ export function mangel(p, D, karten) {
     && (z.flut == null || (liste(z.flut) && z.flut.length === z.hoehe && z.flut.every(r => typeof r === 'string' && r.length === z.breite)))
     && (z.wellen == null || (liste(z.wellen) && z.wellen.every(w => w && seite(w.seite) && ganz(w.runde) && liste(w.einheiten) && w.einheiten.every(u => u && Object.hasOwn(D.einheiten, u.typ) && ganz(u.x) && ganz(u.y)))))
     && (z.partei == null || [z.partei.A, z.partei.B].every(n => Object.values(SONDERBAU).includes(n)))
+    && (z.zulage == null || [z.zulage.A, z.zulage.B].every(n => ganz(n) && n >= 0))
     && z.einheiten.every(u => (u.schock == null || (ganz(u.schock) && u.schock > 0)) && [undefined, true].includes(u.wurzelt))
     && [undefined, true].includes(z.einmalig) && (z.verloren == null || (liste(z.verloren) && z.verloren.every(v => v && Object.hasOwn(D.einheiten, v.typ) && seite(v.seite))))
     && [undefined, true].includes(z.meer)

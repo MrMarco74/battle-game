@@ -1,12 +1,14 @@
 // Bot gegen Bot auf der Probekarte „Kronwerk“, alle drei Paarungen, jede Saat mit getauschten Seiten.
 // node werkzeuge/kronturnier.mjs [von] [bis] [Stufe]   Schreibt je Partie eine Zeile JSON.
-// NEBEL=0 schaltet den Nebel aus, OHNE=menschen,maschinen,pflanzen|alle nimmt diesen Parteien die Sondereinheit, PAAR=menschen-pflanzen spielt nur diese Paarung
+// NEBEL=0 schaltet den Nebel aus, OHNE=menschen,maschinen,pflanzen|alle nimmt diesen Parteien die Sondereinheit, PAAR=menschen-pflanzen spielt nur diese Paarung,
+// AUSGLEICH=pflanzen:600:50 probiert anderes Startmaterial und andere Zulage je Runde
 import { readFileSync } from 'node:fs';
 import { macheRegeln, SONDERBAU } from '../regeln/regeln.js';
 import { macheBot } from '../regeln/bot.js';
 const lies = p => JSON.parse(readFileSync(new URL('../daten/' + p, import.meta.url)));
 const D = { einheiten: lies('einheiten.json'), gelaende: lies('gelaende.json'), technik: lies('technik.json') }, R = macheRegeln(D), B = macheBot(D, R);
 const [von = 1, bis = 10, stufe = 'mittel'] = process.argv.slice(2), karte = lies('karten/kronwerk.json'), nebel = process.env.NEBEL !== '0';
+for (const w of (process.env.AUSGLEICH ?? '').split(',').filter(Boolean)) { const [p, m, zulage] = w.split(':'); Object.assign(karte.aufstellung[p], { material: +m, zulage: +zulage }); }
 const ohne = process.env.OHNE === 'alle' ? Object.values(SONDERBAU) : (process.env.OHNE ?? '').split(',');
 const paare = (process.env.PAAR ?? 'menschen-maschinen,menschen-pflanzen,maschinen-pflanzen').split(',').map(p => p.split('-'));
 const riese = p => Object.keys(D.einheiten).find(n => D.einheiten[n].sonder && D.einheiten[n].partei === p);

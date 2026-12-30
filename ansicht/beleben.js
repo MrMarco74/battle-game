@@ -18,4 +18,7 @@ export function belebe(typ,k,x=0){const T=n=>k(n),A=(...n)=>n.map(T).filter(Bool
  const wieg=L=>t=>L.forEach(o=>{o.rotation.z=Math.sin(t*.9+x)*.07;o.rotation.x=Math.cos(t*.7+x)*.07});
  if(typ=='pflanze'||typ=='seerose')F.push(wieg(A('kopf','glut')));if(typ=='sporen')F.push(wieg(A('rohre','glut')));if(typ=='peitsche')F.push(wieg(A('arme','glut')));
  if(typ=='herz')F.push(t=>A('herz','glut').forEach(o=>o.scale.setScalar(1+Math.max(0,Math.sin(t*2.2))**4*.05)));
+ if(typ=='landkreuzer'){F.push(dreh(A('turm'),'y',t=>Math.sin(t*.3+x)*.35));F.push(dreh(A('turm2'),'y',t=>-Math.sin(t*.22+x)*.5))}
+ if(typ=='schreiter')F.push(dreh(A('rumpf','glut'),'y',t=>Math.sin(t*.3+x)*.22));
+ if(typ=='urbaum')F.push(t=>A('krone').forEach(o=>{o.rotation.z=Math.sin(t*.6+x)*.035;o.rotation.x=Math.cos(t*.5+x)*.035}));
  return t=>F.forEach(f=>f(t))}

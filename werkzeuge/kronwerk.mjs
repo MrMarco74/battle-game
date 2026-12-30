@@ -17,10 +17,11 @@ const halb = [ // Zeilen 9 bis 17
 const oben = [...halb].reverse().map(r => [...r].reverse().join(''));
 const bau = [['hq', 7, 17], ['fabrik', 4, 16]], sonder = [9, 13], frei = [['mine', 2, 12], ['fabrik', 12, 11]], sperren = [[10, 9], [5, 9]];
 const plaetze = [[8, 15], [3, 14], [7, 14], [6, 14], [5, 16], [9, 16], [6, 16]];
+// zulage: zusätzliches Material je Runde. Ausgemessen, denn Pflanzen schlafen jede dritte Runde und haben die kleinste Reichweite.
 const aufstellung = {
   menschen: { material: 300, truppen: ['kundschafter', 'kundschafter', 'gelaende', 'panzer', 'raketen', 'flak', 'pionier'] },
-  maschinen: { material: 300, truppen: ['berger', 'berger', 'jaeger', 'roboter', 'geschuetz', 'abwehr', 'spinne'] },
-  pflanzen: { material: 300, truppen: ['ranke', 'ranke', 'roller', 'pflanze', 'sporen', 'peitsche', 'herz'] },
+  maschinen: { material: 300, zulage: 25, truppen: ['berger', 'berger', 'jaeger', 'roboter', 'geschuetz', 'abwehr', 'spinne'] },
+  pflanzen: { material: 900, zulage: 300, truppen: ['ranke', 'ranke', 'roller', 'pflanze', 'sporen', 'peitsche', 'herz'] },
 };
 const parteien = { A: 'menschen', B: 'maschinen' }, werk = { A: 'ruestungswerk', B: 'kernschmiede' };
 const zeile = o => '    ' + JSON.stringify(o).replace(/":/g, '": ').replace(/,"/g, ', "');

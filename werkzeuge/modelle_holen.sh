@@ -9,12 +9,12 @@ for n in kundschafter gelaende panzer raketen flak hubschrauber depot \
   cp "$A/entwurf/$n.glb" "$A/entwurf/${n}_leicht.glb" modelle/
 done
 # Diese bringen ihre Fernfassung schon mit
-for n in pionier sturm haubitze leger greifer belagerer; do
+for n in pionier sturm haubitze leger greifer belagerer landkreuzer schreiter urbaum; do
   cp "$A/entwurf/$n.glb" "$A/entwurf/${n}_leicht.glb" "$A/entwurf/${n}_fern.glb" modelle/
 done
 # Umgebung wird immer in der leichten Fassung gezeichnet, nur der Bunker auch voll
-for n in kiefer kiefer2 laubbaum laubbaum2 busch trockenbusch totbaum stamm fels felsnadel felsplatte pilze ruine bunker fabrik mine zentrum stellung; do cp "$A/entwurf/${n}_leicht.glb" modelle/; done
-for n in laubbaum laubbaum2 busch trockenbusch stamm felsplatte zentrum stellung; do cp "$A/entwurf/${n}_fern.glb" modelle/; done
+for n in kiefer kiefer2 laubbaum laubbaum2 busch trockenbusch totbaum stamm fels felsnadel felsplatte pilze ruine bunker fabrik mine zentrum stellung ruestungswerk kernschmiede mutterbaum; do cp "$A/entwurf/${n}_leicht.glb" modelle/; done
+for n in laubbaum laubbaum2 busch trockenbusch stamm felsplatte zentrum stellung ruestungswerk kernschmiede mutterbaum; do cp "$A/entwurf/${n}_fern.glb" modelle/; done
 cp "$A"/boden/*.jpg modelle/boden/
 du -sh modelle
 mkdir -p bilder; cp "$A"/titel/titel_*.jpg bilder/

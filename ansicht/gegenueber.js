@@ -8,7 +8,8 @@ const HP = Math.PI / 2;
 export const figuren = (lp, einzeln = false) => (einzeln ? Math.min(1, Math.ceil(lp / 100)) : Math.ceil(Math.max(0, lp) / 20));
 const PLATZ = [[1, .1], [-.15, 1.75], [-.3, -1.65], [-1.75, .55], [-2.1, -1.3]]; // vorn zuerst, Blick nach +x
 const BODEN = { E: 'gras', W: 'gras', H: 'erde', G: 'fels', S: 'sand', V: 'seuche', R: 'fels', P: 'fels', T: 'fels', '~': 'erde', M: 'erde', A: 'sand', N: 'sand' };
-const GEBAEUDE = { hq: ['bunker', .42], labor: ['ruine', .45], fabrik: ['fabrik', .5], mine: ['mine', .5], bunker: ['stellung', .5], zentrum: ['zentrum', .5] };
+const GEBAEUDE = { hq: ['bunker', .42], labor: ['ruine', .45], fabrik: ['fabrik', .5], mine: ['mine', .5], bunker: ['stellung', .5], zentrum: ['zentrum', .5], ruestungswerk: ['ruestungswerk', .5], kernschmiede: ['kernschmiede', .5], mutterbaum: ['mutterbaum', .5] };
+const EINZELN = new Set(['herz', 'landkreuzer', 'schreiter', 'urbaum']); // stehen allein statt als Trupp
 
 export function macheGegenueber({ R, eltern, umgebung, texturen, lader, dauer, wolke, blitz, truemmer, ton, groesse, schwebt, gruen, leicht }) {
   const haelfte = i => {
@@ -54,7 +55,7 @@ export function macheGegenueber({ R, eltern, umgebung, texturen, lader, dauer, w
   }
   function leere(h) { for (const f of h.L) h.sc.remove(f.g); for (const g of h.glut) g.dispose(); h.L = []; h.glut = []; }
   async function trupp(h, wer) {
-    leere(h); h.u = wer; const q = await lader(wer.typ), einzeln = wer.typ === 'herz', n = figuren(wer.lp, einzeln), hoch = schwebt[wer.typ] ?? 0;
+    leere(h); h.u = wer; const q = await lader(wer.typ), einzeln = EINZELN.has(wer.typ), n = figuren(wer.lp, einzeln), hoch = schwebt[wer.typ] ?? 0;
     for (let i = 0; i < n; i++) {
       const g = new T.Group(), o = q.scene.clone(), [x, z] = PLATZ[i]; o.scale.setScalar((groesse[wer.typ] ?? .21) * (einzeln ? 1.6 : 1.05));
       o.traverse(m => { if (!m.isMesh) return; m.castShadow = m.name !== 'glut'; m.receiveShadow = true; if (m.name === 'glut') { m.material = m.material.clone(); h.glut.push(m.material); } else m.material = eigen(h, m.material); });
@@ -106,7 +107,7 @@ export function macheGegenueber({ R, eltern, umgebung, texturen, lader, dauer, w
         dauer(200, t => { f.g.position.x = f.x - s.dir * .14 * Math.sin(t * Math.PI); }); await schlaf(75);
       }
     };
-    ton('schuss', a.typ === 'haubitze' || a.typ === 'belagerer' ? 'haubitze' : waffe); const salve = Promise.all([...s.L].map(feuer)); await schlaf(bogen ? 420 : 240);
+    ton('schuss', ['haubitze', 'belagerer', 'landkreuzer'].includes(a.typ) ? 'haubitze' : waffe); const salve = Promise.all([...s.L].map(feuer)); await schlaf(bogen ? 420 : 240);
     const ziele = [...z.L], schuesse = Math.max(3, s.L.length * (waffe === 'mg' ? 2 : 1));
     if (ziele.length) await Promise.all(Array.from({ length: schuesse }, async (_, i) => {
       await schlaf(1 + i * 90); const f = ziele[i % ziele.length], q = new T.Vector3(f.x + z.dir * .3, .55 + f.y, f.z + (Math.random() - .5) * .5);
@@ -114,7 +115,7 @@ export function macheGegenueber({ R, eltern, umgebung, texturen, lader, dauer, w
     }));
     ton('treffer'); z.u.lp = lpNeu; beschrifte(z); getroffen();
     z.schild.classList.remove('treffer'); void z.schild.offsetWidth; z.schild.classList.add('treffer');
-    const tot = [...z.L].slice(figuren(lpNeu, b.typ === 'herz')); if (tot.length) ton('explosion');
+    const tot = [...z.L].slice(figuren(lpNeu, EINZELN.has(b.typ))); if (tot.length) ton('explosion');
     for (const f of tot.reverse()) { stirb(z, f); await schlaf(130); }
     await dauer(380, t => { for (const f of z.L) f.g.position.z = f.z + Math.sin(t * 40) * .07 * (1 - t); });
     await salve; await schlaf(bleibt ? 350 : 850);

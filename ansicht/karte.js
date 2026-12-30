@@ -18,13 +18,14 @@ const ns = (x, y) => {
 const fb = (x, y, o = 4) => { let a = .5, s = 0; for (let i = 0; i < o; i++) { s += a * ns(x, y); x = x * 2.03 + 7; y = y * 2.03 + 3; a *= .5; } return s; };
 // Höhe je Geländeart
 const HOEHE = { E: .45, W: .5, G: .75, '~': -.25, S: .42, V: .35, H: .55, R: .5, P: .42, T: .5, M: -.75, A: .27, N: .27 };
-export const GROESSE = { panzer: .215, roboter: .235, hubschrauber: .2, haubitze: .2, belagerer: .2, traeger: .19, schwarmtraeger: .19, zerstoerer: .18, kreuzer: .18, landungsboot: .16, ponton: .16 };
+export const GROESSE = { panzer: .215, roboter: .235, hubschrauber: .2, haubitze: .2, belagerer: .2, traeger: .19, schwarmtraeger: .19, zerstoerer: .18, kreuzer: .18, landungsboot: .16, ponton: .16, landkreuzer: .25, schreiter: .24, urbaum: .25 };
 const SCHWEBT = { hubschrauber: 1.15, drohne: 1.15, samen: 1.05 };
 // Waffe je Einheit: bestimmt Geschosse, Farbe und Geräusch
 /** Geschütze mit eigenem Knall. */
-const SCHWERE = new Set(['haubitze', 'belagerer']);
-const WAFFE = { kundschafter: 'mg', gelaende: 'mg', flak: 'mg', panzer: 'kanone', roboter: 'kanone', raketen: 'rakete', hubschrauber: 'rakete', geschuetz: 'rakete', sturm: 'mg', haubitze: 'kanone', belagerer: 'kanone', ranke: 'dorn', roller: 'dorn', pflanze: 'dorn', peitsche: 'dorn', samen: 'dorn', sporen: 'sporen', zerstoerer: 'kanone', kreuzer: 'kanone', traeger: 'mg', schwarmtraeger: 'mg' };
-const SCHWER = new Set(['panzer', 'raketen', 'flak', 'depot', 'roboter', 'geschuetz', 'abwehr', 'berger', 'haubitze', 'belagerer', 'pflanze', 'sporen', 'herz', 'traeger', 'schwarmtraeger', 'zerstoerer', 'kreuzer', 'landungsboot', 'ponton']);
+const SCHWERE = new Set(['haubitze', 'belagerer', 'landkreuzer', 'schreiter']);
+const WAFFE = { kundschafter: 'mg', gelaende: 'mg', flak: 'mg', panzer: 'kanone', roboter: 'kanone', raketen: 'rakete', hubschrauber: 'rakete', geschuetz: 'rakete', sturm: 'mg', haubitze: 'kanone', belagerer: 'kanone', ranke: 'dorn', roller: 'dorn', pflanze: 'dorn', peitsche: 'dorn', samen: 'dorn', sporen: 'sporen', zerstoerer: 'kanone', kreuzer: 'kanone', traeger: 'mg', schwarmtraeger: 'mg', landkreuzer: 'kanone', schreiter: 'strahl', urbaum: 'dorn' };
+const SCHWER = new Set(['panzer', 'raketen', 'flak', 'depot', 'roboter', 'geschuetz', 'abwehr', 'berger', 'haubitze', 'belagerer', 'pflanze', 'sporen', 'herz', 'traeger', 'schwarmtraeger', 'zerstoerer', 'kreuzer', 'landungsboot', 'ponton', 'landkreuzer', 'schreiter', 'urbaum']);
+const SONDER = new Set(['landkreuzer', 'schreiter', 'urbaum']); // ragen über ihr Feld: höheres Schild, doppelter Ring
 export const FARBE = { A: '#5aa0f2', B: '#f0553c', F: '#5fd0a8' }; // F: Verbündete der Seite A
 const lager = u => (u.freund ? 'F' : u.seite);
 
@@ -313,7 +314,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     um('bunker', hq);
     um('ruine', zustand.gebaeude.filter(g => g.art === 'labor').map(g => { const [x, z] = pos(g.x, g.y); return [x, HY(x, z - .5) - .03, z - .5, 0, .17, .17]; }));
     // Fabrik und Mine stehen hinten auf ihrem Feld, das Tor zur Kamera, damit die Einheit davor sichtbar bleibt
-    for (const [art, modell, dx, s] of [['fabrik', 'fabrik', -.08, .19], ['mine', 'mine', -.08, .19], ['zentrum', 'zentrum', 0, .19], ['bunker', 'stellung', 0, .21]]) um(modell, zustand.gebaeude.filter(g => g.art === art).map(g => { const [x, z] = pos(g.x, g.y); return [x + dx, HY(x, z - .5) - .03, z - .5, -HP, s, s]; }));
+    for (const [art, modell, dx, s] of [['fabrik', 'fabrik', -.08, .19], ['mine', 'mine', -.08, .19], ['zentrum', 'zentrum', 0, .19], ['bunker', 'stellung', 0, .21], ['ruestungswerk', 'ruestungswerk', -.05, .215], ['kernschmiede', 'kernschmiede', 0, .215], ['mutterbaum', 'mutterbaum', 0, .215]]) um(modell, zustand.gebaeude.filter(g => g.art === art).map(g => { const [x, z] = pos(g.x, g.y); return [x + dx, HY(x, z - .5) - .03, z - .5, -HP, s, s]; }));
     // Die Schüssel des Kontrollzentrums dreht sich, sobald es jemand hält
     for (const g of zustand.gebaeude) if (g.art === 'zentrum') lader('zentrum', true).then(q => {
       const o = q.scene.getObjectByName('schuessel')?.clone(); if (!o) return; const h = new T.Group(), [x, z] = pos(g.x, g.y);
@@ -346,8 +347,9 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     const g = new T.Group(), h = new T.Group(), e = { g, h, typ: u.typ, seite: u.seite, anim: null, flug: SCHWEBT[u.typ] ?? 0 };
     h.position.y = e.flug; h.scale.setScalar(1.12); h.rotation.y = u.seite === 'A' ? HP : -HP; g.add(h);
     const ring = new T.Mesh(new T.RingGeometry(.68, .77, 40), flach(FARBE[lager(u)], .9)); ring.rotation.x = -HP; ring.position.y = .14; g.add(ring); e.ring = ring;
+    if (SONDER.has(u.typ)) { const r2 = new T.Mesh(new T.RingGeometry(.82, .87, 40), flach(FARBE[lager(u)], .9)); r2.rotation.x = -HP; r2.position.y = .14; g.add(r2); }
     if (e.flug) { const l = new T.Mesh(new T.CylinderGeometry(.015, .015, e.flug, 4), flach(FARBE[lager(u)], .7)); l.position.y = e.flug / 2; g.add(l); }
-    e.schild = new T.Sprite(new T.SpriteMaterial({ depthTest: false, transparent: true, toneMapped: false, fog: false })); e.schild.scale.set(1.605, .48, 1); e.schild.center.set(96 / 268, .5); e.schild.position.y = 1.55 + e.flug * .8; e.schild.renderOrder = 10; g.add(e.schild);
+    e.schild = new T.Sprite(new T.SpriteMaterial({ depthTest: false, transparent: true, toneMapped: false, fog: false })); e.schild.scale.set(1.605, .48, 1); e.schild.center.set(96 / 268, .5); e.schild.position.y = (u.typ === 'urbaum' ? 2.4 : SONDER.has(u.typ) ? 2.05 : 1.55) + e.flug * .8; e.schild.renderOrder = 10; g.add(e.schild);
     lader(u.typ).then(q => {
       const o = q.scene.clone(); o.scale.setScalar(GROESSE[u.typ] ?? .21);
       o.traverse(m => { if (!m.isMesh) return; m.castShadow = m.name !== 'glut'; m.receiveShadow = true; m.material = m.material.clone(); if (m.name === 'glut') glutM.push(m.material); });
@@ -397,7 +399,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     }
     for (const id of [...einheiten.keys()]) if (!da.has(id)) weg(id);
     const wd = new Set(z.wracks.map(w => w.x + ',' + w.y)); for (const k of [...wracks.keys()]) if (!wd.has(k)) wrackWeg(k); for (const w of z.wracks) if (!wracks.has(w.x + ',' + w.y)) wrack(w);
-    zeigeBauten(z); zeigeStellungen(z);
+    zeigeBauten(z); zeigeStellungen(z); zeigeJungwald(z);
   }
   // Staumauer: Pfeiler und Wand zwischen See und Dammkrone, über die Breite des Flussbetts
   let mauer = null; { const d = zustand.gebaeude.find(g => g.art === 'damm'); if (d) {
@@ -434,16 +436,34 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     }
     schatten();
   }
+  // Wald, der erst im Spiel gewachsen ist: ein paar Laubbäume am Feldrand, hinten hoch, vorn niedrig
+  const jungwald = new Map();
+  function zeigeJungwald(z) {
+    const da = new Set(); for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) if (z.gelaende[r][c] === 'W' && zustand.gelaende[r][c] !== 'W') da.add(c + ',' + r);
+    for (const [k, g] of [...jungwald]) if (!da.has(k)) { sc.remove(g); jungwald.delete(k); schatten(); }
+    for (const k of da) if (!jungwald.has(k)) {
+      const [c, r] = k.split(',').map(Number), [x, zz] = pos(c, r), g = new T.Group(); sc.add(g); jungwald.set(k, g);
+      [[-1.9, 1], [-1.1, .9], [-2.7, .85], [.05, .65], [3.1, .65], [1.6, .4]].forEach(([a, gr], i) => lader(i % 2 ? 'laubbaum2' : 'laubbaum', true).then(q => {
+        const o = q.scene.clone(), X = x + Math.cos(a) * .78, Z = zz + Math.sin(a) * .78; o.position.set(X, HY(X, Z) - .03, Z); o.rotation.y = (c * 7 + r * 13 + i * 5) % 6; o.scale.setScalar(.17 * gr); o.traverse(m => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); g.add(o); schatten();
+      }));
+    }
+  }
   const fahnen = new T.Group(); sc.add(fahnen); let fahnenStand = '';
+  /** Tafel über einem Sondergebäude, in dem gebaut wird: Farbe des Bauherrn, verbleibende Runden. */
+  function bauschild(g, rest) {
+    const c = document.createElement('canvas'); c.width = 260; c.height = 84; const q = c.getContext('2d'); q.fillStyle = '#14110de8'; q.beginPath(); q.roundRect(4, 4, 252, 76, 14); q.fill(); q.lineWidth = 6; q.strokeStyle = FARBE[g.bau.seite]; q.stroke();
+    q.fillStyle = '#ffc25a'; q.font = '700 38px system-ui,sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(rest ? `Bau: ${rest} R` : 'Bau fertig', 130, 44);
+    const s = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(c), depthTest: false, transparent: true, toneMapped: false, fog: false })), [x, y] = pos(g.x, g.y); s.position.set(x, 2.5, y - .4); s.scale.set(1.75, .565, 1); s.userData.bau = true; s.material.map.colorSpace = T.SRGBColorSpace; s.renderOrder = 9; return s;
+  }
   function zeigeBauten(z) {
     besitz = z.gebaeude;
-    const L = z.ziel?.art === 'erreichen' ? [...z.gebaeude, { art: 'ziel', x: z.ziel.x, y: z.ziel.y }, ...(z.ziel.anzahl ? nachbarn(z.ziel.x, z.ziel.y).map(([x, y]) => ({ art: 'rand', x, y })) : [])] : [...z.gebaeude]; if (z.fund && !z.fund.gesichert) L.push({ art: 'fund', x: z.fund.x, y: z.fund.y }); const k = JSON.stringify([L, z.geflutet]); if (k === fahnenStand) return; fahnenStand = k; leere(fahnen);
+    const L = z.ziel?.art === 'erreichen' ? [...z.gebaeude, { art: 'ziel', x: z.ziel.x, y: z.ziel.y }, ...(z.ziel.anzahl ? nachbarn(z.ziel.x, z.ziel.y).map(([x, y]) => ({ art: 'rand', x, y })) : [])] : [...z.gebaeude]; if (z.fund && !z.fund.gesichert) L.push({ art: 'fund', x: z.fund.x, y: z.fund.y }); const k = JSON.stringify([L, z.geflutet, L.some(g => g.bau) && z.runde]); if (k === fahnenStand) return; fahnenStand = k; leere(fahnen);
     if (z.flut) { // Flutzone: vorher nur ein blauer Rand, danach Wasser
       const F = z.flut.flatMap((r, y) => [...r].flatMap((c, x) => (c === '#' ? [[x, y]] : [])));
       const m = new T.Mesh(buendel(F.map(([x, y]) => (z.geflutet ? ringG(x, y, 1, 0, true) : ringG(x, y, .9, .1)))), flach(z.geflutet ? '#2f5f70' : '#3fa9ff', z.geflutet ? .85 : .75)); m.renderOrder = 1; fahnen.add(m);
     }
     if (mauer) mauer.visible = !z.geflutet;
-    for (const g of L) { const c = g.art === 'ziel' || g.art === 'rand' ? '#ffc25a' : g.art === 'fund' ? '#8fe0ff' : g.seite ? FARBE[g.seite] : '#d8d0c0'; const m = new T.Mesh(buendel([ringG(g.x, g.y, .99, .1)]), flach(c, g.art === 'rand' ? .4 : .9)); fahnen.add(m); if (g.art === 'rand') continue; const t = document.createElement('canvas'); t.width = t.height = 96; const q = t.getContext('2d'); const zf = g.art === 'ziel'; q.fillStyle = zf ? c : '#14110dd8'; q.beginPath(); q.arc(48, 48, 42, 0, 7); q.fill(); q.lineWidth = 6; q.strokeStyle = zf ? '#14110d' : c; q.stroke(); q.fillStyle = zf ? '#14110d' : c; q.font = `700 ${zf ? 60 : 34}px system-ui`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText({ hq: 'HQ', fabrik: 'F', mine: 'M', labor: 'L', damm: 'D', bunker: 'B', zentrum: 'K', fund: '?', ziel: '★', hafen: 'S' }[g.art], 48, 50); const s = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(t), depthTest: false, transparent: true, toneMapped: false, fog: false })); const [x, y] = pos(g.x, g.y); s.position.set(x + .62, 1.0, y - .62 * (g.seite === 'A' ? -1 : 1)); s.scale.setScalar(zf ? 1.1 : .6); if (zf) s.position.set(x, 1.4, y); s.renderOrder = 9; fahnen.add(s); }
+    for (const g of L) { const c = g.art === 'ziel' || g.art === 'rand' ? '#ffc25a' : g.art === 'fund' ? '#8fe0ff' : g.seite ? FARBE[g.seite] : '#d8d0c0'; const m = new T.Mesh(buendel([ringG(g.x, g.y, .99, .1)]), flach(c, g.art === 'rand' ? .4 : .9)); fahnen.add(m); if (g.art === 'rand') continue; const t = document.createElement('canvas'); t.width = t.height = 96; const q = t.getContext('2d'); const zf = g.art === 'ziel'; q.fillStyle = zf ? c : '#14110dd8'; q.beginPath(); q.arc(48, 48, 42, 0, 7); q.fill(); q.lineWidth = 6; q.strokeStyle = zf ? '#14110d' : c; q.stroke(); q.fillStyle = zf ? '#14110d' : c; q.font = `700 ${zf ? 60 : 34}px system-ui`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText({ hq: 'HQ', fabrik: 'F', mine: 'M', labor: 'L', damm: 'D', bunker: 'B', zentrum: 'K', fund: '?', ziel: '★', hafen: 'S', ruestungswerk: 'R', kernschmiede: 'KS', mutterbaum: 'U' }[g.art], 48, 50); const s = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(t), depthTest: false, transparent: true, toneMapped: false, fog: false })); const [x, y] = pos(g.x, g.y); s.position.set(x + .62, 1.0, y - .62 * (g.seite === 'A' ? -1 : 1)); s.scale.setScalar(zf ? 1.1 : .6); if (zf) s.position.set(x, 1.4, y); s.renderOrder = 9; fahnen.add(s); if (g.bau) fahnen.add(bauschild(g, Math.max(0, g.bau.fertig - z.runde))); }
   }
 
   // ---- Licht ----
@@ -596,6 +616,10 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
       }
       else if (v.art === 'geborgen') { wrackWeg(v.x + ',' + v.y); melde?.(v); await text(v.x, v.y, '+' + v.wert + ' M', '#ffe08a'); }
       else if (v.art === 'gebaut') { const w = { id: v.id, typ: v.typ, seite: vorher.phase === 1 ? 'A' : 'B', x: v.x, y: v.y, lp: 100, in: null }; U.set(v.id, w); melde?.(v); const a = neu(w); setze(a, ...pos(v.x, v.y)); lpNeu(v.id, 100); blicke(v.x, v.y); zoomZiel = .6 * MASS; ton('befehl'); schatten(); await text(v.x, v.y, 'Fertiggestellt', '#a8e07a'); }
+      else if (v.art === 'baubeginn') { melde?.(v); blicke(v.x, v.y); zoomZiel = .6 * MASS; ton('bauen'); bauten.find(g => g.x === v.x && g.y === v.y).bau = { typ: v.typ, seite: v.seite, fertig: v.fertig }; zeigeBauten({ ...vorher, gebaeude: bauten }); await text(v.x, v.y, 'Baubeginn!', '#ffc25a', 1.5); }
+      else if (v.art === 'bau_fertig' || v.art === 'bau_verloren') { melde?.(v); blicke(v.x, v.y); zoomZiel = .6 * MASS; ton(v.art === 'bau_fertig' ? 'satellit' : 'treffer'); delete bauten.find(g => g.x === v.x && g.y === v.y).bau; zeigeBauten({ ...vorher, gebaeude: bauten }); if (v.art === 'bau_verloren') await text(v.x, v.y, 'Bau verloren', '#ff8a70', 1.5); }
+      else if (v.art === 'eingewurzelt') { melde?.(v); blicke(v.x, v.y); zoomZiel = .6 * MASS; ton('fahren', .8, v.seite, true, 'urbaum'); markiere([{ felder: v.felder.map(([x, y]) => ({ x, y })), farbe: '#a8e07a', staerke: .5, rand: .8 }]); await text(v.x, v.y, 'Eingewurzelt', '#a8e07a', 1.5); await dauer(500, () => {}); markiere(); }
+      else if (v.art === 'moralschock') { melde?.(v); blicke(v.x, v.y); ton('treffer'); for (const id of v.ids) { const w = U.get(id); if (w) text(w.x, w.y, `−${v.abzug ?? 30} %`, '#d890e0'); } await text(v.x, v.y, 'Moralschock', '#d890e0', 1.6); await dauer(600, () => {}); }
       else if (v.art === 'bau_blockiert') { melde?.(v); blicke(v.x, v.y); await text(v.x, v.y, 'Kein Platz', '#ff8a70'); }
       else if (v.art === 'eingenommen') { melde?.(v); blicke(v.x, v.y); bauten.find(g => g.x === v.x && g.y === v.y).seite = v.seite; zeigeBauten({ ...vorher, gebaeude: bauten }); await text(v.x, v.y, 'Erobert', '#ffe08a'); }
       else if (v.art === 'vermint' || v.art === 'gesperrt' || v.art === 'geraeumt') {
@@ -640,7 +664,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     for (const l of [...laufend]) { l.t = abbruch ? 1 : Math.min(1, l.t + d * 1000 * tempo / l.ms); l.f(l.t); if (l.t >= 1) { laufend.delete(l); l.r(); } }
     for (const s of schuesseln) if (besitz.some(g => g.x === s.x && g.y === s.y && g.seite)) s.o.rotation.y += d * .35;
     if (n !== nt) { n = nt > n ? Math.min(1, n + d / 1.5) : Math.max(0, n - d / 1.5); licht(); }
-    { const g = cl(zoom * 1.5, .75, 1.45); for (const e of einheiten.values()) { e.anim?.(t); e.schild.scale.set(1.605 * g, .48 * g, 1); } for (const s of fahnen.children) if (s.isSprite) s.scale.setScalar(.55 * g); }
+    { const g = cl(zoom * 1.5, .75, 1.45); for (const e of einheiten.values()) { e.anim?.(t); e.schild.scale.set(1.605 * g, .48 * g, 1); } for (const s of fahnen.children) if (s.isSprite) s.userData.bau ? s.scale.set(1.75 * g, .565 * g, 1) : s.scale.setScalar(.55 * g); }
     wb.offset.set(t * .006, t * .01); for (const m of marken.children) if (m.renderOrder === 2) m.material.opacity = .8 + Math.sin(t * 3) * .15;
     if (zoomZiel !== null) { zoom += (zoomZiel - zoom) * Math.min(1, d * 5); if (Math.abs(zoom - zoomZiel) < .005) zoomZiel = null; }
     if (fahrt) { const v = grenze(), p = fahrt.clone(); v(p); ziel.lerp(p, Math.min(1, d * 5)); if (zoomZiel === null && ziel.distanceTo(p) < .05) fahrt = null; } else if (zoomZiel !== null || ps.size > 1) grenze();

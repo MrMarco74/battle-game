@@ -45,7 +45,7 @@ export async function oeffne(code, wofuer, umschlag) {
   } catch { return null; }
 }
 
-const FELDER = { zug: ['art', 'id', 'x', 'y'], aussteigen: ['art', 'id', 'x', 'y'], zuenden: ['art', 'id'], einwurzeln: ['art', 'id'], bauen: ['art', 'typ', 'x', 'y'] };
+const FELDER = { zug: ['art', 'id', 'x', 'y'], aussteigen: ['art', 'id', 'x', 'y'], zuenden: ['art', 'id'], einwurzeln: ['art', 'id'], bauen: ['art', 'typ', 'x', 'y'], legen: ['art', 'id', 'x', 'y'], sperren: ['art', 'id', 'x', 'y'], raeumen: ['art', 'id', 'x', 'y'] };
 /** Fremde Befehle sind nur Daten: Form und Grenzen hier, Erlaubtes prüfen danach die Regeln. */
 export const befehleOk = (L, zug, z, einheiten) => Array.isArray(L) && L.length <= 300 && L.every(b => {
   if (!b || typeof b !== 'object' || Array.isArray(b)) return false;

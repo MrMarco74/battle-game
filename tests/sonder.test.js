@@ -122,7 +122,7 @@ test('Je Partei nur eine Sondereinheit gleichzeitig, auch bei zwei Werken und zw
   x.einheiten = x.einheiten.filter(u => u.typ !== 'landkreuzer'); assert.equal(R.sonderbau(x, x.gebaeude[0]).grund, null, 'Nach dem Verlust wieder');
 });
 
-test('Ohne genug Material kein Baubeginn', () => assert.throws(() => geh({ ...bereit(), material: { A: 1199, B: 0 } }, [bau('landkreuzer')]), /Material/i));
+test('Ohne genug Material kein Baubeginn', () => assert.throws(() => geh({ ...bereit(), material: { A: D.einheiten.landkreuzer.kosten - 1, B: 0 } }, [bau('landkreuzer')]), /Material/i));
 
 // ---- Moralschock ----
 const kreuzerTod = (mehr = [], o = {}) => stand([['landkreuzer', 'A', 4, 4, { lp: 1 }], ['roboter', 'B', 4, 3], ['panzer', 'A', 5, 5], ['panzer', 'A', 4, 7], ...mehr], o);
@@ -271,14 +271,16 @@ test('Die Karte lässt sich mit jeder Paarung spielen, beide Seiten bekommen ihr
 });
 
 test('Spielstände mit Sondereinheiten sind gültig, kaputte fallen auf, alte ohne die Felder gehen weiter', () => {
-  const p = z => ({ bot: { seite: 'B', stufe: 'mittel', saat: 7 }, zustand: z, schritt: 'zug', zuege: [], angriffe: [], letzte: null }), gut = z => mangel(p(z), D, ['test', 'taeler']);
+  const p = z => ({ bot: { seite: 'B', stufe: 'mittel', saat: 7 }, zustand: z, schritt: 'zug', zuege: [], angriffe: [], letzte: null }), gut = z => mangel(p(z), D, ['test', 'taeler', 'kronwerk']);
   const z = geh(bereit('menschen', [['panzer', 'A', 1, 1, { schock: 2 }]]), [bau('landkreuzer')]).zustand; assert.equal(gut(z), null);
   for (const f of [q => { q.gebaeude[0].bau.typ = 'panzer'; }, q => { q.gebaeude[0].bau.fertig = 'x'; }, q => { q.gebaeude[0].bau.seite = 'B'; }, q => { q.gebaeude[0].art = 'fabrik'; }, q => { q.partei.A = 'zwerge'; }, q => { q.einheiten[0].schock = -1; }, q => { q.einheiten[0].wurzelt = 'ja'; }, q => { q.gebaeude[0].seit = null; q.gebaeude[0].seit = 'x'; }]) { const q = structuredClone(z); f(q); assert.ok(gut(q), String(f)); }
+  const zu = R.neuePartie(KARTE, 'kronwerk'); assert.equal(gut(zu), null); for (const f of [q => { q.zulage.A = -5; }, q => { delete q.zulage.B; }]) { const q = structuredClone(zu); f(q); assert.ok(gut(q), String(f)); }
   const alt = R.neuePartie(lies('karten/taeler.json'), 'taeler'); assert.ok(!('partei' in alt)); assert.equal(gut(alt), null); geh(alt);
 });
 
 test('Fernpartie: Einwurzeln und Doppelschuss kommen durch die Formprüfung', () => {
   const z = bereit(); assert.ok(befehleOk([wurzeln(1), bau('urbaum')], true, z, D.einheiten)); assert.ok(!befehleOk([{ ...wurzeln(1), x: 1 }], true, z, D.einheiten)); assert.ok(befehleOk([schuss(1, 2), schuss(1, 3)], false, z, D.einheiten));
+  for (const art of ['legen', 'sperren', 'raeumen']) assert.ok(befehleOk([{ art, id: 1, x: 2, y: 2 }], true, z, D.einheiten), art);
 });
 
 test('Kampagne vorbereitet: Eine verlorene Sondereinheit bleibt verloren, aber nur wenn die Karte das will', () => {
@@ -287,4 +289,54 @@ test('Kampagne vorbereitet: Eine verlorene Sondereinheit bleibt verloren, aber n
   const k = nachMission(neueKampagne('A'), einmalig, [], 'm1'); assert.deepEqual(k.verloren, ['landkreuzer']);
   const { zustand } = stelleAuf(k, bereit()); assert.equal(R.sonderbau(zustand, zustand.gebaeude[0]).grund, 'gesperrt');
   const frei = geh(kreuzerTod(), [], [schuss(2, 1)]).zustand; assert.ok(!R.gesperrt(frei, 'A', 'landkreuzer')); frei.sieger = 'A'; assert.ok(!('verloren' in nachMission(neueKampagne('A'), frei, [], 'm1')));
+});
+
+test('Zulage: gleicht ungleich starke Parteien mit Material je Runde aus, nur wo die Karte es vorsieht', () => {
+  const plus = mehr => { const z = stand([], { mehr }); return geh(geh(z).zustand).zustand.material; }, ohne = plus({}), mit = plus({ zulage: { A: 0, B: 40 } });
+  assert.equal(mit.A, ohne.A); assert.equal(mit.B, ohne.B + 40);
+  const z = R.neuePartie(KARTE, 'kronwerk', { parteien: { A: 'pflanzen', B: 'maschinen' } });
+  assert.deepEqual(z.zulage, { A: KARTE.aufstellung.pflanzen.zulage, B: KARTE.aufstellung.maschinen.zulage });
+  assert.ok(!('zulage' in R.neuePartie(lies('karten/taeler.json'), 'taeler')));
+});
+
+// ---- Computer ----
+const HQ = [{ art: 'hq', seite: 'A', x: 0, y: 7 }, { art: 'hq', seite: 'B', x: 8, y: 1 }]; // Ohne Hauptquartiere plant er nicht
+const mitHq = z => { z.gebaeude.push(...structuredClone(HQ)); return z; }, fertig = (...a) => mitHq(bereit(...a)), karte = (...a) => mitHq(stand(...a));
+const armee = (seite, typ, ...orte) => orte.map(([x, y]) => [typ, seite, x, y]);
+test('Computer: baut die Sondereinheit, sobald eine Armee steht, und spart vorher darauf', () => {
+  for (const [p, typ] of [['menschen', 'panzer'], ['maschinen', 'roboter'], ['pflanzen', 'pflanze']]) for (const stufe of ['mittel', 'schwer']) {
+    const truppe = armee('A', typ, [1, 1], [2, 1], [1, 2], [2, 2], [1, 3]);
+    assert.ok(B.planeZug(fertig(p, truppe), stufe, 7).some(b => b.art === 'bauen' && b.typ === SONDER[p]), `${p} ${stufe}`);
+    if (stufe === 'mittel') assert.ok(!B.planeZug(fertig(p, truppe.slice(0, 1)), stufe, 7).some(b => b.typ === SONDER[p]), 'Ohne Armee baut er erst Kämpfer');
+  }
+  const z = fertig('menschen', armee('A', 'panzer', [1, 1], [2, 1], [1, 2], [2, 2], [1, 3]), { material: D.einheiten.landkreuzer.kosten - 400, gebaeude: [werk('menschen', 'A'), { art: 'fabrik', seite: 'A', x: 7, y: 7 }] });
+  assert.ok(!B.planeZug(z, 'mittel', 7).some(b => b.art === 'bauen'), 'Er legt das Material zurück');
+});
+
+test('Computer: schützt die Baustelle vor Einnehmern und räumt sie zur Fertigstellung', () => {
+  const z = fertig('menschen', [['panzer', 'A', 4, 5], ['berger', 'B', 4, 1]], { material: 0 });
+  z.gebaeude[0].bau = { typ: 'landkreuzer', seite: 'A', fertig: 6 };
+  assert.ok(B.planeZug(z, 'mittel', 7).some(b => b.art === 'zug' && b.x === 4 && b.y === 4), 'Jemand stellt sich ins Werk');
+  const y = fertig('menschen', [['panzer', 'A', 4, 4]], { material: 0, runde: 6 }); y.gebaeude[0].bau = { typ: 'landkreuzer', seite: 'A', fertig: 6 };
+  assert.ok(B.planeZug(y, 'mittel', 7).some(b => b.art === 'zug' && b.id === 1 && (b.x !== 4 || b.y !== 4)), 'Zur Fertigstellung geht er heraus');
+});
+
+test('Computer: Der Landkreuzer nimmt zwei verschiedene Ziele, der Urbaum schlägt im Kampf Wurzeln', () => {
+  for (const stufe of ['mittel', 'schwer']) {
+    const z = karte([['landkreuzer', 'A', 4, 4], ['panzer', 'B', 4, 2], ['panzer', 'B', 6, 4]], { phase: 2, parteien: { B: 'maschinen' } }), a = B.planeAngriff(z, stufe, 7).filter(b => b.id === 1);
+    assert.deepEqual(a.map(b => b.ziel).sort(), [2, 3], stufe);
+  }
+  const wald = nah => karte([['urbaum', 'A', 4, 4, { lp: 90 }], ['pflanze', 'A', 4, 5], ['pflanze', 'A', 3, 4], ['roboter', 'B', 4, nah ? 2 : 0]], { parteien: { A: 'pflanzen' } });
+  assert.ok(B.planeZug(wald(true), 'mittel', 7).some(b => b.art === 'einwurzeln' && b.id === 1));
+});
+
+test('Computer: bekämpft fremde Sondereinheiten mit dem, was sie nicht treffen können, und Baustellen mit Einnehmern', () => {
+  const lage = bauend => { const z = fertig('menschen', [...armee('A', 'panzer', [1, 1], [2, 1]), ...armee('A', 'kundschafter', [1, 3], [2, 3]), ['haubitze', 'A', 1, 2], ['pionier', 'A', 3, 3]], { gebaeude: [{ art: 'fabrik', seite: 'A', x: 1, y: 6 }, { art: 'kernschmiede', seite: 'B', x: 7, y: 2 }], material: 700 }); if (bauend) z.gebaeude[1].bau = { typ: 'schreiter', seite: 'B', fertig: 6 }; return z; };
+  const kauf = z => B.planeZug(z, 'mittel', 7).filter(b => b.art === 'bauen').map(b => D.einheiten[b.typ].antrieb);
+  assert.ok(!kauf(lage(false)).includes('luft')); assert.ok(kauf(lage(true)).includes('luft'), 'Der Bau ist öffentlich, also kommt ein Flieger');
+  for (const wo of [2, 6]) { // Zwei gleiche Werke zur Wahl, er nimmt das mit der Baustelle
+    const q = lage(false); q.gebaeude.splice(0, 2, ...[2, 6].map(x => ({ art: 'kernschmiede', seite: 'B', x, y: 4, ...(x === wo ? { bau: { typ: 'schreiter', seite: 'B', fertig: 6 } } : {}) })));
+    q.einheiten.push({ ...structuredClone(q.einheiten[0]), id: 99, typ: 'kundschafter', x: 4, y: 4 });
+    assert.ok(B.planeZug(q, 'mittel', 7).some(b => b.id === 99 && b.x === wo && b.y === 4), 'Baustelle bei ' + wo);
+  }
 });

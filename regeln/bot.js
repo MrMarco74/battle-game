@@ -178,7 +178,7 @@ export function macheBot(D, R) {
       if (S.klugBauen && !S.freund && R.kannWurzeln(jetzt, u.id) && lohntWurzeln(jetzt, u, s, vermutet)) { befiehl({ art: 'einwurzeln', id: u.id }); continue; }
       const t = T(u), helfer = frei.filter(v => v !== u && T(v).reparatur);
       for (const g of z.gebaeude) if (g.seite === s && !g.bau && !R.fliegt(u) && R.wirkt(z, g, 'ruestungswerk')) helfer.push(g); // Neben dem Rüstungswerk wird jeder repariert
-      const kaputt = S.rueckzug && u.lp < (t.sonder ? 55 : 45) && helfer.length > 0 && !R.fliegt(u);
+      const kaputt = S.rueckzug && u.lp < (t.sonder ? 35 : 45) && helfer.length > 0 && !R.fliegt(u);
 
       // Wohin auf lange Sicht?
       let zielort = fremdes;
@@ -236,7 +236,7 @@ export function macheBot(D, R) {
           for (const e of feinde) if (trifft(jetzt, da, e, e.x, e.y)) { const d = R.schaden(jetzt, da, e); const n = nutzen(d, e) + ladung(jetzt, d, e); if (n > schuss) { zweiter = schuss; schuss = n; } else zweiter = Math.max(zweiter, n); }
           p += (schuss + (t.salve > 1 ? zweiter : 0)) * 0.6;
         }
-        p -= gefahr(jetzt, u, f.x, f.y, feinde) * S.gefahr * (kaputt || t.reparatur ? 1.6 : t.sonder ? 1.3 : 1);
+        p -= gefahr(jetzt, u, f.x, f.y, feinde) * S.gefahr * (kaputt || t.reparatur ? 1.6 : t.sonder ? 0.6 : 1);
         if (!R.fliegt(u)) {
           p += R.gelaendeAuf(jetzt, f.x, f.y).deckung * S.deckung;
           if (S.gefahr > 0.5 && t.partei === 'menschen' && !g && jetzt.gelaende[f.y][f.x] === 'V') p -= 5 * wert(u) / 100;

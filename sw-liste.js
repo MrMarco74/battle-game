@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29-see-probe",
- "stand": "bde4303bd8",
+ "stand": "59b7e8041a",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -9,15 +9,15 @@ self.BATTLE = {
   ],
   [
    "ansicht/beleben.js",
-   "0fa65ec2058e498054ae3efcd0b27a4da607ebf932359697ff0b8597aa9e7a9e"
+   "5597b122a196067fa5d4b8ac827991aa02260ee0508fa17944499b40eff19124"
   ],
   [
    "ansicht/gegenueber.js",
-   "5ac85cb1021ee62aca5e78fbd4f9cac1ba4c9c9be4279b332e5ae295f650b899"
+   "164699ca8000d8c20f147a05d8313f8fc6b75958cfdf9f5820d38ae0196536fb"
   ],
   [
    "ansicht/karte.js",
-   "393caa3a10b176883c71dec80cbcf3f56f753c10754c85ae650248380d68f6c6"
+   "71a52cafe1d856402caeed082b3d01f16adfeee2d35cd629f6f284f558721128"
   ],
   [
    "ansicht/rand.js",
@@ -29,7 +29,7 @@ self.BATTLE = {
   ],
   [
    "app/app.js",
-   "28abef2f4afa236dac80f7ab4dfd719e2a1e3be72574197691266976bdece352"
+   "91341a6ac529fad966a923cfe3c8306dc3fb055933d057f9b9bec8c14a587c8e"
   ],
   [
    "app/denker.js",
@@ -37,7 +37,7 @@ self.BATTLE = {
   ],
   [
    "app/fern.js",
-   "972899ffba23b8cd6fba56b9d775d3620a29150d7cbb7d0db0aba3c674ad4cde"
+   "e0300ef11344136899bb306683061ecd58951ad2e553d9f9351242631a70c7ee"
   ],
   [
    "app/fernspiel.js",
@@ -57,7 +57,7 @@ self.BATTLE = {
   ],
   [
    "app/staende.js",
-   "2d6977ddfa6fbbbae2af4253ac226834fac98fa71f90b5126804d530a21f1c8c"
+   "5f40d83da1c8cd21c9ed77fa5f5e44e0ed62aa9098863c48c3ce76d31c5c7479"
   ],
   [
    "app/stil.css",
@@ -65,7 +65,7 @@ self.BATTLE = {
   ],
   [
    "app/ton.js",
-   "e60e62b8846db0a5db251efbb58c053a7e4665248355f38d1352401729993cfd"
+   "a0f89bb3879c81d391925b2f5401034d87bf4bea152ecf86c43d0bb5e311e5f8"
   ],
   [
    "app/version.js",
@@ -97,7 +97,7 @@ self.BATTLE = {
   ],
   [
    "daten/einheiten.json",
-   "52718f5082687e1e18908ac83f45597108d240d752eb1cb9814274fd24124816"
+   "50bafab7dbd30eb53a921c41ade27b9e4e3d69cfcf28ada6ef19305543087e31"
   ],
   [
    "daten/gelaende.json",
@@ -113,7 +113,7 @@ self.BATTLE = {
   ],
   [
    "daten/karten/kronwerk.json",
-   "f38f4364d1328e005167c9d61b5ee49a06436482dc85eca980b52a3e4567e373"
+   "3e3f23f71e6218e1d28db0d1ca31803eeecea8db4b8d2604d93f8506ffbffa18"
   ],
   [
    "daten/karten/senke.json",
@@ -452,6 +452,14 @@ self.BATTLE = {
    "78da652a21f788c8f5bf245e2f7e979b3decb65e29496ae46ec05464f43110ea"
   ],
   [
+   "modelle/kernschmiede_fern.glb",
+   "c1fb4ed3558f08ca11ff902c55a647c72ed2889d7a0166cc8db9c64c91db7f07"
+  ],
+  [
+   "modelle/kernschmiede_leicht.glb",
+   "738d35091b056b80cc91add6787be98b3ef5ecab53d68d02904224f9a6103099"
+  ],
+  [
    "modelle/kiefer2_fern.glb",
    "b795e2c790f295fb21150cc758deefb76cc35aff868d8be9367e7d548ce26e16"
   ],
@@ -482,6 +490,14 @@ self.BATTLE = {
   [
    "modelle/kundschafter_leicht.glb",
    "84cff76f7af657663926f2027c19ca29fe4fb17e53f2bc2bb8198d3ece8ce5ff"
+  ],
+  [
+   "modelle/landkreuzer_fern.glb",
+   "8fdea477273f4dbe4e6e0425059e7101cc02878399aa2bc0994de5eea1c5fd3a"
+  ],
+  [
+   "modelle/landkreuzer_leicht.glb",
+   "752edb542939811cf342176d4b938d1bc3de431ad0e029e4df4153381b8426cc"
   ],
   [
    "modelle/landungsboot_fern.glb",
@@ -522,6 +538,14 @@ self.BATTLE = {
   [
    "modelle/mine_leicht.glb",
    "39f3f121e1ef3dd10d01d20d6f1d26a4ab3a6abbd0e8cf9728f56c72de7e902a"
+  ],
+  [
+   "modelle/mutterbaum_fern.glb",
+   "83fb6360ed0aa1228676b9ce32aaf0f573128a7bc76f160d1a69b89dbf12e362"
+  ],
+  [
+   "modelle/mutterbaum_leicht.glb",
+   "6c3cd2201bc8fd5ff5df6bc109d4aea79f4f6e4a4bbcf32d424eaff299e80586"
   ],
   [
    "modelle/panzer_fern.glb",
@@ -604,6 +628,14 @@ self.BATTLE = {
    "c4990f4bf44cc9cf52cb88987945ddbbede1454ab5620d62b31285b71ea5d3d2"
   ],
   [
+   "modelle/ruestungswerk_fern.glb",
+   "4e16ec768824e705743ab7cc27d6b01502fdb27fc84ad97786fca8d06ce9c035"
+  ],
+  [
+   "modelle/ruestungswerk_leicht.glb",
+   "95a21b2d3c388d0cb5197063648c38de8009179e97bfb683e3784148f7c0f358"
+  ],
+  [
    "modelle/ruine_fern.glb",
    "0a847c5b5ed7fb4886b32930f0be6efe6521733945a44766dc7ea9bed5b56f4c"
   ],
@@ -618,6 +650,14 @@ self.BATTLE = {
   [
    "modelle/samen_leicht.glb",
    "8f313bca84949d3df750c0f681025b37bdbc27a9557344bedcc8310ef09582f9"
+  ],
+  [
+   "modelle/schreiter_fern.glb",
+   "35314f331cc53bd88b560d4e4174082d15bdde5baf02c80977a635c05b766c70"
+  ],
+  [
+   "modelle/schreiter_leicht.glb",
+   "63403a7e2e5045b5d084b6a4a8b955a3817730231efb58c96683b70ce7e36bbf"
   ],
   [
    "modelle/schwarmtraeger_fern.glb",
@@ -692,6 +732,14 @@ self.BATTLE = {
    "ef598ae946204fbb45da2ce6fb3a5c2695333b926aeb7c5966115dcb6605c6c5"
   ],
   [
+   "modelle/urbaum_fern.glb",
+   "8926e281e23ee46dba9f2e19953c7c7d675a181ad8dd03f3768b2329f92db480"
+  ],
+  [
+   "modelle/urbaum_leicht.glb",
+   "baca4c50b54cd37942c8a6b55e786c5b2d3d808084b65e95392cb898b92d06dc"
+  ],
+  [
    "modelle/zentrum_fern.glb",
    "37c04c956555e7fac9760e29f07c95a4d78adc231752db8990a961e6a4374b5b"
   ],
@@ -729,7 +777,7 @@ self.BATTLE = {
   ],
   [
    "regeln/bot.js",
-   "28cbbb9e0c2f82919797e30c473058b565946e6989899751d96d15e2208ba9d7"
+   "2614c4b6d6a8dae988446a6e2e9de1ac7e9b279b5e433125dcdc6e725495a09e"
   ],
   [
    "regeln/erfahrung.js",
@@ -745,7 +793,7 @@ self.BATTLE = {
   ],
   [
    "regeln/regeln.js",
-   "eccc8109fe4ea0c9b0d13dd529c3012670e239c3cce36a7034797a37f9b4bed0"
+   "35e26ab288f0d6311f5330b9ea5bc6699dc290d8e50c4b2c3100d54df320699e"
   ],
   [
    "symbole/symbol-180.png",

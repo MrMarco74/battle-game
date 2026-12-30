@@ -62,7 +62,7 @@ function aufnahme(name, dauer) {
   if (dauer) { const ende = t + Math.max(.5, dauer); s.loop = true; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(laut, t + .12); g.gain.setValueAtTime(laut, ende - .2); g.gain.linearRampToValueAtTime(0, ende + .15); s.stop(ende + .2); }
   return true;
 }
-const FAHRT = { kundschafter: 'fuss', pionier: 'fuss', sturm: 'fuss', haubitze: 'kette', gelaende: 'rad', depot: 'rad', panzer: 'kette', raketen: 'kette', flak: 'kette', berger: 'kette', hubschrauber: 'hubschrauber', drohne: 'drohne', ranke: 'wurzel', roller: 'wurzel', pflanze: 'wurzel', sporen: 'wurzel', peitsche: 'wurzel', samen: 'wurzel', herz: 'wurzel' };
+const FAHRT = { kundschafter: 'fuss', pionier: 'fuss', sturm: 'fuss', haubitze: 'kette', gelaende: 'rad', depot: 'rad', panzer: 'kette', raketen: 'kette', flak: 'kette', berger: 'kette', hubschrauber: 'hubschrauber', drohne: 'drohne', ranke: 'wurzel', roller: 'wurzel', pflanze: 'wurzel', sporen: 'wurzel', peitsche: 'wurzel', samen: 'wurzel', herz: 'wurzel', landkreuzer: 'kette', urbaum: 'wurzel' };
 /** Ohne Aufnahme springt das nächstliegende erzeugte Geräusch ein. */
 const ERSATZ = { mine: 'explosion', orbital: 'explosion', bauen: 'repariert', satellit: 'befehl' };
 try { an = localStorage.getItem(ABLAGE) !== 'aus'; } catch { /* ohne Speicher bleibt der Ton an */ }

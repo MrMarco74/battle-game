@@ -191,6 +191,7 @@ export function macheRegeln(D) {
     for (const s of ['A', 'B']) { eigen[s] = karte.aufstellung[wer[s]]; if (!eigen[s]) throw new Error('Unbekannte Partei: ' + wer[s]); }
     return {
       ...karte, partei: wer, material: { A: eigen.A.material, B: eigen.B.material },
+      ...(eigen.A.zulage || eigen.B.zulage ? { zulage: { A: eigen.A.zulage ?? 0, B: eigen.B.zulage ?? 0 } } : {}),
       gebaeude: karte.gebaeude.map(({ fuer, ...g }) => (fuer ? { ...g, art: Object.keys(SONDERBAU).find(a => SONDERBAU[a] === wer[fuer]) } : g)),
       einheiten: karte.einheiten.map(u => ({ ...u, typ: eigen[u.seite].truppen[zahl[u.seite]++] })).filter(u => u.typ),
     };
@@ -214,6 +215,7 @@ export function macheRegeln(D) {
     // flut: mindestens anzahl Gegner mit der Flut treffen. retten: So viele verbündete Wurzelherzen müssen leben.
     if (karte.ziel) z.ziel = { ...karte.ziel };
     if (karte.partei) z.partei = { ...karte.partei };
+    if (karte.zulage) z.zulage = { ...karte.zulage }; // Zusätzliches Material je Runde, gleicht ungleich starke Parteien aus
     for (const g of z.gebaeude) if (g.art in SONDERBAU && g.seite) g.seit = 1; // Runde, seit der es am Stück gehalten wird
     if (karte.flut) z.flut = [...karte.flut]; // Zeilen wie im Gelände, '#' wird überflutet
     if (z.gelaende.some(r => r.includes('M'))) z.meer = true;
@@ -233,6 +235,7 @@ export function macheRegeln(D) {
   function zahleErtrag(z) {
     const s = ziehende(z);
     for (const g of z.gebaeude) if (g.seite === s) z.material[s] += ERTRAG[g.art];
+    if (z.zulage) z.material[s] += z.zulage[s];
   }
 
   // ---- Bewegung ----

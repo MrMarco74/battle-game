@@ -7,8 +7,8 @@
   "parteien": {"A":"menschen","B":"maschinen"},
   "aufstellung": {
     "menschen": {"material":300,"truppen":["kundschafter","kundschafter","gelaende","panzer","raketen","flak","pionier"]},
-    "maschinen": {"material":300,"truppen":["berger","berger","jaeger","roboter","geschuetz","abwehr","spinne"]},
-    "pflanzen": {"material":300,"truppen":["ranke","ranke","roller","pflanze","sporen","peitsche","herz"]}
+    "maschinen": {"material":300,"zulage":25,"truppen":["berger","berger","jaeger","roboter","geschuetz","abwehr","spinne"]},
+    "pflanzen": {"material":900,"zulage":300,"truppen":["ranke","ranke","roller","pflanze","sporen","peitsche","herz"]}
   },
   "gelaende": [
     "GGEEEPEEEEEEGG",
