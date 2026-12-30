@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29-see-probe",
- "stand": "1b2875ce89",
+ "stand": "5b8c69394a",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -17,7 +17,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/karte.js",
-   "470c74432ec5eced402cca096c7c7359e47ae80ceb1b4c214b010d5495989c44"
+   "535ea59d5e39b97553d950e61addb9583dec0b145acf9dfa2469eb779c13dbfe"
   ],
   [
    "ansicht/rand.js",
@@ -29,7 +29,11 @@ self.BATTLE = {
   ],
   [
    "app/app.js",
-   "295cd9e3ef3bf0ca7bac0e112a8e65b4f7239d50a1235c58a91faef2e23d46a6"
+   "d4021a0cc7c29709fb0e87ae8bc70119c5120c1dd7957286e8caab7114ec0df8"
+  ],
+  [
+   "app/clips.js",
+   "67f7d0f2ec3d56de23d21ab3102d158f82b56887ad66ee8a880de73471bb3cfd"
   ],
   [
    "app/denker.js",
@@ -49,7 +53,7 @@ self.BATTLE = {
   ],
   [
    "app/missionen.js",
-   "a1bf95b28bbb77f4405a46c076566e4553f2012bf2c01da7af8a4655e37bee9d"
+   "db4e58081544be68e45ade52f5f496d7146bbd9e112330d03ab9f6a8d40c17c2"
   ],
   [
    "app/pwa.js",
@@ -61,7 +65,7 @@ self.BATTLE = {
   ],
   [
    "app/stil.css",
-   "d22e8271092118d024580a5c03ccc96c9b69de8d580e66f45115aa47a9885a28"
+   "c86e067b1e0df0efe6539749ce98df3cf29632212699e9c525dd42cbadeb1cf3"
   ],
   [
    "app/ton.js",

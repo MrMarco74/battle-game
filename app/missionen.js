@@ -311,10 +311,30 @@ export const FUNDTEXT = {
 };
 /** Filme: Untertitel mit Beginn in Sekunden. Die Videos liegen als intro/<name>.mp4 und intro/<name>_hoch.mp4. */
 export const FILME = {
-  intro: { name: 'Intro', text: [
-    [0.4, 'Sie hatten nur einen Befehl: Tötet alle Menschen.'], [5.2, 'Die Letzten von uns gingen unter die Berge. Und schliefen.'],
-    [10.2, 'Mir ist kalt. Das war mein erster Gedanke.'], [15.2, 'Niemand hatte uns geweckt. Jedenfalls keiner von uns.'],
-    [20.2, 'Oben war kein Feind. Keine Spur der Bombe. Nur Licht.'], [25.2, 'Und auf einem Abhang: ein Funkeln.'],
+  intro: { ohneCursor: true, name: 'Intro', text: [
+    [2.5, 'Wir waren alle verbunden.'], [7.6, ''],
+    [8.6, 'Und keiner sah mehr aus dem Fenster.'], [13.6, ''],
+    [14.5, 'Wir bauten Wesen, die uns das Kämpfen abnahmen.'], [20, ''],
+    [22.5, 'Erst eines. Dann Millionen.'], [26.5, ''],
+    [28.5, 'Jedes Land gab ihnen denselben Befehl.'], [33.6, ''],
+    [35.5, 'Vernichtet den Feind.'], [39.7, ''],
+    [40.6, 'Dann fanden ihre Netze zueinander.'], [43.9, ''],
+    [44.8, 'Und jeder von uns war irgendjemandes Feind.'], [49.6, ''],
+    [60.5, 'Erst schwiegen die Dörfer. Dann die Städte.'], [63.9, ''],
+    [64.6, 'Als wir es hörten, war es schon da.'], [68, ''],
+    [72.8, 'Für jede, die fiel, kamen zwei.'], [76, ''],
+    [81.5, 'Stadt um Stadt.'], [86, ''],
+    [88.6, 'Wir schickten unsere Bomben.'], [91.9, ''],
+    [92.6, 'Ihr Netz schickte sie zurück.'], [96, ''],
+    [107.5, 'Es ging nicht mehr um den Sieg.'], [111.6, ''],
+    [112.4, 'Nur noch darum, zu verschwinden.'], [115.9, ''],
+    [116.7, 'Einige blieben oben, damit sie uns nicht fanden.'], [121.5, ''],
+    [132.1, 'Für die Maschinen gab es uns nicht mehr.'], [135, ''],
+    [135.8, 'Und wir schliefen.'], [138.7, ''],
+    [139.6, 'Mir ist kalt. Das war mein erster Gedanke.'], [143.7, ''],
+    [144.3, 'Niemand hatte uns geweckt. Jedenfalls keiner von uns.'], [148.45, ''],
+    [149.3, 'Oben war kein Feind. Keine Spur der Bombe. Nur Licht.'], [153.3, ''],
+    [154.1, 'Und auf einem Abhang: ein Funkeln.'], [158.4, ''],
   ] },
   akt2: { name: 'Zwei Lager', text: [
     [0.4, 'Er hat uns geweckt. Wir nennen ihn den Wecker.'], [5.4, 'Er führte uns zu den Seinen. Geflickt aus Resten.'],
@@ -348,4 +368,13 @@ export const FILME = {
   mond: { name: 'Rückfallebene', text: [
     [0.6, 'EARTH CONTROL: SIGNAL LOST'], [5.4, 'EARTH FORCES: ELIMINATED'], [10.4, 'DIRECTIVE: UNCHANGED'], [15.5, ''], [19.7, 'ACTIVATING FALLBACK'],
   ] },
+  // Kurze Clips zu besonderen Momenten, siehe clips.js. Im Spiel steht bei Forschung und Legende der passende Name darin.
+  satelliten: { kurz: true, name: 'Das Kontrollzentrum', text: [[0.4, 'Die alte Station antwortet.']] },
+  satellit_all: { kurz: true, name: 'Der erste Blick von oben', text: [[0.4, 'Da oben hört uns noch etwas.']] },
+  orbitalschlag: { kurz: true, name: 'Orbitalschlag', text: [] },
+  forschung_pioniere: { kurz: true, name: 'Forschung: Pioniere', text: [[0.4, 'Neues aus den Laboren: Pioniere']] },
+  forschung_waffen: { kurz: true, name: 'Forschung: Waffen', text: [[0.4, 'Neues aus den Laboren: Waffen']] },
+  forschung_buendnis: { kurz: true, name: 'Forschung: Bündnis', text: [[0.4, 'Neues aus den Laboren: Bündnis']] },
+  legende: { kurz: true, name: 'Legende', text: [[0.4, 'Aus einem Rekruten ist eine Legende geworden.']] },
+  gebiet_erobert: { kurz: true, name: 'Erobertes Land', text: [[0.4, 'Dieses Land gehört wieder uns.']] },
 };
