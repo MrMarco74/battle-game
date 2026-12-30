@@ -1,7 +1,7 @@
-# Der Meeres-Akt, Etappe 1
+# Der Meeres-Akt
 
-Vier neue Einheiten je Seite, spielbar auf der Probekarte „Inselmeer“. Pflanzen bekommen keine. In der Kampagne und auf
-den anderen Karten gibt es sie nicht: Schiffe brauchen einen Hafen, Flugzeuge eine Karte mit tiefem Meer. Wer an Werten dreht, prüft `tests/meer.test.js`, `tests/see.test.js` und das Turnier unten.
+Vier neue Einheiten je Seite, spielbar auf der Karte „Inselmeer“ und in Akt 4 der Kampagne (Etappe 2, unten). Pflanzen bekommen keine.
+Auf den anderen Karten gibt es sie nicht: Schiffe brauchen einen Hafen, Flugzeuge eine Karte mit tiefem Meer. Wer an Werten dreht, prüft `tests/meer.test.js`, `tests/see.test.js` und das Turnier unten.
 
 ## Werte
 
@@ -38,7 +38,7 @@ Vorlage war das Mündungsfeuer im Nebel (`blitz`), dieselbe Regel gilt jetzt fü
 Er plant auf `R.sicht`, kennt also weder Einheiten im Nebel noch unbemerkte U-Boote. Zwei Tests vergleichen seine Pläne mit und ohne ein solches Boot.
 Er hält eigene U-Boote möglichst aus der Ortung, begleitet Träger mit Zerstörern, baut Jäger nur gegen Flieger und Bomber nur gegen lohnende Ziele.
 
-## Messung
+## Messung auf Inselmeer
 
 `node werkzeuge/seeturnier.mjs <von> <bis> <stufeA> <stufeB>`, mit `NEBEL=1` im Nebel. Stufe Mittel gegen Mittel, 400 Partien ohne Nebel:
 Menschen 188, Maschinen 212 Siege, im Mittel 20,7 Runden. Mit Nebel (100 Partien): 46 zu 54, im Mittel 22,1 Runden.
@@ -60,3 +60,63 @@ bekämpft. Ein Träger je Seite geht fast in jeder Partie unter.
 
 Eigene Aufnahmen haben Düsenflugzeuge (`duese`), Torpedos (`torpedo`) und die Tauchfahrt von U-Boot und Tauchdrohne (`tauchen`). Der Tauchton
 kommt auch, wenn ein entdecktes Boot wieder abtaucht. Kanonenboot und Schwimmdrohne klingen wie Boote.
+
+## Akt 4 „Das Meer“
+
+Die Kampagne hat jetzt fünf Akte, 26 Pflichtmissionen und 16 Nebenkämpfe. Der frühere Akt 4 ist Akt 5 und liegt auf der großen Insel im Norden der Weltkarte.
+Zwei neue Einheiten auf einmal gibt es nur, wo sie zusammengehören.
+
+| Kennung | Mission | Aufgabe | Neu |
+|---|---|---|---|
+| `s1` | Die Küste | HQ der Hafenstadt nehmen, 34 Runden | Hafen, Kanonenboot, Schwimmdrohne |
+| `s2` | Die Überfahrt | drei Bodeneinheiten ans andere Ufer, 28 Runden | Landungsboot, Zerstörer |
+| `t1` | Die Bohrinsel (neben, ab `s2`) | Plattform 14 Runden halten; Lohn 250 Material | Frachtpontons |
+| `s3` | Der Träger | verlassenes Schiff bemannen und aufs Meer bringen, 32 Runden | Träger |
+| `t2` | Der Leuchtturm (neben, ab `s3`) | zwei Bodeneinheiten zum Turm, 26 Runden; Lohn Maschinenaugen | Radar (Kontrollzentrum) |
+| `s4` | Die Inselkette | HQ auf der letzten von fünf Inseln, 40 Runden | Flugplätze (Fabriken), Abfangjäger, Bomber |
+| `s5` | Unter Wasser | Träger 15 Runden schützen | Tauchdrohnen, Zerstörer als Ortung |
+| `t3` | Das Wrack (neben, ab `s5`) | ein Trupp zum Wrack, 24 Runden; Lohn ein Forschungsprojekt | eigene U-Boote |
+| `s6` | Die Landung | HQ der Strandfestung, 40 Runden | alles zusammen |
+
+### Regeln dazu
+
+- **Verlassenes Schiff:** `verlassen` (mit `freund`) an einer Einheit. Es fährt nicht, sieht nichts und ist kein Ziel. Steht am Ende einer Phase ein eigener
+  Einnehmer direkt daneben, gehört es dem Spieler (Ereignis `bemannt`). Der Gegner erfährt nicht, wer an Bord ging, wenn er den Trupp nicht sieht.
+- **Schiff als Ziel:** `ziel.wer: 'traeger'` verlangt genau diese Einheit am Wegpunkt. Mit `retten` ist die Mission verloren, sobald sie sinkt (Grund `schiff`).
+- `werkzeuge/karte.mjs` meldet ein verlassenes Schiff, neben das kein Einnehmer kommt.
+- Tests: `tests/seeziele.test.js`, `tests/akt4.test.js`.
+
+### Alte Kampagnenstände
+
+Alle Kennungen sind geblieben, ein Stand wird nicht umgeschrieben.
+
+- Vor dem alten Akt 4 (Der Damm erledigt): Es geht mit der Küste weiter.
+- Mitten im alten Akt 4 (Der Marsch erledigt oder als Einsatz gespeichert): Die Steuermaschine bleibt die nächste Mission, das Meer steht freiwillig offen.
+- Nach dem Finale: Die Kampagne bleibt gewonnen, das Meer steht freiwillig offen.
+
+### Messung
+
+Computer gegen Computer mit `node werkzeuge/turnier.mjs <Partien> <Stufe Spieler> <Stufe Gegner> <Mission>`. Siege Spieler : Maschinen, je 12 Partien,
+bei `s6` und `t3` Mittel gegen Mittel je 24.
+
+| Mission | Mittel – Leicht | Mittel – Mittel | Mittel – Schwer | Leicht – Mittel |
+|---|---|---|---|---|
+| Die Küste | 12:0 | 11:1 | 6:6 | 0:12 |
+| Die Überfahrt | 12:0 | 12:0 | 11:1 | 6:6 |
+| Die Bohrinsel | 12:0 | 12:0 | 11:1 | 1:11 |
+| Der Träger | 12:0 | 12:0 | 6:6 | 12:0 |
+| Der Leuchtturm | 12:0 | 10:2 | 3:9 | 3:9 |
+| Die Inselkette | 12:0 | 9:3 | 6:6 | 0:12 |
+| Unter Wasser | 12:0 | 10:2 | 5:7 | 9:3 |
+| Das Wrack | 12:0 | 21:3 | 7:5 | 8:4 |
+| Die Landung | 12:0 | 23:1 | 5:7 | 0:12 |
+
+Zum Vergleich ältere Missionen, Mittel – Mittel (8 Partien) und Mittel – Schwer (10 Partien): Das Signal 7:1 und 6:4, Das Sprengdepot 7:1 und 3:7,
+Der Damm 6:2 und 6:4, Der Marsch nach Norden 5:3 und 3:7, Die Steuermaschine 6:2 und 2:8. Die Zahlen sagen, wie der Computer spielt, nicht wie schwer es
+für Menschen ist. Das Wrack ist mit fünf Runden im Mittel sehr kurz.
+
+### Offen
+
+- Filme gibt es für Akt 4 noch keine, und nichts verweist auf fehlende. Gebraucht würden: Auftakt am Meer mit erster Überfahrt, Bergen des Trägers,
+  Angriff der Tauchdrohnen, Landung auf der großen Insel.
+- Akt 4 leiht sich das Musikstück von Akt 3.
