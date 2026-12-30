@@ -138,8 +138,9 @@ export function maleBoden({ W, H, gelaende, gruen = false, gebaeude = [], sperre
         for (const [dx, dy, m] of [[-15, -9], [0, -12], [14, -8], [-20, 1], [-7, -3, 1], [7, -2, 1], [20, 2], [-13, 9, 1], [1, 7, 1], [12, 10, 1], [-3, 15, 1]]) { const X = dx + j(3), Y = dy + j(2) + 3; if (klasseBei(a + X, b + Y) === 1 || klasseBei(a + X, b + Y) === 0) stell(wahl(r() < p ? nadel : laub), X, Y, { mitte: !!m }); }
         if (r() < .5) stell(wahl(['busch_0', 'busch_1', 'stamm_0']), j(20), 17);
       } else if (t === 'G') {
-        const G_ = [[['fels_0', -9, 4], ['felsnadel_1', 13, 5], ['fels_2', 4, 16]], [['felsnadel_0', -11, 4], ['fels_1', 10, 8], ['fels_3', -13, 15]], [['felsplatte_0', -5, 3], ['felsnadel_2', 14, 8], ['fels_2', -12, 15]], [['felsnadel_2', 10, 2], ['felsplatte_1', -9, 9], ['fels_0', 12, 16]]];
-        for (const [n, dx, dy] of G_[zufall * 4 | 0]) stell(n, dx + j(2), dy, { mitte: true }); stell('felsnadel_0', -16, -5, { nurBesetzt: true }); stell('fels_3', 17, -4, { nurBesetzt: true });
+        // Ketten: ein Gipfel je Feld, dazwischen Grate. Wo eine Einheit steht, bleibt nur Geröll am Rand
+        stell(`berg_${zufall * 5 | 0}`, j(2), 11, { mitte: true }); stell('felsnadel_0', -17, -5, { nurBesetzt: true }); stell('fels_3', 17, -4, { nurBesetzt: true });
+        for (const [k, i] of [[0, 0], [5, 1], [4, 2]]) { const [p, q] = um(x, y)[k]; if (art(p, q) === 'G' && !bau.has(p + ',' + q)) stell(`grat_${i}`, RICHTUNG[k][0] / 2, RICHTUNG[k][1] / 2 + 6, { mitte: true, auch: p + ',' + q }); }
       } else if (t === 'V') { stell('pilze', -13, 1); stell(wahl(['totbaum_0', 'totbaum_1']), 14, -2); if (zufall > .5) stell('pilze', 12, 15); }
       else if (t === 'R') { stell(`ruinen_${zufall * 8 | 0}`, j(1), 6, { hinten: true }); if (r() < .4) stell('trockenbusch', wahl([-19, 19]), 14); }
       else if (t === 'T') stell(`schutt_${zufall * 4 | 0}`, j(2), 3, { hinten: true });

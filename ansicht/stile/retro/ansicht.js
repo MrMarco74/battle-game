@@ -7,7 +7,7 @@ import { RAMPEN, FARBEN } from './farben.js';
 import { Flaeche, ladeTafel, zahl, mitte, kante, SECHSECK, ring, RICHTUNG, NACHBARN, B, RH, RAND, NR, LUT, LACK, REIHE, GLANZ, SCHWARZ, naechste, ton as tonung } from './bild.js';
 import { maleBoden } from './boden.js';
 import { feuer, rauch, truemmer, blitz, GESCHOSS, WEISS, STAUB, GIFT, HELLRAUCH } from './wirkung.js';
-import { machePult } from './pult.js';
+import { machePult, blech } from './pult.js';
 
 export const WAFFE = { kundschafter: 'mg', gelaende: 'mg', flak: 'mg', panzer: 'kanone', roboter: 'kanone', raketen: 'rakete', hubschrauber: 'rakete', geschuetz: 'rakete', sturm: 'mg', haubitze: 'kanone', belagerer: 'kanone', ranke: 'dorn', roller: 'dorn', pflanze: 'dorn', peitsche: 'dorn', samen: 'dorn', sporen: 'sporen', zerstoerer: 'kanone', kreuzer: 'kanone', traeger: 'mg', schwarmtraeger: 'mg', kanonenboot: 'kanone', schwimmdrohne: 'kanone', uboot: 'torpedo', tauchdrohne: 'torpedo', abfangjaeger: 'mg', abfangdrohne: 'mg', bomber: 'rakete', bombendrohne: 'rakete', landkreuzer: 'kanone', schreiter: 'strahl', urbaum: 'dorn' };
 const LEICHT = new Set(['kundschafter', 'pionier', 'sturm', 'gelaende', 'spinne', 'jaeger', 'drohne', 'leger', 'greifer', 'hubschrauber', 'samen', 'ranke', 'roller', 'peitsche', 'abfangjaeger', 'abfangdrohne', 'bomber', 'bombendrohne']);
@@ -23,6 +23,8 @@ const RAND1 = ring(0, 0), RAND2 = ring(1, 1), RAND3 = ring(2, 2), GANZ = SECHSEC
 const SEITE = L => L.map(([x, y]) => { let k = 0, d = -1e9; RICHTUNG.forEach(([a, b], i) => { const e = (x * a + y * b * 2.204) / Math.hypot(a, b * 1.4846); if (e > d) { d = e; k = i; } }); return k; });
 const KANTE1 = SEITE(RAND1), KANTE2 = SEITE(RAND2);
 const fuerRaster = f => Math.max(0, Math.min(255, f));
+const GRUND = tonung('#1c2016', .34); // dunkler Stand unter Einheiten an Land: hebt sie von Sand und Schutt ab
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16);
 let tafel = null; const holeTafel = () => (tafel ??= ladeTafel('tafel').catch(e => { tafel = null; throw e; }));
 
 export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende = z => (z.phase === 1 ? 'A' : 'B'), ton = () => {}, titel = u => u.typ, raender = () => ({ oben: 0, unten: 0 }) }) {
@@ -56,7 +58,7 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende
     if (z.strahlung) z.strahlung.forEach((r, y) => [...r].forEach((c, x) => { if (c === '#') { faerbe(F, x, y, tonung('#b8c020', .16)); randUm(F, x, y, NR.gelb[1], 6); } }));
     if (z.flut && !z.geflutet) z.flut.forEach((r, y) => [...r].forEach((c, x) => { if (c === '#') randUm(F, x, y, NR.wasser[5], 4); }));
     const L = []; // alles Stehende, von hinten nach vorn
-    for (const d of boden.dinge) if (voll.has(d.feld) ? !(d.mitte || d.klein && false) : !d.nurBesetzt) L.push([d.name, d.x, d.y + (d.hinten && voll.has(d.feld) ? -7 : 0)]);
+    for (const d of boden.dinge) if (voll.has(d.feld) || voll.has(d.auch) ? !d.mitte : !d.nurBesetzt) L.push([d.name, d.x, d.y + (d.hinten && voll.has(d.feld) ? -7 : 0)]);
     for (const g of z.gebaeude) {
       const [x, y] = mitte(g.x, g.y); if (g.art === 'damm') { if (!z.geflutet) for (const i of damm(g)) { const [a, b] = mitte(i, g.y); L.push(['damm_0', a, b - 9]); } continue; }
       const b = BAUBILD[g.art]; randUm(F, g.x, g.y, g.seite ? REIHE[g.seite][3] : NR.beton[4], 0, [RAND1]); randUm(F, g.x, g.y, g.seite ? REIHE[g.seite][1] : NR.beton[1], 0, [RAND2]);
@@ -71,15 +73,21 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende
     if (z.ziel?.art === 'erreichen') { for (const [a, b] of [[z.ziel.x, z.ziel.y], ...(z.ziel.anzahl ? nachbarn(z.ziel.x, z.ziel.y) : [])]) if (drin(a, b)) randUm(F, a, b, NR.gelb[1], a === z.ziel.x && b === z.ziel.y ? 0 : 6, a === z.ziel.x && b === z.ziel.y ? [RAND1, RAND2] : [RAND1]); }
     if (z.fund && !z.fund.gesichert) randUm(F, z.fund.x, z.fund.y, NR.wasser[6], 4, [RAND1, RAND2]);
     const k = z.sprengkopf; if (k && !k.gezuendet && (k.traeger === null || k.verborgen) && !(k.verborgen && k.weg) && k.x != null) { const [x, y] = mitte(k.x, k.y); F.setze(T, 'sprengkopf', x, y - 1, k.verborgen ? { lut: LUT.geist, punkte: 2 } : { schreib: tiefe, grenze: y - 1 }); }
-    // Nebel über unbeobachtete Felder, am Rand gerastert; jenseits des Spielrands wird es ebenfalls dunkel
-    const dunkel = new Set((nebelBild?.felder ?? []).map(f => f.x + ',' + f.y)), N = LUT.nebel, M = LUT.matt;
-    for (let y = -RAND - 1; y <= H + RAND; y++) for (let x = -RAND - 1; x <= W + RAND; x++) {
-      const [a, b] = mitte(x, y), innen = drin(x, y); if (innen && !dunkel.has(x + ',' + y)) continue;
-      for (const [dy, von, bis] of SECHSECK) { const Y = b + dy; if (Y < 0 || Y >= KH) continue; for (let X = Math.max(0, a + von), i = Y * KW + X; X <= Math.min(KW - 1, a + bis); X++, i++) F.p[i] = innen ? N[F.p[i]] : N[N[F.p[i]]]; }
-      if (innen) NACHBARN[y & 1].forEach(([p, q], s) => { if (!drin(x + p, y + q) || dunkel.has((x + p) + ',' + (y + q))) return; const [c, d] = mitte(x + p, y + q); for (let i = 0; i < RAND1.length; i++) if (KANTE1[i] === (s + 3) % 6) { const [u, v] = RAND1[i], w = RICHTUNG[s]; for (let t = 0; t < 6; t++) { const X = c + u + Math.round(w[0] / 48 * t), Y = d + v + Math.round(w[1] / 40 * t); if ((X + Y) & 1 && (t < 3 || X & 1)) { const j = Y * KW + X; if (j >= 0 && j < F.p.length) F.p[j] = M[F.p[j]]; } } } });
-    }
+    legeNebel(); const N = LUT.nebel, M = LUT.matt, D = N.map(c => N[c]); for (let i = 0; i < schleier.length; i++) { const k = schleier[i]; if (k) F.p[i] = (k === 1 ? M : k === 2 ? N : D)[F.p[i]]; }
     // Rahmen um das Spielfeld
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!x || !y || x === W - 1 || y === H - 1) { const [a, b] = mitte(x, y); for (let i = 0; i < RAND1.length; i++) { const [p, q] = NACHBARN[y & 1][KANTE1[i]]; if (!drin(x + p, y + q)) F.punkt(a + RAND1[i][0], b + RAND1[i][1], SCHWARZ); } }
+  }
+  /** Nebel als Stufe je Punkt: 0 frei, 1 halb, 2 Nebel, 3 jenseits des Spielfelds. Der Rand läuft gerastert aus, gerechnet wird nur bei neuer Sicht. */
+  let schleier = null, nebelArt = null;
+  function legeNebel() {
+    const dunkel = new Set((nebelBild?.felder ?? []).map(f => f.x + ',' + f.y)), art = [...dunkel].join(';'); if (art === nebelArt) return; nebelArt = art; schleier = new Uint8Array(KW * KH).fill(3); const K = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const [a, b] = mitte(x, y), d = dunkel.has(x + ',' + y); for (const [dy, von, bis] of SECHSECK) schleier.fill(d ? 2 : 0, (b + dy) * KW + a + von, (b + dy) * KW + a + bis + 1); if (d) NACHBARN[y & 1].forEach(([p, q], s) => { if (drin(x + p, y + q) && !dunkel.has((x + p) + ',' + (y + q))) K.push([x, y, x + p, y + q, s]); }); }
+    if (!K.length) return; const nah = new Set(K.flatMap(([x, y, p, q]) => [x + ',' + y, p + ',' + q])), weich = new Map();
+    for (const k of nah) { // Abstand zur Grenze über die sechs Nachbarn: je weiter weg, desto seltener wechselt ein Punkt
+      const [x, y] = k.split(',').map(Number), [a, b] = mitte(x, y), d = dunkel.has(k), seiten = NACHBARN[y & 1].flatMap(([p, q], s) => (drin(x + p, y + q) && dunkel.has((x + p) + ',' + (y + q)) !== d ? [RICHTUNG[s]] : []));
+      for (const [dy, von, bis] of SECHSECK) for (let dx = von; dx <= bis; dx++) { let m = 99; for (const [u, v] of seiten) { const l = Math.hypot(u, v * 1.4846); m = Math.min(m, l / 2 - (dx * u + dy * v * 2.204) / l); } if (m < 15) { const r = BAYER[(b + dy & 3) * 4 + (a + dx & 3)]; weich.set((b + dy) * KW + a + dx, d ? (r > m / 11 ? 1 : 2) : r > m / 15 + .12 ? 1 : 0); } }
+    }
+    for (const [i, v] of weich) schleier[i] = v;
   }
   const FLOTTE = new Set(['traeger', 'zerstoerer', 'landungsboot', 'schwarmtraeger', 'kreuzer', 'ponton', 'kanonenboot', 'uboot', 'schwimmdrohne', 'tauchdrohne']);
   const damm = d => { let a = d.x, b = d.x; const E0 = x => zustand.gelaende[d.y][x] === 'E'; while (a > 0 && E0(a - 1)) a--; while (b < W - 1 && E0(b + 1)) b++; a = Math.max(a, 3); b = Math.min(b, 8); return Array.from({ length: Math.max(0, b - a + 1) }, (_, i) => a + i); };
@@ -89,7 +97,7 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende
   function legeMarken() {
     markenAlt = false; marken.p.set(karte.p);
     for (const { felder, farbe, staerke = .3, rand = .95 } of gruppen) {
-      const da = new Set(felder.map(f => f.x + ',' + f.y)), n = nummer(farbe), einzeln = felder.length === 1, t = tonung(farbe, Math.min(.42, staerke * .7));
+      const da = new Set(felder.map(f => f.x + ',' + f.y)), n = nummer(farbe), einzeln = felder.length === 1, t = tonung(farbe, Math.min(.42, staerke * .7)); if (farbe[1] === 'f') NR.wasser.forEach((c, i) => { t[c] = NR.wasser[Math.min(6, i + 1)]; }); // warme Töne machten Wasser grau
       if (!einzeln) for (const f of felder) if (drin(f.x, f.y)) faerbe(marken, f.x, f.y, t); // einzelne Felder tragen nur den Rahmen
       for (const f of felder) if (drin(f.x, f.y)) { const [a, b] = mitte(f.x, f.y); for (const [L, K] of [[RAND1, KANTE1], [RAND2, KANTE2]]) L.forEach(([dx, dy], i) => { const [p, q] = NACHBARN[f.y & 1][K[i]], aussen = !da.has((f.x + p) + ',' + (f.y + q)); if (einzeln || aussen ? rand > .5 || (dx + dy) & 1 : L === RAND1 && ((dx + dy) % 4 + 4) % 4 < 2) marken.punkt(a + dx, b + dy, n); }); if (einzeln && staerke >= .3) for (const [dx, dy] of RAND3) marken.punkt(a + dx, b + dy, SCHWARZ); }
     }
@@ -162,6 +170,7 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende
   function maleEinheit(F, e) {
     const auf = e.flug ? e.flug + (Math.sin(uhr / 420 + e.x) > 0 ? 1 : 0) : 0, x = Math.round(e.x + e.vx), y = Math.round(e.y + e.vy) + 7, name = bildName(e.typ, e.r), farbe = lack(e.u), m = { tiefe, tw: KW, grenze: y + 7 };
     const l = LACK_RING[lager(e.u)] ?? NR.beton; if (!e.blass) for (let i = 0; i < 40; i++) { const w = i / 40 * 6.2832, a = Math.round(Math.cos(w) * 19), b = Math.round(Math.sin(w) * 11); if (i % 4 < 3) F.punkt(x + a, y - 4 + b, (e.matt ? l[1] : l[3])); }
+    if (!e.blass && !e.flug && boden?.klasse[Math.round(e.y) * KW + Math.round(e.x)] !== 5) for (let b = -10; b <= 10; b++) { const r = Math.floor(18 * Math.sqrt(1 - (b / 10.5) ** 2)), Y = y - 4 + b - F.oy; if (Y >= 0 && Y < F.h) for (let a = -r; a <= r; a++) { const X = x + a - F.ox; if (X >= 0 && X < F.w && (Math.abs(a) < r - 3 || a + b & 1)) { const i = Y * F.w + X; F.p[i] = GRUND[F.p[i]]; } } }
     if (e.blass > .3) m.punkte = 2; if (e.blass > .7) m.punkte = 0, m.koerper = false; if (e.flug && !e.blass) F.setze(T, name + 's', x, y);
     if (e.tief) { m.lut = tonung('#1c3a50', .45); m.schatten = false; const h = T.orte[name][5]; F.setze(T, name, x, y + 3, { ...m, lack: farbe, bis: h + 1 }); F.linie(x - 13, y + 1, x + 13, y + 1, (a, b, i) => { if ((i + Math.floor(uhr / 250)) % 5 < 3) F.punkt(a, b + (i % 7 < 3 ? 1 : 0), NR.wasser[5]); }); }
     else F.setze(T, name, x, y - auf, { ...m, lack: farbe, lut: e.matt ? LUT.matt : null, ...(e.kipp ? { bis: 99 } : {}) });
@@ -171,26 +180,31 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende
   const WINKEL = (F, x, y, r, s) => { const c = hell(NR.gelb[1]); if (r > 3) return F.text(x + 2 * s, y - 2 * s, '★', c, { s }); for (let i = 0; i < r; i++) for (const [a, b] of [[0, 2], [1, 1], [2, 0], [3, 1], [4, 2]]) { F.kasten(x + a * s, y + (b + i * 2) * s, s, 2 * s, SCHWARZ); F.kasten(x + a * s, y + (b + i * 2) * s, s, s, c); } };
   /** Schild unter der Einheit: Lebenspunkte als Zahl und Balken, daneben Rang und Befehl */
   function maleSchild(F, e) {
-    if (e.blass) return; const s = cl(Math.round(11 * dpr / (5 * z)), 1, 2), R = LACK_RING[lager(e.u)] ?? NR.beton, x = Math.round(e.x), y = Math.round(e.y) + 12, lp = Math.max(0, Math.round(e.lp)), voll = s > 1 && lp > 99, zi = voll ? 0 : String(lp).length * 4 * s, bw = s > 1 ? voll ? 20 : 12 : 15, w = zi + bw + 3 * s + 1, l = x - (w >> 1), h = voll ? 6 : 7 * s; // Auf dem Handy steht die Zahl nur bei angeschlagenen Einheiten
+    if (e.blass) return; const s = cl(Math.round(11 * dpr / (5 * z)), 1, 2), R = LACK_RING[lager(e.u)] ?? NR.beton, x = Math.round(e.x), y = Math.round(e.y) + 13, lp = Math.max(0, Math.round(e.lp)), voll = lp > 99, zi = voll ? 0 : String(lp).length * 4 * s, bw = voll ? 20 : 12, w = zi + bw + 3 * s + 1, l = x - (w >> 1), h = voll ? 5 : 7 * s; // Die Zahl steht nur bei angeschlagenen Einheiten: Ein voller Balken braucht keine
     F.kasten(l - 1, y - 1, w + 2, h + 2, SCHWARZ); F.kasten(l, y, w, h, e.matt ? NR.stahl[1] : hell(NR.stahl[1])); if (!voll) zahl(F, l + s, y + s, lp, hell(lp < 35 ? NR.rot[4] : e.matt ? NR.stahl[6] : NR.hell[0]), s);
-    const q = l + zi + s + 1, v = Math.max(lp ? 1 : 0, Math.round(bw * lp / 100)), o = voll ? y + 1 : y + 2 * s - 1, d = voll ? 4 : 3 * s + 1; F.kasten(q, o, bw, d, NR.stahl[0]); F.kasten(q, o, v, d, hell(R[2])); F.kasten(q, o, v, s, hell(R[3]));
+    const q = l + zi + s + 1, v = Math.max(lp ? 1 : 0, Math.round(bw * lp / 100)), o = voll ? y + 1 : y + 2 * s - 1, d = voll ? 3 : 3 * s + 1; F.kasten(q, o, bw, d, NR.stahl[0]); F.kasten(q, o, v, d, hell(R[2])); F.kasten(q, o, v, s, hell(R[3]));
     if (e.rang) WINKEL(F, l - 7 * s, y + (e.rang > 2 ? -2 : 0), e.rang, s);
     if (e.zeichen) { const c = { '✓': NR.gras[6], '!': NR.gelb[1], '➤': NR.rot[3], '✕': NR.stahl[6], '◉': NR.gelb[1], '≈': NR.wasser[5], '+': NR.hell[0] }[e.zeichen] ?? NR.hell[0], a = l + w + 1; F.kasten(a, y - 1, 7 * s, 7 * s + 2, SCHWARZ); F.text(a + 3 * s, y, e.zeichen, hell(c), { s, umriss: null }); }
   }
   /** Kleine Tafel mit Text, etwa der Buchstabe am Gebäude */
   function tafelchen(F, x, y, t, grund, schrift = hell(NR.hell[0])) { const s = cl(Math.round(10 * dpr / (7 * z)), 1, 2), f = new Flaeche(1, 1), b = f.text(-999, -999, t, 0, { s, umriss: null }) + 4 * s; x = Math.round(x - b / 2); F.kasten(x - 1, y - 1, b + 2, 9 * s + 2, SCHWARZ); F.kasten(x, y, b, 9 * s, grund); F.kasten(x, y, b, 1, grund + 1); F.text(x + 2 * s, y + s, t, schrift, { s, umriss: null, links: true }); }
   function maleSchilder(F) {
-    for (const g of stand.gebaeude) { const [x, y] = mitte(g.x, g.y); tafelchen(F, x + 15, y - 23, BAUZEICHEN[g.art] ?? '?', g.seite ? hell(REIHE[g.seite][1]) : hell(NR.stahl[2])); if (g.bau) tafelchen(F, x, y - 33, `Bau ${Math.max(0, g.bau.fertig - stand.runde)}`, hell(NR.erde[1]), hell(NR.gelb[1])); }
+    for (const g of stand.gebaeude) { const [x, y] = mitte(g.x, g.y); tafelchen(F, x, y - 25, BAUZEICHEN[g.art] ?? '?', g.seite ? hell(REIHE[g.seite][1]) : hell(NR.stahl[2])); if (g.bau) tafelchen(F, x, y - 33, `Bau ${Math.max(0, g.bau.fertig - stand.runde)}`, hell(NR.erde[1]), hell(NR.gelb[1])); }
     const q = stand.ziel; if (q?.art === 'erreichen') { const [x, y] = mitte(q.x, q.y); tafelchen(F, x, y - 22, '★', hell(NR.erde[1]), hell(NR.gelb[1])); }
     if (stand.fund && !stand.fund.gesichert) { const [x, y] = mitte(stand.fund.x, stand.fund.y); tafelchen(F, x, y - 22, '?', hell(NR.wasser[2])); }
     const k = stand.sprengkopf; if (k && !k.gezuendet && !(k.verborgen && k.weg) && k.x != null) { const t = !k.verborgen && k.traeger !== null ? einheiten.get(k.traeger) : null, s = k.rest !== null && k.rest !== undefined ? `Zünder ${k.rest}` : k.verborgen ? 'Zuletzt hier' : k.stand > 0 ? 'Halb scharf' : t ? '' : 'Sprengkopf', [x, y] = t ? [t.x, t.y] : mitte(k.x, k.y); if (s) tafelchen(F, x, y - 32, s, hell(NR.erde[1]), hell(NR.gelb[1])); }
   }
   function maleGeister(F) { for (const q of nebelBild?.spuren ?? []) { const [x, y] = mitte(q.x, q.y); F.setze(T, bildName(q.typ, q.seite === 'A' ? 1 : 4), x, y + 7 - (FLUG[q.typ] ?? 0), { lut: LUT.geist, schatten: false }); for (const [dx, dy] of RAND2) if ((dx + dy) & 1) F.punkt(x + dx, y + dy, hell(NR.stahl[5])); tafelchen(F, x + 15, y - 14, '?', hell(NR.stahl[2])); } }
 
+  /** Neben einer kleinen Karte liegt das Blech des Pults, mit einer Kante um die Karte */
+  let blechTafel = null; function tisch(P, i, Y) {
+    if (!blechTafel) { blechTafel = new Flaeche(96, 96); blech(blechTafel, 0, 0, 96, 96, 7); blechTafel.p = blechTafel.p.map(c => LUT.matt[c]); } const v = Y < 0 ? -Y : Y >= KH ? Y - KH + 1 : 0, R = [SCHWARZ, SCHWARZ, NR.stahl[2], NR.stahl[5], NR.stahl[3], NR.beton[0]];
+    for (let x = 0; x < F.w; x++) { const X = x + F.ox, u = X < 0 ? -X : X >= KW ? X - KW + 1 : 0, d = Math.max(u, v); if (d) P[i + x] = R[d - 1] ?? blechTafel.p[((Y % 96 + 96) % 96) * 96 + (X % 96 + 96) % 96]; }
+  }
   function male() {
     if (karteAlt) legeKarte(); if (markenAlt) legeMarken();
     const x0 = vx - breit * dpr / z / 2, y0 = vy - hoch * dpr / z / 2; F.ox = Math.floor(x0); F.oy = Math.floor(y0); canvas.style.transform = `translate(${-Math.round((x0 - F.ox) * z) / dpr}px,${-Math.round((y0 - F.oy) * z) / dpr}px)`;
-    const P = F.p, Q = marken.p; for (let y = 0; y < F.h; y++) { const Y = y + F.oy, i = y * F.w; if (Y < 0 || Y >= KH) { P.fill(SCHWARZ, i, i + F.w); continue; } const a = Math.max(0, -F.ox), b = Math.min(F.w, KW - F.ox); if (a > 0) P.fill(SCHWARZ, i, i + a); if (b < F.w) P.fill(SCHWARZ, i + Math.max(0, b), i + F.w); if (b > a) P.set(Q.subarray(Y * KW + F.ox + a, Y * KW + F.ox + b), i + a); }
+    const P = F.p, Q = marken.p; for (let y = 0; y < F.h; y++) { const Y = y + F.oy, i = y * F.w, a = Math.max(0, -F.ox), b = Math.min(F.w, KW - F.ox); if (Y >= 0 && Y < KH && b > a) P.set(Q.subarray(Y * KW + F.ox + a, Y * KW + F.ox + b), i + a); if (a > 0 || b < F.w || Y < 0 || Y >= KH) tisch(P, i, Y); }
     maleGeister(F); const E = [...einheiten.values()].sort((a, b) => (a.flug ? 1e4 : 0) + a.y - (b.flug ? 1e4 : 0) - b.y); for (const e of E) maleEinheit(F, e);
     malePfeile(F); maleSchilder(F); for (const e of E) maleSchild(F, e); for (const w of wirkungen) w(F);
     for (let i = 0; i < P.length; i++) bits[i] = pal[P[i]]; g.putImageData(bild, 0, 0);

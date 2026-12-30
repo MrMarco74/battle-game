@@ -118,7 +118,33 @@ def grube(b, i):  # eingegrabene Stellung im Bau: Gerüst und Material
         for v in (-5, 11): b.k(u, v, 0, 1.4, 1.4, 17, 'holz')
     for v in (-5, 11): b.k(0, v, 15, 31, 1.4, 1.4, 'holz')
     b.k(-7, 4, 2, 12, 8, 7, 'ziegel'); b.k(16, -8, 0, 7, 5, 4, 'holz', 20); b.k(-16, -9, 0, 8, 3, 3, 'stahl', -15)
-EIGEN = dict(ruinen=(ruine, 8), schutt=(schutt, 4), sperre=(sperre, 1), hafen=(hafen, 1), damm=(damm, 1), wrack=(wrack, 1), schiffswrack=(schiffswrack, 1), riff=(riff, 2), bau=(grube, 1))
+def hoehen(b, hoehe, rx, ry, masche=2.6):
+    """Kantiges Gebirge aus einem Höhenfeld: Dreiecke, je nach Höhe und Steilheit Geröll, Fels oder heller Grat."""
+    nx, ny = int(rx / masche), int(ry / masche); P, D = [], {}
+    for j in range(-ny, ny + 1):
+        for i in range(-nx, nx + 1):
+            x, y = (i + (j & 1) * .5) * masche + b.r.uniform(-.7, .7), j * masche + b.r.uniform(-.7, .7); D[i, j] = len(P); P.append((x, y, max(-3, hoehe(x, y) + b.r.uniform(-1, 1))))
+    F = []
+    for j in range(-ny, ny):
+        for i in range(-nx, nx):
+            a, c, d, e = D[i, j], D[i + 1, j], D[i, j + 1], D[i + 1, j + 1]; F += [(a, c, e), (a, e, d)] if j & 1 else [(a, c, d), (c, e, d)]
+    F = [f for f in F if max(P[k][2] for k in f) > .3]; da = sorted({k for f in F for k in f}); P = [P[k] for k in da]; da = {k: q for q, k in enumerate(da)}; F = [tuple(da[k] for k in f) for f in F]; m = bpy.data.meshes.new('berg'); m.from_pydata(P, [], F); o = bpy.data.objects.new('berg', m); bpy.context.scene.collection.objects.link(o)
+    for n, c in (('geroell', (.17, .15, .10)), ('wand', (.25, .225, .19)), ('grat', (.52, .49, .43))): m.materials.append(stoff(n, c))
+    top = max(q[2] for q in P)
+    for q in m.polygons: z = sum(P[k][2] for k in q.vertices) / 3 / top; q.material_index = 0 if z < .17 else 2 if z > .74 or (q.normal.z > .8 and z > .4) else 1
+def zacken(gipfel, rau, keim):
+    """Höhe über der Ebene aus Gipfeln (x, y, Höhe, Radius) mit Rippen, die vom Gipfel herablaufen."""
+    def h(x, y):
+        w = 0
+        for n, (gx, gy, H, R) in enumerate(gipfel):
+            a, r = math.atan2(y - gy, x - gx), math.hypot(x - gx, y - gy) / R; r *= 1 + rau * math.sin(4 * a + keim + n * 2) + rau * .55 * math.sin(9 * a + keim * 2.3 + n); w = max(w, H * max(0, 1 - r) ** .92)
+        return w - 1.2
+    return h
+def berg(b, i):
+    G = [[(-3, 5, 40, 26), (12, -8, 23, 17)], [(5, 4, 44, 26), (-13, -6, 25, 16)], [(-9, 5, 34, 21), (9, 2, 38, 22)], [(0, 6, 46, 27), (-14, -9, 18, 14), (14, -10, 20, 14)], [(8, 6, 36, 22), (-10, 0, 31, 20), (4, -13, 17, 13)]][i]; hoehen(b, zacken(G, .16, i * 1.7), 32, 32); b.brocken(7, 25, 21, ('schutt', 'beton'), (1.5, 3.5))
+def grat(b, i):
+    (dx, dy) = [(1, 0), (.5, -.87), (-.5, -.87)][i]; G = [(dx * t + b.r.uniform(-3, 3), dy * t + b.r.uniform(-2, 2), q, 14) for t, q in ((-16, 21), (-5, 27), (6, 23), (16, 25))]; hoehen(b, zacken(G, .2, i * 2.1 + 1), 34, 34)
+EIGEN = dict(berg=(berg, 5), grat=(grat, 3), ruinen=(ruine, 8), schutt=(schutt, 4), sperre=(sperre, 1), hafen=(hafen, 1), damm=(damm, 1), wrack=(wrack, 1), schiffswrack=(schiffswrack, 1), riff=(riff, 2), bau=(grube, 1))
 
 def lackiere(m, zmax, schwelle):
     """Grundfarbe und Parteilack jedes Stoffs als eigene Ausgaben, Glut leuchtet."""

@@ -38,9 +38,9 @@ def saeubern(q, k):
         n = N[:, y, x]; n = n[n >= 0]
         if len(n) >= 4: w, z = np.unique(n, return_counts=True); o[y, x] = w[z.argmax()]
     return o
-def schattenmaske(d, i, form):
+def schattenmaske(d, i, form, zu=3):
     s = d[f'schatten{i}'].astype(int); m = np.zeros((form[0] * 2 + 80, form[1] * 2 + 80), bool); s = s[(s[:, 0] >= 0) & (s[:, 1] >= 0) & (s[:, 0] < m.shape[1]) & (s[:, 1] < m.shape[0])]; m[s[:, 1], s[:, 0]] = True
-    m = nd.binary_closing(m, iterations=3); h, w = m.shape; m = m[:h // 2 * 2, :w // 2 * 2].reshape(h // 2, 2, w // 2, 2).mean((1, 3)) > .4; return nd.binary_opening(m, np.ones((2, 2)))
+    m = nd.binary_closing(m, iterations=zu); h, w = m.shape; m = m[:h // 2 * 2, :w // 2 * 2].reshape(h // 2, 2, w // 2, 2).mean((1, 3)) > .4; return nd.binary_opening(m, np.ones((2, 2)))
 def rahmen(q, sch, ax, ay, eng=False):
     """Umriss, Schatten dahinter, Zuschnitt: (Bild, Fußpunkt)."""
     p = 40; H, W = q.shape; b = np.full((H + p + 2, W + p + 2), LEER); b[1:H + 1, 1:W + 1] = np.where(q >= 0, q, LEER); g = b != LEER; n = np.zeros_like(g)
@@ -66,7 +66,7 @@ def einheit(n, i, d, gross=False):
         rgb = np.clip(srgb(np.clip(L, 0, 1.6)) * 255, 0, 255); m = rgb @ W; rgb = np.clip(m[..., None] + (rgb - m[..., None]) * 1.5, 0, 255) * 1.12; rgb = np.clip(rgb + (v - weich(v, k, 2))[..., None] * 20, 0, 255); q = quant(rgb, ['wald', 'pflanze', 'erde', 'violett', 'gelb', 'rot', 'hell'])
         q = np.where(np.isin(q, NR['pflanze']) & (v < 1.0), NR['wald'][1], q)
     elif n in MENSCH:
-        dunkel = grund < max(.2, g0 * .62); q = np.where(dunkel, stufe('stahl', .4 + schein * 1.5 + nw * 1), stufe('khaki', v + .35)) if n not in SEE else np.where(dunkel, stufe('stahl', .6 + schein * 1.6), stufe('beton', v + .1))
+        dunkel = grund < max(.2, g0 * .62); q = np.where(dunkel, stufe('stahl', .4 + schein * 1.5 + nw * 1), stufe('khaki', v * 1.15 + .3)) if n not in SEE else np.where(dunkel, stufe('stahl', .6 + schein * 1.6), stufe('beton', v + .1))
         holz = (G[..., 0] > G[..., 2] * 2.2) & (bunt > .06) & (grund > .25); q = np.where(holz & ~dunkel, stufe('erde', v + .8), q)
     else:
         q = stufe('stahl', v * 1.25 + .7); rost = (G[..., 0] > G[..., 2] * 1.9) & (bunt > .05); q = np.where(rost, stufe('rost', v * .7 - .4), q)
@@ -83,6 +83,7 @@ DING = {  # erlaubte Reihen, Helligkeit, Kontrast, Sättigung, Ton
  'kiefer': (['wald', 'gras'], 1.5, 1.2, 1.2, (.62, .86, .5)), 'kiefer2': (['wald', 'gras'], 1.5, 1.2, 1.2, (.62, .86, .5)), 'laubbaum': (['wald', 'gras'], 1.0, 1.25, 1.1, (.72, .95, .56)), 'laubbaum2': (['wald', 'gras', 'erde'], 1.0, 1.2, 1.1, (.86, .96, .56)),
  'busch': (['wald', 'gras'], 1.0, 1.2, 1.1, (.76, .94, .6)), 'trockenbusch': (['gras', 'erde'], 1.05, 1.1, 1, (1, .97, .85)), 'totbaum': (['erde', 'stahl'], 1.1, 1.2, .8, (1, 1, 1)), 'stamm': (['erde', 'wald'], 1.1, 1.2, 1, (1, .97, .9)), 'pilze': (['violett', 'erde', 'pflanze', 'hell'], 1.1, 1.2, 1.3, (1, .95, 1.1)),
  'ruinen': (['beton', 'erde', 'stahl'], .6, 1.15, .8, (1, .96, .88)), 'schutt': (['beton', 'erde', 'stahl'], .58, 1.2, .8, (1, .95, .87)), 'damm': (['beton', 'stahl'], .74, 1.2, .5, (1, .98, .94)), 'hafen': (['beton', 'stahl', 'rost', 'erde'], .72, 1.2, 1, (1, .98, .92)), 'bau': (['beton', 'erde', 'stahl', 'gelb'], .8, 1.2, 1, (1, .97, .88)), 'sperre': (['stahl', 'rost'], .72, 1.2, 1, (1, .95, .9)),
+ 'berg': (['beton', 'erde', 'stahl'], .64, 1.5, .8, (1, .98, .93)), 'grat': (['beton', 'erde', 'stahl'], .64, 1.5, .8, (1, .98, .93)),
  'fels': (['beton', 'erde', 'stahl'], .95, 1.35, .9, (1, .99, .95)), 'mutterbaum': (['wald', 'pflanze', 'erde', 'gelb'], 1.1, 1.25, 1.3, (.9, 1, .8)), 'riff': (['beton', 'stahl', 'wasser'], .7, 1.2, .7, (.85, .95, 1))}
 RUSS = {'ruinen': .34, 'schutt': .3, 'damm': .16, 'hafen': .16}   # wie stark Ruß und Flecken die glatten Flächen brechen
 def flecken(form, keim):
@@ -100,7 +101,7 @@ for f in sorted(os.listdir(ROH)):
     if not f.endswith('.npz'): continue
     n = f[:-4]; d = {k: np.nan_to_num(v.astype(float), posinf=0, neginf=0) if v.dtype.kind == 'f' else v for k, v in np.load(f'{ROH}/{f}').items()}; ax, ay, z = int(d['ax']), int(d['ay']), int(d['anzahl']); gross = n.endswith('_gross'); u = n.removesuffix('_gross'); ist = u in MENSCH + MASCHINE + PFLANZE
     for i in range(z):
-        q = einheit(u, i, d, gross) if ist else ding(n, i, d); sch = None if gross else schattenmaske(d, i, q.shape); name = f'{u}_{i}' if z > 1 else n
+        q = einheit(u, i, d, gross) if ist else ding(n, i, d); sch = None if gross else schattenmaske(d, i, q.shape, 8 if n.startswith(('berg', 'grat')) else 3); name = f'{u}_{i}' if z > 1 else n
         if ist and u in FLIEGER and not gross:
             BILDER.append((name, *rahmen(q, None, ax, ay))); y, x = np.nonzero(sch); b = np.where(sch, SCHATTEN, LEER)[y.min():y.max() + 1, x.min():x.max() + 1]; BILDER.append((name + 's', b, ax - x.min(), ay - y.min()))
         else: (GROSS if gross else BILDER).append((name, *rahmen(q, sch, ax, ay)))

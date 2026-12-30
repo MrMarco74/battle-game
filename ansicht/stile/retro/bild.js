@@ -38,7 +38,7 @@ const lut = (f, land = nass) => { const t = Uint8Array.from({ length: 256 }, (_,
 const grau = c => c[0] * .3 + c[1] * .59 + c[2] * .11;
 export const LUT = {
   schatten: lut(c => [c[0] * .56, c[1] * .56, c[2] * .66]), raster: lut(c => c.map(v => v * .8)), hell: lut(c => [c[0] * 1.24 + 10, c[1] * 1.24 + 10, c[2] * 1.16 + 6]),
-  nebel: lut(c => { const g = grau(c); return [(c[0] + g) * .22 + 3, (c[1] + g) * .24 + 3, (c[2] + g) * .3 + 5]; }, null), geist: lut(c => { const g = grau(c) * .55 + 58; return [g, g, g * 1.05]; }), matt: lut(c => { const g = grau(c); return [(c[0] * .7 + g * .3) * .72, (c[1] * .7 + g * .3) * .72, (c[2] * .7 + g * .3) * .74]; }),
+  nebel: lut(c => { const g = grau(c); return [(c[0] + g) * .22 + 3, (c[1] + g) * .24 + 3, (c[2] + g) * .28 + 5]; }), geist: lut(c => { const g = grau(c) * .55 + 58; return [g, g, g * 1.05]; }), matt: lut(c => { const g = grau(c); return [(c[0] * .7 + g * .3) * .72, (c[1] * .7 + g * .3) * .72, (c[2] * .7 + g * .3) * .74]; }),
 };
 /** Einfärbung zu einer Farbe hin, für Reichweiten. staerke 0 bis 1 */
 const toene = new Map();
