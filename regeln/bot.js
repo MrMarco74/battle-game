@@ -438,7 +438,7 @@ export function macheBot(D, R) {
 
     // Beladene Boote zuerst
     const boote = frei.filter(u => T(u).traegt === 'boden');
-    for (const f of boote) { fertig.add(f.id); const p = R.anBord(jetzt, f)[0]; if (p) setzeUeber(f, p); }
+    for (const f of boote) { fertig.add(f.id); const p = R.anBord(jetzt, f)[0]; if (p?.seite === s) setzeUeber(f, p); } // Ein übergelaufener Passagier nimmt keine Befehle mehr an
 
     // Jemand mit Waffe bleibt zu Hause
     const landfeinde = vermutet.filter(land), wache = eigenes && !hueter

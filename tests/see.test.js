@@ -278,3 +278,11 @@ for (const nebel of [false, true]) test(`Computer auf der Probekarte${nebel ? ' 
   assert.ok(n.ueber >= 20 && n.land >= 1 && n.start >= 1 && n.fahrt >= 100, JSON.stringify(n));
   assert.equal(n.sturz, 0);
 });
+
+test('Bot: Ein übergelaufener Passagier im Landungsboot bekommt keinen Befehl', () => {
+  const lage = seite => { const z = stand([['landungsboot', 'A', 4, 1], ['kundschafter', seite, 4, 1, { in: 1, x: 4, y: 1 }], ['berger', 'B', 8, 0]], { gebaeude: [{ art: 'mine', seite: null, x: 3, y: 0 }, { art: 'hq', seite: 'B', x: 8, y: 0 }] }); z.runde = 3; return z; };
+  for (const stufe of ['leicht', 'mittel', 'schwer']) {
+    assert.ok(B.planeZug(lage('A'), stufe, 1).some(b => b.art === 'aussteigen' && b.id === 2), `${stufe}: der eigene Trupp steigt aus`);
+    const z = lage('B'), L = B.planeZug(z, stufe, 1); assert.ok(!L.some(b => b.id === 2), stufe); R.loeseAuf(z, L, []);
+  }
+});
