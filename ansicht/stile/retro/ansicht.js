@@ -89,8 +89,8 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende
   function legeMarken() {
     markenAlt = false; marken.p.set(karte.p);
     for (const { felder, farbe, staerke = .3, rand = .95 } of gruppen) {
-      const da = new Set(felder.map(f => f.x + ',' + f.y)), n = nummer(farbe), einzeln = felder.length === 1, t = tonung(farbe, einzeln ? .16 : Math.min(.42, staerke * .7));
-      for (const f of felder) if (drin(f.x, f.y)) faerbe(marken, f.x, f.y, t);
+      const da = new Set(felder.map(f => f.x + ',' + f.y)), n = nummer(farbe), einzeln = felder.length === 1, t = tonung(farbe, Math.min(.42, staerke * .7));
+      if (!einzeln) for (const f of felder) if (drin(f.x, f.y)) faerbe(marken, f.x, f.y, t); // einzelne Felder tragen nur den Rahmen
       for (const f of felder) if (drin(f.x, f.y)) { const [a, b] = mitte(f.x, f.y); for (const [L, K] of [[RAND1, KANTE1], [RAND2, KANTE2]]) L.forEach(([dx, dy], i) => { const [p, q] = NACHBARN[f.y & 1][K[i]], aussen = !da.has((f.x + p) + ',' + (f.y + q)); if (einzeln || aussen ? rand > .5 || (dx + dy) & 1 : L === RAND1 && ((dx + dy) % 4 + 4) % 4 < 2) marken.punkt(a + dx, b + dy, n); }); if (einzeln && staerke >= .3) for (const [dx, dy] of RAND3) marken.punkt(a + dx, b + dy, SCHWARZ); }
     }
   }
