@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29-see-probe",
- "stand": "6ce609b33d",
+ "stand": "c2b633cca5",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -21,7 +21,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/karte.js",
-   "1c62c3ba53b03c668c6791792b7436af7ad032e629abb8d51f6350c46a229291"
+   "74d3772336118cf68d1453e682e0a4111ac134b127c898e31587fafb39ae00ee"
   ],
   [
    "ansicht/klang.js",
@@ -229,7 +229,7 @@ self.BATTLE = {
   ],
   [
    "app/app.js",
-   "2075b5ad57142d3a101f155edba7e096b091bc32c999c65f2f5e917cad8a21e6"
+   "e3bf07a4aaa2fadc8df5e4fe1a6a6bc9768f5a91c70ea98a1551447da92324f8"
   ],
   [
    "app/clips.js",
@@ -241,11 +241,11 @@ self.BATTLE = {
   ],
   [
    "app/fern.js",
-   "e0300ef11344136899bb306683061ecd58951ad2e553d9f9351242631a70c7ee"
+   "7b30133c279d23e5f6a926ca7fbadffc80bc9e7a6f11a8cbd95124ca088cf9a2"
   ],
   [
    "app/fernspiel.js",
-   "741758b4375d3139ead7cc7e81f8ebf6032aaa897948d99d3ef64403b31646f4"
+   "fbd9f45781042bbd3b65dc16777f755e32617cdea16066ec8bea72a54a7475a2"
   ],
   [
    "app/fortschritt.js",
@@ -265,7 +265,7 @@ self.BATTLE = {
   ],
   [
    "app/staende.js",
-   "4fce08780b36b749fa5f3be4403e99193d992f284d47c1edc899a483512fc91e"
+   "822a51b9c25d0506b94dbd9a63b4dd56b7ff991f2cb346cf6213171782433090"
   ],
   [
    "app/stil.css",
@@ -317,7 +317,7 @@ self.BATTLE = {
   ],
   [
    "daten/karten/inselmeer.json",
-   "09a79212ad82e7e26d4ce6ddd1f48becd05a1372d88fd59f13c477354b75eebd"
+   "046eb50ebe18fdbb65a00ed7396f29bba5b76b81149fa362a898143cd840fce1"
   ],
   [
    "daten/karten/kronwerk.json",
@@ -325,11 +325,11 @@ self.BATTLE = {
   ],
   [
    "daten/karten/senke.json",
-   "761cb2d919e6378cbb31aa3ab198be7f9e15e1e520a813697f4098ca307e4dfb"
+   "d5d043ccead7f39a15ecafb7073f1723c53dbb1c8103eef6edd92d9d59911736"
   ],
   [
    "daten/karten/taeler.json",
-   "60db6697baae8656a7320e8ab21cf636997789b44e343d95826892fec025f6f0"
+   "a686fd90262c8936cf4e595ddc1cec2f9bd57491136f37b930d3730d6f744bcd"
   ],
   [
    "daten/messung/bildrate.json",
@@ -1017,7 +1017,7 @@ self.BATTLE = {
   ],
   [
    "regeln/regeln.js",
-   "96134ea60f230fc89c30ea268a40078fee63c887c0816b42f61b24a4187ab90b"
+   "29349c6c5226ba0b8f2dd087ec0bbc3f59d32b16b35ca0ecae4f4e9ce9689ec1"
   ],
   [
    "symbole/symbol-180.png",

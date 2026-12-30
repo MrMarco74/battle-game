@@ -108,9 +108,9 @@ export function macheFernspiel(s) {
   function neueKarte() { zeige('<h2>Welche Karte?</h2><div class="karten" id="wahlen"></div>', [zurueck(uebersicht, true)]); auswahl('wahlen', KARTEN.map(k => [k.name, k.text, () => neueSeite(k.datei)])); }
   function neueSeite(k) {
     zeige('<h2>Welche Seite führst du?</h2><div class="karten" id="wahlen"></div>', [zurueck(neueKarte, true)]);
-    auswahl('wahlen', [['▲ Menschen', 'Bewegen zuerst.', () => tue(() => legeAn(k, 'A'))], ['◆ Maschinen', 'Greifen zuerst an.', () => tue(() => legeAn(k, 'B'))]]);
+    auswahl('wahlen', [['▲ Menschen', 'Bewegen in der ersten Runde zuerst.', () => tue(() => legeAn(k, 'A'))], ['◆ Maschinen', 'Greifen in der ersten Runde zuerst an.', () => tue(() => legeAn(k, 'B'))]]);
   }
-  const partie = async (code, token, platz, seite, k, plan) => ({ bot: null, zustand: s.R.neuePartie(plan, k), schritt: seite === 'A' ? 'zug' : 'angriff', zuege: [], angriffe: [], freunde: null, letzte: null,
+  const partie = async (code, token, platz, seite, k, plan, zustand = s.R.neuePartie(plan, k)) => ({ bot: null, zustand, schritt: s.R.ziehende(zustand) === seite ? 'zug' : 'angriff', zuege: [], angriffe: [], freunde: null, letzte: null,
     fern: { code, kennung: (await F.kennung(code)).slice(0, 16), token, platz, seite, phase: 1, umschlag: null, gesendet: false, aufgabe: false, da: platz === 1 } });
   async function legeAn(k, seite) {
     const n = warteblatt('Partie wird angelegt …'), plan = await s.hole(`daten/karten/${k}.json`), q = await partie(F.neuerCode(), F.neuesToken(), 0, seite, k, plan);

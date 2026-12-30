@@ -3,6 +3,7 @@
   "breite": 14,
   "hoehe": 18,
   "material": 400,
+  "beginn": "wechsel",
   "gelaende": [
     "GGWWEEEEEEWWGG",
     "GWEEEEEEEEEEWG",

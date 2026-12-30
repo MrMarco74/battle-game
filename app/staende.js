@@ -2,7 +2,7 @@
 import { FORMAT, SONDERBAU } from '../regeln/regeln.js';
 export const PLAETZE = 3;
 const STUFEN = ['leicht', 'mittel', 'schwer'];
-const ART = 'battle-spielstand', SCHRITTE = ['zug', 'uebergabe', 'angriff', 'ende'];
+const ART = 'battle-spielstand', SCHRITTE = ['zug', 'uebergabe', 'angriff', 'weitergabe', 'ende'];
 const ganz = n => Number.isSafeInteger(n), liste = Array.isArray, seite = s => s === 'A' || s === 'B';
 // Ältere Spielstände haben diese Felder nicht.
 const technik = (L, D) => L == null || (liste(L) && L.every(k => Object.hasOwn(D.technik ?? {}, k)));
@@ -28,6 +28,7 @@ export function mangel(p, D, karten) {
   if (!z || typeof z !== 'object') return 'Das ist kein Spielstand von Battle.';
   if (z.format !== FORMAT) return 'Der Spielstand stammt aus einer anderen Fassung von Battle und lässt sich hier nicht öffnen.';
   const gut = karten.includes(z.karte) && SCHRITTE.includes(p.schritt) && [p.zuege, p.angriffe].every(L => liste(L) && L.every(b => b && typeof b === 'object')) && (p.schritt !== 'ende' || z.sieger != null)
+    && [undefined, 'B', 'wechsel'].includes(z.beginn) && (p.schritt !== 'weitergabe' || (p.bot == null && p.fern == null && z.beginn === 'wechsel' && z.phase === 1 && z.runde > 1))
     && [z.runde, z.phase, z.breite, z.hoehe, z.material?.A, z.material?.B].every(ganz) && [1, 2].includes(z.phase)
     && liste(z.gelaende) && z.gelaende.length === z.hoehe && z.gelaende.every(r => typeof r === 'string' && r.length === z.breite && [...r].every(g => Object.hasOwn(D.gelaende, g)))
     && liste(z.gebaeude) && z.gebaeude.every(g => ['hq', 'fabrik', 'mine', 'labor', 'damm', 'bunker', 'zentrum', 'hafen', 'festung', ...Object.keys(SONDERBAU)].includes(g?.art) && im(z)(g) && (g.seite == null || seite(g.seite)) && sonderbauGut(g, D))
@@ -42,7 +43,7 @@ export function mangel(p, D, karten) {
     && (z.ausbau == null ? z.minen == null && z.sperren == null : z.ausbau === true && [z.minen, z.sperren].every(L => liste(L) && L.every(im(z))) && z.minen.every(m => seite(m.seite)))
     && (z.gesperrt == null || (typeof z.gesperrt === 'object' && Object.entries(z.gesperrt).every(([s, L]) => seite(s) && liste(L) && L.every(n => typeof n === 'string'))))
     && (z.orbital == null || (z.satellit != null && ganz(z.orbital.A) && ganz(z.orbital.B)))
-    && (z.satellit == null ? z.signale == null && !z.gebaeude.some(g => g.art === 'zentrum') : z.ausbau === true && ganz(z.satellit.A) && ganz(z.satellit.B) && liste(z.signale) && z.signale.every(q => q && ['aufklaerung', 'stoerung', 'orbital'].includes(q.art) && seite(q.seite) && im(z)(q) && ganz(q.rest)))
+    && (z.satellit == null ? z.signale == null && !z.gebaeude.some(g => g.art === 'zentrum') : z.ausbau === true && ganz(z.satellit.A) && ganz(z.satellit.B) && liste(z.signale) && z.signale.every(q => q && ['aufklaerung', 'stoerung', 'orbital'].includes(q.art) && seite(q.seite) && im(z)(q) && ganz(q.rest) && (q.ruht === undefined || (q.ruht === true && z.beginn === 'wechsel'))))
     && (z.flut == null || maske(z.flut, z))
     && (z.wellen == null || (liste(z.wellen) && z.wellen.every(w => w && seite(w.seite) && ganz(w.runde) && liste(w.einheiten) && w.einheiten.every(u => u && Object.hasOwn(D.einheiten, u.typ) && ganz(u.x) && ganz(u.y)))))
     && (z.partei == null || [z.partei.A, z.partei.B].every(n => Object.values(SONDERBAU).includes(n)))

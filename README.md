@@ -44,6 +44,8 @@ Noch nicht drin: Marine, spielbare Pflanzenwesen, Live-Partien über einen Serve
 | ![Weltkarte der Kampagne](doku/weltkarte.jpg) | ![Nebel bei Nacht](doku/nebel.jpg) |
 | ![Mission 9: Der Damm](doku/damm.jpg) | ![Mission 10: Die Steuermaschine](doku/mission10.jpg) |
 
+Auf drei Karten beginnen die Seiten abwechselnd eine Runde: [Wer die Runde beginnt](doku/rundenbeginn.md).
+
 ## Fernpartie: zu zweit wie früher per Post
 
 Zwei Leute spielen auf zwei Rechnern, auch zeitversetzt und ohne Spielserver. Beide wählen denselben Ordner,
@@ -72,7 +74,7 @@ Das fertige Paket `Battle-<Datum>.zip` hängt an den Releases. Entpacken, `ANLEI
 - `app/` Bedienung, Übergabe, Spielstände, Aktualisieren
 - `app/fern.js`, `app/fernspiel.js` Fernpartie: Dateiformat und Verschlüsselung, Oberfläche
 - `sw.js`, `sw-liste.js`, `manifest.json` Installation als App und Spielen ohne Netz
-- `doku/` Bilder für diese README, Anleitung für Grafikstile
+- `doku/` Bilder für diese README, Anleitung für Grafikstile, Regeln zum Rundenbeginn
 - `modelle/`, `toene/`, `bilder/` Kopien aus `battle-assets`, geholt mit `werkzeuge/modelle_holen.sh`
 
 Kein Bauschritt, keine Pakete: Der Ordner wird so ausgeliefert, wie er ist.

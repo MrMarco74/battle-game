@@ -73,6 +73,8 @@ export function macheRegeln(D) {
   const erste = z => (z.beginn === 'wechsel' ? (z.runde % 2 ? 'A' : 'B') : z.beginn ?? 'A');
   const ziehende = z => (z.phase === 1 ? erste(z) : gegner(erste(z)));
   const angreifende = z => gegner(ziehende(z));
+  /** Zieht dieselbe Seite wie in der Phase davor? Nur beim wechselnden Rundenbeginn, immer in der ersten Hälfte ab Runde 2. */
+  const wieder = z => z.beginn === 'wechsel' && z.phase === 1 && z.runde > 1;
   const istNacht = z => (z.runde - 1) % TAG >= 4;
   // Verbündete Pflanzen warten anfangs ab, wenn Funde fehlen (z.misstrauen = Zahl der Runden).
   const misstraut = (z, u) => Boolean(u.freund) && T(u).partei === 'pflanzen' && z.runde <= (z.misstrauen ?? 0);
@@ -123,7 +125,7 @@ export function macheRegeln(D) {
 
   // ---- Satelliten: Wer das Kontrollzentrum hält, hat alle paar Runden einen Einsatz. ----
 
-  const signal = (z, art, seite, x, y) => Boolean(z.signale?.some(q => q.art === art && q.seite === seite && abstand(q.x, q.y, x, y) <= SATELLIT.radius));
+  const signal = (z, art, seite, x, y) => Boolean(z.signale?.some(q => !q.ruht && q.art === art && q.seite === seite && abstand(q.x, q.y, x, y) <= SATELLIT.radius));
   const unterAuge = (z, seite, x, y) => signal(z, 'aufklaerung', seite, x, y);
   const gestoert = (z, seite, x, y) => signal(z, 'stoerung', gegner(seite), x, y);
   const haeltZentrum = (z, s) => z.gebaeude.some(g => g.art === 'zentrum' && g.seite === s);
@@ -239,7 +241,7 @@ export function macheRegeln(D) {
     };
   }
 
-  function neuePartie(karte, name, { nebel = Boolean(karte.nebel), ausbau = Boolean(karte.ausbau), parteien = null, beginn = null, vorgabe = 0 } = {}) {
+  function neuePartie(karte, name, { nebel = Boolean(karte.nebel), ausbau = Boolean(karte.ausbau), parteien = null, beginn = karte.beginn ?? null, vorgabe = 0 } = {}) {
     if (karte.aufstellung) karte = besetze(karte, parteien);
     const technik = { A: karte.technik?.A ?? [], B: karte.technik?.B ?? [] };
     const z = {
@@ -257,7 +259,7 @@ export function macheRegeln(D) {
     // flut: mindestens anzahl Gegner mit der Flut treffen. retten: So viele verbündete Wurzelherzen müssen leben.
     if (karte.ziel) z.ziel = { ...karte.ziel };
     if (karte.partei) z.partei = { ...karte.partei };
-    if (beginn && beginn !== 'A') z.beginn = beginn; // Schalter: 'B' oder 'wechsel', siehe erste()
+    if (beginn && beginn !== 'A') z.beginn = beginn; // 'B' oder 'wechsel', siehe erste(). Vorgabe steht in der Karte, { beginn: 'A' } schaltet sie ab
     if (vorgabe) z.material[gegner(erste(z))] += vorgabe; // Schalter: Startmaterial zusätzlich für die Seite, die in Runde 1 als zweite zieht
     if (karte.zulage) z.zulage = { ...karte.zulage }; // Zusätzliches Material je Runde, gleicht ungleich starke Parteien aus
     for (const g of z.gebaeude) if (g.art in SONDERBAU && g.seite) g.seit = 1; // Runde, seit der es am Stück gehalten wird
@@ -765,7 +767,7 @@ export function macheRegeln(D) {
     }
 
     // Orbitalschlag: trifft nach dem nächsten eigenen Kampf alles am Boden, auch Eigene. Gebäude bleiben stehen.
-    for (const q of (z.signale ?? []).filter(v => v.art === 'orbital' && v.rest === 1)) {
+    for (const q of (z.signale ?? []).filter(v => v.art === 'orbital' && v.rest === 1 && !v.ruht)) {
       const treffer = [], tot = [];
       for (const v of z.einheiten.filter(w => w.in === null && !fliegt(w))) {
         const w = SCHLAG[abstand(q.x, q.y, v.x, v.y)]; if (!w) continue;
@@ -877,7 +879,8 @@ export function macheRegeln(D) {
     for (const u of z.einheiten) if (u.schock && !--u.schock) delete u.schock;
     for (const { seite, x, y, typ } of erschuettert) {
       const L = z.einheiten.filter(u => u.seite === seite && u.in === null && abstand(u.x, u.y, x, y) <= SCHOCK.radius);
-      for (const u of L) u.schock = SCHOCK.dauer;
+      // Der Schock trifft genau einen eigenen Angriff. Beim wechselnden Beginn haben die beiden Phasen nach einer ersten Hälfte dieselben Rollen.
+      for (const u of L) u.schock = z.beginn === 'wechsel' && z.phase === 1 ? (seite === zs ? 1 : 3) : SCHOCK.dauer;
       E.push({ art: 'moralschock', seite, x, y, typ, ids: L.map(u => u.id) });
     }
 
@@ -904,12 +907,13 @@ export function macheRegeln(D) {
       zahleErtrag(z);
     }
     if (z.signale) {
-      z.signale = z.signale.map(q => ({ ...q, rest: q.rest - 1 })).filter(q => q.rest > 0);
+      // Ein Einsatz gilt für einen Zug jeder Seite. Zieht dieselbe Seite zweimal nacheinander, ruht er beim zweiten Mal und gilt danach weiter.
+      z.signale = z.signale.map(({ ruht, ...q }) => (ruht ? q : { ...q, rest: q.rest - 1 })).filter(q => q.rest > 0).map(q => (wieder(z) && q.rest < SATELLIT.dauer ? { ...q, ruht: true } : q));
       const b = lauf.satellit;
       if (b && ['aufklaerung', 'stoerung', 'orbital'].includes(b.einsatz)) z.signale.push({ art: b.einsatz, seite: zs, x: b.x, y: b.y, rest: SATELLIT.dauer });
     }
     if (z.nebel) {
-      for (const u of z.einheiten) if (feuer.has(u.id)) u.blitz = true; else delete u.blitz;
+      for (const u of z.einheiten) if (feuer.has(u.id)) u.blitz = true; else if (!wieder(zustand) || u.seite !== as) delete u.blitz; // Wer schoss, bleibt sichtbar, bis der Gegner einmal angreifen konnte
       merkeSpuren(zustand, z);
       if (Q) merkeKopf(z);
     }
@@ -1037,7 +1041,7 @@ export function macheRegeln(D) {
   }
 
   return {
-    T, neuePartie, amZiel, gerettet, linie, inFlut, kannZuenden, misstraut, schlaeft, karg, ziehende, angreifende, istNacht, einheit, aufFeld, gebaeudeAuf, gelaendeAuf,
+    T, neuePartie, amZiel, gerettet, linie, inFlut, kannZuenden, misstraut, schlaeft, karg, erste, ziehende, angreifende, wieder, istNacht, einheit, aufFeld, gebaeudeAuf, gelaendeAuf,
     geleitet, erreichbar, aussteigen, baubar, plane, planung, ziele, schaden, feuerbereit, lauert, fliegt, bewaffnet, loeseAuf, gibAuf, sicht, sieht, siehtFeld, weitblick, wahrnehmung,
     schrittkosten, sperreAuf, imBunker, weite, kenntMine, pionierarbeit, STELLUNG, MINE,
     einsaetze, satellitAb, satellitPause, imSchlag, SCHLAG, unterAuge, gestoert, SATELLIT,

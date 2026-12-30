@@ -36,7 +36,7 @@ const lager = u => (u.freund ? 'F' : u.seite);
 /** Buchstabe am Gebäude und an Marken */
 const BAUZEICHEN = { hq: 'HQ', fabrik: 'F', mine: 'M', labor: 'L', damm: 'D', bunker: 'B', zentrum: 'K', fund: '?', ziel: '★', hafen: 'S', ruestungswerk: 'R', kernschmiede: 'KS', mutterbaum: 'U', festung: 'FS' };
 
-export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {}, titel = u => u.typ, gelaende = {}, raender = () => ({ oben: 0, unten: 0 }), macheStil = null, spar = false }) {
+export function macheAnsicht(canvas, zustand, { leicht, modelle, ziehende = z => (z.phase === 1 ? 'A' : 'B'), ton = () => {}, titel = u => u.typ, gelaende = {}, raender = () => ({ oben: 0, unten: 0 }), macheStil = null, spar = false }) {
   const W = zustand.breite, H = zustand.hoehe;
   const schuesseln = []; let besitz = zustand.gebaeude;
   // Auf grossen Karten ebenso nah heranfahren wie auf der kleinsten
@@ -693,7 +693,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
         await text(fx, fy, v.einsatz === 'orbital' ? 'Ziel erfasst' : v.einsatz === 'aufklaerung' ? 'Aufklärung' : v.einsatz === 'stoerung' ? 'Gestört' : v.einsatz === 'material' ? `+${v.wert} M` : v.plus ? `+${v.plus}` : 'Kapsel verloren', farbe, 1.4); markiere();
       }
       else if (v.art === 'geborgen') { wrackWeg(v.x + ',' + v.y); melde?.(v); await text(v.x, v.y, '+' + v.wert + ' M', '#ffe08a'); }
-      else if (v.art === 'gebaut') { const w = { id: v.id, typ: v.typ, seite: vorher.phase === 1 ? 'A' : 'B', x: v.x, y: v.y, lp: 100, in: null }; U.set(v.id, w); melde?.(v); const a = neu(w); setze(a, ...pos(v.x, v.y)); lpNeu(v.id, 100); blicke(v.x, v.y); zoomZiel = .6 * MASS; ton('befehl'); schatten(); await text(v.x, v.y, 'Fertiggestellt', '#a8e07a'); }
+      else if (v.art === 'gebaut') { const w = { id: v.id, typ: v.typ, seite: ziehende(vorher), x: v.x, y: v.y, lp: 100, in: null }; U.set(v.id, w); melde?.(v); const a = neu(w); setze(a, ...pos(v.x, v.y)); lpNeu(v.id, 100); blicke(v.x, v.y); zoomZiel = .6 * MASS; ton('befehl'); schatten(); await text(v.x, v.y, 'Fertiggestellt', '#a8e07a'); }
       else if (v.art === 'baubeginn') { melde?.(v); blicke(v.x, v.y); zoomZiel = .6 * MASS; ton('bauen'); bauten.find(g => g.x === v.x && g.y === v.y).bau = { typ: v.typ, seite: v.seite, fertig: v.fertig }; zeigeBauten({ ...vorher, gebaeude: bauten }); await text(v.x, v.y, 'Baubeginn!', '#ffc25a', 1.5); }
       else if (v.art === 'bau_fertig' || v.art === 'bau_verloren') { melde?.(v); blicke(v.x, v.y); zoomZiel = .6 * MASS; ton(v.art === 'bau_fertig' ? 'satellit' : 'treffer'); delete bauten.find(g => g.x === v.x && g.y === v.y).bau; zeigeBauten({ ...vorher, gebaeude: bauten }); if (v.art === 'bau_verloren') await text(v.x, v.y, 'Bau verloren', '#ff8a70', 1.5); }
       else if (v.art === 'eingewurzelt') { melde?.(v); blicke(v.x, v.y); zoomZiel = .6 * MASS; ton('fahren', .8, v.seite, true, 'urbaum'); markiere([{ felder: v.felder.map(([x, y]) => ({ x, y })), farbe: '#a8e07a', staerke: .5, rand: .8 }]); await text(v.x, v.y, 'Eingewurzelt', '#a8e07a', 1.5); await dauer(500, () => {}); markiere(); }

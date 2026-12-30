@@ -32,6 +32,7 @@ writeFileSync(new URL('../daten/karten/inselmeer.json', import.meta.url), `{
   "breite": ${W},
   "hoehe": ${H},
   "material": 400,
+  "beginn": "wechsel",
   "gelaende": [
 ${F.map(r => `    "${r.join('')}"`).join(',\n')}
   ],

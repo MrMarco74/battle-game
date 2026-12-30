@@ -267,14 +267,14 @@ test('Vollständige Partien enden gültig und sind wiederholbar', () => {
   console.log('Siege', siege, 'Runden im Mittel', runden.reduce((a, b) => a + b) / runden.length);
 });
 
-test('Schalter beginn: Ohne ihn fängt immer A an, mit wechsel in geraden Runden B', () => {
+test('Schalter beginn: Die Karte gibt ihn vor, A schaltet ihn ab, mit wechsel fängt in geraden Runden B an', () => {
   const folge = opt => {
     let z = R.neuePartie(lies('karten/taeler.json'), 'taeler', opt); const L = [];
     for (let i = 0; i < 6; i++) { L.push(R.ziehende(z)); z = R.loeseAuf(z, [], []).zustand; }
     return L.join('');
   };
-  assert.equal(folge({}), 'ABABAB'); assert.equal(folge({ beginn: 'B' }), 'BABABA'); assert.equal(folge({ beginn: 'wechsel' }), 'ABBAAB');
-  assert.ok(!('beginn' in R.neuePartie(lies('karten/taeler.json'), 'taeler')), 'Alte und neue Spielstände bleiben gleich');
+  assert.equal(folge({}), 'ABBAAB'); assert.equal(folge({ beginn: 'A' }), 'ABABAB'); assert.equal(folge({ beginn: 'B' }), 'BABABA'); assert.equal(folge({ beginn: 'wechsel' }), 'ABBAAB');
+  assert.ok(!('beginn' in R.neuePartie(lies('karten/abhang.json'), 'abhang')), 'Ohne Vorgabe bleibt der Zustand wie bisher');
 });
 test('Schalter vorgabe: Startmaterial bekommt nur, wer als zweiter zieht', () => {
   const m = opt => { const z = R.neuePartie(lies('karten/taeler.json'), 'taeler', opt); return [z.material.A, z.material.B]; }, [a, b] = m({}), [c, d] = m({ beginn: 'B' });
