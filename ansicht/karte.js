@@ -13,7 +13,8 @@ import { macheStadt } from './stadtbau.js';
 import { DUNKEL, lagetisch, SAUM } from './rand.js';
 import { fassungen } from './modelle.js';
 import { stilland } from './stilland.js';
-import { macheWeltraum, SCHLAGFARBE } from './weltraum.js';
+import { macheWeltraum } from './weltraum.js';
+import { SCHLAGFARBE } from './schlagfarbe.js';
 
 const S3 = Math.sqrt(3), HP = Math.PI / 2;
 const cl = (v, a, b) => Math.min(b, Math.max(a, v));

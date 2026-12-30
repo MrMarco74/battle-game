@@ -3,9 +3,7 @@ import { macheRegeln, RUNDEN_MAX } from '../regeln/regeln.js';
 import { rang, bonus, RAENGE, SCHWELLEN, JE_RANG, nameVon, VETERAN } from '../regeln/erfahrung.js';
 import { macheBot } from '../regeln/bot.js';
 import { abstand, nachbarn } from '../regeln/hex.js';
-import { macheAnsicht } from '../ansicht/karte.js';
-import { SCHLAGFARBE } from '../ansicht/weltraum.js';
-import { macheVitrine } from '../ansicht/vitrine.js';
+import { SCHLAGFARBE } from '../ansicht/schlagfarbe.js';
 import { STILE, ladeStil } from '../ansicht/stile/verzeichnis.js';
 import { macheAuswahl, ZURUECK } from './grafikstil.js';
 import { spiele as ton, tonAn, schalteTon, testeTon, musik, musikText, beiMusik, schalteMusik } from './ton.js';
@@ -602,7 +600,7 @@ ${kann.length ? `<ul>${kann.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}<h3>B
   if (zurueck) reihe.append(knopf('◀', zeig(-1)), knopf('Zurück', () => { schliesse(); zurueck(); }, { haupt: true }), knopf('▶', zeig(1)));
   else reihe.append(knopf('Zurück zur Karte', () => { schliesse(); zu(); }, { haupt: true }));
   $('blatt').firstChild.append(reihe); ansicht?.halte(true);
-  const vitrine = macheVitrine($('vitrine'), name, { modelle: 'modelle/', leicht: istLeicht() || spar, rang: r, macheStil, spar, farbe: u?.freund ? '#5fd0a8' : s === 'A' ? '#5aa0f2' : '#f0553c', nacht: u && p && R.istNacht(p.zustand) ? 1 : 0 });
+  const vitrine = (macheStil?.vitrine ?? macheVitrine)($('vitrine'), name, { modelle: 'modelle/', leicht: istLeicht() || spar, rang: r, macheStil, spar, farbe: u?.freund ? '#5fd0a8' : s === 'A' ? '#5aa0f2' : '#f0553c', nacht: u && p && R.istNacht(p.zustand) ? 1 : 0 });
 }
 const technikVon = u => (u?.kann ?? []).map(k => D.technik[k]).filter(k => k?.fuer.includes(u.typ));
 function lexikon(zurueck) {
@@ -662,9 +660,13 @@ const schalteGross = () => { try { localStorage.setItem(GROSS, grossAn() ? 'aus'
 // Grafikstil: eigene Wahl je Gerät. Er steht ab dem Laden fest, ein Wechsel lädt die Seite neu und kehrt in die laufende Partie zurück.
 const speicher = art => { try { return window[art]; } catch { return null; } };
 const stile = macheAuswahl({ stile: STILE, adresse: location.search, lager: speicher('localStorage'), handy: matchMedia('(pointer:coarse)').matches });
-let macheStil = null, spar = false;
+let macheStil = null, spar = false, macheAnsicht = null, macheVitrine = null;
+// Die 3D-Ansicht samt three.js lädt nur, wenn der Stil keine eigene Karte mitbringt. Sonst sofort, neben dem Stil her.
+const hole3d = async () => { const [k, v] = await Promise.all([import('../ansicht/karte.js'), import('../ansicht/vitrine.js')]); macheAnsicht = k.macheAnsicht; macheVitrine = v.macheVitrine; };
+const laedt3d = stile.aktuell().ohne3d ? null : hole3d(); laedt3d?.catch(() => { /* zieheAn meldet es */ });
 async function zieheAn() {
   try { macheStil = await ladeStil(stile.aktuell().kennung); spar = macheStil !== null && stile.spar(); } catch (e) { console.warn('Grafikstil lädt nicht, weiter mit Standard', e); }
+  if (laedt3d) await laedt3d; else if (!macheStil?.ansicht) await hole3d();
 }
 function wechsle(kennung, sparsam, zurueck, imSpiel) {
   if (imSpiel) { sichere(); if (speicherfehler) return meldung('Nicht gewechselt', 'Dieser Browser speichert nichts, deine Partie ginge beim Wechsel verloren.', zurueck); }
@@ -800,7 +802,7 @@ async function stelle(z) {
   const art = kartenart(z); if (ansicht && ansichtKarte === art) return;
   ansicht?.weg(); const c = document.createElement('canvas'); $('feld').replaceChildren(c);
   const leicht = istLeicht() || spar;
-  ansicht = macheAnsicht(c, z, { leicht, macheStil, spar, modelle: 'modelle/', ziehende: v => R.ziehende(v), getaucht: (v, u) => R.getaucht(v, u), schlagfelder: q => R.schlagfelder(z, q), ton, titel: voll, gelaende: D.gelaende, raender: () => ({ oben: $('kopf').hidden ? 0 : $('kopf').offsetHeight, unten: $('fuss').hidden ? 0 : $('fuss').offsetHeight }) }); ansicht.gross = grossAn(); ansichtKarte = art; ansicht.aufTipp = tippe;
+  ansicht = (macheStil?.ansicht ?? macheAnsicht)(c, z, { leicht, macheStil, spar, modelle: 'modelle/', ziehende: v => R.ziehende(v), getaucht: (v, u) => R.getaucht(v, u), schlagfelder: q => R.schlagfelder(z, q), ton, titel: voll, gelaende: D.gelaende, raender: () => ({ oben: $('kopf').hidden ? 0 : $('kopf').offsetHeight, unten: $('fuss').hidden ? 0 : $('fuss').offsetHeight }) }); ansicht.gross = grossAn(); ansichtKarte = art; ansicht.aufTipp = tippe;
   ansicht.nebel(z.blick ? null : nebelbild(z, blick())); ansicht.zeige(z === p.zustand ? offen() : z); ansicht.nacht(R.istNacht(z), true); await ansicht.bereit();
 }
 const auswahl = (id, L) => { for (const [titel, text, tu] of L) { const b = knopf('', tu); b.innerHTML = `<b>${titel}</b><br>${text}`; $(id).append(b); } };

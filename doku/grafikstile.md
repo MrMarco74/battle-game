@@ -242,6 +242,8 @@ Szenen für Sondereinheiten, Meer und Sprengkopf: `kronwerk`, `sonder`, `sonder_
 und die Zweikämpfe `zweikampf_sonder`, `zweikampf_urbaum`, `zweikampf_schiff`, `zweikampf_traeger`.
 Szenen für U-Boote, Kanonenboote und Flugzeuge: `meeresakt`, `meeresakt_nacht`, `torpedo`, `zweikampf_uboot`, `zweikampf_flieger`, `zweikampf_drohnen`.
 Ein getauchtes Boot liegt tiefer, hat einen blassen Ring und das Zeichen ≈ am Schild. Stile mit eigener Schrift brauchen dafür das Zeichen in `gemeinsam/schrift.js`.
+Stile mit `ohne3d: true` zeigen dieselben Szenen mit ihrer eigenen Ansicht: gleiche Mitte, Vergrößerung in der ganzzahligen Stufe, die der Feldbreite
+der 3D-Ansicht am nächsten kommt, bei Bedarf ein eigener Augenblick (`bis2d`). Lädt oder zeichnet dabei doch die 3D-Ansicht, steht die Szene mit Fehler im Bericht.
 Für Zeitmessungen taugt das Werkzeug nicht, die gehören auf ein echtes Gerät.
 
 ## Fertig heisst
@@ -254,3 +256,27 @@ Für Zeitmessungen taugt das Werkzeug nicht, die gehören auf ein echtes Gerät.
 - Auf Handy und Steam Deck flüssig, sonst mit Sparstufe.
 - Voreinstellung und andere Stile unverändert: `--gegen` meldet alles gleich.
 - `fertig: true`, Dateiliste erneuert, Tests grün.
+
+## Retro 2D: ein Stil mit eigener Karte
+
+`retro` ist der einzige Stil ohne 3D. `macheStil` liefert hier `null` und trägt stattdessen zwei Bauteile: `macheStil.ansicht`
+ersetzt `macheAnsicht`, `macheStil.vitrine` ersetzt `macheVitrine`. `app/app.js` fragt nur an diesen beiden Stellen danach.
+`ohne3d: true` im Verzeichnis sorgt dafür, dass `karte.js`, `vitrine.js` und three.js gar nicht erst laden. Scheitert der Stil, kommen sie nach.
+Beide erfüllen dieselbe Schnittstelle wie das 3D-Gegenstück (`zeige`, `nebel`, `markiere`, `spiele`, `blicke`, `punkt` …).
+
+| Datei in `ansicht/stile/retro/` | Aufgabe |
+|---|---|
+| `farben.js` | die Farbtafel: Farbreihen (Gras, Erde, Stahl …), von Hand gesetzt; `werkzeuge/retro/tafel.py` liest sie von hier |
+| `bild.js` | Fläche aus Farbnummern, Sechseckmaß (48 × 28 Punkte je Schritt), Bilder setzen, Zahlen und kleine Schrift |
+| `boden.js` | malt die Karte aus den Geländebuchstaben, reine Rechnung ohne Browser, gleiche Karte gibt gleiches Bild |
+| `ansicht.js`, `wirkung.js` | Karte, Einheiten, Bedienung, Schüsse und Explosionen |
+| `duell.js` | Gegenüberstellung im Kampf: zwei Schirme, Trupp nach Lebenspunkten, Himmel und Kulisse passend zum Feld |
+| `pult.js`, `vitrine.js` | Bedienpult mit Lagebild und Bild der Einheit, Einzelansicht |
+| `tafel.png`, `gross.png`, `gang.png`, `duell.png`, `tafel.json` | Bildtafeln (Karte, Großbild, Schrittbilder, Seitenansicht): Farbnummern als Graustufen, dazu Ort und Fußpunkt jedes Bildes |
+
+- Gezeichnet wird nur in Farbnummern. Nebel, Nacht, Schatten, Lack und Treffer sind Tabellen von Nummer zu Nummer, nie Mischfarben.
+- Vergrößert wird nur ganzzahlig, der Browser glättet nichts (`image-rendering: pixelated`).
+- Tafeln neu bauen: `blender -b -t 3 -P werkzeuge/retro/rendern.py -- <ordner>` rendert die eigenen Modelle, `python3 werkzeuge/retro/tafel.py <ordner>` ordnet
+  jeden Punkt einer Farbreihe zu, zieht Umrisse und packt. Eine neue Einheit braucht Bilder in sechs Richtungen, `tests/retro.test.js` prüft das.
+- Ein neuer Geländebuchstabe gehört in `KLASSE` (`boden.js`) und `LAND` (`pult.js`).
+- `duell.png` lädt nur, wenn „Gegenüberstellung im Kampf“ an ist. Fehlt sie, läuft das Gefecht auf der Karte. Alle Bilder blicken nach rechts, die rechte Seite wird gespiegelt.

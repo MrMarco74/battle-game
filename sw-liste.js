@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29-see-probe",
- "stand": "f21a9edabd",
+ "stand": "7bb20204d0",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -21,7 +21,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/karte.js",
-   "e776368c34691c09c64f81ff85038e349641a3b8f2be95c11b334052c60cd3db"
+   "b1c8293b8c05e9e965af7003a81804874f7f873ba24d86780be2b7b89e965e23"
   ],
   [
    "ansicht/klang.js",
@@ -38,6 +38,10 @@ self.BATTLE = {
   [
    "ansicht/ruinen.js",
    "72d18c4f43528b0132c5a5effb89abce6925b392b5eafa340b000b4aca52e919"
+  ],
+  [
+   "ansicht/schlagfarbe.js",
+   "0a5f4c839bb947e67a1338adda6a70e67771c2c27e4b889f9a6cf18c5ac47367"
   ],
   [
    "ansicht/stadtbau.js",
@@ -196,6 +200,62 @@ self.BATTLE = {
    "2888e6a3b5f2733771325e223aee787de58edc9914478660f144b3a24d7d6ae8"
   ],
   [
+   "ansicht/stile/retro.js",
+   "576e1a546c1c4fdd1fd37550245211d7b8b893d81039e8c7d2f930ea21a60935"
+  ],
+  [
+   "ansicht/stile/retro/ansicht.js",
+   "ebe3d9493002b178f3c1895711a05039bfa545a5033479b585c10402537f8b01"
+  ],
+  [
+   "ansicht/stile/retro/bild.js",
+   "ffbb109040c0cff654c62b08235cbd0f29eb0734ce0f387a85dc0ed3dc46c11d"
+  ],
+  [
+   "ansicht/stile/retro/boden.js",
+   "9dc891ec32c548c7f1e496d2ae8f92b5958fd00d133346f5bfe1624202b4e8d9"
+  ],
+  [
+   "ansicht/stile/retro/duell.js",
+   "d58979c1fc94bf9bc79172d965a69e328b39b0c8248a49dc30c864762e0c5062"
+  ],
+  [
+   "ansicht/stile/retro/duell.png",
+   "2c3486c55b76e00034590568ec56e200b6c35a73a94f7a60c25ead00d96edeac"
+  ],
+  [
+   "ansicht/stile/retro/farben.js",
+   "10f4358765267beddde12446713dbd669f8ee751534e8b714e1dfa3d42f29a93"
+  ],
+  [
+   "ansicht/stile/retro/gang.png",
+   "bfe7e7750b10d3fe3b15b0b1c3aa4c1f33b6e87a54483b9dee92352a2a29dd50"
+  ],
+  [
+   "ansicht/stile/retro/gross.png",
+   "f1a56500f5e63ffc9cc5b752a308fef58b3250e9ce55e6a6a0dd8b3bac05ec2f"
+  ],
+  [
+   "ansicht/stile/retro/pult.js",
+   "ab08bf4e664357de7bf571b06f94c606725d02897317398e7f194f9d7e243114"
+  ],
+  [
+   "ansicht/stile/retro/tafel.json",
+   "4e2abde99b446c4c4cde58a8ff1ee601df5dfa46dcc6843a6c0b4438164f4233"
+  ],
+  [
+   "ansicht/stile/retro/tafel.png",
+   "6cfaf58172a4fe1908a175bdde8364e0691eb6ca2163b96d6de062e5af95c39a"
+  ],
+  [
+   "ansicht/stile/retro/vitrine.js",
+   "51434fbf24c144f64e7cd3d8b342759b39bb02d3f7880a829c4b6c878813cc51"
+  ],
+  [
+   "ansicht/stile/retro/wirkung.js",
+   "9f03dd6b7ff3917697601f905b66d520dde0f120f303b97bf1ce5a8f0540e879"
+  ],
+  [
    "ansicht/stile/terminal.js",
    "fcdfa3c9d0927cffc89123f7755b5ec36cacc9af6faaed429e415d684bdfbb72"
   ],
@@ -205,7 +265,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/verzeichnis.js",
-   "ed065b2fcb6bb11d04afeb332da6959aa416477326e9d39cc35fed435e2934bd"
+   "4d0e491f341fc742a39f3bd18487bcd8acf2c38301627b361a9e433d8e6aeae1"
   ],
   [
    "ansicht/stile/vorlage.js",
@@ -245,11 +305,11 @@ self.BATTLE = {
   ],
   [
    "ansicht/weltraum.js",
-   "f44ae4030e63cf80047e7ba24728750f67039e83faa6d50a28aaf1d70146803e"
+   "5bd17b2f9a95c7c2e2f4b3731703320f691ab640a6aaf6851b9e717b436cb23e"
   ],
   [
    "app/app.js",
-   "ba528536b201f0be21da93e858d544dd2283e699a747974f0f4c4adcc2088d9e"
+   "2d6def99d1a40f2bcb6a5e4f9d27f232cb9bc5448f7ae94ff5853f499f443df5"
   ],
   [
    "app/clips.js",

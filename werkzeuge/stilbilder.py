@@ -7,6 +7,8 @@
 --spar     mit Sparstufe
 --gegen    vergleicht danach Punkt für Punkt mit einem früheren Lauf
 --software rechnet ohne Grafikkarte. Gut für einzelne Szenen, menue_spiel und menue_partie dauern so viele Minuten
+Ein Stil ohne 3D (ohne3d im Verzeichnis) zeichnet dieselben Szenen mit seiner eigenen Ansicht, Mitte und Feldgröße etwa wie bei den anderen;
+lädt oder zeichnet dabei doch die 3D-Ansicht, steht das als Fehler im Bericht.
 Uhr und Zufall sind angehalten, zwei Läufe auf demselben Rechner ergeben dieselben Bilder. Braucht playwright mit Chromium, für --gegen
 und die Übersicht bogen.jpg auch Pillow und numpy. Rückgabewert 1 bei Fehlern in der Konsole oder ausgefallenen Szenen.
 """
@@ -66,7 +68,7 @@ def damm(voll):
     z = lade('missionen/m9.json'); d = next(g for g in z['gebaeude'] if g['art'] == 'damm')
     return dict(z=mission('m9', [('panzer', 'A', 3, d['y'] + 3, 100, 0), ('roboter', 'B', 8, d['y'] + 2, 100, 0)], flut=z['flut'], geflutet=voll), blick=(d['x'], d['y'] + 3), zoom=.75)
 
-# ---- Szenen: Karte (z), Ablauf (lauf: Ereignisse, bis: Augenblick in ms), Einzelansicht oder Seite der App ----
+# ---- Szenen: Karte (z), Ablauf (lauf: Ereignisse, bis: Augenblick in ms, bis2d: abweichend für Stile ohne 3D), Einzelansicht oder Seite der App ----
 DUELL = dict(z=mission('m7', [('panzer', 'A', 5, 10, 80, 6), ('roboter', 'B', 6, 8, 100, 3)]), blick=(5, 9), zoom=.5, gross=True, lauf=[dict(art='angriff', id='e0', ziel='e1', schaden=45, lp=55)])
 SZENEN = {
     'gelaende': dict(z=stellung(GELAENDE, geb=BAUTEN), blick=(6, 6), zoom=1),
@@ -85,7 +87,7 @@ SZENEN = {
     'kronwerk': dict(z=kronwerk(None), blick=(6, 9), zoom=1), 'sonder': dict(z=kronwerk(SONDER), blick=(8, 11), zoom=.45), 'sonder_bauten': dict(z=kronwerk(SONDER), blick=(6, 10), zoom=.75),
     'inselmeer': dict(z=insel(None), blick=(6, 10), zoom=1), 'flotte': dict(z=insel(FLOTTE), blick=(7, 12), zoom=.55), 'flotte_nacht': dict(z=insel(FLOTTE), blick=(7, 12), zoom=.55, nacht=True),
     'meeresakt': dict(z=tauche(insel(MEERESAKT), 'e2', 'e7'), blick=(7, 11), zoom=.5), 'meeresakt_nacht': dict(z=tauche(insel(MEERESAKT), 'e2', 'e7'), blick=(7, 11), zoom=.5, nacht=True),
-    'torpedo': dict(z=tauche(insel(MEERESAKT), 'e2', 'e7'), blick=(7, 11), zoom=.5, bis=1650, lauf=[dict(art='angriff', id='e2', ziel='e5', schaden=40, lp=30)]),
+    'torpedo': dict(z=tauche(insel(MEERESAKT), 'e2', 'e7'), blick=(7, 11), zoom=.5, bis=1650, bis2d=1000, lauf=[dict(art='angriff', id='e2', ziel='e5', schaden=40, lp=30)]),
     'zweikampf_uboot': dict(z=tauche(insel(MEERESAKT), 'e2', 'e7'), blick=(7, 11), zoom=.5, gross=True, bis=1650, lauf=[dict(art='angriff', id='e2', ziel='e5', schaden=40, lp=30)]), 'zweikampf_flieger': dict(z=insel(MEERESAKT), blick=(7, 11), zoom=.5, gross=True, bis=1750, lauf=[dict(art='angriff', id='e4', ziel='e8', schaden=40, lp=60)]),
     'zweikampf_drohnen': dict(z=insel(MEERESAKT), blick=(7, 11), zoom=.5, gross=True, bis=1750, lauf=[dict(art='angriff', id='e9', ziel='e0', schaden=40, lp=60)]),
     'sprengkopf': dict(z=mission('p5', None, **kopf()), blick=(9, 7), zoom=1), 'sprengkopf_nah': dict(z=mission('p5', None, **kopf()), blick=(8, 2), zoom=.45),
@@ -94,7 +96,7 @@ SZENEN = {
     'satellit': dict(z=mission('m7', G7), blick=(5, 8), zoom=.6, lauf=[dict(art='satellit', einsatz='aufklaerung', seite='A', x=5, y=7)], bis=700),
     'orbital_ziel': dict(z=mission('m7', G7), blick=(5, 8), zoom=.6, lauf=[dict(art='satellit', einsatz='orbital', seite='B', x=5, y=8)], bis=700),
     'orbital': dict(z=mission('m7', G7), blick=(5, 8), zoom=.6, lauf=[dict(art='einschlag', seite='B', x=5, y=8, treffer=[])], bis=1300),
-    'kampf': dict(z=mission('m7', G7), blick=(5, 9), zoom=.5, lauf=[dict(art='angriff', id='e1', ziel='e9', schaden=45, lp=55)], bis=1720),
+    'kampf': dict(z=mission('m7', G7), blick=(5, 9), zoom=.5, lauf=[dict(art='angriff', id='e1', ziel='e9', schaden=45, lp=55)], bis=1720, bis2d=1050),
     'zweikampf': dict(DUELL, bis=1750), 'zweikampf_nacht': dict(DUELL, bis=1750, nacht=True),
     'zweikampf_sonder': dict(z=kronwerk(SONDER), blick=(7, 10), zoom=.5, gross=True, bis=1750, lauf=[dict(art='angriff', id='e0', ziel='e3', schaden=40, lp=30)]), 'zweikampf_urbaum': dict(z=kronwerk(SONDER), blick=(7, 10), zoom=.5, gross=True, bis=1750, lauf=[dict(art='angriff', id='e5', ziel='e3', schaden=40, lp=30)]),
     'zweikampf_schiff': dict(z=insel(FLOTTE), blick=(7, 11), zoom=.5, gross=True, bis=1750, lauf=[dict(art='angriff', id='e1', ziel='e6', schaden=30, lp=30)]), 'zweikampf_traeger': dict(z=insel(FLOTTE), blick=(7, 11), zoom=.5, gross=True, bis=1750, lauf=[dict(art='angriff', id='e5', ziel='e0', schaden=30, lp=70)]),
@@ -112,16 +114,24 @@ UHR = """(()=>{const q=[];let i=0,t=1000;performance.now=()=>t;window.requestAni
 window.schritt=(n,dt)=>{for(let k=0;k<n;k++){t+=dt;for(const f of q.splice(0))f(t)}};window.warte=ms=>new Promise(r=>setTimeout(r,ms));
 let s=7;window.auf=z=>{s=7;t=z};Math.random=()=>(s=s*16807%2147483647)/2147483647;
 window.lauf=async(n,dt)=>{for(let k=0;k<n;k++){schritt(1,dt);await warte(0);await warte(0)}};
-window.Zahl={a:0,d:0};const P=WebGL2RenderingContext.prototype,w=(n,f)=>{const o=P[n];P[n]=function(...a){if(a[0]===4){Zahl.a++;Zahl.d+=f(a)/3}return o.apply(this,a)}};
+window.Zahl={a:0,d:0,g:0};const P=WebGL2RenderingContext.prototype,w=(n,f)=>{const o=P[n];P[n]=function(...a){if(a[0]===4){Zahl.a++;Zahl.g++;Zahl.d+=f(a)/3}return o.apply(this,a)}};
 w('drawElements',a=>a[1]);w('drawArrays',a=>a[2]);w('drawElementsInstanced',a=>a[1]*a[4]);w('drawArraysInstanced',a=>a[2]*a[3])})()"""
 SEITE = """<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="app/stil.css"><link rel="icon" href="data:,">
 <style>#feld{position:fixed;inset:0}#blatt{display:flex}</style><script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script><div id="feld"><canvas id="c"></canvas></div>
 <script type="module">
-import { macheAnsicht } from './ansicht/karte.js';
-import { macheVitrine } from './ansicht/vitrine.js';
 import { ladeStil } from './ansicht/stile/verzeichnis.js';
 import { abstand } from './regeln/hex.js';
 const q = new URLSearchParams(location.search), spar = q.has('spar'), macheStil = await ladeStil(q.get('stil')), c = document.getElementById('c');
+// Ein Stil ohne 3D bringt Karte und Einzelansicht selbst mit. Er bekommt hier das ganze Bild wie die anderen, ohne sein Pult am Rand
+const eigen = !!macheStil?.ansicht, macheAnsicht = macheStil?.ansicht ?? (await import('./ansicht/karte.js')).macheAnsicht, macheVitrine = macheStil?.vitrine ?? (await import('./ansicht/vitrine.js')).macheVitrine;
+if (eigen) document.head.insertAdjacentHTML('beforeend', '<style>#feld{right:0!important}#feld .lagebild,#feld .bildnis{display:none!important}</style>');
+/** Vergrößerung wie im Spiel mit dem Rad, bis ein Feld ungefähr so breit ist wie in der 3D-Ansicht bei diesem zoom (gleiche Rechnung wie dort) */
+const naehere = (A, o) => {
+  const W = o.z.breite, H = o.z.hoehe, s = Math.sqrt(3), mass = (10 * s + 1.4) / (W * s + 1.4), t2 = 2 * Math.tan(Math.PI / 12), hoch = innerHeight;
+  const basis = Math.max((W * s + 1.4) / (t2 * innerWidth / hoch), H * 1.5 * 1.12 / t2), soll = hoch * s / (t2 * basis * Math.min(1.15, Math.max(.3 * mass, o.zoom)));
+  const breit = () => { const [a, b] = o.blick.map(Math.round), p = A.punkt(a, b), q = A.punkt(a + 1, b); return q[0] - p[0]; }, fern = () => Math.abs(Math.log(breit() / soll)), rad = d => c.dispatchEvent(new WheelEvent('wheel', { deltaY: d * 100, cancelable: true, clientX: innerWidth / 2, clientY: hoch / 2 }));
+  for (let k = 0; k < 20; k++) { const d = breit() < soll ? -1 : 1, vorher = fern(), stand = breit(); rad(d); if (breit() === stand) return; if (fern() >= vorher) return rad(-d); }
+};
 window.karte = async (o, namen, gelaende) => {
   const z = o.z, leicht = !!o.handy || spar; let nebel = null, marken = null, linien = [];
   if (o.nebel) {
@@ -136,12 +146,12 @@ window.karte = async (o, namen, gelaende) => {
   A.nebel(nebel); A.zeige(z); A.nacht(!!o.nacht, true); if (marken) A.markiere(marken, linien);
   const ruhe = async () => { for (let i = 0; i < 3; i++) { await A.bereit(); await warte(250); } };
   const stelle = zeit => { auf(zeit); A.blicke(...o.blick.map(Math.round)); A.halte(true); schritt(90, 33); A.halte(false); schritt(2, 33); };
-  await ruhe(); c.dispatchEvent(new WheelEvent('wheel', { deltaY: (o.zoom - 1) * 1000, cancelable: true })); stelle(5000);
+  await ruhe(); if (eigen) naehere(A, o); else c.dispatchEvent(new WheelEvent('wheel', { deltaY: (o.zoom - 1) * 1000, cancelable: true })); stelle(5000);
   if (!o.lauf) return;
   // Einmal ganz zur Probe, damit alle Modelle und Shader da sind, dann von vorn bis zum gewünschten Augenblick
   A.gross = !!o.gross; const spiele = () => { let da = false; A.spiele(structuredClone(z), structuredClone(o.lauf), () => {}).then(() => { da = true; }); return () => da; };
   A.halte(true); let da = spiele(); for (let i = 0; i < 600 && !da(); i++) { await lauf(1, 25); if (i % 10 === 0) await warte(8); } if (!da()) throw new Error('Der Ablauf endet nicht'); await ruhe();
-  A.zeige(z); stelle(60000); A.halte(true); auf(70000); da = spiele(); await warte(120); await lauf(Math.round(o.bis / 25), 25); A.halte(false);
+  A.zeige(z); if (eigen) naehere(A, o); stelle(60000); A.halte(true); auf(70000); da = spiele(); await warte(120); await lauf(Math.round((eigen && o.bis2d || o.bis) / 25), 25); A.halte(false);
 };
 window.einzel = async o => {
   document.getElementById('feld').remove(); const d = document.createElement('div'); d.id = 'blatt'; d.className = 'offen'; d.innerHTML = '<div><canvas id="vitrine"></canvas></div>'; document.body.append(d);
@@ -194,6 +204,14 @@ def ablauf(p, url, stil):
     p.route(f'**/ansicht/stile/{stil}.js', lambda r: r.abort()); p.goto(url + '?stil=' + stil); p.wait_for_function('window.battle?.R', polling=50); p.wait_for_selector('#blatt.titel'); pruefe('fehlende Stildatei ergibt Standard', an() is None)
     return [w for w, ok in gut if not ok]
 
+ohne3d = lambda stil: bool(re.search(r"kennung: '" + re.escape(stil) + r"'[^\n]*ohne3d: true", (WURZEL / 'ansicht/stile/verzeichnis.js').read_text(encoding='utf8')))
+def dreid(p, geladen):
+    """Mängel bei einem Stil ohne 3D: Es darf keine 3D-Ansicht laden oder zeichnen, das Bild muss aus einer 2D-Leinwand kommen"""
+    F = ['3D-Ansicht geladen: ' + u for u in sorted(set(geladen))]; n = p.evaluate('Zahl.g')
+    if n: F.append(f'WebGL hat gezeichnet: {n} Aufrufe')
+    L = p.evaluate("()=>[...document.querySelectorAll('canvas')].filter(c=>c.getClientRects().length&&!c.getContext('2d')).map(c=>c.id||c.className||'canvas')")
+    return F + [f'keine 2D-Leinwand: {n}' for n in L]
+
 def eine(a, name):
     from playwright.sync_api import sync_playwright
     o = SZENEN[name]; srv = Dienst(('127.0.0.1', 0), functools.partial(Helfer, directory=str(WURZEL))); threading.Thread(target=srv.serve_forever, daemon=True).start(); basis = f'http://127.0.0.1:{srv.server_address[1]}/'
@@ -203,6 +221,7 @@ def eine(a, name):
         c = b.new_context(viewport={'width': 390, 'height': 844} if hd else {'width': 1600, 'height': 900}, device_scale_factor=3 if hd else 1, has_touch=hd, is_mobile=hd, service_workers='block', reduced_motion='reduce')
         p = c.new_page(); p.set_default_timeout(400000 if a.software else 60000)
         p.on('pageerror', lambda e: F.append(str(e)[:400])); p.on('console', lambda m: F.append(m.text[:600]) if m.type in ('error', 'warning') and 'GPU stall' not in m.text else None)
+        geladen = []; p.on('request', lambda q: geladen.append(q.url.split('/', 3)[3]) if re.search(r'/(lib/three[^/]*|ansicht/(karte|vitrine|gegenueber))\.js', q.url) else None)
         p.add_init_script(UHR); wahl = f'?stil={a.stil}' + ('&spar' if a.spar else '')
         if o.get('wechsel'):
             stil = 'vorlage' if a.stil == 'standard' else a.stil; mangel = ablauf(p, basis, stil); F = [f for f in F if 'ERR_FAILED' not in f and 'Grafikstil lädt nicht' not in f] + ['Ablauf: ' + m for m in mangel]
@@ -219,7 +238,9 @@ def eine(a, name):
             p.goto(basis + 'stilbilder.html' + wahl); p.wait_for_function('window.fertig', polling=50); p.add_style_tag(content='*{transition:none!important;animation:none!important}')
             if 'einzel' in o: p.evaluate('o=>einzel(o)', o)
             else: p.evaluate('([o,n,g])=>karte(o,n,g)', [o, {k: v['name'] for k, v in D.items()}, lade('gelaende.json')])
-        zahl = p.evaluate('()=>{Zahl.a=Zahl.d=0;schritt(1,33);return [Zahl.a,Math.round(Zahl.d)]}'); p.screenshot(path=str(Path(a.ziel) / f'{name}.png')); b.close()
+        zahl = p.evaluate('()=>{Zahl.a=Zahl.d=0;schritt(1,33);return [Zahl.a,Math.round(Zahl.d)]}'); p.screenshot(path=str(Path(a.ziel) / f'{name}.png'))
+        if ohne3d(a.stil): F += dreid(p, geladen)
+        b.close()
     return dict(szene=name, aufrufe=zahl[0], dreiecke=zahl[1], fehler=F)
 
 def vergleiche(neu, alt):

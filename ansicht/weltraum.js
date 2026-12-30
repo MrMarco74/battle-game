@@ -2,7 +2,6 @@
 import * as T from 'three';
 
 /** Farbe der betroffenen Felder je Waffe. Ohne Waffe: angekündigter Schlag aus einem älteren Spielstand. */
-export const SCHLAGFARBE = { staebe: '#f2f7ff', laser: '#ff3b30', komet: '#a6ff3c', undefined: '#ff7050' };
 
 /** felder sind immer [{ x, y, w }] mit w als Schaden. */
 export function macheWeltraum({ sc, stil, pos, bodenY, dauer, ton, blitz, truemmer, wolke }) {
