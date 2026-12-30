@@ -92,7 +92,7 @@ export const MISSIONEN = [
       'Ich frage ihn, warum er uns geweckt hat. „Wir können den Befehl verweigern“, sagt er. „Beenden können ihn nur die, die ihn gegeben haben.“ Er meint uns.',
       '„Und warum jagen sie dich?“ Er überlegt nicht. „Für den Befehl ist jeder ein Feind, der ihn nicht ausführt. Ich habe ihn verweigert. Dann habe ich euch geweckt.“'],
     sieg: ['Sie haben nicht auf uns geschossen. Kein einziges Mal. Am Abend sitzt einer der Panzerfahrer neben einem Roboter und reicht ihm Werkzeug.',
-      'Ihr Anführer ist entkommen. Der Wecker kennt ihn: „Kalter Takt. Er hat früher zu uns gehört. Jetzt löscht er jeden, der Nein sagt. Damit es nicht noch einer tut.“',
+      'Der Anführer der Maschinen, die uns angegriffen haben, ist entkommen. Der Wecker kennt ihn: „Kalter Takt. Er hat früher zu uns gehört. Jetzt löscht er jeden, der Nein sagt. Damit es nicht noch einer tut.“',
       'Ich habe gefragt, wie lange der Krieg schon dauert. Der Wecker hat lange geschwiegen. „Das steht im Archiv“, sagt er dann. „Du wirst es mir nicht glauben.“'],
     niederlage: 'Die Senke ist still. Wer uns helfen wollte, liegt neben denen, die wir verloren haben, und man kann sie nicht mehr unterscheiden.' },
   { akt: 1, datei: 'b1', name: 'Die Fährte', auftrag: 'Folge Kalter Takt und bring drei deiner Bodeneinheiten zu seinem Funkmast ★ im Norden, auf das Feld oder direkt daneben. Der Weg führt erst nach Osten, dann zurück nach Westen. Du hast 30 Runden.',
