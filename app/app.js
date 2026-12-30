@@ -12,7 +12,7 @@ import { PLAETZE, mangel, kampagneGut, packe, entpacke } from './staende.js';
 import { belohne, erforschbar, spezialitaeten, FUNDE, neueKampagne, stelleAuf, nachMission, forsche, spezialisiere } from '../regeln/kampagne.js';
 import { macheFernspiel } from './fernspiel.js';
 import { AKTE, MISSIONEN, FILME, FUNDTEXT } from './missionen.js';
-import { clipZu, clipNachMission, mussSpielen } from './clips.js';
+import { clipZu, clipNachMission, fassung, mussSpielen } from './clips.js';
 import { hebeAn, erledigt, naechste, lage, bilanzVon, nachSieg } from './fortschritt.js';
 import { ORTE, weltkarte, besitz } from './welt.js';
 const mission = n => MISSIONEN.find(m => m.datei === n), NAMEN = MISSIONEN.map(m => m.datei);
@@ -396,7 +396,7 @@ async function wiederhole(live = false) {
   const { vorher, ereignisse } = letzter(), bekannt = [...vorher.einheiten];
   for (const e of ereignisse) if (['gebaut', 'getrieben'].includes(e.art) || (e.art === 'uebergelaufen' && !bekannt.some(u => u.id === e.id))) bekannt.push({ id: e.id, typ: e.typ }); else if (e.art === 'verstaerkung') bekannt.push(...e.einheiten);
   const zeuge = p.bot ? (p.bot.seite === 'A' ? 'B' : 'A') : null, film = live && !p.fern ? e => clipZu(e, vorher, zeuge, D.einheiten) : () => null; // Beim erneuten Ansehen und in Fernpartien läuft kein Clip
-  for (const e of ereignisse) { const c = film(e) ?? (e.art === 'satellit' && e.einsatz === 'orbital' && !p.fern ? 'orbitalschlag' : null); if (c && faellig(c)) bereite(c); }
+  for (const e of ereignisse) { const c = film(e) ?? (e.art === 'satellit' && e.einsatz === 'orbital' && !p.fern ? 'orbitalschlag' : null); if (c && faellig(c)) bereite(jetzt(c)); }
   spielt = true; ansicht.nebel(nebelbild(vorher, vorher.blick)); ansicht.nacht(R.istNacht(vorher)); kopf(vorher, 'Beide Pläne laufen ab', null); if (live) schritte(vorher, 'kampf'); else $('schritte').hidden = true;
   const weg = knopf('Überspringen', () => ansicht.ueberspringe(), { aus: true }); setTimeout(() => { weg.disabled = false; }, 1500);
   const k = [weg], n = id => NAME(id, bekannt);
@@ -700,7 +700,7 @@ const liste = ort => { try { return JSON.parse(localStorage.getItem(ort) ?? '[]'
 const speichereListe = (ort, L) => { try { localStorage.setItem(ort, JSON.stringify(L)); } catch { /* dann läuft der Film eben noch einmal */ } };
 const gesehen = () => liste(GESEHEN), speichereGesehen = L => speichereListe(GESEHEN, L);
 const alleFilme = new URLSearchParams(location.search).has('filme'); // zum Prüfen: zeigt auch Filme, die noch nicht dran waren
-const filmliste = () => blatt('<h2>Filme</h2>', [...(alleFilme ? Object.keys(FILME) : [...new Set(['intro', ...gesehen(), ...liste(JE)])].sort((a, b) => Boolean(FILME[a].kurz) - Boolean(FILME[b].kurz))).map(n => knopf(FILME[n].name, () => film(n, filmliste))), knopf(kurzText(), () => { schalteKurz(); filmliste(); }), knopf('Zurück', () => kampagne(), { haupt: true })]);
+const filmliste = () => blatt('<h2>Filme</h2>', [...(alleFilme ? Object.keys(FILME) : [...new Set(['intro', ...gesehen(), ...liste(JE)])].filter((n, _, L) => !L.includes(`${n}_lang`)).sort((a, b) => Boolean(FILME[a].kurz) - Boolean(FILME[b].kurz))).map(n => knopf(FILME[n].name + (alleFilme && FILME[`${n}_lang`] ? ' (kurz)' : ''), () => film(n, filmliste))), knopf(kurzText(), () => { schalteKurz(); filmliste(); }), knopf('Zurück', () => kampagne(), { haupt: true })]);
 // ---- Kurze Clips zu besonderen Momenten: je Kampagne oder Einzelpartie höchstens einmal von selbst ----
 const IN_PARTIE = 'battle.filme.partie', JE = 'battle.filme.kurz', KURZ = 'battle.kurzfilme'; // JE merkt sich alle je gezeigten Clips, nur diese stehen in der Filmliste
 const kurzAn = () => { try { return (localStorage.getItem(KURZ) ?? (matchMedia('(prefers-reduced-motion:reduce)').matches ? 'aus' : 'an')) === 'an'; } catch { return true; } };
@@ -708,6 +708,7 @@ const schalteKurz = () => { try { localStorage.setItem(KURZ, kurzAn() ? 'aus' : 
 const kurzText = () => `Kurze Filme: ${kurzAn() ? 'an' : 'aus'}`;
 const clipOrt = kampagne => (kampagne ? GESEHEN : IN_PARTIE);
 const faellig = (name, kampagne = Boolean(p?.kampagne)) => mussSpielen(name, { an: kurzAn(), gesehen: liste(clipOrt(kampagne)) });
+const jetzt = name => fassung(name, { filme: FILME, je: liste(JE) }); // lang oder kurz
 const vorrat = {};
 /** Lädt einen Clip im Voraus. Liefert null, wenn er fehlt oder kein Netz da ist, wirft nie. */
 function bereite(name) {
@@ -717,11 +718,12 @@ function bereite(name) {
 /** Spielt einen fälligen Clip. Kommt er nicht rechtzeitig aus dem Netz, geht das Spiel ohne ihn weiter und er bleibt für das nächste Mal offen. */
 async function clip(name, text = null, kampagne = Boolean(p?.kampagne)) {
   if (!name || !faellig(name, kampagne)) return;
+  const f = jetzt(name);
   const decke = document.createElement('div'); decke.className = 'decke'; document.body.append(decke); // solange gewartet wird, geht kein Tipp daneben
-  const daten = await Promise.race([bereite(name), new Promise(r => setTimeout(r, 1500, null))]); decke.remove();
+  const daten = await Promise.race([bereite(f), new Promise(r => setTimeout(r, f === name ? 1500 : 3000, null))]); decke.remove();
   if (!daten) return;
-  const ort = clipOrt(kampagne); speichereListe(ort, [...liste(ort), name]); speichereListe(JE, [...new Set([...liste(JE), name])]);
-  await new Promise(fertig => film(name, fertig, { daten, text })); delete vorrat[filmPfad(name)];
+  const ort = clipOrt(kampagne); speichereListe(ort, [...liste(ort), name]); speichereListe(JE, [...new Set([...liste(JE), f])]);
+  await new Promise(fertig => film(f, fertig, { daten, text })); delete vorrat[filmPfad(f)];
 }
 const ZWEIGE = { pioniere: 'Pioniere', waffen: 'Waffen', buendnis: 'Bündnis' };
 const danach = n => { const L = Object.values(D.technik).filter(t => t.nach === n).map(t => t.name); return L.length ? `<br><i>Danach möglich: ${L.join(', ')}</i>` : ''; };
@@ -781,7 +783,7 @@ async function film(name, danach, { daten: vorab = null, text = null } = {}) {
   const kurz = Boolean(vorab); let fertig = false, url = null, nr = 0, zeile = '';
   const hoch = matchMedia('(orientation:portrait)');
   const d = document.createElement('div'), v = document.createElement('video'), t = document.createElement('p');
-  const zeilen = text ? [[.4, text]] : FILME[name].text;
+  const zeilen = text ? (FILME[name].text.length ? FILME[name].text : [[.4, 1]]).map(([s, z]) => [s, z && text]) : FILME[name].text; // text ersetzt den Untertitel, die Zeiten bleiben
   const schluss = () => { if (fertig) return; fertig = true; hoch.onchange = null; lauscheAus(); clearTimeout(wache); v.pause(); d.remove(); if (url) URL.revokeObjectURL(url); danach(); };
   d.className = 'intro'; v.playsInline = true; v.muted = !tonAn(); v.onended = v.onerror = schluss;
   const ohneCursor = Boolean(FILME[name]?.ohneCursor); t.className = 'terminal'; t.hidden = ohneCursor;

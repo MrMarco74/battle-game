@@ -17,4 +17,6 @@ export function clipZu(e, vorher, seite, einheiten) {
 }
 /** Kurzer Clip nach dem Sieg, steht als clipSieg an der Mission. Ein eigener Film (filmSieg) geht vor. */
 export const clipNachMission = m => (m.filmSieg ? null : m.clipSieg ?? null);
+/** Beim allerersten Mal läuft die lange Fassung <name>_lang, sofern es eine gibt, danach der kurze Clip. je sind alle je gezeigten Clips. */
+export const fassung = (name, { filme, je }) => (filme[`${name}_lang`] && !je.includes(`${name}_lang`) ? `${name}_lang` : name);
 export const mussSpielen = (name, { an, gesehen }) => an && !gesehen.includes(name);
