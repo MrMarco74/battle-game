@@ -6,6 +6,8 @@ import { rang, RAENGE } from '../regeln/erfahrung.js';
 import { winkel } from './abzeichen.js';
 import { abstand, nachbarn } from '../regeln/hex.js';
 import { macheGegenueber } from './gegenueber.js';
+import { macheAsphalt } from './asphalt.js';
+import { BREITE } from './strassen.js';
 import { DUNKEL, lagetisch, SAUM } from './rand.js';
 import { fassungen } from './modelle.js';
 
@@ -43,6 +45,10 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
   // Die Bodenfläche endet kurz hinter dem Spielrand, dort beginnt der Rahmen
   const BX = 2 * (RX + SAUM), BZ = 2 * (RZ + SAUM);
   const ladeCache = {};
+  // Straßen sind ein Band im Boden, daneben liegt gewöhnliches Land, zwischen Häusern Stadtboden
+  const asphalt = macheAsphalt(zustand, { bx: BX, bz: BZ, mx, mz, fb, leicht });
+  const strasse = (x, z, luft = .1) => asphalt !== null && asphalt.abstand(x, z) < BREITE + luft;
+  const stadt = new Set(); if (asphalt) for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) if (cell(c, r) === 'P' && nachbarn(c, r).filter(n => 'RT'.includes(cell(...n))).length > 1) stadt.add(c + ',' + r);
   let sd = 7; const rn = () => (sd = sd * 16807 % 2147483647) / 2147483647;
 
   // Krater nur dort, wo sie keine Einheit in ein Loch stellen: flach und klein
@@ -56,7 +62,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
       const c0 = Math.round(X / S3 + mx - (r & 1 ? .5 : 0));
       for (let k = c0 - 2; k <= c0 + 2; k++) {
         const [a, b] = pos(k, r), e = Math.exp(-((X - a) ** 2 + (Z - b) ** 2) * 3.2), t = cell(k, r);
-        w += e; h += e * HOEHE[t]; q[t] = (q[t] || 0) + e;
+        w += e; h += e * HOEHE[t]; q[t] = (q[t] || 0) + e; if (t === 'P' && stadt.has(k + ',' + r)) q.stadt = (q.stadt || 0) + e;
       }
     }
     h /= w; const m = (q.G || 0) / w, n = fb(x * 2.2, z * 2.2); h += (n - .47) * .22 * (1 - .85 * ((q.P || 0) + (q.R || 0)) / w);
@@ -111,14 +117,14 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     const rand = 1 - .72 * cl(Math.max(Math.abs(x) - RX, Math.abs(z) - RZ) / 1.2, 0, 1);
     const k = (.62 + fb(x * 2 + 5, z * 2, 4) * .85) * (1 - burn * .8) * (1 - wet * .5) * rand;
     const q = v => (a.q[v] || 0) / a.W, sh = v => cl((v - .5 + (a.n - .47) * .9) * 3 + .5, 0, 1);
-    SW.set([cl((q('E') + q('W') * 1.2) * (1 - dry * .85) * (1 - burn), 0, 1), sh(a.m), sh(q('S')), sh(q('V'))], i * 4); 
-    // Stadt: Pflaster kühl und dunkel, Schutt heller
-    const pf = sh(q('P')), sb = sh(q('R') + q('T')), g = m => m * (1 - pf * .42), st = (1 - pf * .3) * (1 + sb * .12);
+    SW.set([cl((q('E') + q('P') - q('stadt') + q('W') * 1.2) * (1 - dry * .85) * (1 - burn), 0, 1), sh(a.m), sh(q('S')), sh(q('V'))], i * 4); 
+    // Stadt: Schutt heller
+    const sb = sh(q('R') + q('T') + q('stadt')), st = 1 + sb * .12;
     // Grossflächig mal rötlicher, mal fahler, mal dunkler
     const rot = 1 + (fb(x * .13 + 70, z * .13) - .47) * .35, hell = 1 + (fb(x * .19, z * .19 + 90) - .47) * .9;
-    C.set([g(k) * st * hell * rot, g(k * .98) * st * (1 + pf * .1) * hell, g(k * .94) * st * (1 + pf * .3 + sb * .14) * hell / rot], i * 3);
+    C.set([k * st * hell * rot, k * .98 * st * hell, k * .94 * st * (1 + sb * .14) * hell / rot], i * 3);
     // Zweite Abtastung in Flecken, Stadtboden
-    AB.set([cl((fb(x * .55 + 33, z * .55 + 12) - .47) * 5 + .5, 0, 1), sh(q('P') + (q('R') + q('T')) * .75)], i * 2);
+    AB.set([cl((fb(x * .55 + 33, z * .55 + 12) - .47) * 5 + .5, 0, 1), sh((q('R') + q('T') + q('stadt')) * .75)], i * 2);
   }
   G.setAttribute('color', new T.BufferAttribute(C, 3)); G.setAttribute('sw', new T.BufferAttribute(SW, 4)); G.setAttribute('ab', new T.BufferAttribute(AB, 2)); G.computeVertexNormals(); stil?.merke?.(G);
   const ground = new T.Mesh(G, new T.MeshStandardMaterial({ vertexColors: true, map: dirt, bumpMap: dirt, bumpScale: 1.6, roughness: 1 }));
@@ -133,11 +139,11 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     const t = TL.load(`${modelle}boden/${f}.jpg`, t => { t.image = nahtlos(t.image); t.needsUpdate = true; }); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = leicht ? 4 : 8; U5['t_' + f] = { value: t };
   }
   const gruen = Boolean(zustand.gruen); // üppiges Land statt Steppe, Sand und Fels bleiben kahl
-  ground.material.customProgramCacheKey = () => 'boden' + gruen;
+  ground.material.customProgramCacheKey = () => 'boden' + gruen + (asphalt ? 'strasse' : '');
   ground.material.onBeforeCompile = s => {
-    Object.assign(s.uniforms, U5);
+    Object.assign(s.uniforms, U5, asphalt?.uniforms);
     s.vertexShader = 'attribute vec4 sw;attribute vec2 ab;varying vec4 vS;varying vec2 vA;varying vec3 vP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvS=sw;vA=ab;vP=position;');
-    s.fragmentShader = 'uniform sampler2D t_erde,t_gras,t_fels,t_sand,t_seuche;varying vec4 vS;varying vec2 vA;varying vec3 vP;\n' + s.fragmentShader.replace('#include <map_fragment>', `vec2 q=vP.xz*.23,q2=mat2(.8,.6,-.6,.8)*q*.63+.37;vec3 nn=abs(normalize(cross(dFdx(vP),dFdy(vP))));nn=pow(nn,vec3(3.));nn/=nn.x+nn.y+nn.z;vec3 e=mix(texture2D(t_erde,q).rgb,texture2D(t_erde,q2).rgb,vA.x);vec3 g=texture2D(t_gras,q*1.25).rgb;e=mix(e,g*1.35,smoothstep(.25,.75,vS.x+dot(g,vec3(.6))-.18));e=mix(e,${leicht ? 'texture2D(t_sand,q2*1.2).rgb' : 'mix(texture2D(t_sand,q2*1.2).rgb,texture2D(t_sand,q*.55).rgb,vA.x)'}*.8,vS.z);e=mix(e,texture2D(t_seuche,q*1.1).rgb*1.9,vS.w);${gruen ? 'e=mix(e,vec3(.32,.52,.18)*(.1+dot(e,vec3(.75))),.8*(1.-vS.z));' : ''}e=mix(e,vec3(dot(e,vec3(.37)))*vec3(1.12,1.,.86),vA.y*.75);vec2 pl=abs(fract(q2*4.6)-.5);e*=1.-.3*vA.y*vA.x*smoothstep(.465,.495,max(pl.x,pl.y));vec3 f=texture2D(t_fels,vP.zy*.3).rgb*nn.x+texture2D(t_fels,vP.xz*.3).rgb*nn.y+texture2D(t_fels,vP.xy*.3).rgb*nn.z;e=mix(e,f*1.25,vS.y);diffuseColor.rgb*=e*1.55;`);
+    s.fragmentShader = (asphalt ? 'uniform sampler2D t_strasse;' : '') + 'uniform sampler2D t_erde,t_gras,t_fels,t_sand,t_seuche;varying vec4 vS;varying vec2 vA;varying vec3 vP;\n' + s.fragmentShader.replace('#include <map_fragment>', `vec2 q=vP.xz*.23,q2=mat2(.8,.6,-.6,.8)*q*.63+.37;vec3 nn=abs(normalize(cross(dFdx(vP),dFdy(vP))));nn=pow(nn,vec3(3.));nn/=nn.x+nn.y+nn.z;vec3 e=mix(texture2D(t_erde,q).rgb,texture2D(t_erde,q2).rgb,vA.x);vec3 g=texture2D(t_gras,q*1.25).rgb;e=mix(e,g*1.35,smoothstep(.25,.75,vS.x+dot(g,vec3(.6))-.18));e=mix(e,${leicht ? 'texture2D(t_sand,q2*1.2).rgb' : 'mix(texture2D(t_sand,q2*1.2).rgb,texture2D(t_sand,q*.55).rgb,vA.x)'}*.8,vS.z);e=mix(e,texture2D(t_seuche,q*1.1).rgb*1.9,vS.w);${gruen ? 'e=mix(e,vec3(.32,.52,.18)*(.1+dot(e,vec3(.75))),.8*(1.-vS.z));' : ''}e=mix(e,vec3(dot(e,vec3(.37)))*vec3(1.12,1.,.86),vA.y*.75);vec2 pl=abs(fract(q2*4.6)-.5);e*=1.-.3*vA.y*vA.x*smoothstep(.465,.495,max(pl.x,pl.y));vec3 f=texture2D(t_fels,vP.zy*.3).rgb*nn.x+texture2D(t_fels,vP.xz*.3).rgb*nn.y+texture2D(t_fels,vP.xy*.3).rgb*nn.z;e=mix(e,f*1.25,vS.y);${asphalt?.shader ?? ''}diffuseColor.rgb*=e*1.55;`);
   };
   if (stil) { ground.material = stil.boden(); ground.geometry = stil.facetten?.(G) ?? G; }
   ground.receiveShadow = ground.castShadow = true; sc.add(ground);
@@ -214,11 +220,11 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     const gebiet = (x, z, o = 0) => cl((fb(x * .15 + 30 + o, z * .15 + 60, 2) - .2) / .35, 0, 1);
     for (let i = 0; i < (leicht ? 6000 : 22000); i++) {
       const x = (rn() - .5) * (LX - 6), z = (rn() - .5) * (LZ - 7), a = at(x, z); if (a.h < .24 || a.cr > .35 || a.m > .5) continue;
-      if ((a.q.S || 0) / a.W > .4 && rn() > .06) continue; if (((a.q.P || 0) + (a.q.R || 0) + (a.q.T || 0)) / a.W > .45 && rn() > .05) continue; if (fb(x * 1.1 + 50, z * 1.1) < (gruen ? .2 : .4) && rn() > .2) continue;
+      if ((a.q.S || 0) / a.W > .4 && rn() > .06) continue; if (strasse(x, z, .04) && rn() > .03) continue; if (((a.q.stadt || 0) + (a.q.R || 0) + (a.q.T || 0)) / a.W > .45 && rn() > .05) continue; if (fb(x * 1.1 + 50, z * 1.1) < (gruen ? .2 : .4) && rn() > .2) continue;
       const o = gebiet(x, z, 40), col = new T.Color().setHSL(.09 + o * .06 + rn() * .05, .22 + rn() * .2, .15 + (1 - o) * .06 + rn() * .15); if (gruen) col.setHSL(.2 + o * .07 + rn() * .07, .45 + rn() * .25, .13 + rn() * .16); if ((a.q.V || 0) / a.W > .5) col.setHSL(.84 + rn() * .08, .3, .2 + rn() * .12);
       gr.push([x, a.h - .02, z, rn() * 6.3, (.8 + rn() * .9) * (gruen ? 1.25 : 1), (.06 + rn() * .12) * (.75 + o * .6), 0, 0, col]);
     }
-    for (let i = 0; i < (leicht ? 400 : 1200); i++) { const x = (rn() - .5) * (LX - 6), z = (rn() - .5) * (LZ - 7), a = at(x, z), k = (.02 + rn() ** 4 * .11) * (a.m > .4 ? 1.8 : 1); st.push([x, a.h, z, rn() * 6, k, k * .8, rn(), rn(), new T.Color().setHSL(.09, .12, .5 + rn() * .35)]); }
+    for (let i = 0; i < (leicht ? 400 : 1200); i++) { const x = (rn() - .5) * (LX - 6), z = (rn() - .5) * (LZ - 7), a = at(x, z), k = (.02 + rn() ** 4 * .11) * (a.m > .4 ? 1.8 : 1); if (k > .035 && strasse(x, z)) continue; st.push([x, a.h, z, rn() * 6, k, k * .8, rn(), rn(), new T.Color().setHSL(.09, .12, .5 + rn() * .35)]); }
     // Mitte jedes Feldes bleibt frei, damit Einheiten sichtbar sind
     const amRand = (x, z) => { const a = rn() * 6.283, d = .56 + rn() * .3; return [x + Math.cos(a) * d, z + Math.sin(a) * d]; };
     // Welche Bäume wo stehen: grünes Land Laub und etwas Kiefer, Steppe Kiefer in zwei Arten und dürre Haine
@@ -226,7 +232,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
     const strauch = gruen ? 'busch' : 'trockenbusch';
     for (let r = -2; r < H + 2; r++) for (let c = -2; c < W + 2; c++) {
       const t = cell(c, r), [x, z] = pos(c, r), innen = c >= 0 && r >= 0 && c < W && r < H; if (!innen && rn() > .5) continue;
-      const rand = (n, k, hoch, l, hu) => { const [X, Z] = amRand(x, z); if (HY(X, Z) >= .25) pflanze(n, X, Z, k, hoch, l, hu); };
+      const rand = (n, k, hoch, l, hu) => { const [X, Z] = amRand(x, z); if (HY(X, Z) >= .25 && !strasse(X, Z, .16)) pflanze(n, X, Z, k, hoch, l, hu); };
       if (t === 'W') {
         // Hohe Bäume hinten in der Mitte (dort verdecken sie nur die Lücke zwischen den Feldern dahinter), mittlere seitlich, kleine vorn.
         // Laubbäume haben breite Kronen und mehr Dreiecke, davon stehen weniger auf einem Feld.
@@ -242,7 +248,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
       }
       if (t === 'V') { for (let i = 0; i < 3; i++) rand('pilze', .07 + rn() ** 2 * .15, .8 + rn() * .5); if (rn() < .2) rand(rn() < .6 ? 'totbaum' : 'stamm', .1 + rn() * .04, 1, .2, .6); }
       // Freies Land: Büsche in Gruppen, dazwischen einzelne Steine
-      if (t === 'E' || t === 'S') {
+      if (t === 'E' || t === 'S' || (t === 'P' && !stadt.has(c + ',' + r))) {
         const dicht = gebiet(x, z, 120); if (rn() < (t === 'S' ? .12 : .1 + dicht * .35)) for (let i = 0; i <= (rn() < dicht * .6 ? 1 : 0); i++) rand(t === 'S' ? 'trockenbusch' : strauch, .08 + rn() * .1, .8 + rn() * .4, .1, .8 + rn() * .35);
         if (rn() < (t === 'S' ? .16 : .1)) rand(rn() < .6 ? 'felsplatte' : 'fels', .05 + rn() ** 2 * .07, .8, .3, .85 + rn() * .3); if (!innen && rn() < .12) rand(gruen ? 'laubbaum' : 'totbaum', .13, 1, .1);
       }
@@ -257,7 +263,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
       /** Bauteil im Haus: a quer, b tief, d Drehung, h Höhe, u Unterkante, Breite, Tiefe, Kippung. Gespiegelte Häuser drehen es um 180 Grad. */
       const teil = (L, a, b, d, h, f, { u = 0, br = 1, ti = 1, kz = 0, kx = 0 } = {}) => { const s = Math.sin(dw), k = Math.cos(dw); L.push([x + a * sp * k + b * s, y + u, z - a * sp * s + b * k, (sp < 0 ? Math.PI - d : d) + dw, br, h, kx, kz, f(), ti]); };
       const wand = (a, b, d, h, f, u = 0, offen = .65) => teil(h > .4 && rn() < offen ? fenster : rn() < .55 ? bruch : mauern, a, b, d, h, f, { u });
-      const wahl = L => hsl(...L[rn() * L.length | 0]), schutt = (n, f, k = 1) => { for (let i = 0; i < n; i++) { const [X, Z] = amRand(x, z), g = (.08 + rn() ** 2 * .2) * k; platten.push([X, HY(X, Z), Z, rn() * 6, g, g * (.5 + rn()), (rn() - .5) * .9, (rn() - .5) * .9, f()]); } };
+      const wahl = L => hsl(...L[rn() * L.length | 0]), schutt = (n, f, k = 1) => { for (let i = 0; i < n; i++) { const [X, Z] = amRand(x, z), g = (.08 + rn() ** 2 * .2) * k; if (strasse(X, Z, g * .5)) continue; platten.push([X, HY(X, Z), Z, rn() * 6, g, g * (.5 + rn()), (rn() - .5) * .9, (rn() - .5) * .9, f()]); } };
       const stufe = () => .8 + rn() * .4;
       if (t === 'R') {
         // Nie derselbe Haustyp wie links und in der Reihe dahinter
@@ -289,10 +295,14 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, ton = () => {},
         const art = rn() * 4 | 0, f = wahl(rn() < .5 ? ZIEGEL : PUTZ), g = wahl(BETON), holz = hsl(...HOLZ);
         if (art === 0) schutt(9, g, 1.15); else if (art === 1) { schutt(5, f); for (let i = 0; i < 4; i++) { const w = i * 1.57 + rn() * .5; teil(mauern, Math.cos(w) * .68, Math.sin(w) * .68, HP - w + (rn() - .5) * .7, .06, holz, { u: .08 + rn() * .05, br: 1.3 + rn(), ti: .8, kz: (rn() - .5) * .2 }); } } else if (art === 2) { for (let i = 0; i < 4; i++) if (rn() < .8) teil(bruch, -.51 + i * .34, -.58, rn() < .5 ? 0 : Math.PI, .1 + rn() * .16, f); teil(bruch, .68, -.35, HP, .2, f); teil(mauern, .68, 0, HP, .1, f); schutt(5, f); } else { schutt(4, g); schutt(9, wahl(ZIEGEL), .6); }
       } else {
-        // Strasse: Bordsteine, etwas Schutt, selten eine schiefe Laterne hinten im Feld
-        if (rn() < .4) schutt(1 + rn() * 2, wahl(rn() < .5 ? BETON : ZIEGEL), .6); const f = wahl(BETON);
-        if (rn() < .35) for (let i = 0; i < 3; i++) if (rn() < .8) teil(mauern, .8, -.34 + i * .37, HP, .1, f, { ti: 1.1 });
-        if (rn() < .15) { const m = hsl(.55, .08, .13), kz = (rn() - .5) * .3, h = .95; teil(mauern, .12, -.8, 0, h, m, { br: .09, ti: .4, kz }); if (rn() < .7) teil(mauern, .12 - Math.sin(kz) * h - .1, -.8, 0, .03, m, { u: Math.cos(kz) * h - .03, br: .7, ti: .5, kz }); }
+        // Straße: am Rand der Fahrbahn Reste vom Bordstein und selten eine schiefe Laterne, in der Stadt etwas Schutt
+        const f = wahl(BETON), haus = stadt.has(c + ',' + r); if (haus) schutt(2 + rn() * 3, wahl(rn() < .5 ? BETON : ZIEGEL), .7);
+        const kante = (a, d) => { const X = x + a, Z = z + d, e = .05, A = asphalt.abstand; return Math.abs(A(X, Z) - BREITE - .07) < .03 ? [X, Z, Math.atan2(A(X + e, Z) - A(X - e, Z), A(X, Z + e) - A(X, Z - e))] : null; };
+        if (rn() < (haus ? .7 : .25)) for (let i = 0; i < 40; i++) { const q = kante((rn() - .5) * 1.5, (rn() - .5) * 1.5); if (q) mauern.push([q[0], HY(q[0], q[1]) - .06, q[1], q[2], .5 + rn() * .5, .1, 0, 0, f(), .9]); }
+        if (rn() < .22) for (let i = 0; i < 60; i++) {
+          const q = kante((rn() - .5) * 1.4, -.35 - rn() * .5); if (!q) continue; const m = hsl(.55, .08, .13), kz = (rn() - .5) * .3, h = .95, y = HY(q[0], q[1]) - .06;
+          mauern.push([q[0], y, q[1], 0, .09, h, 0, kz, m(), .4]); if (rn() < .7) mauern.push([q[0] - Math.sin(kz) * h - Math.sin(q[2]) * .1, y + Math.cos(kz) * h - .03, q[1] - Math.cos(q[2]) * .1, q[2] + HP, .7, .03, 0, 0, m(), .5]); break; // der Arm zeigt zur Fahrbahn
+        }
       }
     }
     const quader = (b, h, t, X = 0, Y = 0) => new T.BoxGeometry(b, h, t).translate(X, Y + h / 2, 0).toNonIndexed();

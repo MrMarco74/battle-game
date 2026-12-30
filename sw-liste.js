@@ -1,11 +1,15 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29d",
- "stand": "e16399d857",
+ "stand": "eb1a9f520c",
  "dateien": [
   [
    "ansicht/abzeichen.js",
    "fd68aaea5370e386b0d80f9cac4e404666814aa9a40f817d65943b281d60e7d0"
+  ],
+  [
+   "ansicht/asphalt.js",
+   "269dca54911dc7418cf6febb63e545279f8c8a3eebf9756951024358af07046a"
   ],
   [
    "ansicht/beleben.js",
@@ -17,7 +21,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/karte.js",
-   "a503ed7639621c1b0690df921e91d823da8e44da1cf71208a1b58286ddb9e607"
+   "1627a0b076161693d747fe6fef28d6ff58b6b9de037862eb9eb689abb6112a62"
   ],
   [
    "ansicht/modelle.js",
@@ -170,6 +174,10 @@ self.BATTLE = {
   [
    "ansicht/stile/voxel/wuerfel.js",
    "262717731877819379755cbc23c09b92c09f04fadf9c4cb2319f56f637d3c93d"
+  ],
+  [
+   "ansicht/strassen.js",
+   "d795b4bdb03b7a1090e1d1f45d5fd9d8f1db6243ff0b7625f4f649c00d5b82c2"
   ],
   [
    "ansicht/vitrine.js",
