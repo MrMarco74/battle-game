@@ -3,6 +3,7 @@
  "breite": 12,
  "hoehe": 16,
  "nebel": true,
+ "bauwahl": "alt",
  "material": {
   "A": 400,
   "B": 250

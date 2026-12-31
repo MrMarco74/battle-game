@@ -6,6 +6,7 @@
   "ausbau": true,
   "frei": ["sturm"],
   "gesperrt": {"B": ["greifer"]},
+  "bauwahl": "alt",
   "material": {"A": 400, "B": 100},
   "minen": [
     {"x": 2, "y": 7, "seite": "B"},

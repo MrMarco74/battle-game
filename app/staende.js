@@ -55,7 +55,7 @@ export function mangel(p, D, karten) {
     && (z.zulage == null || [z.zulage.A, z.zulage.B].every(n => ganz(n) && n >= 0))
     && z.einheiten.every(u => (u.schock == null || (ganz(u.schock) && u.schock > 0)) && [undefined, true].includes(u.wurzelt))
     && [undefined, true].includes(z.einmalig) && (z.verloren == null || (liste(z.verloren) && z.verloren.every(v => v && Object.hasOwn(D.einheiten, v.typ) && seite(v.seite))))
-    && [undefined, true].includes(z.meer)
+    && [undefined, true].includes(z.meer) && [undefined, 'alt'].includes(z.bauwahl)
     && (z.sprengkopf == null || kopfGut(z.sprengkopf, z)) && (z.strahlung == null || maske(z.strahlung, z))
     && (z.fund == null || (ganz(z.fund.x) && ganz(z.fund.y) && typeof z.fund.gesichert === 'boolean')) && (z.misstrauen == null || ganz(z.misstrauen))
     && liste(z.wracks) && z.wracks.every(w => im(z)(w) && Object.hasOwn(D.einheiten, w.typ)) && (z.sieger == null || seite(z.sieger))

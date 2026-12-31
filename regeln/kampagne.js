@@ -49,6 +49,9 @@ export function nachSprengkopf(karte, ausgang) {
   return neu;
 }
 
+/** Ein Stand, der vor dem Kennzeichen bauwahl begonnen wurde, bekommt es beim Fortsetzen aus seiner Karte. */
+export const trageNach = (z, karte) => (karte?.bauwahl && z.bauwahl === undefined ? { ...z, bauwahl: karte.bauwahl } : z);
+
 /** technik (D.technik) sperrt, was noch nicht erforscht ist. karte.frei nennt, was eine Mission trotzdem erlaubt.
  *  Setzt die Erfahrensten auf vorhandene Einheiten gleicher Art. Wer keinen Platz findet, bleibt in Reserve. */
 export function stelleAuf(kampagne, zustand, karte = null, technik = {}) {

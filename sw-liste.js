@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29-see-probe",
- "stand": "e66554a2d2",
+ "stand": "75c5bf1de3",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -313,7 +313,7 @@ self.BATTLE = {
   ],
   [
    "app/app.js",
-   "6dff485dbdd4962ee75772f279d6a616e1b6a8fabcd15eaed246876a3a31d18e"
+   "b1e77d6aee0ceabffd8d9ea2e9208e3c92a1ef61b5140a05dc71778afeeeb6f4"
   ],
   [
    "app/clips.js",
@@ -353,7 +353,7 @@ self.BATTLE = {
   ],
   [
    "app/staende.js",
-   "85a29d9886d0aff842a1b78b072fd14ea064cdb1efae8d5a0f4184b1f548298e"
+   "4514fbaf981c0ae825153cb62e8b7637b2951cbb4ced8b98fbe12783008fbf57"
   ],
   [
    "app/stil.css",
@@ -441,7 +441,7 @@ self.BATTLE = {
   ],
   [
    "daten/missionen/b2.json",
-   "1db7f4abd03cd4988d13976e10002b39741b5b36b8853ebfd71deba9be36fe0a"
+   "dd3a55daa620e479e89fcc0e068f5a7781c1e6d4b2dd1aaf3ce9aaab362dfd60"
   ],
   [
    "daten/missionen/b3.json",
@@ -497,7 +497,7 @@ self.BATTLE = {
   ],
   [
    "daten/missionen/m8.json",
-   "c1847833ff1d93956fc4edb1e360071dfaec2f1c161b408ce6e706e30d575d97"
+   "d9fe383bfcd78386eefa7cffb7d5f4a550c0654d272f454aa2428ec3144af1a3"
   ],
   [
    "daten/missionen/m9.json",
@@ -521,11 +521,11 @@ self.BATTLE = {
   ],
   [
    "daten/missionen/o1.json",
-   "fc14e2ababa6fa0801c82fba4434acf98101e35c54b08c7c8980774b3f230aad"
+   "562316dc9a8dac754d976d8c20d11c6a782bfee15493321d363e5f50fa943ddd"
   ],
   [
    "daten/missionen/o2.json",
-   "bb5246b76d7018e5f7d3b5cbe0be3dc63fb3ea26e88ac5e7eb8d4e5fb59ca5a1"
+   "41a6cc9ba1af7362018a0c88ac051027ab837e63c61a7a5e453e9cc28a3f1b59"
   ],
   [
    "daten/missionen/o3.json",
@@ -545,11 +545,11 @@ self.BATTLE = {
   ],
   [
    "daten/missionen/p3.json",
-   "11770d84d76ea57121756be9f08151b34620edfff4585d721a7a296312bb28a3"
+   "06874b43d1ab977e443bd7610c4e466e47e00ae1b91f00c0abf58457ede7d905"
   ],
   [
    "daten/missionen/p4.json",
-   "2cc4ec55e94c804bddc79a2e4cb7c13ad0f213bea3e59c77ba4bc7c6158b7cf5"
+   "38b97487b9f179a0319b4ab90e0d207abf5d6bab52f69df8eb83898fb12da872"
   ],
   [
    "daten/missionen/p5.json",
@@ -1193,7 +1193,7 @@ self.BATTLE = {
   ],
   [
    "regeln/bot.js",
-   "35842383c1d078318dcdc8648ebd5711a34a8a97fbb1fc41004a5472e9bb43e2"
+   "776b829c6e26c52c1aa710fb9c85bde358839ef109233438b05a2af061134502"
   ],
   [
    "regeln/erfahrung.js",
@@ -1205,11 +1205,11 @@ self.BATTLE = {
   ],
   [
    "regeln/kampagne.js",
-   "26b202cb2fe11b28b895784ec7c1244540bf8c37a23eda1b74c5c0258cb7c6fa"
+   "824fe5b0e0b2c1e4678d5a25926658ec5b4a8358786660aa946ec906efc105ba"
   ],
   [
    "regeln/regeln.js",
-   "edb56cacac12b550f94a625ceabca3df20ee88973a1a69ca4dd7685b7baab628"
+   "d5fb046e4e6ec0777d9ffc889407d83a74993b76f18b36ecc1e62734432417ad"
   ],
   [
    "symbole/symbol-180.png",

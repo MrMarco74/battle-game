@@ -5,6 +5,7 @@
   "nebel": true,
   "ausbau": true,
   "gesperrt": {"B": ["belagerer", "greifer"]},
+  "bauwahl": "alt",
   "material": {"A": 350, "B": 250},
   "zentrum": [
     {"x": 5, "y": 7}

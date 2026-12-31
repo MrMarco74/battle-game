@@ -6,6 +6,7 @@
   "ausbau": true,
   "frei": ["haubitze"],
   "technik": {"B": ["zielrechner", "haertung"]},
+  "bauwahl": "alt",
   "material": {"A": 400, "B": 150},
   "sperren": [
     {"x": 9, "y": 4},

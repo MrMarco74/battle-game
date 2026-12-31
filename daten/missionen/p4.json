@@ -5,6 +5,7 @@
   "nebel": true,
   "ausbau": true,
   "technik": {"B": ["zielrechner", "haertung"]},
+  "bauwahl": "alt",
   "material": {"A": 350, "B": 250},
   "minen": [
     {"x": 11, "y": 3, "seite": "B"},

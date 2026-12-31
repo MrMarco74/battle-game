@@ -5,6 +5,7 @@
   "nebel": true,
   "ausbau": true,
   "gesperrt": {"B": ["greifer"]},
+  "bauwahl": "alt",
   "material": {"A": 300, "B": 100},
   "ziel": {"art": "hq", "seite": "A", "runde": 28},
   "gelaende": [

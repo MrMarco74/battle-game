@@ -299,6 +299,7 @@ export function macheRegeln(D) {
     // Eine Einheit mit verlassen (und freund) liegt still, sieht nichts und ist kein Ziel, bis ein eigener Einnehmer daneben steht.
     // flut: mindestens anzahl Gegner mit der Flut treffen. retten: So viele verbündete Wurzelherzen müssen leben.
     if (karte.ziel) z.ziel = { ...karte.ziel };
+    if (karte.bauwahl) z.bauwahl = karte.bauwahl; // 'alt': Der Computergegner stellt seine Käufe hier auch auf Schwer nicht auf gesehene Panzermassen ein
     if (karte.partei) z.partei = { ...karte.partei };
     if (beginn && beginn !== 'A') z.beginn = beginn; // 'B' oder 'wechsel', siehe erste(). Vorgabe steht in der Karte, { beginn: 'A' } schaltet sie ab
     if (vorgabe) z.material[gegner(erste(z))] += vorgabe; // Schalter: Startmaterial zusätzlich für die Seite, die in Runde 1 als zweite zieht

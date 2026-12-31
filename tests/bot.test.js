@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { macheRegeln, RUNDEN_MAX } from '../regeln/regeln.js';
 import { macheBot, STUFEN } from '../regeln/bot.js';
+import { trageNach } from '../regeln/kampagne.js';
+import { mangel } from '../app/staende.js';
 const lies = p => JSON.parse(readFileSync(new URL('../daten/' + p, import.meta.url)));
 const D = { einheiten: lies('einheiten.json'), gelaende: lies('gelaende.json'), technik: lies('technik.json') }, R = macheRegeln(D), B = macheBot(D, R);
 const karten = Object.fromEntries(['abhang', 'taeler', 'senke'].map(k => [k, lies(`karten/${k}.json`)]));
@@ -64,6 +66,25 @@ test('Bauwahl: in Missionen antwortet sie nur auf Schwer, auf Seekarten nie', ()
   assert.deepEqual(einkauf(eigen, MASSE, { ziel, stufe: 'schwer', sichtbar: false }), einkauf(eigen, [], { ziel, stufe: 'schwer', sichtbar: false }), 'Verborgenes zählt auch dort nicht');
   const klein = ['berger', 'roboter', 'jaeger'], see = einkauf(klein, MASSE, { ziel, stufe: 'schwer', meer: true });
   assert.ok(einkauf(klein, MASSE, { ziel, stufe: 'schwer' }).every(t => t === 'roboter')); assert.ok(see.every(t => t !== 'roboter'), 'Auf Seekarten gilt die Bauwahl für Boote und Inseln');
+});
+test('Bauwahl: Sechs Missionen behalten auch auf Schwer die alte, alle anderen nicht', () => {
+  const alt = ['b2', 'm8', 'o1', 'o2', 'p3', 'p4'], karten = readdirSync(new URL('../daten/missionen/', import.meta.url)).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5));
+  const karte = n => lies(`missionen/${n}.json`), stand = n => R.neuePartie(karte(n), n, { nebel: true, ausbau: true });
+  assert.deepEqual(karten.filter(n => 'bauwahl' in karte(n)).sort(), alt); assert.ok(karten.includes('m10'));
+  // Kaufen wie auf dieser Karte: Ziel und Kennzeichen kommen aus der Mission, die Lage ist überall dieselbe
+  const eigen = ['berger', 'roboter', 'roboter', 'roboter'], kauf = (n, stufe) => SAATEN.map(saat => { const { z } = bauplatz(eigen, MASSE, { ziel: { art: 'hq', seite: 'A' } }), q = stand(n); if (q.bauwahl) z.bauwahl = q.bauwahl; return B.planeZug(z, stufe, saat).find(b => b.art === 'bauen')?.typ; });
+  const frueher = SAATEN.map(saat => { const { z } = bauplatz(eigen, MASSE, { ziel: { art: 'hq', seite: 'A' } }); z.bauwahl = 'alt'; return B.planeZug(z, 'schwer', saat).find(b => b.art === 'bauen')?.typ; });
+  assert.ok(frueher.some(t => t !== 'drohne'), 'ohne Antwort auf die Panzermasse');
+  for (const n of alt) { assert.equal(stand(n).bauwahl, 'alt', n); assert.deepEqual(kauf(n, 'schwer'), frueher, n); assert.deepEqual(kauf(n, 'mittel'), kauf('m10', 'mittel'), n); }
+  assert.ok(kauf('m10', 'schwer').every(t => t === 'drohne'), 'm10 antwortet auf die Panzermasse');
+  const frei = SAATEN.map(saat => { const { z } = bauplatz(eigen, MASSE); z.bauwahl = 'alt'; return B.planeZug(z, 'schwer', saat).find(b => b.art === 'bauen')?.typ; });
+  assert.ok(frei.every(t => t === 'drohne'), 'Freie Partien betrifft das Kennzeichen nicht');
+});
+test('Bauwahl: Ein früher begonnener Stand lädt weiter und bekommt das Kennzeichen aus der Karte', () => {
+  const namen = ['m8', 'm10'], k = n => lies(`missionen/${n}.json`);
+  const p = zustand => ({ bot: { seite: 'B', stufe: 'schwer', saat: 7 }, zustand, schritt: 'zug', zuege: [], angriffe: [], letzte: null }), neu = R.neuePartie(k('m8'), 'm8', { nebel: true, ausbau: true }), { bauwahl, ...frueher } = neu;
+  assert.equal(bauwahl, 'alt'); assert.equal(mangel(p(frueher), D, namen), null); assert.equal(mangel(p(neu), D, namen), null); assert.ok(mangel(p({ ...neu, bauwahl: 'x' }), D, namen));
+  assert.deepEqual(trageNach(frueher, k('m8')), { ...frueher, bauwahl: 'alt' }); assert.equal(trageNach(neu, k('m8')), neu); assert.equal(trageNach(frueher, k('m10')), frueher);
 });
 test('Bauwahl: im Nebel zählt nur, was er gesehen hat', () => {
   const kenntKeine = einkauf(['berger', 'roboter', 'roboter', 'roboter'], [], { sichtbar: false });

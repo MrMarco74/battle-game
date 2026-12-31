@@ -11,7 +11,7 @@ import { VERSION } from './version.js';
 import { VORSATZ } from './vorsatz.js';
 import * as pwa from './pwa.js';
 import { PLAETZE, mangel, kampagneGut, packe, entpacke } from './staende.js';
-import { belohne, erforschbar, spezialitaeten, FUNDE, neueKampagne, stelleAuf, nachMission, fuerStufe, nachSprengkopf, nachVerlust, forsche, spezialisiere } from '../regeln/kampagne.js';
+import { belohne, erforschbar, spezialitaeten, FUNDE, neueKampagne, stelleAuf, trageNach, nachMission, fuerStufe, nachSprengkopf, nachVerlust, forsche, spezialisiere } from '../regeln/kampagne.js';
 import { macheFernspiel } from './fernspiel.js';
 import { AKTE, STUECKE, MISSIONEN, FILME, FUNDTEXT, folgeVon } from './missionen.js';
 import { clipZu, clipNachMission, fassung, mussSpielen, waffenfilm, kenntKern, freigespielt, videoliste } from './clips.js';
@@ -794,6 +794,7 @@ async function aktualisiere() {
 const stueck = () => (p?.kampagne ? STUECKE[mission(p.kampagne.mission).akt] : false);
 async function buehne() {
   musik(stueck());
+  if (p.kampagne && p.bot?.stufe === 'schwer') { const q = p; try { const karte = await hole(`daten/missionen/${q.kampagne.mission}.json`); q.zustand = trageNach(q.zustand, karte); } catch { /* ohne Karte bleibt der Stand, wie er ist */ } if (p !== q) return; }
   if (kartenart(p.zustand) !== ansichtKarte) { blatt('<h2>Karte wird aufgebaut …</h2>', []); await new Promise(r => setTimeout(r, 30)); }
   await stelle(p.zustand); ansicht.nebel(nebelbild(p.zustand, blick())); ansicht.zeige(offen());
   await weiter();
