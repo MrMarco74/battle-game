@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29-see-probe",
- "stand": "1cc965dd8a",
+ "stand": "455206a6d7",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -321,7 +321,7 @@ self.BATTLE = {
   ],
   [
    "app/app.js",
-   "9636ab7018ea7ab4a273127d35afee5b9755958b595e14aa1e4aecbf2cd4b7dc"
+   "8b1a03806422aefb8dd8c320258d879c4179d581fdd6867bb9d94fcd211e9880"
   ],
   [
    "app/clips.js",
@@ -361,7 +361,7 @@ self.BATTLE = {
   ],
   [
    "app/missionen.js",
-   "f9d4b69b480d794eed29ad45808e8b5e9c25f1133ff4bec2fa5e843f4fa58509"
+   "b1ad24ab399fdd130a538352872ee119213a4c00562c9f3d60d2ad17c07a6b6e"
   ],
   [
    "app/pwa.js",
@@ -370,6 +370,10 @@ self.BATTLE = {
   [
    "app/schlagwahl.js",
    "a1df55d17fef66202ab88e5e78b28a63afb913c328ddcc2c593f2b805091137b"
+  ],
+  [
+   "app/sonderwahl.js",
+   "aa54b765c341d7d138828d6f4f6bce42953d05df3da4d798908f7a9f6f3830d1"
   ],
   [
    "app/sprache.js",
@@ -381,11 +385,11 @@ self.BATTLE = {
   ],
   [
    "app/sprachen/en/missionen.js",
-   "d11945ffa7c324e7086bacb626800387f641fbe8c0318efe04d445fe45d08710"
+   "9db95652cdd962119803f691fe7e04b9ccd5347e8a972ad4b1d28ddafabaad0f"
   ],
   [
    "app/sprachen/en/oberflaeche.js",
-   "8cda952ba244e5f0fded2dce6f9e0d5897621fcb6dc073106f0e9daec6537836"
+   "3c2f40283dbc1472c08c95ace67cc3343f2e72deadbf1b2375e23006a8ab7cf9"
   ],
   [
    "app/staende.js",

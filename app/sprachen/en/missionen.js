@@ -599,6 +599,8 @@ export default {
   "Der Damm": "The Dam",
   "Besetze den Damm (D) mit einem Kundschaftertrupp und sprenge ihn, sobald du sechs Maschinen in der blauen Flutzone siehst. Zwei Wurzelherzen müssen überleben. Du hast 20 Runden.":
     "Occupy the dam (D) with a Scout Squad and blow it up as soon as you see six Machines in the blue flood zone. Two Roothearts must survive. You have 20 rounds.",
+  "Deine Sondereinheit kann die Maschinen abschießen oder vertreiben, bevor sechs von ihnen in der Flutzone stehen.":
+    "Your special unit may shoot the Machines or drive them off before six of them are in the flood zone.",
   "<b>Flutzone.</b> Alles, was bei der Sprengung in den blauen Feldern am Boden steht, ist verloren. Auch deine Einheiten.":
     "<b>Flood zone.</b> Everything on the ground in the blue tiles when the dam blows is lost. Your units too.",
   "<b>Sprengen.</b> Erst muss ein Trupp den Damm einnehmen. Ab der nächsten Runde kann er zünden, wenn genug Maschinen in der Zone sind und er den Angriff übersteht. Im Nebel zählen nur Maschinen, die ihr seht.":

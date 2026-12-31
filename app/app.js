@@ -18,11 +18,12 @@ import { hinweisHtml, tageHtml, tagesstand } from './leisten.js';
 import { STUECKE, folgeVon, AKTE as AKTE_DE, MISSIONEN as MISSIONEN_DE, FILME as FILME_DE, FUNDTEXT as FUNDTEXT_DE } from './missionen.js';
 import { clipZu, clipNachMission, fassung, mussSpielen, waffenfilm, kenntKern, freigespielt, videoliste } from './clips.js';
 import { WAFFEN, richtungZu } from './schlagwahl.js';
+import { aufstellung, waereDabei } from './sonderwahl.js';
 import { hebeAn, erledigt, naechste, offenePflicht, lage, bilanzVon, nachSieg, nachZuendung, SPRENGKOPF } from './fortschritt.js';
 import { ORTE, weltkarte, besitz } from './welt.js';
 // Übersetzte Fassungen zum Anzeigen. Regeln, Computergegner, Spielstände und Fernpartien bekommen immer die deutschen Daten.
 const AKTE = AKTE_DE.map(t => tx(t)), RAENGE = RANGNAMEN.map(t => tx(t)), FILME = txTief(FILME_DE, ['name', 'text']), FUNDTEXT = Object.fromEntries(Object.entries(FUNDTEXT_DE).map(([k, t]) => [k, tx(t)]));
-const MISSIONEN = txTief(MISSIONEN_DE, ['name', 'auftrag', 'gegner', 'neu', 'vor', 'sieg', 'lager', 'niederlage', 'lohn', 'warnung', 'text']), nameVon = u => txName(beiname(u));
+const MISSIONEN = txTief(MISSIONEN_DE, ['name', 'auftrag', 'gegner', 'neu', 'vor', 'sieg', 'lager', 'niederlage', 'lohn', 'warnung', 'sonderHinweis', 'text']), nameVon = u => txName(beiname(u));
 const mission = n => MISSIONEN.find(m => m.datei === n), NAMEN = MISSIONEN.map(m => m.datei);
 
 const $ = id => document.getElementById(id);
@@ -913,8 +914,16 @@ function erzaehle(...a) { blatt(...a); const t = $('blatt').querySelector('.term
 const neues = m => (m.neu ? `<h3>${tx('Neu')}</h3><ul>${m.neu.map(t => `<li>${t}</li>`).join('')}</ul>` : '');
 const auftrag = n => { const m = mission(n); return `<h2>${m.name}</h2><p>${tx`<b>Auftrag:</b> ${m.auftrag}`}</p>${m.warnung ? `<p class="ansage">${m.warnung}</p>` : ''}${neues(folgeVon(m, p?.kampagne)?.neu ? { neu: [folgeVon(m, p.kampagne).neu, ...(m.neu ?? [])] } : m)}`; };
 const nennenswert = u => rang(u) > 0 || Boolean(D.einheiten[u.typ].sonder);
-/** Wer eine Sondereinheit im Kader hat, erfährt vor jeder Mission, wo sie steht. */
-const sonderDabei = k => k.stand.kader.filter(u => D.einheiten[u.typ].sonder).map(u => `<p>${tx`<b>Deine Sondereinheit:</b> ${voll({ ...u, seite: 'A' })}. Sie steht zu Beginn neben deinem Hauptquartier. Übers Meer und auf Karten ohne Hauptquartier kommt sie nicht mit, dann bleibt sie in Reserve.`}</p>`).join('');
+/** Wer eine Sondereinheit im Kader hat, wählt vor der Mission, ob sie mitkommt. Kann sie dort nicht antreten, steht nur das da. */
+function sonderwahl(feld, kader, u, hinweis, setze) {
+  const name = v => voll({ ...v, seite: 'A' });
+  if (!u) { feld.innerHTML = kader.map(v => `<p>${tx`<b>Deine Sondereinheit:</b> ${name(v)}. In diese Mission kann sie nicht mitkommen, sie bleibt in Reserve.`}</p>`).join(''); return; }
+  let daheim = false; const b = knopf('', () => { daheim = !daheim; setze(daheim); zeig(); }), zeig = () => {
+    b.innerHTML = `<b>${daheim ? '☐' : '☑'} ${tx`Sondereinheit mitnehmen: ${name(u)}`}</b><span>${daheim ? tx('Sie bleibt zu Hause und behält Rang und Erfahrung. In dieser Mission kann sie nicht verloren gehen.') : tx('Sie steht zu Beginn neben deinem Hauptquartier. Fällt sie, ist sie für immer weg.')}</span>`;
+    b.setAttribute('aria-pressed', !daheim);
+  }; zeig(); b.className = 'nebelwahl'; feld.append(b);
+  if (hinweis) { const h = document.createElement('p'); h.className = 'ansage'; h.innerHTML = hinweis; feld.append(h); }
+}
 const mannschaft = (titel, L) => (L.length ? `<h3>${titel}</h3><ul>${L.map(u => `<li><b>${voll({ ...u, seite: 'A' })}</b>, ${RAENGE[rang(u)]}, ${abschuesse(u)}${technikVon(u).map(k => `, ${k.name}`).join('')}</li>`).join('')}</ul>` : '');
 const tafel = (L, titel = tx('Gedenktafel')) => { const N = L.filter(g => rang(g) >= VETERAN); return N.length ? `<h3>${titel}</h3><ul>${N.map(g => `<li>${tx`✝ <b>${voll(g)}</b>, ${mission(g.mission)?.name ?? ''}, Runde ${g.runde}`}</li>`).join('')}</ul>` : ''; };
 /** Startseite der Kampagne: die Weltkarte. frisch ist das eben eroberte Gebiet. */
@@ -1020,11 +1029,15 @@ function besprechung(k, name) {
   const m = mission(name), scheu = m.scheu && (k.stand.funde?.length ?? 0) < FUNDE;
   if (einmal(scheu ? m.scheu.film : m.film, () => besprechung(k, name))) return;
   const folge = folgeVon(m, k), vor = [...(folge ? [folge.vor] : []), ...m.vor, ...(scheu ? [m.scheu.text] : [])];
-  erzaehle(`<h2>${m.name}</h2>${absaetze(vor)}<p>${tx`<b>Auftrag:</b> ${m.auftrag}`}</p>${m.warnung ? `<p class="ansage">${m.warnung}</p>` : ''}${sonderDabei(k)}${neues({ neu: folge?.neu || m.neu ? [...(folge?.neu ? [folge.neu] : []), ...(m.neu ?? [])] : null })}`, [knopf(tx('Los geht’s'), () => sicher(async () => {
-    const karte = nachSprengkopf(fuerStufe(await hole(`daten/missionen/${m.datei}.json`), k.stufe), k.sprengkopf), { zustand, reserve } = stelleAuf(k.stand, R.neuePartie(karte, m.datei), karte, D.technik, D);
+  const holeKarte = async () => nachSprengkopf(fuerStufe(await hole(`daten/missionen/${m.datei}.json`), k.stufe), k.sprengkopf), stelle = karte => stand => stelleAuf(stand, R.neuePartie(karte, m.datei), karte, D.technik, D);
+  let daheim = false; // Gilt nur für diesen Start: Jede Besprechung fragt neu
+  erzaehle(`<h2>${m.name}</h2>${absaetze(vor)}<p>${tx`<b>Auftrag:</b> ${m.auftrag}`}</p>${m.warnung ? `<p class="ansage">${m.warnung}</p>` : ''}<div id="sonderwahl"></div>${neues({ neu: folge?.neu || m.neu ? [...(folge?.neu ? [folge.neu] : []), ...(m.neu ?? [])] : null })}`, [knopf(tx('Los geht’s'), () => sicher(async () => {
+    const { zustand, reserve } = aufstellung(k.stand, stelle(await holeKarte()), D.einheiten, daheim);
     p = { bot: { seite: 'B', stufe: k.stufe, saat: Date.now() % 1000003 }, kampagne: { ...k, mission: name, reserve }, zustand, schritt: 'zug', zuege: [], angriffe: [], letzte: null };
     merke(k); wahl = ziel = fremd = null; sichere(); await buehne();
   }), { haupt: true }), knopf(tx('Zurück'), () => kampagne())]);
+  const feld = $('sonderwahl'), eigene = k.stand.kader.filter(u => D.einheiten[u.typ].sonder);
+  if (eigene.length) holeKarte().then(karte => sonderwahl(feld, eigene, waereDabei(k.stand, stelle(karte), D.einheiten), m.sonderHinweis, v => { daheim = v; })).catch(() => {}); // Fehlt die Karte, meldet das „Los geht’s“
 }
 /** Nach jeder Mission. Rechnet immer vom Stand bei Missionsbeginn aus, darf also mehrmals laufen. */
 function missionsende() {

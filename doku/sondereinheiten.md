@@ -30,6 +30,7 @@ Warum dieser Nebenkampf: Er spielt in einem Werk, in dem schwere Rohre gebohrt w
 
 - Er kommt mit dem Sieg in die Reserve, auch ohne Erfahrung (`nachMission` mit `D.einheiten`). Ein halbfertiger Bau kommt nicht mit.
 - In späteren Missionen steht er nicht auf der Karte. `stelleAuf` stellt ihn selbst auf: auf das nächste freie Feld, das vom eigenen HQ aus befahrbar ist (`platzFuer`), mit 100 LP, Rang, Namen und Forschung. Nie zwei auf einmal.
+- Vor der Mission steht in der Besprechung ein Schalter „Sondereinheit mitnehmen“, Vorgabe „kommt mit“ (`app/sonderwahl.js`). Bleibt sie zu Hause, wartet sie mit Rang und Erfahrung in der Reserve und kann nicht verloren gehen. Die Wahl steht nicht im Spielstand: Jede Besprechung fragt neu, auch nach einem Neustart. Kann sie in dieser Mission nicht antreten, steht dort nur, dass sie in Reserve bleibt.
 - Auf Seekarten, auf Karten ohne eigenes HQ und wenn kein Feld frei ist, bleibt er in Reserve und kommt in der nächsten passenden Mission wieder.
 - Ein Neustart beginnt vom Stand vor der Mission, der Landkreuzer ist dann wieder da. Erst ein Sieg ohne ihn macht den Verlust endgültig.
 - Wer den Nebenkampf auslässt, spielt jede Mission genau wie vorher (Test in `tests/sonder.test.js`).
@@ -65,5 +66,5 @@ Spätere Missionen, ohne und mit einem Landkreuzer ohne Erfahrung:
 | m10 | mittel | 28 | 44 |
 
 - Zum Selbstläufer wird keine. In `d1` siegt A mit ihm früher (Runde 15 statt 21), im Finale `m10` hilft er deutlich.
-- In `m9` schadet er dem Computer: Dort müssen sechs Maschinen in die Flutzone kommen, und er schießt sie vorher ab. Die Zeit lief 14-mal ab statt 2-mal. Wer ihn dort zurückhält, hat das Problem nicht.
+- In `m9` schadet er dem Computer: Dort müssen sechs Maschinen in die Flutzone kommen, und er schießt sie vorher ab. Die Zeit lief 14-mal ab statt 2-mal. Die Besprechung weist darauf hin (`sonderHinweis` in `app/missionen.js`), und man kann ihn zu Hause lassen.
 - Nicht gemessen: `p4` und `p5`, die Stufe Leicht in späteren Missionen, Schwer in `m9`, `d1` und `m10`, ein Landkreuzer mit hohem Rang.

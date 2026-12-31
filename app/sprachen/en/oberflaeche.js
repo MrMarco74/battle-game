@@ -384,8 +384,12 @@ export default {
   "Endet die Mission vorher, ist der Bau verloren. Nur eine fertige Einheit kommt mit.":
     "If the mission ends first, the construction is lost. Only a finished unit comes along.",
   "Gibt es auf der Probekarte „Kronwerk“ und in einem Nebenkampf der Kampagne.": "Found on the test map “Crownworks” and in one side battle of the campaign.",
-  "<b>Deine Sondereinheit:</b> {0}. Sie steht zu Beginn neben deinem Hauptquartier. Übers Meer und auf Karten ohne Hauptquartier kommt sie nicht mit, dann bleibt sie in Reserve.":
-    "<b>Your special unit:</b> {0}. It starts next to your headquarters. It cannot come along across the sea or on maps without a headquarters; then it stays in reserve.",
+  "<b>Deine Sondereinheit:</b> {0}. In diese Mission kann sie nicht mitkommen, sie bleibt in Reserve.":
+    "<b>Your special unit:</b> {0}. It cannot come along on this mission and stays in reserve.",
+  "Sondereinheit mitnehmen: {0}": "Take special unit along: {0}",
+  "Sie steht zu Beginn neben deinem Hauptquartier. Fällt sie, ist sie für immer weg.": "It starts next to your headquarters. If it falls, it is gone for good.",
+  "Sie bleibt zu Hause und behält Rang und Erfahrung. In dieser Mission kann sie nicht verloren gehen.":
+    "It stays at home and keeps its rank and experience. It cannot be lost in this mission.",
   "In dieser Kampagne gibt es sie nur einmal: Geht sie verloren, ist sie für immer weg, samt Erfahrung. Nur ein Neustart der Mission holt sie zurück":
     "There is only one in this campaign: if it is lost, it is gone for good, experience and all. Only restarting the mission brings it back",
   "<b>Für immer verloren:</b> {0}. Diese Sondereinheit gibt es in dieser Kampagne nicht mehr.":
