@@ -22,3 +22,15 @@ export const clipNachMission = m => (m.filmSieg ? null : m.clipSieg ?? null);
 /** Beim allerersten Mal läuft die lange Fassung <name>_lang, sofern es eine gibt, danach der kurze Clip. je sind alle je gezeigten Clips. */
 export const fassung = (name, { filme, je }) => (filme[`${name}_lang`] && !je.includes(`${name}_lang`) ? `${name}_lang` : name);
 export const mussSpielen = (name, { an, gesehen }) => an && !gesehen.includes(name);
+/** Freigespielte Videos aus allen Merklisten, ohne die Endung _lang. Das Intro ist immer dabei. */
+export const freigespielt = (...listen) => [...new Set(['intro', ...listen.flat().map(n => n.replace(/_lang$/, ''))])];
+/** Einträge für das Menü „Videos“: erst die Filme, dann die Clips. Die lange Fassung läuft, sobald sie einmal zu sehen war. gesamt zählt auch die noch verschlossenen. */
+export function videoliste({ filme, frei, je }) {
+  const alle = Object.keys(filme).filter(n => !n.endsWith('_lang')), namen = {}, L = [];
+  for (const kurz of [false, true]) for (const n of alle) {
+    if (Boolean(filme[n].kurz) !== kurz || !frei.includes(n)) continue;
+    const zahl = namen[filme[n].name] = (namen[filme[n].name] ?? 0) + 1; // Je nach Entscheidung gibt es einen Film in zwei Fassungen
+    L.push({ name: n, film: je.includes(`${n}_lang`) ? `${n}_lang` : n, titel: filme[n].name + (zahl > 1 ? ` (${zahl})` : '') });
+  }
+  return { videos: L, gesamt: alle.length };
+}

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { clipZu, clipNachMission, fassung, mussSpielen } from '../app/clips.js';
+import { clipZu, clipNachMission, fassung, freigespielt, mussSpielen, videoliste } from '../app/clips.js';
 import { FILME, FUNDTEXT, MISSIONEN } from '../app/missionen.js';
 const E = JSON.parse(readFileSync(new URL('../daten/einheiten.json', import.meta.url)));
 const vorher = {
@@ -75,4 +75,16 @@ test('Vor dem Archiv verrät nichts, wie lange der Krieg schon dauert', () => {
   const texte = [...vorher.flatMap(m => [m.name, m.auftrag, m.lohn, m.niederlage, ...(m.neu ?? []), ...m.vor, ...(m.datei === 'm5' ? [] : [...m.sieg, FUNDTEXT[m.datei]])]), ...filme.flatMap(n => FILME[n].text.map(([, z]) => z))].filter(Boolean);
   assert.ok(texte.length > 100);
   for (const t of texte) assert.doesNotMatch(t, /jahrhundert|jahrtausend|(\d|hundert|tausend)e? jahre/i);
+});
+
+test('Videos: nur Freigespieltes, ohne doppelte Fassungen, Filme vor Clips', () => {
+  assert.deepEqual(freigespielt(), ['intro']);
+  assert.deepEqual(freigespielt(['tal'], ['legende'], ['tal_lang', 'legende_lang']), ['intro', 'tal', 'legende']);
+  const zeige = (frei, je = []) => videoliste({ filme: FILME, frei, je });
+  assert.deepEqual(zeige(['intro']).videos, [{ name: 'intro', film: 'intro', titel: 'Intro' }]);
+  const { videos, gesamt } = zeige(freigespielt(['legende', 'tal', 'wurzel_wartet', 'wurzel'], ['tal_lang']), ['tal_lang']);
+  assert.deepEqual(videos.map(v => v.film), ['intro', 'tal_lang', 'wurzel', 'wurzel_wartet', 'legende']);
+  assert.deepEqual(videos.slice(2, 4).map(v => v.titel), ['Wurzelsprache', 'Wurzelsprache (2)']);
+  assert.equal(gesamt, Object.keys(FILME).filter(n => !n.endsWith('_lang')).length);
+  assert.equal(zeige(Object.keys(FILME)).videos.length, gesamt); // alles frei: keine Lücke
 });

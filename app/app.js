@@ -14,7 +14,7 @@ import { PLAETZE, mangel, kampagneGut, packe, entpacke } from './staende.js';
 import { belohne, erforschbar, spezialitaeten, FUNDE, neueKampagne, stelleAuf, nachMission, fuerStufe, nachSprengkopf, nachVerlust, forsche, spezialisiere } from '../regeln/kampagne.js';
 import { macheFernspiel } from './fernspiel.js';
 import { AKTE, STUECKE, MISSIONEN, FILME, FUNDTEXT, folgeVon } from './missionen.js';
-import { clipZu, clipNachMission, fassung, mussSpielen, WAFFENFILM } from './clips.js';
+import { clipZu, clipNachMission, fassung, mussSpielen, WAFFENFILM, freigespielt, videoliste } from './clips.js';
 import { WAFFEN, richtungZu } from './schlagwahl.js';
 import { hebeAn, erledigt, naechste, lage, bilanzVon, nachSieg, nachZuendung, SPRENGKOPF } from './fortschritt.js';
 import { ORTE, weltkarte, besitz } from './welt.js';
@@ -883,9 +883,9 @@ function kampagne(frisch = null) {
     knopf('Als Datei sichern', () => gibDatei(roh, 'Kampagne')), knopf('Neu beginnen', () => { try { localStorage.setItem(KAMPAGNE + '.defekt', roh); localStorage.removeItem(KAMPAGNE); } catch { return meldung('Nicht gespeichert', 'Der Browser hat keinen Platz mehr. Sichere den Stand zuerst als Datei.', () => kampagne()); } kampagne(); }), knopf('Zurück', start, { haupt: true })]);
   if (!k) {
     if (!navigator.connection?.saveData) bereite('intro'); // langer Film: lädt schon, während der Spieler die Stärke wählt
-    blatt(`<h2>Kampagne</h2><p>Fünf Akte, von der ersten Erkundung bis zur letzten Schlacht. Wer überlebt, sammelt Erfahrung und kommt in die nächste mit. Wer fällt, ist verloren.</p><p>Wie stark soll der Gegner sein?</p><div class="karten" id="wahlen"></div>`, [...(alleFilme || liste(JE).length ? [knopf('Filme ansehen', filmliste)] : []), knopf('Zurück', start, { haupt: true })]);
+    blatt(`<h2>Kampagne</h2><p>Fünf Akte, von der ersten Erkundung bis zur letzten Schlacht. Wer überlebt, sammelt Erfahrung und kommt in die nächste mit. Wer fällt, ist verloren.</p><p>Wie stark soll der Gegner sein?</p><div class="karten" id="wahlen"></div>`, [knopf('Videos', () => filmliste()), knopf('Zurück', start, { haupt: true })]);
     return auswahl('wahlen', [['Leicht', 'Für die Geschichte.', 'leicht'], ['Mittel', 'Verzeiht wenige Fehler.', 'mittel'], ['Schwer', 'Denkt voraus.', 'schwer']].map(([t, x, stufe]) => [t, x, () => {
-      const n = { erledigt: [], stufe, stand: neueKampagne('A'), bilanz: {} }; try { localStorage.removeItem(EINSATZ); } catch { /* dann gibt es auch keinen */ } merke(n); speichereGesehen([]); film('intro', () => kampagne());
+      const n = { erledigt: [], stufe, stand: neueKampagne('A'), bilanz: {} }; try { localStorage.removeItem(EINSATZ); } catch { /* dann gibt es auch keinen */ } merke(n); speichereListe(FREI, freigespielt(liste(FREI), gesehen())); speichereGesehen([]); film('intro', () => kampagne());
     }]));
   }
   const e = leseStand(EINSATZ)?.partie, laeuft = e?.kampagne && !erledigt(k, e.kampagne.mission) && (e.schritt !== 'ende' || e.zustand.sieger === 'A' || (unumkehrbar(e) && !k.sprengkopf)) ? e : null, n = naechste(k, MISSIONEN);
@@ -895,7 +895,7 @@ function kampagne(frisch = null) {
     ...(n ? [] : [knopf('Abspann ansehen', () => abspann(k.stand), { haupt: true })]),
     ...(leute.length || k.stand.technik?.length || k.stand.funde?.length ? [knopf('Truppe und Forschung', seite(`<h2>Truppe und Forschung</h2>${mannschaft('Deine Veteranen', leute)}${k.stand.technik?.length ? `<h3>Erforscht</h3><ul>${k.stand.technik.map(n => `<li><b>${D.technik[n].name}</b>: ${D.technik[n].text}</li>`).join('')}</ul>` : ''}${fundliste(k.stand)}`))] : []),
     ...(tafel(k.stand.tafel) ? [knopf('Gedenktafel', seite(tafel(k.stand.tafel)))] : []),
-    alleFilme || gesehen().length || liste(JE).length ? knopf('Filme ansehen', filmliste) : knopf('Intro ansehen', () => film('intro', () => kampagne())),
+    knopf('Videos', () => filmliste()),
     knopf('Kampagne löschen', () => blatt('<h2>Ganze Kampagne löschen?</h2><p>Alle eroberten Gebiete, Veteranen und die Gedenktafel gehen verloren. Du fängst wieder bei der ersten Mission an.</p>', [knopf('Alles löschen', () => { localStorage.removeItem(KAMPAGNE); localStorage.removeItem(EINSATZ); kampagne(); }), knopf('Abbrechen', () => kampagne(), { haupt: true })])),
     knopf('Zurück', start),
   ]);
@@ -923,8 +923,15 @@ const liste = ort => { try { return JSON.parse(localStorage.getItem(ort) ?? '[]'
 const speichereListe = (ort, L) => { try { localStorage.setItem(ort, JSON.stringify(L)); } catch { /* dann läuft der Film eben noch einmal */ } };
 const gesehen = () => liste(GESEHEN), speichereGesehen = L => speichereListe(GESEHEN, L);
 const alleFilme = new URLSearchParams(location.search).has('filme'); // zum Prüfen: zeigt auch Filme, die noch nicht dran waren
-const filmliste = () => blatt('<h2>Filme</h2>', [...(alleFilme ? Object.keys(FILME) : [...new Set(['intro', ...gesehen(), ...liste(JE)])].filter((n, _, L) => !L.includes(`${n}_lang`)).sort((a, b) => Boolean(FILME[a].kurz) - Boolean(FILME[b].kurz))).map(n => knopf(FILME[n].name + (alleFilme && FILME[`${n}_lang`] ? ' (kurz)' : ''), () => film(n, filmliste))), knopf(kurzText(), () => { schalteKurz(); filmliste(); }), knopf('Zurück', () => kampagne(), { haupt: true })]);
+/** Menüpunkt „Videos“ im Startbildschirm und in der Kampagne: alles, was je zu sehen war. */
+function filmliste(zurueck = () => kampagne()) {
+  const { videos, gesamt } = alleFilme ? { videos: Object.keys(FILME).map(n => ({ film: n, titel: FILME[n].name + (FILME[`${n}_lang`] ? ' (kurz)' : '') })), gesamt: Object.keys(FILME).length } : videoliste({ filme: FILME, frei: freigespielt(liste(FREI), gesehen(), liste(IN_PARTIE), liste(JE)), je: liste(JE) });
+  const K = videos.map(v => knopf(v.titel, () => film(v.film, () => { if (zurueck === start) musik(true); filmliste(zurueck); }))), reihen = [];
+  for (let i = 0; i < K.length; i += 2) reihen.push(K[i + 1] ? paar(K[i], K[i + 1]) : K[i]);
+  blatt(`<h2>Videos</h2><p>${videos.length} von ${gesamt} freigespielt.${videos.length < gesamt ? ' Weitere kommen in der Kampagne und in Einzelpartien dazu.' : ''}</p>`, [...reihen, knopf(kurzText(), () => { schalteKurz(); filmliste(zurueck); }), knopf('Zurück', zurueck, { haupt: true })]);
+}
 // ---- Kurze Clips zu besonderen Momenten: je Kampagne oder Einzelpartie höchstens einmal von selbst ----
+const FREI = `${VORSATZ}.filme.frei`; // bleibt auch, wenn eine neue Kampagne GESEHEN leert
 const IN_PARTIE = `${VORSATZ}.filme.partie`, JE = `${VORSATZ}.filme.kurz`, KURZ = `${VORSATZ}.kurzfilme`; // JE merkt sich alle je gezeigten Clips, nur diese stehen in der Filmliste
 const kurzAn = () => { try { return (localStorage.getItem(KURZ) ?? (matchMedia('(prefers-reduced-motion:reduce)').matches ? 'aus' : 'an')) === 'an'; } catch { return true; } };
 const schalteKurz = () => { try { localStorage.setItem(KURZ, kurzAn() ? 'aus' : 'an'); } catch { /* ohne Speicher bleibt es, wie es ist */ } };
@@ -1081,7 +1088,7 @@ function start() {
     paar(knopf('Spielstände', () => staende(start)), knopf('Einheiten', () => lexikon(start))),
     paar(knopf('Hilfe', () => hilfe(start)), m),
     ...stilknopf(start, false),
-    knopf('App aktualisieren', aktualisiere),
+    paar(knopf('Videos', () => filmliste(start)), knopf('App aktualisieren', aktualisiere)),
   ]);
   const fuss = document.createElement('small'), oben = $('blatt').querySelector('h1'); fuss.id = 'fassung'; $('blatt').firstElementChild.append(fuss);
   const stand = () => { const e = $('fassung'); if (e) e.textContent = [VERSION, pwa.standText()].filter(Boolean).join(' · '); };
