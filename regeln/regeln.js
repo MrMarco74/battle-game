@@ -673,7 +673,7 @@ export function macheRegeln(D) {
     for (const u of z.einheiten) if (u.seite === zs) u.gefahren = lauf.bewegt.has(u.id);
 
     const erschuettert = []; // Orte, an denen eine Sondereinheit verloren ging
-    const moral = v => { if (T(v).sonder) { erschuettert.push({ seite: v.seite, x: v.x, y: v.y, typ: v.typ }); if (z.einmalig) { ((z.gesperrt ??= {})[v.seite] ??= []).push(v.typ); (z.verloren ??= []).push({ typ: v.typ, seite: v.seite }); } } };
+    const moral = v => { if (T(v).sonder) { erschuettert.push({ seite: v.seite, x: v.x, y: v.y, typ: v.typ }); if (z.einmalig && !v.freund) { ((z.gesperrt ??= {})[v.seite] ??= []).push(v.typ); (z.verloren ??= []).push({ typ: v.typ, seite: v.seite }); } } };
     /** Nimmt v aus der Partie, samt Mitfahrer, Wrack und Eintrag auf der Gedenktafel. */
     const faellt = v => {
       if (traegtKopf(z, v)) { Object.assign(z.sprengkopf, { traeger: null, x: v.x, y: v.y }); E.push({ art: 'abgesetzt', id: v.id, x: v.x, y: v.y, liegt: true }); } // Er bleibt liegen, hoch geht er davon nicht

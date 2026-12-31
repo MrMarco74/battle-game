@@ -52,7 +52,9 @@ export function nachSprengkopf(karte, ausgang) {
 /** technik (D.technik) sperrt, was noch nicht erforscht ist. karte.frei nennt, was eine Mission trotzdem erlaubt.
  *  Setzt die Erfahrensten auf vorhandene Einheiten gleicher Art. Wer keinen Platz findet, bleibt in Reserve. */
 export function stelleAuf(kampagne, zustand, karte = null, technik = {}) {
-  const z = JSON.parse(JSON.stringify(zustand)), reserve = [];
+  const z = JSON.parse(JSON.stringify(zustand)), reserve = [], weg = kampagne.verloren ?? [];
+  z.einmalig = true; // Eine Sondereinheit, die fällt, ist für den Rest der Kampagne weg
+  z.einheiten = z.einheiten.filter(u => u.seite !== kampagne.seite || u.freund || !weg.includes(u.typ));
   const frei = z.einheiten.filter(u => u.seite === kampagne.seite && !u.freund);
   z.technik[kampagne.seite] = [...(kampagne.technik ?? [])];
   for (const u of frei) u.kann = [...z.technik[kampagne.seite]];
@@ -65,12 +67,17 @@ export function stelleAuf(kampagne, zustand, karte = null, technik = {}) {
   }
   z.benannt[kampagne.seite] = kampagne.benannt;
   const zu = z.ausbau ? nochGesperrt(kampagne, technik).filter(n => !karte?.frei?.includes(n)) : [];
-  zu.push(...(kampagne.verloren ?? [])); // Verlorene Sondereinheiten kommen nicht wieder
+  zu.push(...weg); // Verlorene Sondereinheiten kommen nicht wieder
   if (zu.length) z.gesperrt = { ...z.gesperrt, [kampagne.seite]: [...new Set([...(z.gesperrt?.[kampagne.seite] ?? []), ...zu])] }; // Was die Karte sperrt, bleibt gesperrt
   z.material[kampagne.seite] += kampagne.vorrat ?? 0;
   if (karte?.misstrauen && (kampagne.funde ?? []).length < FUNDE) z.misstrauen = karte.misstrauen;
   return { zustand: z, reserve };
 }
+
+/** Verlorene Sondereinheiten dieser Seite, alte und neue. In den Stand kommen sie erst mit dem Ende der Mission, ein Neustart holt sie also zurück. */
+const verluste = (kampagne, L) => [...new Set([...(kampagne.verloren ?? []), ...L.filter(v => v.seite === kampagne.seite && !v.freund).map(v => v.typ)])];
+/** Wer verloren ist, verliert auch die Erfahrung, die in Reserve lag. */
+const ohneVerlorene = (kader, weg) => kader.filter(u => !weg.includes(u.typ));
 
 /** Nach einer gewonnenen Mission: Überlebende und Reserve kommen mit, Gefallene auf die Tafel. */
 export function nachMission(kampagne, zustand, reserve, mission) {
@@ -81,22 +88,24 @@ export function nachMission(kampagne, zustand, reserve, mission) {
     typ: u.typ, ep: u.ep, abschuesse: u.abschuesse, missionen: (u.missionen ?? 0) + 1,
     ...(rang(u) >= VETERAN ? { name: u.name } : {}), ...(eigen(u).length ? { kann: eigen(u) } : {}),
   }));
+  const weg = verluste(kampagne, zustand.verloren ?? []);
   return {
-    ...kampagne, kader: [...kader, ...reserve],
+    ...kampagne, kader: ohneVerlorene([...kader, ...reserve], weg),
     tafel: [...kampagne.tafel, ...zustand.gefallene.filter(g => g.seite === kampagne.seite).map(g => ({ ...g, mission }))],
     benannt: zustand.benannt[kampagne.seite], technik, forschung: (kampagne.forschung ?? 0) + labore,
-    ...(zustand.verloren || kampagne.verloren ? { verloren: [...new Set([...(kampagne.verloren ?? []), ...(zustand.verloren ?? []).filter(v => v.seite === kampagne.seite).map(v => v.typ)])] } : {}),
+    ...(weg.length ? { verloren: weg } : {}),
     funde: [...new Set([...(kampagne.funde ?? []), ...(zustand.fund?.gesichert ? [zustand.karte] : [])])],
   };
 }
 
 /** Der Sprengkopf hat im eigenen Lager gezündet: Alles auf der Karte ist verloren, nur die Reserve bleibt.
- *  Veteranen, die der Umkreis nicht mehr erfasst hat, stehen ebenfalls auf der Tafel. */
-export function nachVerlust(kampagne, zustand, reserve, mission) {
+ *  Veteranen, die der Umkreis nicht mehr erfasst hat, stehen ebenfalls auf der Tafel. einheiten (D.einheiten) sagt, was eine Sondereinheit ist. */
+export function nachVerlust(kampagne, zustand, reserve, mission, einheiten = {}) {
   if (zustand.grund !== 'lager') throw new Error('Im Lager hat nichts gezündet');
   const rest = zustand.einheiten.filter(u => u.seite === kampagne.seite && !u.freund && rang(u) >= VETERAN).map(u => ({ typ: u.typ, seite: u.seite, ep: u.ep, name: u.name, abschuesse: u.abschuesse ?? 0, runde: zustand.runde }));
+  const weg = verluste(kampagne, [...(zustand.verloren ?? []), ...zustand.einheiten.filter(u => einheiten[u.typ]?.sonder)]);
   return {
-    ...kampagne, kader: [...reserve],
+    ...kampagne, kader: ohneVerlorene(reserve, weg), ...(weg.length ? { verloren: weg } : {}),
     tafel: [...kampagne.tafel, ...[...zustand.gefallene.filter(g => g.seite === kampagne.seite), ...rest].map(g => ({ ...g, mission }))],
     benannt: zustand.benannt[kampagne.seite],
   };

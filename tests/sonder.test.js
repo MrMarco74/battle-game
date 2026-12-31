@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { macheRegeln, SONDERBAU } from '../regeln/regeln.js';
 import { macheBot } from '../regeln/bot.js';
-import { stelleAuf, nachMission, neueKampagne } from '../regeln/kampagne.js';
-import { mangel } from '../app/staende.js';
+import { stelleAuf, nachMission, nachVerlust, neueKampagne } from '../regeln/kampagne.js';
+import { mangel, kampagneGut } from '../app/staende.js';
 import { befehleOk } from '../app/fern.js';
 
 const lies = p => JSON.parse(readFileSync(new URL('../daten/' + p, import.meta.url)));
@@ -283,12 +283,37 @@ test('Fernpartie: Einwurzeln und Doppelschuss kommen durch die Formprüfung', ()
   for (const art of ['legen', 'sperren', 'raeumen']) assert.ok(befehleOk([{ art, id: 1, x: 2, y: 2 }], true, z, D.einheiten), art);
 });
 
-test('Kampagne vorbereitet: Eine verlorene Sondereinheit bleibt verloren, aber nur wenn die Karte das will', () => {
-  const einmalig = geh(kreuzerTod([], { mehr: { einmalig: true } }), [], [schuss(2, 1)]).zustand;
-  assert.ok(R.gesperrt(einmalig, 'A', 'landkreuzer')); einmalig.sieger = 'A';
-  const k = nachMission(neueKampagne('A'), einmalig, [], 'm1'); assert.deepEqual(k.verloren, ['landkreuzer']);
-  const { zustand } = stelleAuf(k, bereit()); assert.equal(R.sonderbau(zustand, zustand.gebaeude[0]).grund, 'gesperrt');
-  const frei = geh(kreuzerTod(), [], [schuss(2, 1)]).zustand; assert.ok(!R.gesperrt(frei, 'A', 'landkreuzer')); frei.sieger = 'A'; assert.ok(!('verloren' in nachMission(neueKampagne('A'), frei, [], 'm1')));
+test('Kampagne: Eine verlorene Sondereinheit bleibt verloren, samt Erfahrung in der Reserve', () => {
+  const auf = (k, z) => stelleAuf(k, z).zustand, grund = z => R.sonderbau(z, z.gebaeude[0]).grund, k0 = neueKampagne('A');
+  assert.equal(auf(k0, bereit()).einmalig, true); assert.notEqual(grund(auf(k0, bereit())), 'gesperrt');
+  const tot = geh(auf(k0, kreuzerTod()), [], [schuss(2, 1)]).zustand; assert.ok(R.gesperrt(tot, 'A', 'landkreuzer'), 'auch in der laufenden Mission'); assert.deepEqual(tot.verloren, [{ typ: 'landkreuzer', seite: 'A' }]);
+  tot.sieger = 'A'; const reserve = [{ typ: 'landkreuzer', ep: 700, abschuesse: 9, missionen: 2, name: 'Eiche' }, { typ: 'panzer', ep: 300, abschuesse: 3, missionen: 1, name: 'Birke' }];
+  const k = nachMission(k0, tot, reserve, 'm1'); assert.deepEqual(k.verloren, ['landkreuzer']); assert.ok(!k.kader.some(u => u.typ === 'landkreuzer')); assert.ok(k.kader.some(u => u.name === 'Birke'));
+  assert.equal(grund(auf(k, bereit())), 'gesperrt'); assert.ok(!auf(k, kreuzerTod()).einheiten.some(u => u.typ === 'landkreuzer'), 'auch keine, die auf der Karte steht');
+  const zwei = { ...auf(k, bereit()), sieger: 'A' }; assert.deepEqual(nachMission(k, zwei, [], 'm2').verloren, ['landkreuzer'], 'über mehrere Missionen');
+  assert.deepEqual(nachMission(k, { ...zwei, verloren: [{ typ: 'urbaum', seite: 'B' }, { typ: 'schreiter', seite: 'A' }] }, [], 'm2').verloren, ['landkreuzer', 'schreiter'], 'alte und neue Verluste, nur eigene');
+});
+
+test('Kampagne: Neustart der Mission und neue Kampagne holen die Sondereinheit zurück', () => {
+  const k0 = neueKampagne('A'), vorher = JSON.stringify(k0), erst = stelleAuf(k0, kreuzerTod()).zustand; geh(erst, [], [schuss(2, 1)]);
+  assert.equal(JSON.stringify(k0), vorher); assert.deepEqual(stelleAuf(k0, kreuzerTod()).zustand, erst); assert.ok(erst.einheiten.some(u => u.typ === 'landkreuzer'));
+  assert.ok(!('verloren' in neueKampagne('A')));
+  const gut = stand => kampagneGut({ erledigt: ['m1'], bilanz: {}, stufe: 'mittel', stand }, D, ['m1']); // Ältere Stände kennen das Feld nicht
+  assert.ok(gut(k0)); assert.ok(gut({ ...k0, verloren: ['landkreuzer'] })); assert.ok(!gut({ ...k0, verloren: ['gibtsnicht'] }));
+  const alt = kreuzerTod(); assert.ok(!('einmalig' in alt)); assert.ok(geh(alt, [], [schuss(2, 1)]).zustand);
+});
+
+test('Kampagne: Außerhalb zählt kein Verlust, und Verbündete zählen nie', () => {
+  const frei = geh(kreuzerTod(), [], [schuss(2, 1)]).zustand; assert.ok(!R.gesperrt(frei, 'A', 'landkreuzer')); assert.ok(!('verloren' in frei));
+  frei.sieger = 'A'; assert.ok(!('verloren' in nachMission(neueKampagne('A'), frei, [], 'm1')));
+  const z = stelleAuf(neueKampagne('A'), kreuzerTod()).zustand; z.einheiten.find(u => u.typ === 'landkreuzer').freund = true;
+  const n = geh(z, [], [schuss(2, 1)]).zustand; assert.ok(!n.einheiten.some(u => u.typ === 'landkreuzer')); assert.ok(!('verloren' in n)); assert.ok(!R.gesperrt(n, 'A', 'landkreuzer'));
+});
+
+test('Kampagne: Zündet der Sprengkopf im Lager, ist auch die Sondereinheit auf der Karte weg', () => {
+  const k0 = neueKampagne('A'), z = { ...stelleAuf(k0, kreuzerTod()).zustand, grund: 'lager', gefallene: [] }, reserve = [{ typ: 'landkreuzer', ep: 700, abschuesse: 9, missionen: 2, name: 'Eiche' }];
+  const k = nachVerlust(k0, z, reserve, 'x', D.einheiten); assert.deepEqual(k.verloren, ['landkreuzer']); assert.deepEqual(k.kader, []);
+  const ohne = nachVerlust(k0, { ...z, einheiten: z.einheiten.filter(u => u.typ !== 'landkreuzer') }, reserve, 'x', D.einheiten); assert.ok(!('verloren' in ohne)); assert.equal(ohne.kader.length, 1);
 });
 
 test('Zulage: gleicht ungleich starke Parteien mit Material je Runde aus, nur wo die Karte es vorsieht', () => {
