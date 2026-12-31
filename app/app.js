@@ -12,7 +12,7 @@ import { VERSION } from './version.js';
 import { VORSATZ } from './vorsatz.js';
 import * as pwa from './pwa.js';
 import { PLAETZE, mangel, kampagneGut, packe, entpacke } from './staende.js';
-import { belohne, erforschbar, spezialitaeten, FUNDE, neueKampagne, stelleAuf, trageNach, nachMission, fuerStufe, nachSprengkopf, nachVerlust, forsche, spezialisiere } from '../regeln/kampagne.js';
+import { fuerImmerGefallen, belohne, erforschbar, spezialitaeten, FUNDE, neueKampagne, stelleAuf, trageNach, nachMission, fuerStufe, nachSprengkopf, nachVerlust, forsche, spezialisiere } from '../regeln/kampagne.js';
 import { macheFernspiel } from './fernspiel.js';
 import { hinweisHtml, tageHtml, tagesstand } from './leisten.js';
 import { STUECKE, folgeVon, AKTE as AKTE_DE, MISSIONEN as MISSIONEN_DE, FILME as FILME_DE, FUNDTEXT as FUNDTEXT_DE } from './missionen.js';
@@ -538,7 +538,7 @@ const SONDERSATZ = {
   bau_fertig: e => tx`${SEITE[e.seite].zeichen} ${DT.einheiten[e.typ].name} ist fertig`,
   bau_verloren: e => tx`${SEITE[e.seite].zeichen} ${BAU[D.einheiten[e.typ].sonder]} verloren: Der halbfertige ${DT.einheiten[e.typ].name} und sein Material sind weg`,
   eingewurzelt: e => tx`${SEITE[e.seite].zeichen} Der Urbaum schlägt Wurzeln: ${e.felder.length} ${e.felder.length === 1 ? tx('Feld wird') : tx('Felder werden')} Wald`,
-  moralschock: e => tx`${SEITE[e.seite].zeichen} ${DT.einheiten[e.typ].name} gefallen, Moralschock: ${e.ids.length ? tx`${e.ids.length} ${e.ids.length === 1 ? tx('Einheit greift') : tx('Einheiten greifen')} eine Runde lang schwächer an` : tx('niemand stand nah genug')}${p.zustand.einmalig && e.seite === 'A' ? tx('. Für diese Kampagne ist er verloren') : ''}`,
+  moralschock: e => tx`${SEITE[e.seite].zeichen} ${DT.einheiten[e.typ].name} gefallen, Moralschock: ${e.ids.length ? tx`${e.ids.length} ${e.ids.length === 1 ? tx('Einheit greift') : tx('Einheiten greifen')} eine Runde lang schwächer an` : tx('niemand stand nah genug')}${fuerImmerGefallen(p.zustand, e) ? tx('. Für diese Kampagne ist er verloren') : ''}`,
 };
 function bericht() {
   const { vorher, ereignisse } = letzter(), s = p.schritt === 'weitergabe' ? amZug() : R.ziehende(p.zustand), geld = p.zustand.gebaeude.some(g => g.art === 'fabrik') ? ` ${tx`Du hast ${p.zustand.material[s]} Material.`}` : '', n = id => { const u = R.einheit(vorher, id); return u ? `${SEITE[u.seite].zeichen} ${voll(u)}` : tx('Ein ungesehener Gegner'); }, L = [];

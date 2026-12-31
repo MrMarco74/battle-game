@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { macheRegeln, SONDERBAU } from '../regeln/regeln.js';
 import { macheBot } from '../regeln/bot.js';
-import { stelleAuf, nachMission, nachVerlust, neueKampagne } from '../regeln/kampagne.js';
+import { fuerImmerGefallen, stelleAuf, nachMission, nachVerlust, neueKampagne } from '../regeln/kampagne.js';
 import { mangel, kampagneGut } from '../app/staende.js';
 import { befehleOk } from '../app/fern.js';
 import { MISSIONEN } from '../app/missionen.js';
@@ -157,6 +157,15 @@ test('Moralschock: im Nebel erfährt der Gegner nur, wen er sieht', () => {
   const weit = stand([['schreiter', 'B', 4, 4, { lp: 1 }], ['roboter', 'B', 6, 4], ['raketen', 'A', 1, 4]], { nebel: true, phase: 2, gelaende: EBENE.map((_, y) => (y === 4 ? 'EEEEEEWEE' : 'EEEEEEEEE')) });
   hole(weit, 1).blitz = true; const s = geh(weit, [], [schuss(3, 1)]), v = R.wahrnehmung(weit, s.zustand, s.ereignisse, 'A');
   assert.deepEqual(E(s, 'moralschock')[0].ids, [2]); assert.deepEqual((v.ereignisse ?? v).find(e => e.art === 'moralschock').ids, []);
+});
+
+test('Kampfbericht: Nur die eigene Sondereinheit ist für die Kampagne verloren, nicht die eines Verbündeten', () => {
+  const faellt = (einmalig, freund) => { const z = kreuzerTod(); if (einmalig) z.einmalig = true; if (freund) hole(z, 1).freund = true; const r = geh(z, [], [schuss(2, 1)]); return [r.zustand, E(r, 'moralschock')[0], z, r.ereignisse]; };
+  const [z, e, vor, alle] = faellt(true, true); assert.equal(e.freund, true); assert.deepEqual(e.ids, [3]); assert.equal(fuerImmerGefallen(z, e), false); assert.equal(z.verloren, undefined);
+  const w = R.wahrnehmung(vor, z, alle, 'A'); assert.equal((w.ereignisse ?? w).find(q => q.art === 'moralschock').freund, true, 'auch im Nebel');
+  const [y, d] = faellt(true, false); assert.ok(!('freund' in d)); assert.equal(fuerImmerGefallen(y, d), true); assert.deepEqual(y.verloren, [{ typ: 'landkreuzer', seite: 'A' }]);
+  assert.equal(fuerImmerGefallen(...faellt(false, false).slice(0, 2)), false, 'außerhalb der Kampagne nie'); assert.equal(fuerImmerGefallen(y, { ...d, seite: 'B' }), false, 'die des Gegners nicht');
+  assert.match(readFileSync(new URL('../app/app.js', import.meta.url), 'utf8'), /fuerImmerGefallen\(p\.zustand, e\) \? tx\('\. Für diese Kampagne ist er verloren'\)/);
 });
 
 // ---- Landkreuzer ----

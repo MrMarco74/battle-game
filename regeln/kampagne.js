@@ -95,6 +95,9 @@ export function stelleAuf(kampagne, zustand, karte = null, technik = {}, daten =
   return { zustand: z, reserve };
 }
 
+/** Ist mit diesem Moralschock eine eigene Sondereinheit für die ganze Kampagne weg? Die eines Verbündeten zählt nicht. */
+export const fuerImmerGefallen = (zustand, e, seite = 'A') => Boolean(zustand.einmalig) && e.seite === seite && !e.freund;
+
 /** Verlorene Sondereinheiten dieser Seite, alte und neue. In den Stand kommen sie erst mit dem Ende der Mission, ein Neustart holt sie also zurück. */
 const verluste = (kampagne, L) => [...new Set([...(kampagne.verloren ?? []), ...L.filter(v => v.seite === kampagne.seite && !v.freund).map(v => v.typ)])];
 /** Wer verloren ist, verliert auch die Erfahrung, die in Reserve lag. */
