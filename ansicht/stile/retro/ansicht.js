@@ -33,6 +33,8 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v
 const KETTE = new Set(['panzer', 'raketen', 'flak', 'haubitze', 'depot', 'gelaende', 'berger', 'landkreuzer']), ROTOR = new Set(['hubschrauber', 'drohne', 'samen']), PENDEL = [1, 0, 2, 0], KETTENTEIL = new Set([...NR.stahl.slice(0, 4), SCHWARZ]);
 let tafel = null, gangTafel = null; const holeTafel = () => (tafel ??= ladeTafel('tafel').catch(e => { tafel = null; throw e; }));
 
+/** Anfangsstufe auf dem Handy: die kleinste ganze, bei der ein Feld mindestens 30 CSS-Punkte breit ist. Darunter trifft der Finger daneben. */
+export const handystufe = dpr => Math.max(1, Math.ceil(30 * dpr / B));
 export function macheAnsicht(canvas, zustand, { getaucht = () => false, schlagfelder = () => [], ziehende = z => (z.phase === 1 ? 'A' : 'B'), ton = () => {}, titel = u => u.typ, gelaende = {}, raender = () => ({ oben: 0, unten: 0 }) }) {
   const W = zustand.breite, H = zustand.hoehe, [KW, KH] = kante(W, H), eltern = canvas.parentElement, gruen = !!(zustand.gruen ?? (zustand.partei && Object.values(zustand.partei).includes('P')));
   const einheiten = new Map(); let T = null, stand = zustand, nebelBild = null, gruppen = [], linien = [], boden = null, bodenArt = '';
@@ -132,7 +134,7 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, schlagfe
   // ---- Blick: Ausschnitt und ganzzahlige Vergrößerung ----
   let dpr = 1, z = 2, vx = KW / 2, vy = KH / 2, ziel = null, breit = 0, hoch = 0, frei = { l: 0, o: 0, r: 0, u: 0 }, folgt = true;
   const F = new Flaeche(1, 1); let bild = null, bits = null; const g = canvas.getContext('2d', { alpha: false });
-  const gut = () => Math.max(1, dpr >= 2 ? Math.round(dpr * 1.34) : breit >= 1500 ? 3 : 2), passt = () => Math.max(1, Math.floor(Math.min((breit - frei.l - frei.r) * dpr / ((W + .7) * B), (hoch - frei.o - frei.u) * dpr / (H * RH + 24)))), kleinst = () => Math.max(1, Math.min(passt(), gut() - 1)), groesst = () => gut() * 2 + 1;
+  const handy = () => dpr >= 1.5 && Math.min(breit, hoch) <= 600, gut = () => (handy() ? handystufe(dpr) + 1 : Math.max(1, dpr >= 2 ? Math.round(dpr * 1.34) : breit >= 1500 ? 3 : 2)), passt = () => Math.max(1, Math.floor(Math.min((breit - frei.l - frei.r) * dpr / ((W + .7) * B), (hoch - frei.o - frei.u) * dpr / (H * RH + 24)))), kleinst = () => Math.max(1, Math.min(passt(), gut() - 1)), groesst = () => gut() * 2 + 1;
   const raenderNeu = () => { const r = raender(); frei = { l: 0, r: 0, o: Math.max(0, r.oben - rahmenOben()), u: pult.breit() ? 0 : r.unten }; };
   const rahmenOben = () => (pult.breit() ? eltern.getBoundingClientRect().top : 0);
   /** Hält den Ausschnitt auf der Karte; ist sie kleiner als das Fenster, steht sie in der Mitte. */
@@ -150,7 +152,7 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, schlagfe
   }
   const groesse = () => { const b = eltern.getBoundingClientRect(); breit = b.width || 1; hoch = b.height || 1; dpr = devicePixelRatio || 1; raenderNeu(); z = cl(z, 1, groesst()); masse(); halteDrin(); };
   const uebersicht = () => {
-    raenderNeu(); z = cl(Math.max(passt(), dpr >= 2 ? Math.round(dpr) : 2), 1, groesst()); masse(); folgt = true;
+    raenderNeu(); z = cl(Math.max(passt(), handy() ? handystufe(dpr) : dpr >= 2 ? Math.round(dpr) : 2), 1, groesst()); masse(); folgt = true;
     mitteEigene(); bildAlt = true;
   };
   /** Passt nicht alles ins Bild, zählt die Gegend der eigenen Einheiten */

@@ -13,6 +13,7 @@ import * as pwa from './pwa.js';
 import { PLAETZE, mangel, kampagneGut, packe, entpacke } from './staende.js';
 import { belohne, erforschbar, spezialitaeten, FUNDE, neueKampagne, stelleAuf, trageNach, nachMission, fuerStufe, nachSprengkopf, nachVerlust, forsche, spezialisiere } from '../regeln/kampagne.js';
 import { macheFernspiel } from './fernspiel.js';
+import { hinweisHtml, tageHtml, tagesstand } from './leisten.js';
 import { AKTE, STUECKE, MISSIONEN, FILME, FUNDTEXT, folgeVon } from './missionen.js';
 import { clipZu, clipNachMission, fassung, mussSpielen, waffenfilm, kenntKern, freigespielt, videoliste } from './clips.js';
 import { WAFFEN, richtungZu } from './schlagwahl.js';
@@ -97,7 +98,7 @@ async function planer() {
 }
 
 // ---- Kleine Helfer für die Oberfläche ----
-const knopf = (text, tu, { haupt = false, aus = false } = {}) => { const b = document.createElement('button'); b.textContent = text; b.disabled = aus; if (haupt) b.className = 'haupt'; b.onclick = () => { ton('tipp'); tu(); }; return b; };
+const knopf = (text, tu, { haupt = false, aus = false, kurz = null } = {}) => { const b = document.createElement('button'); if (kurz) { b.innerHTML = `<span class="lang">${text}</span><span class="kurz">${kurz}</span>`; b.setAttribute('aria-label', text); } else b.textContent = text; b.disabled = aus; if (haupt) b.className = 'haupt'; b.onclick = () => { ton('tipp'); tu(); }; return b; };
 function blatt(html, knoepfe, { durch = false, seite = null } = {}) {
   const d = document.createElement('div'); d.innerHTML = html; d.append(...knoepfe);
   $('blatt').className = 'offen' + (durch ? ' durch' : ''); $('blatt').style.setProperty('--seite', seite ? `var(--${seite})` : 'var(--akzent)'); $('blatt').replaceChildren(d); $('blatt').scrollTop = 0; $('schritte').hidden = true;
@@ -250,10 +251,14 @@ const wenige = L => { const N = [...L].sort((a, b) => rang(b) - rang(a)), n = N.
 const kopfwarnung = z => { const L = gefaehrdet(z), q = laeuftZuender(z); return L.length ? `<br><b class="warnung">⚠ ${L.length === 1 ? 'Im Umkreis der Zündung steht' : 'Im Umkreis der Zündung stehen'} ${wenige(L)}. ${zuege(q.rest).replace(/^./, c => c.toUpperCase())}.</b>` : ''; };
 
 function kopf(z, text, seite) {
-  $('kopf').hidden = false; $('runde').textContent = `${laeuftZuender(z) ? `Zünder ${z.sprengkopf.rest} · ` : ''}Runde ${z.runde}${z.ziel ? `/${z.ziel.runde}` : ''}${z.beginn === 'wechsel' ? ` · ${SEITE[R.erste(z)].zeichen} beginnt` : ''}${z.ziel?.anzahl ? ` · ${z.ziel.art === 'flut' ? 'Flut' : '★'} ${R.amZiel(z)}/${z.ziel.anzahl}` : ''}${z.ziel?.retten ? ` · ${R.schiffsziel(z) ? '⚓' : '♥'} ${R.gerettet(z)}/${z.ziel.retten}` : ''}${p.zustand.wellen?.some(w => w.linie) ? ` · Türme ${R.linie(p.zustand)}` : ''}`;
-  const t = (z.runde - 1) % 6; $('tage').innerHTML = [0, 1, 2, 3, 4, 5].map(i => { const s = i < 4 ? '☀︎' : '☾'; return i === t ? `<b>${s}</b>` : s; }).join('');
-  $('material').textContent = z.gebaeude.some(g => g.art === 'fabrik') && seite ? `${p.schritt === 'zug' && !spielt ? plan().frei : z.material[seite]} M` : '';
-  $('lage').textContent = text; $('kopf').style.setProperty('--seite', seite ? `var(--${seite})` : 'var(--akzent)');
+  const zuender = laeuftZuender(z) ? `Zünder ${z.sprengkopf.rest} · ` : '', beginnt = z.beginn === 'wechsel' ? SEITE[R.erste(z)] : null;
+  const ziele = [z.ziel?.anzahl && `${z.ziel.art === 'flut' ? 'Flut' : '★'} ${R.amZiel(z)}/${z.ziel.anzahl}`, z.ziel?.retten && `${R.schiffsziel(z) ? '⚓' : '♥'} ${R.gerettet(z)}/${z.ziel.retten}`, p.zustand.wellen?.some(w => w.linie) && `Türme ${R.linie(p.zustand)}`].filter(Boolean), runde = `${z.runde}${z.ziel ? `/${z.ziel.runde}` : ''}`;
+  const dazu = ziele.map(t => ` · ${t}`).join(''), material = z.gebaeude.some(g => g.art === 'fabrik') && seite ? (p.schritt === 'zug' && !spielt ? plan().frei : z.material[seite]) : null;
+  $('kopf').hidden = false; $('kopf').classList.remove('auf'); $('kopf').style.setProperty('--seite', seite ? `var(--${seite})` : 'var(--akzent)');
+  $('runde').innerHTML = `<span class="lang">${zuender}Runde ${runde}${beginnt ? ` · ${beginnt.zeichen} beginnt` : ''}${dazu}</span><span class="kurz">${seite ? `<i>${SEITE[seite].zeichen}</i> ` : ''}${zuender}${zuender || dazu ? 'R' : 'Runde'} ${runde}${dazu}</span>`;
+  $('tage').innerHTML = tageHtml(z.runde); $('material').textContent = material === null ? '' : `${material} M`; $('lage').textContent = text;
+  const zeilen = [text, `${zuender}Runde ${z.runde}${z.ziel ? ` von ${z.ziel.runde}` : ''} · ${tagesstand(z.runde)}`, beginnt && `Diese Runde beginnt: ${beginnt.zeichen} ${beginnt.name}`, ziele.length && `Ziel: ${ziele.join(' · ')}`, material !== null && `Material: ${material}`].filter(Boolean);
+  $('genau').replaceChildren(...[...zeilen, ''].map((t, i) => { const d = document.createElement('div'); d.textContent = t; if (i === zeilen.length) d.id = 'tempo'; return d; }));
 }
 /** Leiste mit den Schritten des Spielers, der das Gerät gerade hält. Wer die Runde beginnt, bewegt zuerst. */
 function schritte(z, jetzt) {
@@ -265,7 +270,17 @@ function schritte(z, jetzt) {
   const i = L.findIndex(a => a[0] === jetzt); $('schritte').hidden = false;
   $('schritte').innerHTML = [...L, ['weiter', 'Weitergeben']].map(([, t], j) => `<span class="${j === i ? 'jetzt' : j < i ? 'fertig' : ''}">${j + 1} ${t}</span>`).join('');
 }
-const fuss = (html, knoepfe, u = null, klein = []) => { $('fuss').hidden = false; $('info').innerHTML = html; for (const b of klein) { b.className = 'klein'; $('info').prepend(b); } if (u) { const b = knopf('Details', () => details(u.typ, { u })); b.className = 'klein'; $('info').prepend(b); } $('knoepfe').replaceChildren(...knoepfe); };
+/** Text der Fußleiste, die Knöpfe daneben bleiben stehen */
+function hinweis(html) {
+  const auf = $('info').querySelector('.kurz') && $('fuss').classList.contains('auf'); for (const e of $('info').querySelectorAll(':scope>.kurz,:scope>.text')) e.remove();
+  $('info').insertAdjacentHTML('beforeend', hinweisHtml(html)); const k = $('info').querySelector('.kurz');
+  $('fuss').classList.toggle('mehr', auf || [k, ...k.children].some(e => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1)); // misst nur, wo .kurz zu sehen ist
+}
+const fuss = (html, knoepfe, u = null, klein = []) => {
+  if (u) klein = [...klein, knopf('Details', () => details(u.typ, { u }))];
+  $('fuss').hidden = false; $('fuss').className = `${u ? 'gewaehlt' : ''}${knoepfe.length === 1 ? ' eins' : ''}`; $('info').replaceChildren(...klein.reverse()); for (const b of klein) b.className = 'klein';
+  $('knoepfe').replaceChildren(...knoepfe); hinweis(html);
+};
 
 // ---- Planen ----
 function zeichne() {
@@ -297,7 +312,7 @@ function zeichne() {
   if (zugPhase) for (const b of q.bau) gruppenBau.push(b);
   const u = wahl && R.einheit(z, wahl), f = fremd && R.einheit(z, fremd), gruppen = [{ felder: gruppenBau, farbe: GOLD, staerke: .75 }], linien = [];
   const zurueck = knopf('Zurück', nimmZurueck, { aus: !wahl && !fremd && !(zugPhase ? p.zuege.length : p.angriffe.length) });
-  const ende = knopf(zugPhase ? 'Zug beenden' : 'Angriff beenden', beende, { haupt: !u });
+  const ende = knopf(zugPhase ? 'Zug beenden' : 'Angriff beenden', beende, { haupt: !u, kurz: 'Beenden' });
   for (const a of zugPhase ? [] : p.freunde?.angriffe ?? []) if (a.ziel !== null) { const v = R.einheit(z, a.id), w = R.einheit(z, a.ziel); linien.push({ punkte: [[v.x, v.y], [w.x, w.y]], farbe: '#5fd0a8', hoch: .9 }); }
   if (!zugPhase) for (const a of p.angriffe) if (a.ziel !== null) { const v = R.einheit(z, a.id), w = R.einheit(z, a.ziel); linien.push({ punkte: [[v.x, v.y], [w.x, w.y]], farbe: a.id === wahl ? ROT : '#c98a50', hoch: .9 }); }
 
@@ -346,12 +361,12 @@ function zeichne() {
       const hinweis = doppel ? doppel : e ? `${neu ? 'Ziel' : 'Befehl'}: ${typ(R.einheit(z, e.id)).name}, −${e.schaden} LP, wenn das Ziel stehen bleibt` : still ? 'Hält das Feuer.' : R.lauert(u, z) ? `Lauert: schießt mit halber Kraft auf Gegner, die in Reichweite kommen.${R.getaucht(z, u) ? ' Ein Schuss verrät dein Boot, „Feuer einstellen“ hält es verborgen.' : ''}${L.length ? (mehr ? ' Oder zwei Ziele antippen.' : ' Oder Ziel antippen.') : ''}` : L.length ? 'Ziel antippen.' : 'Kein Ziel in Reichweite.';
       const k = [zurueck];
       if (neu) k.push(knopf('Bestätigen', bestaetige, { haupt: true }));
-      else { if (R.lauert(u, z)) k.push(knopf(still ? 'Lauern' : 'Feuer einstellen', () => { setzeAngriff(u.id, still ? undefined : null); })); k.push(ende); }
+      else { if (R.lauert(u, z)) k.push(knopf(still ? 'Lauern' : 'Feuer einstellen', () => { setzeAngriff(u.id, still ? undefined : null); }, still ? {} : { kurz: 'Nicht feuern' })); k.push(ende); }
       fuss(`${einheitText(u)}<br>${hinweis}`, k, u);
     }
   } else {
     const L = ohneBefehl(z, q); gruppen.push({ felder: L, farbe: HELL, staerke: .35 });
-    const k = [zurueck, ...(L.length ? [knopf('Nächste Einheit', () => { wahl = L[0].id; ansicht.blicke(L[0].x, L[0].y); zeichne(); }, { haupt: true })] : []), knopf(p.fern ? 'Fertig, Plan abschicken' : zugPhase && !p.bot ? 'Fertig, weitergeben' : 'Fertig, Kampf zeigen', beende, { haupt: !L.length })];
+    const k = [zurueck, ...(L.length ? [knopf('Nächste Einheit', () => { wahl = L[0].id; ansicht.blicke(L[0].x, L[0].y); zeichne(); }, { haupt: true, kurz: 'Nächste' })] : []), knopf(p.fern ? 'Fertig, Plan abschicken' : zugPhase && !p.bot ? 'Fertig, weitergeben' : 'Fertig, Kampf zeigen', beende, { haupt: !L.length, kurz: 'Fertig' })];
     // Fabriken, die noch bauen können: hineinspringen statt suchen
     const frei = zugPhase ? z.gebaeude.filter(g => eigeneFabrik(z, g.x, g.y) && !q.bau.some(b => b.x === g.x && b.y === g.y) && !g.bau && q.frei >= Math.min(...R.baubar(s, z, g.art).map(t => D.einheiten[t].kosten))) : [];
     const reif = g => { const b = R.sonderbau(z, g); return Number(Boolean(b && !b.grund && D.einheiten[b.typ].kosten <= q.frei)); }; frei.sort((a, b) => reif(b) - reif(a)); // bereites Sondergebäude zuerst
@@ -359,7 +374,7 @@ function zeichne() {
     const text = zugPhase
       ? L.length ? `<b>Bewege deine Einheiten</b><br>${L.length === 1 ? 'Eine leuchtet noch' : `${L.length} leuchten noch`}. Antippen, dann ein blaues Feld wählen.` : `<b>Alle Einheiten sind verplant</b><br>Tippe auf „Fertig“${p.bot ? ', dann läuft der Kampf ab' : ' und gib das Gerät weiter'}.`
       : L.length ? `<b>Wähle Ziele für deine Einheiten</b><br>${L.length === 1 ? 'Eine leuchtet und hat' : `${L.length} leuchten und haben`} Gegner in Reichweite. Die ${SEITE[R.ziehende(z)].name} könnten aber wegfahren.` : p.angriffe.length ? '<b>Alle Ziele sind gewählt</b><br>Tippe auf „Fertig“, dann läuft der Kampf ab.' : '<b>Noch kein Gegner in Reichweite</b><br>Du musst nichts tun: Deine Einheiten (◉) schießen von selbst, wenn einer nahe kommt.';
-    fuss(text + (durst.length ? `<br><b class="warnung">⚠ ${durst.map(v => typ(v).name).join(', ')}: Tank leer, muss diese Runde weg vom tiefen Meer.</b>` : '') + (zugPhase && q.bau.length ? `<br>Im Bau: ${q.bau.map(b => D.einheiten[b.typ].name).join(', ')}` : '') + (satBefehl() ? `<br>Satelliten: ${satName(satBefehl())}` : '') + bauwarnung(z, s) + (Q && !Q.gezuendet ? `${Q.rest !== null && !gefaehrdet(z).length ? `<br>${kopfText(z)}` : ''}${kopfwarnung(z)}` : ''), k, null, [...(Q && !Q.gezuendet ? [knopf('Sprengkopf', () => sprengkopfblatt(z))] : []), ...(bauen ? [knopf('Bauen', () => { ansicht.blicke(frei[0].x, frei[0].y); fabrikblatt(frei[0].x, frei[0].y); })] : []), ...(zugPhase && R.satellitAb(z, s) !== null ? [knopf(R.einsaetze(z) || satBefehl() ? 'Satelliten' : `Satelliten ab Runde ${R.satellitAb(z, s)}`, satellitenblatt)] : [])]);
+    fuss(text + (durst.length ? `<br><b class="warnung">⚠ ${durst.map(v => typ(v).name).join(', ')}: Tank leer, muss diese Runde weg vom tiefen Meer.</b>` : '') + (zugPhase && q.bau.length ? `<br>Im Bau: ${q.bau.map(b => D.einheiten[b.typ].name).join(', ')}` : '') + (satBefehl() ? `<br>Satelliten: ${satName(satBefehl())}` : '') + bauwarnung(z, s) + (Q && !Q.gezuendet ? `${Q.rest !== null && !gefaehrdet(z).length ? `<br>${kopfText(z)}` : ''}${kopfwarnung(z)}` : ''), k, null, [...(Q && !Q.gezuendet ? [knopf('Sprengkopf', () => sprengkopfblatt(z))] : []), ...(bauen ? [knopf('Bauen', () => { ansicht.blicke(frei[0].x, frei[0].y); fabrikblatt(frei[0].x, frei[0].y); })] : []), ...(zugPhase && R.satellitAb(z, s) !== null ? [knopf(R.einsaetze(z) || satBefehl() ? 'Satelliten' : `Satelliten ab Runde ${R.satellitAb(z, s)}`, satellitenblatt, { kurz: 'Satelliten' })] : [])]);
   }
   ansicht.markiere(gruppen, linien);
 }
@@ -394,13 +409,13 @@ function tippe(feld) {
   const zentrum = !u && R.gebaeudeAuf(z, x, y);
   if (zentrum?.art === 'zentrum') {
     wahl = ziel = fremd = null; ton('tipp'); zeichne(); if (zugPhase && zentrum.seite === s) return satellitenblatt();
-    $('info').innerHTML = `<b>Kontrollzentrum</b><br>${zentrum.seite === s ? 'Gehört dir. Die Satelliten steuerst du beim Bewegen.' : `${zentrum.seite ? `Gehört den ${SEITE[zentrum.seite].name}` : 'Gehört niemandem'}. Wer es einnimmt, steuert die alten Satelliten: aufklären, stören oder Kapseln abwerfen.`}`; return;
+    hinweis(`<b>Kontrollzentrum</b><br>${zentrum.seite === s ? 'Gehört dir. Die Satelliten steuerst du beim Bewegen.' : `${zentrum.seite ? `Gehört den ${SEITE[zentrum.seite].name}` : 'Gehört niemandem'}. Wer es einnimmt, steuert die alten Satelliten: aufklären, stören oder Kapseln abwerfen.`}`); return;
   }
-  const Q = z.sprengkopf; if (!u && Q && !Q.gezuendet && Q.x === x && Q.y === y) { wahl = ziel = fremd = null; umkreisAn = Q.rest === null && !umkreisAn; ton('tipp'); zeichne(); $('info').innerHTML = `<b>Sprengkopf</b><br>${kopfText(z)}${Q.rest === null ? ' Noch einmal antippen blendet den Umkreis der Zündung ein und aus.' : ''}${kopfwarnung(z)}`; return; }
-  if (zentrum?.art === 'festung') { wahl = ziel = fremd = null; ton('tipp'); zeichne(); $('info').innerHTML = `<b>Festung der Maschinen</b><br>Ihre Mauern halten allem stand, was wir haben, und niemand kann sie betreten. Der Sprengkopf muss höchstens ${R.SPRENGKOPF.radius} Felder davor liegen, wenn er zündet.`; return; }
-  if (zentrum?.art in SONDER) { wahl = ziel = fremd = null; ton('tipp'); zeichne(); $('info').innerHTML = `<b>${BAU[zentrum.art]}</b><br>${sonderText(z, zentrum)}`; return; }
+  const Q = z.sprengkopf; if (!u && Q && !Q.gezuendet && Q.x === x && Q.y === y) { wahl = ziel = fremd = null; umkreisAn = Q.rest === null && !umkreisAn; ton('tipp'); zeichne(); hinweis(`<b>Sprengkopf</b><br>${kopfText(z)}${Q.rest === null ? ' Noch einmal antippen blendet den Umkreis der Zündung ein und aus.' : ''}${kopfwarnung(z)}`); return; }
+  if (zentrum?.art === 'festung') { wahl = ziel = fremd = null; ton('tipp'); zeichne(); hinweis(`<b>Festung der Maschinen</b><br>Ihre Mauern halten allem stand, was wir haben, und niemand kann sie betreten. Der Sprengkopf muss höchstens ${R.SPRENGKOPF.radius} Felder davor liegen, wenn er zündet.`); return; }
+  if (zentrum?.art in SONDER) { wahl = ziel = fremd = null; ton('tipp'); zeichne(); hinweis(`<b>${BAU[zentrum.art]}</b><br>${sonderText(z, zentrum)}`); return; }
   const spur = !u && blick() && p.zustand.spuren[blick()].find(q => q.x === x && q.y === y);
-  if (spur) { wahl = ziel = fremd = null; ton('tipp'); zeichne(); const her = p.zustand.runde - spur.runde; $('info').innerHTML = `<b>${D.einheiten[spur.typ].name}</b><br>Hier zuletzt gesehen${her ? `, vor ${her === 1 ? 'einer Runde' : her + ' Runden'}` : ', in dieser Runde'}. Wo die Einheit jetzt steht, weißt du nicht.`; return; }
+  if (spur) { wahl = ziel = fremd = null; ton('tipp'); zeichne(); const her = p.zustand.runde - spur.runde; hinweis(`<b>${D.einheiten[spur.typ].name}</b><br>Hier zuletzt gesehen${her ? `, vor ${her === 1 ? 'einer Runde' : her + ' Runden'}` : ', in dieser Runde'}. Wo die Einheit jetzt steht, weißt du nicht.`); return; }
   ziel = werk = null; wahl = u && meine(u) && u.id !== wahl ? u.id : null; fremd = u && !meine(u) && u.id !== fremd ? u.id : null;
   ton('tipp'); zeichne();
 }
@@ -570,8 +585,8 @@ async function wiederhole(live = false) {
     befoerdert: () => `${n(e.id)} steigt auf: ${RAENGE[e.rang]}`, eingenommen: () => 'Gebäude eingenommen', fund: () => `${n(e.id)} sichert einen Fund`, flut: () => 'Der Damm bricht!', einschlag: () => WAFFEN[e.waffe].ruf, entkommen: () => `${n(e.id)} entkommt`, gewachsen: () => `${n(e.id)} wächst mit der Sonne`, verstaerkung: () => `${SEITE[e.seite].name}: Verstärkung trifft ein`, uebergelaufen: () => `${n(e.id)} läuft über`, bemannt: () => (e.von ? `${n(e.von)} geht an Bord` : 'Ein Schiff ist bemannt'), getrieben: () => `Ein neuer Trieb: ${D.einheiten[e.typ].name}`, geborgen: () => `${n(e.id)} birgt ${e.wert} Material`, gebaut: () => `${D.einheiten[e.typ].name} gebaut`, eingestiegen: () => `${n(e.id)} steigt ein`, bau_blockiert: () => R.gebaeudeAuf(vorher, e.x, e.y)?.bau ? 'Die Sondereinheit wartet, bis das Feld frei ist' : `${R.gebaeudeAuf(vorher, e.x, e.y)?.art === 'hafen' ? 'Der Hafen' : 'Die Fabrik'} ist besetzt, es wird nichts gebaut`, ausgestiegen: () => `${n(e.id)} steigt aus`,
   })[e.art]?.();
   let blitz = null; await stelle(vorher); // nach einer Zündung steht sonst schon der Krater da
-  if (!ereignisse.length) { $('info').innerHTML = '<b>Zuschauen</b><br>In dieser Phase ist nichts passiert.'; await new Promise(r => setTimeout(r, 1200)); }
-  try { await ansicht.spiele(vorher, ereignisse, e => { if (e.art === 'zuendung') blitz = schirm(); $('info').innerHTML = `<b>${e.art === 'angriff' ? 'Kampf' : 'Zuschauen'}</b><br>${satz(e) ?? ''}`; }, async e => { const c = film(e); if (c) await clip(c, c === 'legende' ? `${n(e.id)}: Legende` : null); }); } catch (e) { console.error('Wiedergabe', e); } // Der Ausgang ist schon gespeichert, es geht weiter.
+  if (!ereignisse.length) { hinweis('<b>Zuschauen</b><br>In dieser Phase ist nichts passiert.'); await new Promise(r => setTimeout(r, 1200)); }
+  try { await ansicht.spiele(vorher, ereignisse, e => { if (e.art === 'zuendung') blitz = schirm(); hinweis(`<b>${e.art === 'angriff' ? 'Kampf' : 'Zuschauen'}</b><br>${satz(e) ?? ''}`); }, async e => { const c = film(e); if (c) await clip(c, c === 'legende' ? `${n(e.id)}: Legende` : null); }); } catch (e) { console.error('Wiedergabe', e); } // Der Ausgang ist schon gespeichert, es geht weiter.
   await stelle(p.zustand); if (blitz) { ansicht.nebel(null); ansicht.zeige(offen()); blitz(); }
   if (vorher.nebel || vorher.minen || vorher.meer) { ansicht.nebel(nebelbild(p.zustand, blick())); ansicht.zeige(offen()); }
   spielt = false;
@@ -1110,7 +1125,9 @@ const sicher = async f => { try { await f(); } catch (e) { fehler(e); } };
 
 document.addEventListener('gesturestart', e => e.preventDefault());
 $('menue').onclick = menue;
-setInterval(() => { if (ansicht) $('bps').textContent = `${ansicht.bps} B/s`; }, 1000);
+// Auf dem Handy sind die Leisten knapp, Antippen klappt sie auf (app/stil.css). Am Rechner ändert die Klasse nichts.
+for (const [ort, ziel] of [['kopf', 'kopf'], ['info', 'fuss']]) $(ort).addEventListener('click', e => { if (!e.target.closest('button')) $(ziel).classList.toggle('auf'); });
+setInterval(() => { if (ansicht) { $('bps').textContent = `${ansicht.bps} B/s`; if ($('tempo')) $('tempo').textContent = `${ansicht.bps} Bilder je Sekunde`; } }, 1000);
 sicher(async () => {
   const [einheiten, gelaende, technik] = await Promise.all(['einheiten', 'gelaende', 'technik'].map(n => hole(`daten/${n}.json`)));
   D = { einheiten, gelaende, technik }; R = macheRegeln(D);
