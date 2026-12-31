@@ -10,7 +10,8 @@ export function macheVitrine(canvas, typ, { rang = 0, farbe = '#5aa0f2' }) {
   canvas.style.imageRendering = 'pixelated'; canvas.style.touchAction = 'none';
   function male(ms) {
     if (tot) return; requestAnimationFrame(male); if (!T || !K) return; if (!t0) t0 = ms; if (!hand && ms - t0 > 900) { r = (r + 5) % 6; t0 = ms; }
-    const b = canvas.getBoundingClientRect(), z = Math.max(1, Math.round(Math.min(b.width / 200, b.height / 128) * (devicePixelRatio || 1))), w = Math.max(60, Math.round(b.width * (devicePixelRatio || 1) / z)), h = Math.max(60, Math.round(b.height * (devicePixelRatio || 1) / z)), art = [w, h, r].join(); if (art === alt) return; alt = art;
+    const b = canvas.getBoundingClientRect(); if (!b.width || !b.height) return; // Blatt ist zu oder noch nicht ausgelegt
+    const z = Math.max(1, Math.round(Math.min(b.width / 200, b.height / 128) * (devicePixelRatio || 1))), w = Math.max(120, Math.round(b.width * (devicePixelRatio || 1) / z)), h = Math.max(60, Math.round(b.height * (devicePixelRatio || 1) / z)), art = [w, h, r].join(); if (art === alt) return; alt = art;
     const F = new Flaeche(w, h), kb = 58, ix = w - kb - 10; platte(F, 0, 0, w, h, 11); const sw = ix - 24, sh = h - 34; schirm(F, 10, 12, sw, sh, S[0]); schirm(F, ix, 12, kb, 46, S[0]);
     for (const [x, y, u, v, o] of [[10, 12, sw, sh, .62], [ix, 12, kb, 46, .5]]) for (let j = 0; j < v; j++) for (let i = 0; i < u; i++) { const q = Math.abs(Math.sin((i + 3) * 12.9898 + j * 78.233) * 43758.5) % 1; F.punkt(x + i, y + j, j < v * o ? (j & 1 ? S[0] : j % 12 === 0 || i % 24 === 0 ? S[2] : S[1]) : q < .12 ? G[2] : q < .4 ? G[0] : G[1]); }
     const g = new Flaeche(sw, sh); for (let j = 0; j < sh; j++) for (let i = 0; i < sw; i++) g.p[j * sw + i] = F.p[(12 + j) * w + 10 + i]; const n = `${typ}_${[1, 0][Math.floor(r / 3) % 2]}`, o = K.orte[n] ?? K.orte[typ + '_0'];

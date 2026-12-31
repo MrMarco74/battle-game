@@ -20,11 +20,11 @@ Die Antwort: Sehr schnell. Erschreckend schnell.
 
 Battle ist mein altes Spiel aus den 90ern. Auf dem Amiga habe ich fast 2 Jahre gebraucht, und
 zwar nur für die Basics. Ein Stück der [Hintergrundgeschichte](https://familie-frischkorn.de/posts/2011-01-01-battle-ein-altes-spieleprojekt-von-1999.html)
-steht in meinem Blog. Mit Claude war die ganze Kampagne in weniger als einem Tag drin:
+steht in meinem Blog. Mit KI war die ganze Kampagne in weniger als einem Tag drin:
 
 - **Auf der Uhr:** knapp 20 Stunden vom ersten Satz bis zur fertigen Kampagne
 - **Davon gearbeitet:** rund 13 Stunden, der Rest war Pause
-- **Tokens:** rund 135 Millionen. Davon hat Claude rund 127 Millionen nur wieder und wieder gelesen, geschrieben hat Claude gut 1,1 Millionen
+- **Tokens:** rund 135 Millionen. Davon hat die KI rund 127 Millionen nur wieder und wieder gelesen, geschrieben hat sie gut 1,1 Millionen
 
 Man kann mit KI heute also sehr schnell Spiele erzeugen. Ob die was taugen? Das muss jeder für sich selber entscheiden.
 
@@ -96,7 +96,7 @@ nutzt sie bewusst nicht, damit eine neue ZIP sofort die neue Fassung zeigt.
 
 ## Herkunft und Lizenzen
 
-Battle ist mit KI entstanden: Der Code kommt von Claude Code, Bilder und Filme aus ComfyUI,
+Battle ist mit KI entstanden: Der Code kommt von mehreren KI-Modellen, darunter auch lokalen, Bilder und Filme aus ComfyUI,
 die Geräusche von ElevenLabs, die Musik von Lyria (Google Gemini),
 das Slop-Schwein von Google Gemini. Idee und Entscheidungen
 stammen von MrMarco74.

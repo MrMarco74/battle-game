@@ -1092,7 +1092,7 @@ function abspann(stand) {
   const veteranen = stand.kader.filter(u => rang(u) >= VETERAN).sort((a, b) => b.ep - a.ep), andere = stand.kader.length - veteranen.length;
   const d = document.createElement('div'), rolle = document.createElement('div');
   d.className = 'intro abspann'; rolle.className = 'rolle';
-  rolle.innerHTML = `<h1>BATTLE</h1><p class="von"><small>${tx('Ein Spiel von')}</small>MrMarco74</p>${AKTE.map((a, i) => teil(a, MISSIONEN.filter(m => m.akt === i).map(m => [m.name]))).join('')}`
+  rolle.innerHTML = `<h1>BATTLE<small>IRON BLOOM</small></h1><p class="von"><small>${tx('Ein Spiel von')}</small>MrMarco74</p>${AKTE.map((a, i) => teil(a, MISSIONEN.filter(m => m.akt === i).map(m => [m.name]))).join('')}`
     + teil(tx('Heimgekehrt'), [...veteranen.map(u => [name(u), `${RAENGE[rang(u)]}, ${abschuesse(u)}`]), ...(andere > 0 ? [[`${veteranen.length ? tx('und ') : ''}${andere === 1 ? tx('eine weitere Einheit') : tx`${andere} weitere Einheiten`}`]] : [])])
     + teil(tx('Geblieben'), stand.tafel.map(g => [name(g), wo(g)]))
     + teil(tx('Werkzeuge'), [['three.js', tx('3D-Darstellung')], ['VT323', tx('Schrift')], [tx('Mehrere KI-Modelle'), tx('Programm, mit KI geschrieben')], [tx('Krea 2 und LTX-2.5'), tx('Bilder und Filme, mit KI erzeugt')], [tx('Lyria von Google'), tx('Musik, mit KI erzeugt')], ['ElevenLabs', tx('Geräusche, mit KI erzeugt')]])
@@ -1119,7 +1119,7 @@ function start() {
   $('kopf').hidden = $('fuss').hidden = true; const alt = lies();
   const frisch = () => (alt && alt.schritt !== 'ende' ? blatt(`<h2>${tx('Neue Partie?')}</h2><p>${tx('Die laufende Partie wird dabei überschrieben.')}</p>`, [knopf(tx('Neu beginnen'), neu), knopf(tx('Abbrechen'), start, { haupt: true })]) : neu());
   const m = musikknopf(); musik(true);
-  blatt(`<h1><img src="bilder/schriftzug.webp" alt="BATTLE" width="990" height="713"></h1>${speicherfehler ? `<p>${tx('Achtung: Dieser Browser speichert nichts, die Partie geht beim Schließen verloren.')}</p>` : ''}`, [
+  blatt(`<h1><img src="bilder/schriftzug.webp" alt="BATTLE: IRON BLOOM" width="990" height="867"></h1>${speicherfehler ? `<p>${tx('Achtung: Dieser Browser speichert nichts, die Partie geht beim Schließen verloren.')}</p>` : ''}`, [
     ...(alt ? [knopf(tx`Fortsetzen (Runde ${alt.zustand.runde})`, () => spieleStand(alt), { haupt: true })] : []),
     knopf(lieskampagne() ? tx('Kampagne fortsetzen') : tx('Kampagne'), () => kampagne(), { haupt: !alt }),
     knopf(tx('Einzelpartie'), frisch),

@@ -20,7 +20,6 @@ const el=e=>{if(e.nodeType===3){if(!/^(SCRIPT|STYLE)$/.test(e.parentNode?.nodeNa
 new MutationObserver(L=>{for(const m of L){if(m.type==='childList')m.addedNodes.forEach(el);else el(m.target)}}).observe(document,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['title','aria-label','placeholder','alt']});
 for(const f of ['fillText','strokeText']){const o=CanvasRenderingContext2D.prototype[f];CanvasRenderingContext2D.prototype[f]=function(s,...a){n(String(s));return o.call(this,s,...a)}}})()"""
 MISS = re.findall(r"datei: '([a-z0-9]+)'", open(f'{W}/app/missionen.js').read())
-BEKANNT = 'Invalid typed array length: -832'  # Einzelansicht im Retro-Stil malt beim Schließen einmal auf eine leere Fläche, auch auf Deutsch
 FUND, TEXTE, FEHLT, FEHLER, GEKLICKT = {}, set(), set(), [], set()
 def ernte(p, wo):
     r = p.evaluate("()=>{const L=[...window.__T];window.__T.clear();return [L,window.battle?.fehlende()??[]]}")
@@ -32,7 +31,7 @@ def seite(b, vp=(1280, 720), sprache='en', stil='retro', dazu='', lager={}):
     c = b.new_context(viewport={'width': vp[0], 'height': vp[1]}, locale='en-US', reduced_motion='reduce', has_touch=vp[0] < 900, is_mobile=vp[0] < 900)
     c.route('**/*', lambda r: r.continue_() if r.request.url.startswith((U, 'data:', 'blob:')) else r.abort())
     c.add_init_script(JS); p = c.new_page(); p.set_default_timeout(60000)
-    p.on('pageerror', lambda e: BEKANNT in str(e) or FEHLER.append((str(e)+' '+(e.stack or '')).replace(U,'')[:500]))
+    p.on('pageerror', lambda e: FEHLER.append((str(e)+' '+(e.stack or '')).replace(U,'')[:500]))
     if lager: p.goto(U + 'manifest.json'); p.evaluate("L=>{for(const[k,v]of Object.entries(L))localStorage.setItem(k,v)}", {VOR + k: json.dumps(v) for k, v in lager.items()})
     p.goto(f'{U}?sprache={sprache}&stil={stil}{dazu}'); p.wait_for_selector('#blatt.titel'); return p
 def klick(p, text):

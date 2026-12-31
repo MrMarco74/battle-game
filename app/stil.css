@@ -41,11 +41,11 @@ button.klein{float:right;flex:none;min-height:36px;margin:0 0 4px 10px;padding:6
 #blatt.titel{background:linear-gradient(#14110d99,#14110d00 34%,#14110d00 58%,#14110dd9 88%),url(../bilder/titel_hoch.jpg) 50% 62%/cover,var(--dunkel)}
 #blatt.titel>div{min-height:100%;grid-template-rows:1fr;align-content:end;text-align:center}
 #blatt.titel h1{align-self:start}#fassung{font-size:11px;opacity:.75}
-#blatt.titel h1{font-size:clamp(56px,18vw,92px);letter-spacing:0;color:#fff4e0}#blatt.titel h1 img{display:block;margin:0 auto;height:auto;width:min(74vw,36vh,380px);filter:drop-shadow(0 2px 2px #000) drop-shadow(0 0 14px #000c)}
+#blatt.titel h1{font-size:clamp(56px,18vw,92px);letter-spacing:0;color:#fff4e0}#blatt.titel h1 img{display:block;margin:0 auto;height:auto;width:min(74vw,28.4vh,380px);filter:drop-shadow(0 2px 2px #000) drop-shadow(0 0 14px #000c)}
 #blatt.titel p,#blatt.titel small{color:#fff4e0;text-shadow:0 1px 6px #000,0 0 2px #000}
 #blatt.titel button:not(.haupt){background:var(--knopf,#2a2219e6)}
 @media(orientation:landscape){#blatt.titel{background-image:linear-gradient(#14110d99,#14110d00 40%,#14110dd9 95%),url(../bilder/titel_quer.jpg);background-position:50% 50%}}
-@media(orientation:landscape) and (max-height:600px){#blatt.titel>div{max-width:760px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}#blatt.titel>div>:not(button){grid-column:1/-1}#blatt.titel h1 img{width:min(33vh,190px)}}
+@media(orientation:landscape) and (max-height:600px){#blatt.titel>div{max-width:760px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}#blatt.titel>div>:not(button){grid-column:1/-1}#blatt.titel h1 img{width:min(27vh,156px)}}
 
 .bauliste{display:grid;grid-template-columns:1fr 46px;gap:8px}.bauliste button:not(.frage){display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left}.bauliste i{font-style:normal;color:var(--akzent);white-space:nowrap}
 .karten{display:grid;gap:10px}.karten button{text-align:left;font-weight:400;line-height:1.35;padding:12px 14px}.karten b{font-size:18px;color:var(--akzent)}
@@ -67,7 +67,7 @@ div.terminal{display:grid;gap:12px;padding:14px;border:1px solid #2f5a35;border-
 #blatt .terminal p,.intro .terminal{color:#8dff9b;text-shadow:0 0 7px #2fae45}
 .intro .terminal{text-shadow:0 0 5px #000,0 0 12px #000,0 2px 3px #000}
 .abspann .rolle{height:100%;overflow-y:auto;scrollbar-width:none;box-sizing:border-box;padding:100vh 24px 45vh;text-align:center;color:#e8dcc0}
-.abspann .rolle h1{font-size:clamp(44px,12vmin,90px);letter-spacing:.12em;margin:0 0 12vh}.abspann .rolle h3{margin:9vh 0 14px;color:var(--akzent)}
+.abspann .rolle h1{font-size:clamp(44px,12vmin,90px);letter-spacing:.12em;margin:0 0 12vh}.abspann .rolle h1 small{font-size:.5em;opacity:1;letter-spacing:.2em}.abspann .rolle h3{margin:9vh 0 14px;color:var(--akzent)}
 .abspann .rolle p{position:static;padding:0;margin:0 0 14px;font-size:20px}.abspann .rolle small{display:block;font-size:14px;opacity:.65}.abspann .rolle .gruss{margin-top:16vh;font-size:26px}.abspann .rolle h1{margin-bottom:5vh}.abspann .rolle .von{margin-bottom:12vh;font-size:26px}
 .terminal .rest{color:transparent;text-shadow:none}
 .terminal i{position:absolute;width:.45em;height:.8em;margin:.18em 0 0 .06em;background:#8dff9b;animation:blinken 1s steps(2,jump-none) infinite}

@@ -7,6 +7,7 @@ import { abstand, nachbarn } from '../../../regeln/hex.js';
 import { RAMPEN, FARBEN } from './farben.js';
 import { Flaeche, ladeTafel, zahl, mitte, kante, SECHSECK, ring, RICHTUNG, NACHBARN, B, RH, RAND, NR, LUT, LACK, REIHE, GLANZ, SCHWARZ, HELL, naechste, ton as tonung } from './bild.js';
 import { maleBoden } from './boden.js';
+import { platz } from './schilder.js';
 import { feuer, rauch, truemmer, blitz, GESCHOSS, WEISS, STAUB, GIFT, HELLRAUCH } from './wirkung.js';
 import { macheSchlag, nachEinschlag } from './schlag.js';
 import { SCHLAGFARBE } from '../../schlagfarbe.js';
@@ -207,20 +208,25 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, schlagfe
   const LACK_RING = { A: NR.blau, B: NR.rot, F: NR.freund };
   const WINKEL = (F, x, y, r, s) => { const c = hell(NR.gelb[1]); if (r > 3) return F.text(x + 2 * s, y - 2 * s, '★', c, { s }); for (let i = 0; i < r; i++) for (const [a, b] of [[0, 2], [1, 1], [2, 0], [3, 1], [4, 2]]) { F.kasten(x + a * s, y + (b + i * 2) * s, s, 2 * s, SCHWARZ); F.kasten(x + a * s, y + (b + i * 2) * s, s, s, c); } };
   /** Schild unter der Einheit: Lebenspunkte als Zahl und Balken, daneben Rang und Befehl */
+  function schildMass(e) {
+    const s = cl(Math.round(11 * dpr / (5 * z)), 1, 2), y = Math.round(e.y) + 13, lp = Math.max(0, Math.round(e.lp)), voll = lp > 99, zi = voll ? 0 : String(lp).length * 4 * s, bw = voll ? 20 : 12, w = zi + bw + 3 * s + 1, l = Math.round(e.x) - (w >> 1), h = voll ? 5 : 7 * s; // Die Zahl steht nur bei angeschlagenen Einheiten: Ein voller Balken braucht keine
+    const li = e.rang ? 7 * s : 0, re = e.zeichen ? 7 * s + 1 : 0; return { s, y, lp, voll, zi, bw, w, l, h, kasten: [l - 1 - li, y - 1 - (e.rang > 2 ? 2 : 0), w + 2 + li + re, Math.max(h, li, re) + 2 + (e.rang > 2 ? 2 : 0)] };
+  }
   function maleSchild(F, e) {
-    if (e.blass) return; const s = cl(Math.round(11 * dpr / (5 * z)), 1, 2), R = LACK_RING[lager(e.u)] ?? NR.beton, x = Math.round(e.x), y = Math.round(e.y) + 13, lp = Math.max(0, Math.round(e.lp)), voll = lp > 99, zi = voll ? 0 : String(lp).length * 4 * s, bw = voll ? 20 : 12, w = zi + bw + 3 * s + 1, l = x - (w >> 1), h = voll ? 5 : 7 * s; // Die Zahl steht nur bei angeschlagenen Einheiten: Ein voller Balken braucht keine
+    if (e.blass) return; const { s, y, lp, voll, zi, bw, w, l, h } = schildMass(e), R = LACK_RING[lager(e.u)] ?? NR.beton;
     F.kasten(l - 1, y - 1, w + 2, h + 2, SCHWARZ); F.kasten(l, y, w, h, e.matt ? NR.stahl[1] : hell(NR.stahl[1])); if (!voll) zahl(F, l + s, y + s, lp, hell(lp < 35 ? NR.rot[4] : e.matt ? NR.stahl[6] : NR.hell[0]), s);
     const q = l + zi + s + 1, v = Math.max(lp ? 1 : 0, Math.round(bw * lp / 100)), o = voll ? y + 1 : y + 2 * s - 1, d = voll ? 3 : 3 * s + 1; F.kasten(q, o, bw, d, NR.stahl[0]); F.kasten(q, o, v, d, hell(R[2])); F.kasten(q, o, v, s, hell(R[3]));
     if (e.rang) WINKEL(F, l - 7 * s, y + (e.rang > 2 ? -2 : 0), e.rang, s);
     if (e.zeichen) { const c = { '✓': NR.gras[6], '!': NR.gelb[1], '➤': NR.rot[3], '✕': NR.stahl[6], '◉': NR.gelb[1], '≈': NR.wasser[5], '+': NR.hell[0] }[e.zeichen] ?? NR.hell[0], a = l + w + 1; F.kasten(a, y - 1, 7 * s, 7 * s + 2, SCHWARZ); F.text(a + 3 * s, y, e.zeichen, hell(c), { s, umriss: null }); }
   }
   /** Kleine Tafel mit Text, etwa der Buchstabe am Gebäude */
-  function tafelchen(F, x, y, t, grund, schrift = hell(NR.hell[0])) { const s = cl(Math.round(10 * dpr / (7 * z)), 1, 2), f = new Flaeche(1, 1), b = f.text(-999, -999, t, 0, { s, umriss: null }) + 4 * s; x = Math.round(x - b / 2); F.kasten(x - 1, y - 1, b + 2, 9 * s + 2, SCHWARZ); F.kasten(x, y, b, 9 * s, grund); F.kasten(x, y, b, 1, grund + 1); F.text(x + 2 * s, y + s, t, schrift, { s, umriss: null, links: true }); }
+  function tafelchen(F, x, y, t, grund, schrift = hell(NR.hell[0]), belegt = null) { const s = cl(Math.round(10 * dpr / (7 * z)), 1, 2), f = new Flaeche(1, 1), b = f.text(-999, -999, t, 0, { s, umriss: null }) + 4 * s; x = Math.round(x - b / 2); if (belegt) { const k = [x - 1, y - 1, b + 2, 9 * s + 2]; [k[0], k[1]] = platz(k, belegt); belegt.push(k); x = k[0] + 1; y = k[1] + 1; } F.kasten(x - 1, y - 1, b + 2, 9 * s + 2, SCHWARZ); F.kasten(x, y, b, 9 * s, grund); F.kasten(x, y, b, 1, grund + 1); F.text(x + 2 * s, y + s, t, schrift, { s, umriss: null, links: true }); }
   function maleSchilder(F) {
-    for (const g of stand.gebaeude) { if (g.art === 'damm' && stand.geflutet) continue; const [x, y] = mitte(g.x, g.y); tafelchen(F, x, y - 25, BAUZEICHEN[g.art] ?? '?', g.seite ? hell(REIHE[g.seite][1]) : hell(NR.stahl[2])); if (g.bau) tafelchen(F, x, y - 33, g.bau.fertig > stand.runde ? tx`Bau ${g.bau.fertig - stand.runde} R` : tx('Bau fertig'), hell(NR.erde[1]), hell(NR.gelb[1])); }
-    const q = stand.ziel; if (q?.art === 'erreichen') { const [x, y] = mitte(q.x, q.y); tafelchen(F, x, y - 22, '★', hell(NR.erde[1]), hell(NR.gelb[1])); }
-    if (stand.fund && !stand.fund.gesichert) { const [x, y] = mitte(stand.fund.x, stand.fund.y); tafelchen(F, x, y - 22, '?', hell(NR.wasser[2])); }
-    const k = stand.sprengkopf; if (k && !k.gezuendet && !(k.verborgen && k.weg) && k.x != null) { const t = !k.verborgen && k.traeger !== null ? einheiten.get(k.traeger) : null, s = k.rest !== null && k.rest !== undefined ? tx`Zünder ${k.rest}` : k.verborgen ? tx('Zuletzt hier') : k.stand > 0 ? tx('Halb scharf') : t ? '' : tx('Sprengkopf'), [x, y] = t ? [t.x, t.y] : mitte(k.x, k.y); if (s) tafelchen(F, x, y - 32, s, hell(NR.erde[1]), hell(NR.gelb[1])); }
+    const belegt = [...einheiten.values()].filter(e => !e.blass && !e.weit).map(e => schildMass(e).kasten), tafel = (x, y, t, grund, schrift) => tafelchen(F, x, y, t, grund, schrift, belegt); // Fahrende zählen nicht, sonst zappeln die Tafeln am Weg
+    for (const g of stand.gebaeude) { if (g.art === 'damm' && stand.geflutet) continue; const [x, y] = mitte(g.x, g.y); tafel(x, y - 25, BAUZEICHEN[g.art] ?? '?', g.seite ? hell(REIHE[g.seite][1]) : hell(NR.stahl[2])); if (g.bau) tafel(x, y - 33, g.bau.fertig > stand.runde ? tx`Bau ${g.bau.fertig - stand.runde} R` : tx('Bau fertig'), hell(NR.erde[1]), hell(NR.gelb[1])); }
+    const q = stand.ziel; if (q?.art === 'erreichen') { const [x, y] = mitte(q.x, q.y); tafel(x, y - 22, '★', hell(NR.erde[1]), hell(NR.gelb[1])); }
+    if (stand.fund && !stand.fund.gesichert) { const [x, y] = mitte(stand.fund.x, stand.fund.y); tafel(x, y - 22, '?', hell(NR.wasser[2])); }
+    const k = stand.sprengkopf; if (k && !k.gezuendet && !(k.verborgen && k.weg) && k.x != null) { const t = !k.verborgen && k.traeger !== null ? einheiten.get(k.traeger) : null, s = k.rest !== null && k.rest !== undefined ? tx`Zünder ${k.rest}` : k.verborgen ? tx('Zuletzt hier') : k.stand > 0 ? tx('Halb scharf') : t ? '' : tx('Sprengkopf'), [x, y] = t ? [t.x, t.y] : mitte(k.x, k.y); if (s) tafel(x, y - 32, s, hell(NR.erde[1]), hell(NR.gelb[1])); }
   }
   function maleGeister(F) { for (const q of nebelBild?.spuren ?? []) { const [x, y] = mitte(q.x, q.y); F.setze(T, bildName(q.typ, q.seite === 'A' ? 1 : 4), x, y + 7 - (FLUG[q.typ] ?? 0), { lut: LUT.geist, schatten: false }); for (const [dx, dy] of RAND2) if ((dx + dy) & 1) F.punkt(x + dx, y + dy, hell(NR.stahl[5])); tafelchen(F, x + 15, y - 14, '?', hell(NR.stahl[2])); } }
 

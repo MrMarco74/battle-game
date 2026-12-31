@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29-see-probe",
- "stand": "3326551760",
+ "stand": "66b239ea14",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -205,7 +205,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/retro/ansicht.js",
-   "29fb7d0949b3d43efaf446060bb82ffe60a6fafc956a1915f2a46a21d6b904d6"
+   "f3fd07765fc557f16c9aff2de7fb9f37ca1ffa079b17559f9722108f7e49784f"
   ],
   [
    "ansicht/stile/retro/bild.js",
@@ -240,6 +240,10 @@ self.BATTLE = {
    "f49741eca6d16bda0d271e9cc6f540dc9e5cba971e85fe50613c2ed9e6d298d0"
   ],
   [
+   "ansicht/stile/retro/schilder.js",
+   "ca661b703c89f8e947f2b3a83d78ba4f982e5e7bc5a162fd99161ddf1421e19d"
+  ],
+  [
    "ansicht/stile/retro/schlag.js",
    "d466103480dedbfd095e72b6ca31dfc9d9cd8c6b47414e58a1bd0a156ebd97c7"
   ],
@@ -253,7 +257,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/retro/vitrine.js",
-   "8b43eafa7932ff45ff5135b1bfe826081b868eb275746caded34884371163715"
+   "2fd6d95b55e386ae1d5cb87a87f84a42b687b21ffb2b7dcb9d86647e233372b6"
   ],
   [
    "ansicht/stile/retro/wirkung.js",
@@ -313,7 +317,7 @@ self.BATTLE = {
   ],
   [
    "app/app.js",
-   "59f52020035f8e587233986e7e83a88d7885ecbc175551f4b03bac7894c6bba6"
+   "368baa6c7ce279ae90f698f6f60b394d8adf9510edc581bd1577a5c37bfa08bd"
   ],
   [
    "app/clips.js",
@@ -381,7 +385,7 @@ self.BATTLE = {
   ],
   [
    "app/stil.css",
-   "bcaf33b96c8a98234c9c4313a6428cf6cd7a02f37e10808c2c4f20a280cce5b4"
+   "6ebb7de6cb41f3ebb1ebaa649322d9d3d9f57a8b9738c29af5ca103662aa06b5"
   ],
   [
    "app/ton.js",
@@ -405,7 +409,7 @@ self.BATTLE = {
   ],
   [
    "bilder/schriftzug.webp",
-   "a40596a904708f603d4b6e79c67ef36c4f67f4da957670a1eca4249bcc005eba"
+   "da7c69d17799ddde840ffef71ae6e07d3b5664804da3b2d72d778bee460ef35c"
   ],
   [
    "bilder/titel_hoch.jpg",
@@ -621,7 +625,7 @@ self.BATTLE = {
   ],
   [
    "index.html",
-   "7459e9a553bfc4c08511e273e9fa88c7037f56d043173619a343ccb0a7ffcb2e"
+   "6b3edbfc1930bdbe5a68e274c3462fd04a11d8a627e8fd7981c112932b7d5d3f"
   ],
   [
    "lib/loaders/GLTFLoader.js",
@@ -637,7 +641,7 @@ self.BATTLE = {
   ],
   [
    "manifest.json",
-   "b5827ee00c82ed6adef15788e7c7b20ad9bf23110553449e27b89928cda16afb"
+   "51eb0d92339cc729a04610794c88bd4c4f6ad2af547b2c2039110bd5d34dd378"
   ],
   [
    "modelle/abfangdrohne_fern.glb",
