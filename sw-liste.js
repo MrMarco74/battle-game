@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-31",
- "stand": "36ee82ff40",
+ "stand": "93f2ef7e31",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -1249,7 +1249,7 @@ self.BATTLE = {
   ],
   [
    "regeln/regeln.js",
-   "6da27733e7c3d154b624d2448e20680c3c9c335bc54a01541aad68be97f30b58"
+   "5bf406e4fa52be24bae2381b74fd976c9df4a34370a788cc9d6c0ca36a37b76f"
   ],
   [
    "symbole/symbol-180.png",

@@ -192,7 +192,7 @@ export function macheRegeln(D) {
   /** Liegt das Feld im Umkreis der Zündung? Nur wenn der Zünder läuft. */
   const imZuender = (z, x, y) => { const q = z.sprengkopf; return Boolean(q && q.rest !== null && !q.gezuendet && abstand(q.x, q.y, x, y) <= SPRENGKOPF.radius); };
   /** Sieht diese Seite den Sprengkopf? Wer ihn trägt, wird gesehen wie jede Einheit. Einen laufenden Zünder hört jeder. */
-  const siehtKopf = (z, seite) => { const q = z.sprengkopf, u = q.traeger !== null && einheit(z, q.traeger); return !z.nebel || q.rest !== null || Boolean(q.gezuendet) || (u ? sieht(z, seite, u) : siehtFeld(z, seite, q.x, q.y, false)); };
+  const siehtKopf = (z, seite) => { const q = z.sprengkopf, u = q.traeger !== null && einheit(z, q.traeger); return !z.nebel || q.rest !== null || Boolean(q.gezuendet) || (u ? sieht(z, seite, u) : q.x !== null && siehtFeld(z, seite, q.x, q.y, false)); };
 
   // ---- Sicht und Nebel. Ohne z.nebel sieht jede Seite alles. ----
 

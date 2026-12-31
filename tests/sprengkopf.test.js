@@ -148,6 +148,11 @@ test('Nebel: Die Maschinen kennen ihn erst, wenn sie ihn sehen, und einen laufen
   Object.assign(z.sprengkopf, { traeger: null, ...SCHARF }); assert.equal(R.sicht(z, 'B').sprengkopf.rest, 3);
 });
 
+test('Nebel: Rechnet eine Seite mit ihrer eigenen Sicht weiter, erfindet sie keinen Ort für den Sprengkopf', () => {
+  const z = stand([['depot', 'A', 18, 8], ['spinne', 'B', 1, 1]], { nebel: true, q: { traeger: 1, x: 18, y: 8 } }), b = R.sicht(z, 'B');
+  assert.equal(b.sprengkopf.x, null); assert.ok(!geh(b).zustand.sprengkopf.gesehen.B); // sonst gälte Feld 0/0 als Ort
+});
+
 test('Nebel: Wer ihn gesehen hat, merkt sich den Ort', () => {
   let z = stand([['depot', 'A', 6, 4], ['spinne', 'B', 8, 4], ['roboter', 'B', 18, 4]], { nebel: true, q: { traeger: 1, x: 6, y: 4 } });
   z = geh(z).zustand; assert.deepEqual(z.sprengkopf.gesehen.B, { x: 6, y: 4 });
