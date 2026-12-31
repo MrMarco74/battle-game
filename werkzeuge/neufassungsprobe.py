@@ -55,9 +55,10 @@ with sync_playwright() as pw:
     def ergebnis(p): klick(p, 'Einstellungen'); klick(p, 'Jetzt prüfen'); p.wait_for_function("!/Suche nach/.test(document.querySelector('#blatt h2').textContent)"); return p.locator('#blatt').inner_text().replace('\n', ' ')
 
     b = browser(gut)
+    # 700 ms Ruhe vorab: Unter Last rückt der Startbildschirm auch ohne Prüfung noch zurecht, wenn die Schrift für ♪ ankommt
     for vp in ((390, 844), (390, 664), (320, 568), (844, 390), (1000, 600), (1000, 601), (1280, 720)):
         for sprache in ('de', 'en'):
-            p = seite(b, vp, sprache); vor = p.evaluate(RECHTE); leer = p.evaluate(HINWEIS); p.wait_for_selector('#neufassung button'); r = p.evaluate("()=>{const r=document.querySelector('#neufassung').getBoundingClientRect(),B=[...document.querySelectorAll('#blatt button')].filter(b=>!b.closest('#neufassung')).map(b=>b.getBoundingClientRect());return [r.left>=0&&r.right<=innerWidth&&r.top>=0,B.every(q=>q.top>=r.bottom||q.bottom<=r.top||q.left>=r.right||q.right<=r.left),r.height]}")
+            p = seite(b, vp, sprache); p.wait_for_timeout(700); vor = p.evaluate(RECHTE); leer = p.evaluate(HINWEIS); p.wait_for_selector('#neufassung button'); r = p.evaluate("()=>{const r=document.querySelector('#neufassung').getBoundingClientRect(),B=[...document.querySelectorAll('#blatt button')].filter(b=>!b.closest('#neufassung')).map(b=>b.getBoundingClientRect());return [r.left>=0&&r.right<=innerWidth&&r.top>=0,B.every(q=>q.top>=r.bottom||q.bottom<=r.top||q.left>=r.right||q.right<=r.left),r.height]}")
             t = p.evaluate(HINWEIS); pruefe(f'Hinweis {vp[0]}x{vp[1]} {sprache}: beide Versionen, kein Knopf verschoben oder verdeckt', leer == '' and HAT in t and NEU in t and vor == p.evaluate(RECHTE) and r[0] and r[1], str(r)); bild(p, f'hinweis_{vp[0]}x{vp[1]}_{sprache}'); p.context.close()
     p = seite(b); p.wait_for_selector('#neufassung button'); p.evaluate("()=>{window.open=(...a)=>{window.__auf=a}}"); klick(p, 'Zur Homepage'); pruefe('Knopf öffnet genau die Homepage', p.evaluate('window.__auf') == ['https://battle-ironbloom.de/', '_blank', 'noopener,noreferrer'])
     pruefe('Prüfen: neuere Fassung', NEU in ergebnis(p)); bild(p, 'jetzt_neuer'); klick(p, 'Zurück'); bild(p, 'einstellungen')
