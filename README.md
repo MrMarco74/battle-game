@@ -94,7 +94,7 @@ Als App läuft Battle nur unter HTTPS (zum Testen auf localhost mit `?pwa`). Das
 nutzt sie bewusst nicht, damit eine neue ZIP sofort die neue Fassung zeigt.
 
 Nach dem Start fragt das Spiel einmal im Hintergrund `https://battle-ironbloom.de/version.json`
-(`{"browser":"2026-12-31","pc":null,"amiga":null}`), ob es eine neuere Fassung gibt. Verglichen wird
+(`{"browser":"2026-12-31","pc":null}`), ob es eine neuere Fassung gibt. Verglichen wird
 mit `app/version.js`. Der Eintrag `browser` darf dort erst steigen, wenn Seite und ZIP die neue Fassung
 schon ausliefern. Abschalten lässt sich das unter Einstellungen.
 

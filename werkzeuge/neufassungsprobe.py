@@ -14,7 +14,7 @@ art, koepfe, neu = {'browser': NEU}, [], False
 class Homepage(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def do_GET(self):
-        koepfe.append((self.command, self.path, dict(self.headers))); d = art.get('roh', json.dumps({'browser': art.get('browser'), 'pc': None, 'amiga': None})).encode()
+        koepfe.append((self.command, self.path, dict(self.headers))); d = art.get('roh', json.dumps({'browser': art.get('browser'), 'pc': None})).encode()
         time.sleep(art.get('warte', 0))
         try:
             self.send_response(art.get('code', 200)); self.send_header('Access-Control-Allow-Origin', '*'); self.send_header('Cache-Control', 'no-cache'); self.send_header('Content-Length', str(len(d))); self.end_headers()

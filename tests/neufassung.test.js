@@ -8,7 +8,7 @@ const lager = new Map();
 globalThis.localStorage = { getItem: k => lager.get(k) ?? null, setItem: (k, v) => lager.set(k, String(v)), removeItem: k => lager.delete(k) };
 const { gueltig, bewerte, frage, an, schalte, merke, neuere, pruefeSpaeter, HOMEPAGE } = await import('../app/neufassung.js');
 const { VERSION } = await import('../app/version.js');
-const E = '2026-12-29d', mit = v => JSON.stringify({ browser: v, pc: null, amiga: null });
+const E = '2026-12-29d', mit = v => JSON.stringify({ browser: v, pc: null });
 
 /** Fragt einen Server, der so antwortet wie tu(anfrage, antwort). Liefert Ergebnis, Dauer, Kopfzeilen und die Angaben an fetch. */
 async function gegen(tu, dazu = {}) {
@@ -28,6 +28,10 @@ test('Älter, gleich, neuer, Buchstabe, nichts veröffentlicht', () => {
   for (const v of ['2026-12-29e', '2026-12-30', '2026-12-31', '2027-01-01']) assert.deepEqual(bewerte(mit(v), E), { art: 'neuer', version: v }, v);
   assert.deepEqual(bewerte(mit('2026-12-29a'), '2026-12-29'), { art: 'neuer', version: '2026-12-29a' });
   assert.deepEqual(bewerte(mit(null), E), { art: 'keine' });
+});
+test('Unbekannte Felder stören nicht', () => {
+  for (const dazu of [{ mond: null }, { mond: 'kaputt' }, { mond: { browser: '2099-01-01' } }, { größe: [1, 'schön'] }]) for (const [v, soll] of [['2026-12-31', { art: 'neuer', version: '2026-12-31' }], [E, { art: 'aktuell' }], [null, { art: 'keine' }]])
+    assert.deepEqual(bewerte(JSON.stringify({ ...dazu, browser: v, pc: null, x: 1 }), E), soll, JSON.stringify(dazu));
 });
 test('Kaputte und zu große Antworten gelten nicht', () => {
   for (const t of ['', 'kein json', 'null', '[]', '"2027-01-01"', '{}', '{"pc":"2027-01-01"}', mit('9999-99-99'), mit('<img src=x>'), mit(['2027-01-01']), mit({}), mit(true), `${mit('2027-01-01')}x`, mit('2027-01-01') + ' '.repeat(1000)]) assert.equal(bewerte(t, E), null, t.slice(0, 40));
