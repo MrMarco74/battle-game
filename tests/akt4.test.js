@@ -28,7 +28,8 @@ test('Akt 4 nennt im Auftrag die Rundenzahl der Karte und verweist auf keinen fe
   for (const m of MEER) assert.equal(Number(m.auftrag.match(/(?:Du hast|Runde) (\d+)/)[1]), karte(m.datei).ziel.runde, m.datei);
   const filme = m => [m.film, m.filmSieg, m.filmNeben].filter(Boolean); assert.ok(MISSIONEN.flatMap(filme).length);
   for (const m of MISSIONEN) for (const f of filme(m)) assert.ok(FILME[f], `${m.datei} ${f}`);
-  for (const m of MEER) assert.deepEqual(filme(m), [], m.datei); // noch keine Filme für das Meer
+  const soll = { s2: ['ueberfahrt'], s3: ['traeger'], s5: ['tauchdrohnen'], s6: ['landung'] };
+  for (const m of MEER) assert.deepEqual(filme(m), soll[m.datei] ?? [], m.datei);
 });
 test('Schiffe und Seeflieger kommen nacheinander, gestellt oder baubar', () => {
   const nr = n => PFLICHT.indexOf(n), zuerst = typ => PFLICHT.find(n => { const k = karte(n), z = R.neuePartie(k, n); return z.meer && (z.einheiten.some(u => u.typ === typ) || ['hafen', 'fabrik'].some(a => R.baubar(D.einheiten[typ].partei === 'menschen' ? 'A' : 'B', z, a).includes(typ))); });

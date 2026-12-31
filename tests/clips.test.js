@@ -103,3 +103,11 @@ test('Laserfilm: erst wenn der Kern der Maschinen bekannt ist, vorher läuft der
   // Wer nur den neutralen Film sah, findet den Laserfilm nicht im Menü
   assert.ok(!videoliste({ filme: FILME, frei: freigespielt(['orbitalschlag'], ['orbitalschlag_lang']), je: ['orbitalschlag_lang'] }).videos.some(v => v.name === 'orbital_laser'));
 });
+test('Filme des Meeres-Akts: an der richtigen Mission, mit Untertiteln und beiden Formaten', () => {
+  const wo = n => MISSIONEN.filter(m => m.film === n || m.filmSieg === n).map(m => `${m.datei}${m.filmSieg === n ? ' Sieg' : ''}`);
+  for (const [n, stelle] of [['ueberfahrt', 's2'], ['traeger', 's3 Sieg'], ['tauchdrohnen', 's5'], ['landung', 's6']]) {
+    assert.deepEqual(wo(n), [stelle]); const T = FILME[n].text; assert.ok(!FILME[n].kurz && T.filter(([, z]) => z).length >= 3, n);
+    T.forEach(([s], i) => assert.ok(s < 44 && (i === 0 || s > T[i - 1][0]), `${n} Zeile ${i}`)); assert.equal(T.at(-1)[1], '', `${n}: letzter Untertitel bleibt stehen`);
+    for (const e of ['', '_hoch']) assert.ok(statSync(new URL(`../intro/${n}${e}.mp4`, import.meta.url)).size < 11e6, `${n}${e}.mp4`);
+  }
+});

@@ -698,11 +698,10 @@ export default {
     "“It is yours,” he says. “It has been lying there since people stopped coming to collect it.”",
   "Die Bucht ist eng, und auf beiden Seiten stehen Maschinen. Hinein müssen wir zu Fuß. Hinaus mit einem Schiff, das keiner von uns lenken kann.":
     "The bay is narrow, and there are Machines on both sides. We have to get in on foot. And out with a ship none of us can steer.",
-  "Auf der Brücke lag ein Handbuch, vierhundert Seiten. Wir haben bis Seite neun gelesen und sind dann losgefahren.":
-    "On the bridge lay a manual, four hundred pages. We read up to page nine and then set off.",
-  "Draußen auf dem Meer war es plötzlich still. Dann hat jemand das Horn gefunden.": "Out at sea it was suddenly quiet. Then someone found the horn.",
-  "Der Wecker schreibt etwas in sein Heft, streicht „vergessen“ durch und lässt die Stelle leer.":
-    "The Waker writes something in his notebook, crosses out “forgotten” and leaves the spot blank.",
+  "Auf der Brücke lag ein Handbuch. Den Rest lesen wir unterwegs, das Schiff fährt trotzdem.":
+    "There was a manual on the bridge. We'll read the rest on the way; the ship sails anyway.",
+  "Auf der Karte des Weckers ist „vergessen“ jetzt durchgestrichen. Was dort stattdessen stehen soll, lässt er offen.":
+    "On the Waker's map, “forgotten” is now crossed out. What should stand there instead, he leaves open.",
   "Das Schiff liegt noch in der Bucht. Man sieht es von weit her, und jetzt wissen alle, wonach wir gesucht haben.":
     "The ship is still lying in the bay. You can see it from far away, and now everyone knows what we were looking for.",
   "Der Leuchtturm": "The Lighthouse",
@@ -762,12 +761,12 @@ export default {
     "<b>Submarine.</b> Your first one. It hits ships hard and can do nothing against land and air.",
   "<b>Das Atoll.</b> Der Träger darf sich bewegen. In der Lagune kommen sie nur durch die Einfahrt im Süden an ihn heran.":
     "<b>The atoll.</b> The carrier may move. In the lagoon they can only reach it through the entrance in the south.",
-  "Seit gestern klopft etwas gegen den Rumpf. Nicht oft. Immer dann, wenn man gerade aufgehört hat, darauf zu warten.":
-    "Since yesterday something has been knocking on the hull. Not often. Always just when you've stopped waiting for it.",
+  "Das Klopfen am Rumpf kommt immer dann, wenn man gerade aufgehört hat, darauf zu warten.":
+    "The knocking on the hull always comes just when you've stopped waiting for it.",
   "Wir liegen in einem Ring aus Sand und Felsen und flicken das Ruder. Der Ingenieur sagt fünfzehn Stunden. Er flüstert dabei.":
     "We're lying inside a ring of sand and rock, patching up the rudder. The engineer says fifteen hours. He whispers it.",
-  "„Sie hören gut“, sagt der Wecker. „Besser als ich. Ich würde an eurer Stelle nichts fallen lassen.“":
-    "“They hear well,” says the Waker. “Better than I do. In your place, I would not drop anything.”",
+  "„Sie hören besser als ich“, sagt der Wecker. „Arbeitet leise.“":
+    "“They hear better than I do,” says the Waker. “Work quietly.”",
   "Am Morgen trieben drei von ihnen im flachen Wasser, den Bauch nach oben. Von Nahem sind sie kleiner.":
     "In the morning three of them were drifting in the shallows, belly up. Up close they're smaller.",
   "Das Ruder bewegt sich wieder. Es quietscht so laut, dass man uns bis zur großen Insel hören muss.":
@@ -988,4 +987,22 @@ export default {
   "Dieses Land gehört wieder uns.": "This land is ours again.",
   "Er hielt länger, als wir dachten.": "It held longer than we thought.",
   "Dann nicht mehr.": "Then it didn't.",
+  "Keiner von uns war je auf dem Meer.": "None of us had ever been out at sea.",
+  "Ein Boot, ein Wagen. Mehr trägt es nicht.": "One boat, one vehicle. It carries no more.",
+  "Er hielt sich an nichts fest.": "He held on to nothing.",
+  "Hinter uns war nichts mehr.": "There was nothing left behind us.",
+  "Vor uns brannte noch Licht.": "Ahead of us, a light still burned.",
+  "Es war zu groß für die Bucht.": "It was too big for the bay.",
+  "Vierhundert Seiten Handbuch.": "A manual of four hundred pages.",
+  "Wir kamen bis Seite neun.": "We got as far as page nine.",
+  "Dann hat jemand das Horn gefunden.": "Then someone found the horn.",
+  "Auf seiner Karte stand: vergessen.": "On his map it said: forgotten.",
+  "Er strich es durch.": "He crossed it out.",
+  "Seit gestern klopfte etwas gegen den Rumpf.": "Since yesterday, something had been knocking on the hull.",
+  "Nicht oft.": "Not often.",
+  "„Sie hören gut“, sagte der Wecker.": "“They hear well,” said the Waker.",
+  "„Lasst nichts fallen.“": "“Don't drop anything.”",
+  "Das Licht, das wir seit dem Damm sahen.": "The light we had seen since the dam.",
+  "Diesmal hielt er sich fest.": "This time he held on.",
+  "Ab hier kannte er jeden Stein.": "From here on, he knew every stone.",
 };

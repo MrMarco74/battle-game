@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29-see-probe",
- "stand": "66b239ea14",
+ "stand": "8e4097f0f9",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -353,7 +353,7 @@ self.BATTLE = {
   ],
   [
    "app/missionen.js",
-   "6777c413ff70abb745929f67a5ffd0eb6151d746bd22e94cee6a03a3c744701f"
+   "52aee89e08398801bdb4a6af2439691d03356235be63c7ebb25d1751257553e9"
   ],
   [
    "app/pwa.js",
@@ -373,7 +373,7 @@ self.BATTLE = {
   ],
   [
    "app/sprachen/en/missionen.js",
-   "e8b1f1fca4f011497c6b253082a9e90d206462b5a1229b66d4eaeb25e92479c4"
+   "3b38538ff07021852d8cfbeb4c6f66ad363f447053f0987024a15d5ba95c0183"
   ],
   [
    "app/sprachen/en/oberflaeche.js",
