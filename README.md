@@ -71,6 +71,7 @@ Das fertige Paket `Battle-<Datum>.zip` hängt an den Releases. Entpacken, `ANLEI
 - `daten/` Einheiten, Gelände, Karten
 - `ansicht/` 3D-Darstellung mit three.js r170 aus `lib/`
 - `ansicht/stile/` wählbare Grafikstile, siehe [Einen Grafikstil bauen](doku/grafikstile.md)
+- `app/sprachen/` englische Texte, siehe [Englische Fassung](doku/englisch.md)
 - `app/` Bedienung, Übergabe, Spielstände, Aktualisieren
 - `app/fern.js`, `app/fernspiel.js` Fernpartie: Dateiformat und Verschlüsselung, Oberfläche
 - `sw.js`, `sw-liste.js`, `manifest.json` Installation als App und Spielen ohne Netz
