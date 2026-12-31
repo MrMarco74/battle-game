@@ -34,6 +34,8 @@ Gewonnen ist dann die geräumte Stellung.
 
 Namen, Texte und Richtungswahl stehen in `app/schlagwahl.js`, die Einschläge auf der Karte in `ansicht/weltraum.js`, die Filme in `WAFFENFILM` (`app/clips.js`).
 Eigene leuchtende Körper zeichnen Strahl und Sporen, weil jeder Grafikstil die Farbe seiner Wolken selbst bestimmt.
+Der Stil „Retro 2D“ hat eigene Einschläge in `ansicht/stile/retro/schlag.js`. `nachEinschlag` berechnet dort, was danach auf der Karte liegt; ein Test vergleicht das mit den Regeln.
+Wer die Folgen in `regeln/` ändert, zieht diese Funktion nach. Vergleichsbilder: Szenen `staebe`, `laser`, `komet` und `narben` in `werkzeuge/stilbilder.py`.
 
 ## Messung
 

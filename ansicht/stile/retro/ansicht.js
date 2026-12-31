@@ -7,6 +7,8 @@ import { RAMPEN, FARBEN } from './farben.js';
 import { Flaeche, ladeTafel, zahl, mitte, kante, SECHSECK, ring, RICHTUNG, NACHBARN, B, RH, RAND, NR, LUT, LACK, REIHE, GLANZ, SCHWARZ, HELL, naechste, ton as tonung } from './bild.js';
 import { maleBoden } from './boden.js';
 import { feuer, rauch, truemmer, blitz, GESCHOSS, WEISS, STAUB, GIFT, HELLRAUCH } from './wirkung.js';
+import { macheSchlag, nachEinschlag } from './schlag.js';
+import { SCHLAGFARBE } from '../../schlagfarbe.js';
 import { machePult, blech } from './pult.js';
 import { macheDuell } from './duell.js';
 
@@ -31,7 +33,7 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v
 const KETTE = new Set(['panzer', 'raketen', 'flak', 'haubitze', 'depot', 'gelaende', 'berger', 'landkreuzer']), ROTOR = new Set(['hubschrauber', 'drohne', 'samen']), PENDEL = [1, 0, 2, 0], KETTENTEIL = new Set([...NR.stahl.slice(0, 4), SCHWARZ]);
 let tafel = null, gangTafel = null; const holeTafel = () => (tafel ??= ladeTafel('tafel').catch(e => { tafel = null; throw e; }));
 
-export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende = z => (z.phase === 1 ? 'A' : 'B'), ton = () => {}, titel = u => u.typ, gelaende = {}, raender = () => ({ oben: 0, unten: 0 }) }) {
+export function macheAnsicht(canvas, zustand, { getaucht = () => false, schlagfelder = () => [], ziehende = z => (z.phase === 1 ? 'A' : 'B'), ton = () => {}, titel = u => u.typ, gelaende = {}, raender = () => ({ oben: 0, unten: 0 }) }) {
   const W = zustand.breite, H = zustand.hoehe, [KW, KH] = kante(W, H), eltern = canvas.parentElement, gruen = !!(zustand.gruen ?? (zustand.partei && Object.values(zustand.partei).includes('P')));
   const einheiten = new Map(); let T = null, stand = zustand, nebelBild = null, gruppen = [], linien = [], boden = null, bodenArt = '';
   const drin = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
@@ -60,8 +62,8 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende
   function legeBoden() {
     const flut = stand.geflutet && stand.flut, g = stand.gelaende.map((r, y) => { let s = [...r]; if (flut) s = s.map((c, x) => (stand.flut[y][x] === '#' ? '~' : c)); return s; });
     for (const b of stand.gebaeude) if (b.art === 'hafen') g[b.y][b.x] = 'N';
-    const zeilen = g.map(z => z.join('')), q = stand.sprengkopf?.gezuendet ? stand.sprengkopf : null, art = zeilen.join() + (q ? `!${q.x},${q.y}` : ''); if (art === bodenArt) return; bodenArt = art;
-    boden = maleBoden({ W, H, gelaende: zeilen, gruen, gebaeude: stand.gebaeude, sperren: stand.sperren ?? [], nullpunkt: q, flut: flut || null }); karteAlt = true;
+    const zeilen = g.map(z => z.join('')), q = stand.sprengkopf?.gezuendet ? stand.sprengkopf : null, art = zeilen.join() + (q ? `!${q.x},${q.y}` : '') + (stand.narben ?? []).map(f => `*${f.waffe},${f.x},${f.y}`).join(''); if (art === bodenArt) return; bodenArt = art;
+    boden = maleBoden({ W, H, gelaende: zeilen, gruen, gebaeude: stand.gebaeude, sperren: stand.sperren ?? [], nullpunkt: q, flut: flut || null, narben: stand.narben ?? [] }); karteAlt = true;
   }
   const besetzt = () => { const s = new Set(); for (const e of einheiten.values()) if (!e.blass) { const f = feldVon(e.x, e.y); if (f) s.add(f[0] + ',' + f[1]); } for (const q of nebelBild?.spuren ?? []) s.add(q.x + ',' + q.y); return s; };
   const flagge = (F, x, y, reihe) => { F.kasten(x, y - 17, 1, 18, NR.stahl[7]); F.kasten(x + 1, y - 17, 9, 6, SCHWARZ); F.kasten(x + 1, y - 17, 8, 5, reihe[2]); F.kasten(x + 1, y - 17, 8, 1, reihe[3]); F.kasten(x + 1, y - 13, 8, 1, reihe[1]); };
@@ -267,6 +269,7 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende
   const text = (x, y, s, farbe, gr = 1) => { const [a, b] = mitte(x, y), n = nummer(farbe), k = Math.max(1, Math.round((gr > 1.2 ? 24 : 18) * dpr / (7 * z))); return wirke(950, (q, t) => { if (t < .8 || Math.floor(t * 40) & 1) q.text(cl(a, q.ox + 40, q.ox + q.w - 40), Math.round(b - 26 - 14 * Math.min(1, t * 1.6)) - 7 * k, s, n, { s: k }); }); };
   let keim = 1; const wolke = (x, y, r, ms, farben, steig = 10) => { const k = keim++; return wirke(ms, (q, t) => (farben || t > .12) && rauch(q, x + t * 4, y - t * steig, r * (.5 + t * .6), t, farben, k)); };
   const knall = (x, y, r, ms = 420) => { const k = keim++; wirke(ms, (q, t) => feuer(q, x, y, r, t, k)); }, schrott = (x, y, m = 16) => { const k = keim++; wirke(800, (q, t) => truemmer(q, x, y, t, k, m)); };
+  const schlag = macheSchlag({ dauer, wirke, ton, knall, schrott, wolke });
   const spritzer = (x, y) => { for (let i = 0; i < 4; i++) wolke(x + (i - 1.5) * 4, y - i * 3, 7 - i, 700 + i * 90, WEISS, 14); };
   const nass = (x, y) => '~M'.includes(stand.gelaende[y]?.[x] ?? 'E');
 
@@ -332,9 +335,9 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende
         case 'verstaerkung': { for (const w of v.einheiten) neuDa({ ...w, seite: v.seite, in: null, lp: 100 }); const m = v.einheiten[v.einheiten.length >> 1]; melde?.(v); ton('befehl'); if (m) { blicke(m.x, m.y); await text(m.x, m.y, 'Verstärkung!', v.seite === 'B' ? rotT : gruenT, 1.6); } await dauer(900); break; }
         case 'entkommen': { schau(v); nah(); const [x, y] = mitte(v.x, v.y); for (let k = 0; k < 5; k++) { wolke(x + Math.random() * 20 - 10, y, 9, 900, STAUB); await dauer(90); } weg(v.id); await text(v.x, v.y, 'Entkommen', '#ffc25a', 1.4); break; }
         case 'satellit': {
-          const k = stand.gebaeude.find(g => g.art === 'zentrum' && g.seite === v.seite), [fx, fy] = v.x !== undefined ? [v.x, v.y] : k ? [k.x, k.y] : [W >> 1, H >> 1], farbe = { orbital: '#ff7050', stoerung: '#d890e0', aufklaerung: '#8fe0ff' }[v.einsatz] ?? gruenT, [x, y] = mitte(fx, fy); melde?.(v); ton('satellit'); blicke(fx, fy);
-          if (v.x !== undefined && v.id === undefined) for (const r of v.einsatz === 'orbital' ? [2, 1, 0] : [1, 2, 3]) { const f = []; for (let b = 0; b < H; b++) for (let a = 0; a < W; a++) if (abstand(fx, fy, a, b) === r) f.push({ x: a, y: b }); markiere([{ felder: f, farbe, staerke: .4, rand: .6 }]); await dauer(260); } else if (v.plus !== 0) wolke(x, y, 12, 900, STAUB);
-          if (v.id !== undefined && u) lp(v.id, v.lp); await text(fx, fy, { orbital: 'Ziel erfasst', aufklaerung: 'Aufklärung', stoerung: 'Gestört', material: `+${v.wert} M` }[v.einsatz] ?? (v.plus ? `+${v.plus}` : 'Kapsel verloren'), farbe, 1.4); markiere(); break;
+          const k = stand.gebaeude.find(g => g.art === 'zentrum' && g.seite === v.seite), [fx, fy] = v.x !== undefined ? [v.x, v.y] : k ? [k.x, k.y] : [W >> 1, H >> 1], farbe = { orbital: SCHLAGFARBE[v.waffe] ?? '#ff7050', stoerung: '#d890e0', aufklaerung: '#8fe0ff' }[v.einsatz] ?? gruenT, [x, y] = mitte(fx, fy); melde?.(v); ton('satellit'); blicke(fx, fy);
+          if (v.x !== undefined && v.id === undefined) for (const r of v.einsatz === 'orbital' ? [2, 1, 0] : [1, 2, 3]) { const f = v.einsatz === 'orbital' ? schlagfelder(v).filter(q => abstand(fx, fy, q.x, q.y) >= r) : []; if (v.einsatz !== 'orbital') for (let b = 0; b < H; b++) for (let a = 0; a < W; a++) if (abstand(fx, fy, a, b) === r) f.push({ x: a, y: b }); markiere([{ felder: f, farbe, staerke: .4, rand: .6 }]); await dauer(260); } else if (v.plus !== 0) wolke(x, y, 12, 900, STAUB);
+          if (v.id !== undefined && u) lp(v.id, v.lp); await text(fx, fy, { orbital: v.waffe === 'komet' ? 'Ein Komet kommt' : 'Ziel erfasst', aufklaerung: 'Aufklärung', stoerung: 'Gestört', material: `+${v.wert} M` }[v.einsatz] ?? (v.plus ? `+${v.plus}` : 'Kapsel verloren'), farbe, 1.4); markiere(); break;
         }
         case 'geborgen': stand.wracks = ohne(stand.wracks, v); karteAlt = true; melde?.(v); await text(v.x, v.y, '+' + v.wert + ' M', gelbT); break;
         case 'gebaut': neuDa({ id: v.id, typ: v.typ, seite: ziehende(vorher), x: v.x, y: v.y }); schau(v); ton('befehl'); await text(v.x, v.y, 'Fertiggestellt', gruenT); break;
@@ -351,10 +354,8 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende
         case 'mine': { schau(v); nah(); const [x, y] = mitte(v.x, v.y); await dauer(350); ton('mine'); knall(x, y, 19, 600); schrott(x, y, 20); wolke(x, y - 6, 12, 1200); stand.minen = ohne(stand.minen, v); karteAlt = true; if (u) lp(v.id, v.lp); await text(v.x, v.y, '−' + v.schaden, rotT, 1.5); break; }
         case 'fund': schau(v); ton('repariert'); stand.fund = null; karteAlt = true; await text(v.x, v.y, 'Fund!', '#8fe0ff', 1.5); break;
         case 'einschlag': {
-          schau(v); nah(); const [x, y] = mitte(v.x, v.y); await dauer(700); ton('orbital');
-          const strahl = wirke(1900, (q, t) => { const r = Math.round(t < .25 ? 2 + t * 40 : 12 * (1 - (t - .25) / .75)); for (const [m, f] of [[1.7, NR.rot[2]], [1.15, NR.gelb[0]], [.6, NR.gelb[1]], [.3, NR.hell[0]]]) for (let Y = q.oy; Y < y; Y++) { const w = Math.round(r * m); if (m > 1 && Y & 1) continue; q.kasten(x - w, Y, w * 2 + 1, 1, hell(f)); } }); await dauer(500);
-          for (const r of [0, 1, 2]) { if (!r) ton('explosion'); for (let b = 0; b < H; b++) for (let a = 0; a < W; a++) if (abstand(v.x, v.y, a, b) === r) { const [p, q] = mitte(a, b); if (r < 2) { knall(p, q, 24, 700); schrott(p, q, 12); } wolke(p, q - 4, 13, 1500, undefined, 20); } await dauer(180); }
-          await strahl; stand.minen = (stand.minen ?? []).filter(q => abstand(v.x, v.y, q.x, q.y) > 2); stand.sperren = (stand.sperren ?? []).filter(q => abstand(v.x, v.y, q.x, q.y) > 2); karteAlt = true; for (const q of v.treffer) if (U.has(q.id)) lp(q.id, q.lp); await text(v.x, v.y, v.treffer.length ? v.treffer.length + ' getroffen' : 'Niemand getroffen', rotT, 1.5); break;
+          schau(v); nah(); const felder = schlagfelder(v); await dauer(700); await schlag(v, felder, () => { Object.assign(stand, nachEinschlag(stand, v, felder)); karteAlt = true; });
+          for (const q of v.treffer) if (U.has(q.id)) lp(q.id, q.lp); await text(v.x, v.y, v.treffer.length ? v.treffer.length + ' getroffen' : 'Niemand getroffen', rotT, 1.5); break;
         }
         case 'aufgenommen': case 'abgesetzt': case 'geschaerft': case 'entschaerft': case 'zuender': {
           schau(v); ton(v.art === 'zuender' ? 'tipp' : 'bauen'); const hier = { x: v.x, y: v.y, verborgen: false, weg: false };
@@ -363,7 +364,9 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, ziehende
         }
         case 'zuendung': {
           blicke(v.x, v.y); z = Math.max(kleinst(), Math.min(z, gut() - 1)); masse(); const [x, y] = mitte(v.x, v.y); await dauer(1300); melde?.(v); ton('orbital'); let weit = 0; // Einen Moment Stille
-          const ball = wirke(2100, (q, t) => { const r = 6 + 230 * Math.sqrt(Math.min(1, t * 1.6)); for (let Y = Math.max(q.oy, Math.floor(y - r * .75)); Y < Math.min(q.oy + q.h, y + r * .75); Y++) { const b = Math.sqrt(Math.max(0, 1 - ((Y - y) / (r * .75)) ** 2)) * r; if (t > .7 && Y & 1) continue; q.kasten(Math.round(x - b), Y, Math.round(b * 2), 1, hell(NR.gelb[0])); q.kasten(Math.round(x - b * .9), Y, Math.round(b * 1.8), 1, hell(NR.gelb[1])); if (t < .85) q.kasten(Math.round(x - b * .72), Y, Math.round(b * 1.44), 1, hell(NR.hell[0])); } });
+          const ball = wirke(2100, (q, t) => { const r = 6 + 230 * Math.sqrt(Math.min(1, t * 1.6)); for (const [k, f] of [[1, NR.rot[2]], [.95, NR.gelb[0]], [.85, NR.gelb[1]], [.68, NR.hell[0]]]) { // Ringe von außen nach innen, der äußere gerastert
+            if (k < .7 && t >= .85) continue; const R = r * k; for (let Y = Math.max(q.oy, Math.floor(y - R * .75)); Y < Math.min(q.oy + q.h, y + R * .75); Y++) { if ((t > .7 || k === 1) && Y & 1) continue; const b = Math.sqrt(Math.max(0, 1 - ((Y - y) / (R * .75)) ** 2)) * R; q.kasten(Math.round(x - b), Y, Math.round(b * 2), 1, hell(f)); }
+          } });
           await dauer(1300, t => { const m = Math.floor((6 + 230 * Math.sqrt(t)) / 46); if (m > weit) { weit = m; for (const id of v.ids) { const w = U.get(id); if (w && einheiten.has(id) && abstand(v.x, v.y, w.x, w.y) < m) weg(id); } } }); for (const id of v.ids) weg(id); kopf({ gezuendet: true, rest: 0, traeger: null }); ton('explosion'); for (let k = 0; k < 9; k++) wolke(x + Math.cos(k * .7) * 90, y + Math.sin(k * .7) * 55, 26, 2000, undefined, 30); await ball; break;
         }
         case 'flut': {

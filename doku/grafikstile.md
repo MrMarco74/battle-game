@@ -273,6 +273,7 @@ Beide erfüllen dieselbe Schnittstelle wie das 3D-Gegenstück (`zeige`, `nebel`,
 | `duell.js` | Gegenüberstellung im Kampf: zwei Schirme, Trupp nach Lebenspunkten, Himmel und Kulisse passend zum Feld |
 | `pult.js`, `vitrine.js` | Bedienpult mit Lagebild und Bild der Einheit, Einzelansicht |
 | `tafel.png`, `gross.png`, `gang.png`, `duell.png`, `tafel.json` | Bildtafeln (Karte, Großbild, Schrittbilder, Seitenansicht): Farbnummern als Graustufen, dazu Ort und Fußpunkt jedes Bildes |
+| `schlag.js` | die drei Weltraumwaffen: Einschläge und was danach auf der Karte bleibt |
 
 - Gezeichnet wird nur in Farbnummern. Nebel, Nacht, Schatten, Lack und Treffer sind Tabellen von Nummer zu Nummer, nie Mischfarben.
 - Vergrößert wird nur ganzzahlig, der Browser glättet nichts (`image-rendering: pixelated`).

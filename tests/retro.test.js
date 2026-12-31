@@ -29,6 +29,16 @@ test('Retro 2D: jede Karte lässt sich malen, nur mit bekannten Farben und vorha
   }
 });
 test('Retro 2D: gleiche Karte, gleiches Bild', () => { const m = karten.find(([f]) => f === 's4.json')[1], a = boden(m), b = boden(m); assert.deepEqual(a.p, b.p); assert.deepEqual(a.dinge, b.dinge); });
+test('Retro 2D: Narben ändern den Boden nur am getroffenen Feld, mit bekannten Farben, Wasser bleibt', () => {
+  const G = Array.from({ length: 9 }, () => 'EEEEEEEEE'); G[4] = 'EEEEWEEEE'; G[2] = 'EE~EEEEEE';
+  const male = narben => maleBoden({ W: 9, H: 9, gelaende: G, gebaeude: [], narben }), ohne = male([]), anders = b => { let n = 0; for (let i = 0; i < b.p.length; i++) if (b.p[i] !== ohne.p[i]) n++; return n; };
+  assert.equal(anders(maleBoden({ W: 9, H: 9, gelaende: G, gebaeude: [] })), 0);
+  for (const waffe of ['staebe', 'laser']) {
+    const b = male([{ x: 6, y: 6, waffe }]), n = anders(b); assert.ok(n > 60, `${waffe}: ${n}`); assert.ok(n < b.p.length / 10, `${waffe}: ${n}`);
+    for (const f of new Set(b.p)) assert.ok(FARBEN[f & 127] || GLANZ.includes(f & 127), `${waffe}: Farbe ${f}`); for (const d of b.dinge) assert.ok(orte('tafel')[d.name], d.name);
+    const ufer = male([{ x: 3, y: 2, waffe }]); assert.ok(anders(ufer) > 60); assert.ok(ohne.klasse.includes(5)); assert.ok(ufer.p.every((f, i) => ohne.klasse[i] !== 5 || f === ohne.p[i]), waffe + ': Wasser neben dem Ufer');
+  }
+});
 test('Retro 2D bringt Karte und Einzelansicht selbst mit', () => { assert.equal(typeof macheStil.ansicht, 'function'); assert.equal(typeof macheStil.vitrine, 'function'); assert.equal(macheStil({}), null); });
 test('Retro 2D: jede Einheit steht in der Gegenüberstellung, Schrittbilder sind vollständig', () => {
   for (const typ of Object.keys(einheiten)) assert.ok(orte('duell')[typ], `duell ${typ}`);

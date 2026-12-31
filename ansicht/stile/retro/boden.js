@@ -35,7 +35,7 @@ function weite(maske, w, h) {
 }
 
 /** karte: { W, H, gelaende: [Zeile …], gruen, gebaeude: [{x, y, art}], fest: Map „x,y“ → Bildname } → { w, h, p, dinge: [{ name, x, y, tief, feld, mitte }], wasser } */
-export function maleBoden({ W, H, gelaende, gruen = false, gebaeude = [], sperren = [], nullpunkt = null, flut = null }) {
+export function maleBoden({ W, H, gelaende, gruen = false, gebaeude = [], sperren = [], nullpunkt = null, flut = null, narben = [] }) {
   const { n1, n2, n3, fein, k: rk } = tafeln(), G = gewichte(), [w, h] = kante(W, H), o = new Uint8Array(w * h), kl = new Uint8Array(w * h), bau = new Set(gebaeude.map(g => g.x + ',' + g.y));
   const art = (x, y) => gelaende[y < 0 ? 0 : y >= H ? H - 1 : y][x < 0 ? 0 : x >= W ? W - 1 : x];
   const um = (x, y) => NACHBARN[y & 1].map(([a, b]) => [x + a, y + b]);
@@ -95,7 +95,7 @@ export function maleBoden({ W, H, gelaende, gruen = false, gebaeude = [], sperre
     if (z < .06 && gruen) { o[i] = v < .5 ? R_.gelb[1] : v < .8 ? R_.hell[0] : R_.rot[3]; o[i + w] = GRAS[1]; o[i - 1] = o[i + 1] = GRAS[2]; continue; }
     const c = GRAS[v < .45 ? 0 : v < .75 ? 1 : 5]; for (const [a, b] of [[0, 0], [-1, -1], [1, -1], [0, -1], [2, -2]].slice(0, 3 + (z * 3 | 0))) o[i + b * w + a] = c;
   }
-  strassen(); krater(); if (nullpunkt) verbrenne();
+  strassen(); krater(); narbe(); if (nullpunkt) verbrenne();
   // Feldgrenzen: feine Punktlinie
   for (let y = -RAND; y < H + RAND; y++) for (let x = -RAND; x < W + RAND; x++) { const [a, b] = mitte(x, y); for (const [dy, von, bis] of SECHSECK) { const Y = b + dy; if (Y < 0 || Y >= h) continue; for (const X of dy < -9 ? [a + von, a + von + 1, a + bis] : [a + von]) if (X >= 0 && X < w && (X + Y) % 3 < 2) { const i = Y * w + X; o[i] = LUT.raster[o[i]]; } } }
   return { w, h, p: o, klasse: kl, dinge: dinge(), wasser: hatWasser };
@@ -126,6 +126,17 @@ export function maleBoden({ W, H, gelaende, gruen = false, gebaeude = [], sperre
         const licht = (-dx - dy) / Math.max(r, .2); // innen liegt die lichtzugewandte Wand im Schatten
         o[i] = r > 1 ? (fein[q] > (r - 1) * 4.4 ? st(R_.erde, 3 + licht * 1.1 + n3[q] * .4) : o[i]) : r > .82 ? st(R_.erde, 4 + licht * 1.6) : r > .45 ? st(R_.erde, 1.4 - licht * 1.3 + n3[q] * .4) : st(R_.stahl, .9 + n2[q] * .6); }
     }
+  }
+  /** Spuren der Weltraumwaffen: verbrannter Boden des Lasers (nicht, wo wieder Wald steht), kleine Krater der Stäbe. Wasser bleibt. */
+  function narbe() {
+    const brand = narben.filter(f => f.waffe === 'laser' && art(f.x, f.y) !== 'W').map(f => mitte(f.x, f.y)), asche = [R_.schwarz[0], R_.stahl[0], R_.erde[0], R_.stahl[1], R_.erde[1]], stufen = [.34, .56, .72].map(s => ton('#1a1614', s)), rund = (a, b, rx, ry, tu) => { for (let Y = Math.max(0, b - ry); Y < Math.min(h, b + ry); Y++) for (let X = Math.max(0, a - rx); X < Math.min(w, a + rx); X++) { const i = Y * w + X; if (kl[i] !== 5) tu(X, Y, i, (Y & M) * N + (X & M)); } };
+    if (brand.length) {
+      const fern = new Map(); for (const [a, b] of brand) rund(a, b, 44, 30, (X, Y, i) => { const d = Math.hypot(X - a, (Y - b) * 1.4846); if (d < (fern.get(i) ?? 99)) fern.set(i, d); });
+      for (const [i, d] of fern) { const X = i % w, Y = i / w | 0, q = (Y & M) * N + (X & M), v = (2 - d / 25 + n2[q] * .2 + n1[q] * .08) * 2.4 + fein[q] * .9 - .45; if (v > .5) o[i] = (stufen[v < 1.4 ? 0 : v < 2.3 ? 1 : 2])[o[i]]; if (v > 2.5) o[i] = st(asche, 1.9 + n2[q] * .8 + n3[q] * .5 + (fein[q] > .93 ? 1.5 : 0)); }
+    }
+    for (const f of narben) if (f.waffe === 'staebe') { const [a, b] = mitte(f.x, f.y); rund(a, b, 20, 14, (X, Y, i, q) => {
+      const dx = (X - a) / 13, dy = (Y - b) / 8.5, r = Math.hypot(dx, dy) + n2[q] * .05, licht = (-dx - dy) / Math.max(r, .2); if (r > 1.45) return;
+      o[i] = r > 1 ? (fein[q] > (r - 1) * 2.4 ? st(R_.erde, 2.4 + licht + n3[q] * .4) : o[i]) : r > .74 ? st(R_.erde, 4.2 + licht * 1.7) : r > .35 ? st(R_.erde, 1.3 - licht * 1.3 + n3[q] * .3) : st(R_.stahl, .6 + n2[q] * .5); }); }
   }
   /** Lage zum Nullpunkt: m = Abstand in Halbmessern des großen Kraters, glut = wie stark der Boden verbrannt ist (0 bis 1), in Strahlen ausgefranst */
   function hitze(X, Y) {
@@ -169,6 +180,9 @@ export function maleBoden({ W, H, gelaende, gruen = false, gebaeude = [], sperre
     if (nullpunkt) for (let i = L.length - 1; i >= 0; i--) { // Verbrannt: Fels bleibt, von Bäumen und Pilzen nur Stümpfe, im Krater nichts
       const q = L[i], { m, glut } = hitze(q.x, q.y), fels = /^(berg|grat|fels)/.test(q.name); if (m < (fels ? 1 : 1.45)) L.splice(i, 1); else if (!fels && glut > .35 && !/^(ruinen|schutt|riff)/.test(q.name)) { const v = zufallBei(q.x, q.y); if (v < .45) L.splice(i, 1); else q.name = v < .75 ? 'totbaum_' + (v < .6 ? 0 : 1) : 'stamm_' + (v < .88 ? 0 : 1); }
     }
+    // Auf verbranntem Boden bleiben Stümpfe, über den Kratern der Stäbe steht kein Baum mehr
+    const brand = new Set(), loch = new Set(); for (const f of narben) (f.waffe === 'laser' ? brand : f.waffe === 'staebe' ? loch : new Set()).add(f.x + ',' + f.y);
+    if (brand.size || loch.size) for (let i = L.length - 1; i >= 0; i--) { const q = L[i], pflanze = !/^(berg|grat|fels|ruinen|schutt|riff)/.test(q.name); if (!pflanze) continue; if (loch.has(q.feld) && q.mitte) L.splice(i, 1); else if (brand.has(q.feld) && art(...q.feld.split(',').map(Number)) !== 'W') { const v = zufallBei(q.x, q.y); if (v < .3) L.splice(i, 1); else q.name = v < .65 ? 'totbaum_' + (v < .5 ? 0 : 1) : 'stamm_' + (v < .82 ? 0 : 1); } }
     return L.filter(q => !(sperre.has(q.feld) && q.klein)).sort((a, b) => a.y - b.y);
   }
 }

@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29-see-probe",
- "stand": "7bb20204d0",
+ "stand": "a4d926ad7b",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -205,7 +205,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/retro/ansicht.js",
-   "ebe3d9493002b178f3c1895711a05039bfa545a5033479b585c10402537f8b01"
+   "795830dc88b826d3ad1cd6d083c31e64a7482627c6995095265dee3f9e4c7562"
   ],
   [
    "ansicht/stile/retro/bild.js",
@@ -213,7 +213,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/retro/boden.js",
-   "9dc891ec32c548c7f1e496d2ae8f92b5958fd00d133346f5bfe1624202b4e8d9"
+   "82de4a95d2f408788089b0895f85a2fd7d6f796eb427e1ad1be500d0e4ba34c4"
   ],
   [
    "ansicht/stile/retro/duell.js",
@@ -238,6 +238,10 @@ self.BATTLE = {
   [
    "ansicht/stile/retro/pult.js",
    "ab08bf4e664357de7bf571b06f94c606725d02897317398e7f194f9d7e243114"
+  ],
+  [
+   "ansicht/stile/retro/schlag.js",
+   "d466103480dedbfd095e72b6ca31dfc9d9cd8c6b47414e58a1bd0a156ebd97c7"
   ],
   [
    "ansicht/stile/retro/tafel.json",

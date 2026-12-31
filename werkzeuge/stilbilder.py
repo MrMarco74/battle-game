@@ -61,7 +61,7 @@ def sonder(z, bau=()):
     """Weist den Sondergebäuden ihre Seite zu"""
     for g in z['gebaeude']: g.update(dict(bau).get((g['x'], g['y']), {}))
     return z
-kronwerk = lambda L: sonder(mission('kronwerk', L, 'karten'), {(9, 13): dict(seite='A', bau=dict(seite='A', bis=4)), (4, 4): dict(seite='B'), (2, 12): dict(art='mutterbaum', seite='A', freund=True)})
+kronwerk = lambda L: sonder(mission('kronwerk', L, 'karten'), {(9, 13): dict(seite='A', bau=dict(typ='landkreuzer', seite='A', fertig=4)), (4, 4): dict(seite='B'), (2, 12): dict(art='mutterbaum', seite='A', freund=True)})
 insel = lambda L: mission('inselmeer', L, 'karten', meer=True)
 kopf = lambda **k: dict(sprengkopf=dict(dict(x=7, y=0, traeger=None, stand=0, seite=None, rest=None), **k))
 def damm(voll):
@@ -96,6 +96,9 @@ SZENEN = {
     'satellit': dict(z=mission('m7', G7), blick=(5, 8), zoom=.6, lauf=[dict(art='satellit', einsatz='aufklaerung', seite='A', x=5, y=7)], bis=700),
     'orbital_ziel': dict(z=mission('m7', G7), blick=(5, 8), zoom=.6, lauf=[dict(art='satellit', einsatz='orbital', seite='B', x=5, y=8)], bis=700),
     'orbital': dict(z=mission('m7', G7), blick=(5, 8), zoom=.6, lauf=[dict(art='einschlag', seite='B', x=5, y=8, treffer=[])], bis=1300),
+    # Die drei Weltraumwaffen im Einschlag, dazu ihre bleibenden Spuren nebeneinander (die alten Szenen oben haben keine Waffe)
+    **{n: dict(z=mission('m7', G7), blick=(5, 8), zoom=.6, lauf=[dict(art='einschlag', seite='B', x=5, y=8, waffe=n, treffer=[], felder=[], **k)], bis=b, bis2d=c) for n, b, c, k in (('staebe', 1700, 1700, dict(richtung=1)), ('laser', 1450, 1450, {}), ('komet', 2050, 2050, {}))},
+    'narben': dict(z=stellung(['EEEEEEEEEE', 'EWWEEEEEWE', 'EEEEEEVVEE', 'EEPPPEEVVV', 'TTEETEEVVE', 'EEEEEEEEEE', 'EEWEEEEEEE', 'EWEEEEEEEE'], [], narben=[dict(x=x, y=4, waffe='staebe') for x in range(5)] + [dict(x=x, y=y, waffe='laser') for x, y in ((6, 6), (5, 6), (7, 6), (6, 5), (7, 5), (6, 7), (7, 7))]), blick=(5, 4), zoom=.6),
     'kampf': dict(z=mission('m7', G7), blick=(5, 9), zoom=.5, lauf=[dict(art='angriff', id='e1', ziel='e9', schaden=45, lp=55)], bis=1720, bis2d=1050),
     'zweikampf': dict(DUELL, bis=1750), 'zweikampf_nacht': dict(DUELL, bis=1750, nacht=True),
     'zweikampf_sonder': dict(z=kronwerk(SONDER), blick=(7, 10), zoom=.5, gross=True, bis=1750, lauf=[dict(art='angriff', id='e0', ziel='e3', schaden=40, lp=30)]), 'zweikampf_urbaum': dict(z=kronwerk(SONDER), blick=(7, 10), zoom=.5, gross=True, bis=1750, lauf=[dict(art='angriff', id='e5', ziel='e3', schaden=40, lp=30)]),
@@ -121,6 +124,8 @@ SEITE = """<!doctype html><meta charset="utf-8"><meta name="viewport" content="w
 <script type="module">
 import { ladeStil } from './ansicht/stile/verzeichnis.js';
 import { abstand } from './regeln/hex.js';
+import { macheRegeln } from './regeln/regeln.js';
+const R = macheRegeln(Object.fromEntries(await Promise.all(['einheiten', 'gelaende', 'technik'].map(async n => [n, await (await fetch(`daten/${n}.json`)).json()]))));
 const q = new URLSearchParams(location.search), spar = q.has('spar'), macheStil = await ladeStil(q.get('stil')), c = document.getElementById('c');
 // Ein Stil ohne 3D bringt Karte und Einzelansicht selbst mit. Er bekommt hier das ganze Bild wie die anderen, ohne sein Pult am Rand
 const eigen = !!macheStil?.ansicht, macheAnsicht = macheStil?.ansicht ?? (await import('./ansicht/karte.js')).macheAnsicht, macheVitrine = macheStil?.vitrine ?? (await import('./ansicht/vitrine.js')).macheVitrine;
@@ -142,7 +147,7 @@ window.karte = async (o, namen, gelaende) => {
     const F = []; for (let y = 0; y < z.hoehe; y++) for (let x = 0; x < z.breite; x++) if ([1, 2].includes(abstand(7, 9, x, y)) && !z.einheiten.some(u => u.x === x && u.y === y)) F.push({ x, y });
     marken = [{ felder: [{ x: 7, y: 9 }], farbe: '#ffe08a' }, { felder: F, farbe: '#5aa0f2', staerke: .24 }, { felder: z.einheiten.filter(u => u.seite === 'B'), farbe: '#f0553c', staerke: .5 }]; linien = [{ punkte: [[7, 9], [7, 8]], farbe: '#ffe08a' }];
   }
-  const A = window.A = macheAnsicht(c, z, { macheStil, spar, leicht, modelle: 'modelle/', titel: u => namen[u.typ], getaucht: (_, u) => !!u.tief, gelaende, raender: () => ({ oben: 0, unten: 0 }) });
+  const A = window.A = macheAnsicht(c, z, { macheStil, spar, leicht, modelle: 'modelle/', titel: u => namen[u.typ], getaucht: (_, u) => !!u.tief, schlagfelder: v => R.schlagfelder(z, v), gelaende, raender: () => ({ oben: 0, unten: 0 }) });
   A.nebel(nebel); A.zeige(z); A.nacht(!!o.nacht, true); if (marken) A.markiere(marken, linien);
   const ruhe = async () => { for (let i = 0; i < 3; i++) { await A.bereit(); await warte(250); } };
   const stelle = zeit => { auf(zeit); A.blicke(...o.blick.map(Math.round)); A.halte(true); schritt(90, 33); A.halte(false); schritt(2, 33); };

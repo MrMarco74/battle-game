@@ -7,6 +7,7 @@ import { macheBot } from '../regeln/bot.js';
 import { mangel } from '../app/staende.js';
 import { abstand, nachbarn } from '../regeln/hex.js';
 import { richtungZu, WAFFEN } from '../app/schlagwahl.js';
+import { nachEinschlag } from '../ansicht/stile/retro/schlag.js';
 const lies = p => JSON.parse(readFileSync(new URL('../daten/' + p, import.meta.url)));
 const D = { einheiten: lies('einheiten.json'), gelaende: lies('gelaende.json'), technik: lies('technik.json') }, R = macheRegeln(D), bot = macheBot(D, R);
 let id;
@@ -137,4 +138,18 @@ test('Kronwerk: Jede Seite hat eine Weltraumwaffe und ein eigenes Kontrollzentru
   const k = lies('karten/kronwerk.json'); assert.deepEqual(k.orbital, { A: 1, B: 1 }); assert.equal(k.zentrum.length, 2);
   const [a, b] = k.zentrum, hq = s => k.gebaeude.find(g => g.art === 'hq' && g.seite === s), weg = (p, q) => abstand(p.x, p.y, q.x, q.y);
   assert.equal(weg(a, hq('A')), weg(b, hq('B'))); assert.equal(weg(a, hq('B')), weg(b, hq('A')));
+});
+test('Retro 2D zeigt nach dem Einschlag denselben Boden, den die Regeln berechnen', () => {
+  const boden = [[5, 6, 'P'], [6, 6, 'W'], [7, 6, 'P'], [8, 6, 'W'], [6, 5, '~'], [5, 5, 'G'], [5, 7, 'M'], [6, 7, 'A']], gebaeude = [{ art: 'bunker', seite: 'B', x: 7, y: 6 }, { art: 'mine', seite: 'B', x: 4, y: 6 }];
+  const orte = L => satz(L ?? []), narben = L => (L ?? []).map(f => `${f.x},${f.y},${f.waffe}`).sort();
+  for (const partei of ['menschen', 'maschinen', 'pflanzen']) for (const richtung of partei === 'menschen' ? [0, 1, 2] : [undefined]) {
+    const z = Object.assign(feld(partei, [], { boden, gebaeude }), { minen: [[6, 6], [5, 8], [10, 10]].map(([x, y]) => ({ x, y, seite: 'B' })), sperren: [{ x: 5, y: 6 }, { x: 8, y: 6 }, { x: 11, y: 11 }], narben: [{ x: 1, y: 1, waffe: 'laser' }] });
+    const { z: n, vor, e: c } = feuer(z, schlag(6, 6, richtung === undefined ? {} : { richtung })), r = nachEinschlag(vor, c, R.schlagfelder(vor, c)), wo = `${partei} ${richtung}`;
+    assert.deepEqual(r.gelaende, n.gelaende, wo); assert.deepEqual(narben(r.narben), narben(n.narben), wo);
+    for (const k of ['minen', 'sperren', 'gebaeude']) assert.equal(orte(r[k]), orte(n[k]), `${wo} ${k}`);
+  }
+});
+test('Retro 2D: ein Schlag aus einem alten Spielstand räumt Minen und Sperren, lässt den Boden aber heil', () => {
+  const z = Object.assign(feld('menschen', [], { boden: [[6, 6, 'W']] }), { minen: [{ x: 6, y: 6, seite: 'B' }, { x: 10, y: 10, seite: 'B' }], sperren: [{ x: 6, y: 8 }] }), v = { art: 'einschlag', x: 6, y: 6 }, r = nachEinschlag(z, v, R.schlagfelder(z, v));
+  assert.equal(satz(r.minen), '10,10'); assert.deepEqual(r.sperren, []); assert.deepEqual(r.narben, []); assert.equal(r.gelaende, z.gelaende); assert.equal(r.gebaeude.length, z.gebaeude.length);
 });
