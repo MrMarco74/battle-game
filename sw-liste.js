@@ -1,11 +1,15 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29-see-probe",
- "stand": "6b88cabbf6",
+ "stand": "1cc965dd8a",
  "dateien": [
   [
    "ansicht/abzeichen.js",
    "fd68aaea5370e386b0d80f9cac4e404666814aa9a40f817d65943b281d60e7d0"
+  ],
+  [
+   "ansicht/altechips.js",
+   "d87bf5a063b7c645c0109702d2d416b5625eab333ad5a20dad56717380fc04cb"
   ],
   [
    "ansicht/asphalt.js",
@@ -21,7 +25,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/karte.js",
-   "f870a41a7378388ae9b7aa3d60ed6b316ea716ae6a52100f6f84d99648d87170"
+   "815f58dccb9ab1f3cf2cf99ecf3ddf9d10378ab38edf6d8288d434ead4a4ef67"
   ],
   [
    "ansicht/klang.js",
@@ -109,7 +113,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/gemeinsam/grund.js",
-   "4925d037fab6ec0a9e51c01d4e84fb4cb2e202ca5e6ddd2f9b1262bcf798961c"
+   "74646e5296d9396889c2178c7ad7fc232ea37f4bb8e6cd5facd3d71b68580888"
   ],
   [
    "ansicht/stile/gemeinsam/muster.js",
@@ -309,7 +313,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/vitrine.js",
-   "4d3b92b05bcac9afdba129b797fdf6d03790ef1e00de49c2d568b36e14a0d6f0"
+   "a289f7405e63d54d4d00c57e8f37dd5c44142d8bda56d34f90ca227003b5c9c0"
   ],
   [
    "ansicht/weltraum.js",
@@ -317,7 +321,7 @@ self.BATTLE = {
   ],
   [
    "app/app.js",
-   "e3f6f7b5d27055b0b229d186fb2955607d9f10c41cf1100ae2945f86fd2cee29"
+   "9636ab7018ea7ab4a273127d35afee5b9755958b595e14aa1e4aecbf2cd4b7dc"
   ],
   [
    "app/clips.js",
@@ -344,8 +348,12 @@ self.BATTLE = {
    "254609d3dd48bc4294b051e6d33b720ce6fe20d53e09d2ef872b747526514e87"
   ],
   [
+   "app/geraet.js",
+   "c8d4dffdb6f91942d0b7b3b879004011c980d543d7106c66deca77265bf53c88"
+  ],
+  [
    "app/grafikstil.js",
-   "795588b125db68eb28e794cb608dbd6e0f6b0aa6be27c520010bc2a7ac0db96e"
+   "52076dc85c0b9ac1ecab6eb93f0015eabe81446fc4ffeefbd2cdd14f471fd8ea"
   ],
   [
    "app/leisten.js",
@@ -377,7 +385,7 @@ self.BATTLE = {
   ],
   [
    "app/sprachen/en/oberflaeche.js",
-   "a657e88ab49f5b0d9781ca60eb36486341b43fc5e079963a206fb1c7e6df406b"
+   "8cda952ba244e5f0fded2dce6f9e0d5897621fcb6dc073106f0e9daec6537836"
   ],
   [
    "app/staende.js",
@@ -625,7 +633,7 @@ self.BATTLE = {
   ],
   [
    "index.html",
-   "6b3edbfc1930bdbe5a68e274c3462fd04a11d8a627e8fd7981c112932b7d5d3f"
+   "42657c33632a25f17728d424633f8db8353ec1497d50b4b34ab2963525f215ca"
   ],
   [
    "lib/loaders/GLTFLoader.js",

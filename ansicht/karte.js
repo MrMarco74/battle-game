@@ -2,6 +2,7 @@
 import { tx, txIn } from '../app/sprache.js';
 import * as T from 'three';
 import { schussKlang, trefferKlang, endeKlang } from './klang.js';
+import './altechips.js';
 import { GLTFLoader } from '../lib/loaders/GLTFLoader.js';
 import { belebe } from './beleben.js';
 import { rang, RAENGE } from '../regeln/erfahrung.js';

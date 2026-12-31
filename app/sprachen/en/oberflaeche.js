@@ -676,6 +676,8 @@ export default {
     "Changes only the look, rules and saves stay the same. Battle reloads briefly for this{0}.",
   ", deine Partie geht danach weiter": ", then your game continues",
   "Gerade bestimmt die Adresse den Stil.": "The address currently sets the style.",
+  "Für die 3D-Stile fehlt diesem Gerät oder Browser WebGL 2.": "The 3D styles need WebGL 2, which this device or browser doesn't offer.",
+  "Dieses Gerät zeichnet 3D nur langsam. Am flüssigsten läuft Retro 2D.": "This device draws 3D slowly. Retro 2D runs the smoothest.",
   "Sparsam zeichnen: {0}": "Low-power drawing: {0}",
   "Grafikstil: {0}": "Graphics Style: {0}",
   "Sprache: Deutsch": "Language: English",

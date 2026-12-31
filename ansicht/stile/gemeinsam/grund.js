@@ -1,5 +1,6 @@
 // Grundlage aller Grafikstile: Farben und Rauschen für Shader, gezeichnete Bilder, Tausch der Lichtrechnung.
 import * as T from 'three';
+import '../../altechips.js'; // muss vor tauscheShader laufen: Licht, Material und Ergebnis sind danach globale Größen
 
 export const HP = Math.PI / 2;
 /** Geländearten in der Reihenfolge der Kennzahlen t1/t2: Ebene, Wald, Gebirge, Sand, Seuche, Wasser, Bauplatz, Ruine, Strasse, Trümmer */
@@ -55,8 +56,8 @@ export function tauscheShader({ bias = 0, stoff, sperre = '0.', rest = '', einra
   K.fog_fragment = '';
   if (bias) K.map_fragment = K.map_fragment.replace('vec4 sampledDiffuseColor = texture2D( map, vMapUv );', `#ifdef STANDARD\nvec4 sampledDiffuseColor = texture2D( map, vMapUv, ${bias} );\n#else\nvec4 sampledDiffuseColor = texture2D( map, vMapUv );\n#endif`);
   K.lights_physical_pars_fragment = K.lights_physical_pars_fragment.replace(/#define RE_Direct\s+RE_Direct_Physical/, `
-void RE_Direct_Stufen( const in IncidentLight l, const in vec3 p, const in vec3 n, const in vec3 v, const in vec3 cn, const in PhysicalMaterial m, inout ReflectedLight r ) {
-  gLicht += saturate( dot( n, l.direction ) ) * ( l.color.g / max( .001, directionalLights[ 0 ].color.g ) );
+void RE_Direct_Stufen( const in vec3 p, const in vec3 n, const in vec3 v, const in vec3 cn ) {
+  gLicht += saturate( dot( n, directLight.direction ) ) * ( directLight.color.g / max( .001, directionalLights[ 0 ].color.g ) );
 }
 #define RE_Direct RE_Direct_Stufen`);
   K.opaque_fragment = `

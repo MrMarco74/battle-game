@@ -686,7 +686,7 @@ const grossAn = () => { try { return localStorage.getItem(GROSS) === 'an'; } cat
 const schalteGross = () => { try { localStorage.setItem(GROSS, grossAn() ? 'aus' : 'an'); } catch { /* ohne Speicher bleibt sie aus */ } if (ansicht) ansicht.gross = grossAn(); };
 // Grafikstil: eigene Wahl je Gerät. Er steht ab dem Laden fest, ein Wechsel lädt die Seite neu und kehrt in die laufende Partie zurück.
 const speicher = art => { try { return window[art]; } catch { return null; } };
-const stile = macheAuswahl({ stile: STILE, adresse: location.search, lager: speicher('localStorage'), handy: matchMedia('(pointer:coarse)').matches });
+const stile = macheAuswahl({ stile: STILE, adresse: location.search, lager: speicher('localStorage'), handy: matchMedia('(pointer:coarse)').matches, nur2d: Boolean(self.battleOhne3d), schwach: Boolean(self.battleSchwach) });
 let macheStil = null, spar = false, macheAnsicht = null, macheVitrine = null;
 // Die 3D-Ansicht samt three.js lädt nur, wenn der Stil keine eigene Karte mitbringt. Sonst sofort, neben dem Stil her.
 const hole3d = async () => { const [k, v] = await Promise.all([import('../ansicht/karte.js'), import('../ansicht/vitrine.js')]); macheAnsicht = k.macheAnsicht; macheVitrine = v.macheVitrine; };
@@ -716,7 +716,7 @@ function kehreZurueck() {
 }
 function stilwahl(zurueck, imSpiel = false) {
   const jetzt = stile.aktuell();
-  blatt(`<h2>${tx('Grafikstil')}</h2><p>${tx`Ändert nur das Aussehen, Regeln und Spielstände bleiben gleich. Battle lädt dafür kurz neu${imSpiel ? tx(', deine Partie geht danach weiter') : ''}.`}</p>${stile.fest ? `<p>${tx('Gerade bestimmt die Adresse den Stil.')}</p>` : ''}<div class="karten" id="stile"></div>`, [
+  blatt(`<h2>${tx('Grafikstil')}</h2><p>${tx`Ändert nur das Aussehen, Regeln und Spielstände bleiben gleich. Battle lädt dafür kurz neu${imSpiel ? tx(', deine Partie geht danach weiter') : ''}.`}</p>${self.battleOhne3d ? `<p>${tx('Für die 3D-Stile fehlt diesem Gerät oder Browser WebGL 2.')}</p>` : self.battleSchwach ? `<p>${tx('Dieses Gerät zeichnet 3D nur langsam. Am flüssigsten läuft Retro 2D.')}</p>` : ''}${stile.fest ? `<p>${tx('Gerade bestimmt die Adresse den Stil.')}</p>` : ''}<div class="karten" id="stile"></div>`, [
     ...(macheStil && !stile.fest ? [knopf(tx`Sparsam zeichnen: ${anAus(spar)}`, () => wechsle(jetzt.kennung, !spar, zurueck, imSpiel))] : []), knopf(tx('Zurück'), zurueck, { haupt: true })]);
   auswahl('stile', stile.angebot().map(s => [`${s === jetzt ? '● ' : ''}${tx(s.name)}`, tx(s.text), () => (s === jetzt && !stile.fest ? zurueck() : wechsle(s.kennung, null, zurueck, imSpiel))]));
   stile.angebot().forEach((s, i) => $('stile').children[i].setAttribute('aria-pressed', s === jetzt));
@@ -1143,7 +1143,11 @@ function start() {
   if (pwa.kannInstallieren()) { const d = document.createElement('p'); d.textContent = tx('Als App: in Safari auf „Teilen“, dann „Zum Home-Bildschirm“.'); oben.after(d); }
   $('blatt').classList.add('titel');
 }
-const fehler = e => { console.error(e); blatt(`<h2>${tx('Das hat nicht geklappt')}</h2><p></p>`, [knopf(tx('Neu laden'), () => location.reload(), { haupt: true })]); $('blatt').querySelector('p').textContent = txMeldung(e.message); };
+const fehler = e => {
+  console.error(e);
+  if (/WebGL/.test(e.message) && !stile.aktuell().ohne3d) { history.replaceState(null, '', location.pathname + stile.mitStil('retro') + location.hash); return location.reload(); } // Der Grafikchip kann doch kein 3D
+  blatt(`<h2>${tx('Das hat nicht geklappt')}</h2><p></p>`, [knopf(tx('Neu laden'), () => location.reload(), { haupt: true })]); $('blatt').querySelector('p').textContent = txMeldung(e.message);
+};
 const sicher = async f => { try { await f(); } catch (e) { fehler(e); } };
 
 document.addEventListener('gesturestart', e => e.preventDefault());
@@ -1152,6 +1156,7 @@ $('menue').onclick = menue;
 for (const [ort, ziel] of [['kopf', 'kopf'], ['info', 'fuss']]) $(ort).addEventListener('click', e => { if (!e.target.closest('button')) $(ziel).classList.toggle('auf'); });
 setInterval(() => { if (ansicht) { $('bps').textContent = tx`${ansicht.bps} B/s`; if ($('tempo')) $('tempo').textContent = tx`${ansicht.bps} Bilder je Sekunde`; } }, 1000);
 sicher(async () => {
+  if (self.battleGeraet) return; // geraet.js hat schon erklärt, warum es hier nicht geht
   const [einheiten, gelaende, technik] = await Promise.all(['einheiten', 'gelaende', 'technik'].map(n => hole(`daten/${n}.json`)));
   D = { einheiten, gelaende, technik }; DT = txTief(D, ['name', 'text']); R = macheRegeln(D);
   fern = macheFernspiel({ D, R, SEITE, KARTEN, blatt, knopf, setze, auswahl, hole, zu, ton, start, siegerblatt, loese: () => sicher(loese), wiederhole, get p() { return p; },
