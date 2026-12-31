@@ -40,7 +40,13 @@ button.klein{float:right;flex:none;min-height:36px;margin:0 0 4px 10px;padding:6
 
 #blatt.titel{background:linear-gradient(#14110d99,#14110d00 34%,#14110d00 58%,#14110dd9 88%),url(../bilder/titel_hoch.jpg) 50% 62%/cover,var(--dunkel)}
 #blatt.titel>div{min-height:100%;grid-template-rows:1fr;align-content:end;text-align:center}
-#blatt.titel h1{align-self:start}#fassung{font-size:11px;opacity:.75}
+#blatt.titel h1{align-self:start;grid-area:1/1/2/-1}#blatt.titel #neufassung{grid-area:1/1/2/-1;align-self:end;justify-self:center;z-index:1}#neufassung:empty{display:none}
+#neufassung{display:flex;gap:10px;align-items:center;max-width:460px;padding:6px 6px 6px 12px;border:1px solid var(--akzent);border-radius:10px;background:#14110d;color:#fff4e0;font-size:14px;line-height:1.25;text-align:left}
+/* Breites Fenster: neben die Knöpfe in die Ecke, damit der Schriftzug frei bleibt */
+@media (min-width:1000px) and (min-height:601px){#blatt.titel #neufassung{position:fixed;left:16px;bottom:16px;max-width:calc(50vw - 260px)}}
+.ganz{white-space:nowrap}
+#neufassung button{flex:none;min-height:40px;padding:6px 12px;font-size:14px}
+#fassung{font-size:11px;opacity:.75}
 #blatt.titel h1{font-size:clamp(56px,18vw,92px);letter-spacing:0;color:#fff4e0}#blatt.titel h1 img{display:block;margin:0 auto;height:auto;width:min(74vw,28.4vh,380px);filter:drop-shadow(0 2px 2px #000) drop-shadow(0 0 14px #000c)}
 #blatt.titel p,#blatt.titel small{color:#fff4e0;text-shadow:0 1px 6px #000,0 0 2px #000}
 #blatt.titel button:not(.haupt){background:var(--knopf,#2a2219e6)}

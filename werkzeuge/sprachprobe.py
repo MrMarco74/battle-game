@@ -30,13 +30,14 @@ def ernte(p, wo):
 def seite(b, vp=(1280, 720), sprache='en', stil='retro', dazu='', lager={}):
     c = b.new_context(viewport={'width': vp[0], 'height': vp[1]}, locale='en-US', reduced_motion='reduce', has_touch=vp[0] < 900, is_mobile=vp[0] < 900)
     c.route('**/*', lambda r: r.continue_() if r.request.url.startswith((U, 'data:', 'blob:')) else r.abort())
+    c.route('https://battle-ironbloom.de/**', lambda r: r.fulfill(status=204, headers={'Access-Control-Allow-Origin': '*'}))  # keine Versionsabfrage aus der Probe
     c.add_init_script(JS); p = c.new_page(); p.set_default_timeout(60000)
     p.on('pageerror', lambda e: FEHLER.append((str(e)+' '+(e.stack or '')).replace(U,'')[:500]))
     if lager: p.goto(U + 'manifest.json'); p.evaluate("L=>{for(const[k,v]of Object.entries(L))localStorage.setItem(k,v)}", {VOR + k: json.dumps(v) for k, v in lager.items()})
     p.goto(f'{U}?sprache={sprache}&stil={stil}{dazu}'); p.wait_for_selector('#blatt.titel'); return p
 def klick(p, text):
     p.evaluate("t=>{const b=[...document.querySelectorAll('button')].filter(b=>b.offsetParent&&!b.disabled).find(b=>b.innerText.trim()===t||b.innerText.trim().startsWith(t));if(!b)throw new Error('kein Knopf '+t+' in '+[...document.querySelectorAll('button')].map(b=>b.innerText).join('|').slice(0,300));b.click()}", text); p.wait_for_timeout(60)
-TABU = re.compile(r'Language|Update App|Save as File|Load from File|Reload|Back Up|Restart|Graphics Style|Draw Sparingly|Sparing')
+TABU = re.compile(r'Language|Update App|Homepage|Check Now|Save as File|Load from File|Reload|Back Up|Restart|Graphics Style|Draw Sparingly|Sparing')
 def affe(p, wo, schritte, rng, tabu=None):
     """Klickt, was noch nie geklickt wurde, sonst zufällig, dazwischen Felder auf der Karte."""
     for i in range(schritte):

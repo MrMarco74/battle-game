@@ -1,5 +1,5 @@
 // Battle ohne Netz. Jede Fassung liegt vollständig in einem eigenen Zwischenspeicher. Eine neue
-// Fassung wartet, bis jemand „App aktualisieren“ tippt oder die App ganz geschlossen wurde.
+// Fassung wartet, bis jemand in den Einstellungen „App aktualisieren“ tippt oder die App ganz geschlossen wurde.
 // Spielstände liegen in localStorage und werden hier nie berührt.
 importScripts('sw-liste.js');
 const VORSILBE = BATTLE.version.includes('see-probe') ? 'battle-see-' : 'battle-', LAGER = `${VORSILBE}${BATTLE.version}-${BATTLE.stand}`;
@@ -44,6 +44,6 @@ self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== WURZEL.origin || !u.pathname.startsWith(WURZEL.pathname)) return;
   const pfad = decodeURIComponent(u.pathname.slice(WURZEL.pathname.length)) || 'index.html';
-  if (pfad === 'sw.js' || pfad === 'sw-liste.js') return;
+  if (pfad === 'sw.js' || pfad === 'sw-liste.js' || pfad === 'version.json') return; // version.json: Angabe der Homepage, falls das Spiel dort liegt
   e.respondWith(antworte(e.request, pfad));
 });

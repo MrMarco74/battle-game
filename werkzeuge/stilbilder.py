@@ -224,6 +224,7 @@ def eine(a, name):
     with sync_playwright() as pw:
         b = pw.chromium.launch(args=args); hd = bool(o.get('handy'))
         c = b.new_context(viewport={'width': 390, 'height': 844} if hd else {'width': 1600, 'height': 900}, device_scale_factor=3 if hd else 1, has_touch=hd, is_mobile=hd, service_workers='block', reduced_motion='reduce')
+        c.route('https://battle-ironbloom.de/**', lambda r: r.fulfill(status=204, headers={'Access-Control-Allow-Origin': '*'}))  # keine Versionsabfrage aus den Aufnahmen
         p = c.new_page(); p.set_default_timeout(400000 if a.software else 60000)
         p.on('pageerror', lambda e: F.append(str(e)[:400])); p.on('console', lambda m: F.append(m.text[:600]) if m.type in ('error', 'warning') and 'GPU stall' not in m.text else None)
         geladen = []; p.on('request', lambda q: geladen.append(q.url.split('/', 3)[3]) if re.search(r'/(lib/three[^/]*|ansicht/(karte|vitrine|gegenueber))\.js', q.url) else None)

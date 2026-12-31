@@ -9,8 +9,9 @@ import { STILE, ladeStil } from '../ansicht/stile/verzeichnis.js';
 import { macheAuswahl, ZURUECK } from './grafikstil.js';
 import { spiele as ton, tonAn, schalteTon, testeTon, musik, musikText, beiMusik, schalteMusik } from './ton.js';
 import { VERSION } from './version.js';
-import { VORSATZ } from './vorsatz.js';
+import { VORSATZ, PROBE } from './vorsatz.js';
 import * as pwa from './pwa.js';
+import * as neufassung from './neufassung.js';
 import { PLAETZE, mangel, kampagneGut, packe, entpacke } from './staende.js';
 import { fuerImmerGefallen, belohne, erforschbar, spezialitaeten, FUNDE, neueKampagne, stelleAuf, trageNach, nachMission, fuerStufe, nachSprengkopf, nachVerlust, forsche, spezialisiere } from '../regeln/kampagne.js';
 import { macheFernspiel } from './fernspiel.js';
@@ -818,12 +819,41 @@ function importiere(zurueck) {
 }
 
 // ---- Fassung und Aktualisierung ----
+const zurHomepage = () => { window.open(neufassung.HOMEPAGE, '_blank', 'noopener,noreferrer'); };
+function einstellungen() {
+  blatt(`<h2>${tx('Einstellungen')}</h2>${PROBE ? '' : `<p>${tx('Beim Start fragt Battle einmal bei battle-ironbloom.de nach der neuesten Fassung. Dabei schickt das Spiel weder eine Kennung noch deine Fassung mit.')}</p>`}`, [
+    ...(PROBE ? [] : [
+      knopf(tx`Nach neuer Fassung sehen: ${anAus(neufassung.an())}`, () => { neufassung.schalte(!neufassung.an()); einstellungen(); }),
+      knopf(tx('Jetzt prüfen'), pruefeJetzt),
+    ]),
+    ...(pwa.moeglich ? [knopf(tx('App aktualisieren'), aktualisiere)] : []),
+    knopf(tx('Zurück'), start, { haupt: true }),
+  ]);
+}
+async function pruefeJetzt() {
+  blatt(`<h2>${tx('Suche nach einer neuen Fassung …')}</h2><p>${tx('Das kann einen Moment dauern.')}</p>`, [knopf(tx('Zurück'), einstellungen)]);
+  const hier = $('blatt').firstElementChild, e = await neufassung.frage(); neufassung.merke(e);
+  if (!hier.isConnected) return; // inzwischen weitergegangen
+  if (e?.art !== 'neuer') return meldung(...(e?.art === 'aktuell' ? [tx('Alles aktuell'), tx`Du hast die neueste Fassung (${VERSION}).`] : e ? [tx('Noch nichts veröffentlicht'), tx`Auf der Homepage steht noch keine Fassung. Du hast ${VERSION}.`]
+    : [tx('Homepage nicht erreichbar'), tx('Es kam keine brauchbare Antwort. Bitte später noch einmal versuchen.')]), einstellungen);
+  blatt(`<h2>${tx('Neue Fassung')}</h2><p>${amStueck(tx`Auf der Homepage gibt es die Fassung ${e.version}. Du hast ${VERSION}.`)}</p>`, [
+    ...(pwa.moeglich ? [knopf(tx('App aktualisieren'), aktualisiere, { haupt: true })] : []), knopf(tx('Zur Homepage'), zurHomepage, { haupt: !pwa.moeglich }), knopf(tx('Zurück'), einstellungen)]);
+}
+/** Hinweis im Startbildschirm. Er liegt in der Zeile des Schriftzugs, deshalb verschiebt er keinen Knopf (app/stil.css). Hat die App selbst schon eine neue Fassung geholt, genügt deren Meldung. */
+const amStueck = html => html.replace(/\d{4}-\d\d-\d\d[a-z]?/g, '<span class="ganz">$&</span>');  // Fassungen nicht am Bindestrich umbrechen
+function zeigeNeufassung() {
+  const ort = $('neufassung'), v = neufassung.neuere(); if (!ort) return;
+  if (!v || pwa.holtSelbst()) return ort.replaceChildren();
+  if (ort.firstChild) return;
+  const t = document.createElement('span'); t.innerHTML = amStueck(tx`Neue Fassung ${v}. Du hast ${VERSION}.`);
+  ort.append(t, knopf(tx('Zur Homepage'), zurHomepage));
+}
 async function aktualisiere() {
   blatt(`<h2>${tx('Suche nach einer neuen Fassung …')}</h2><p>${tx('Das kann einen Moment dauern.')}</p>`, []);
   try {
     if (await pwa.suche()) return blatt(`<h2>${tx('Neue Fassung geladen')}</h2><p>${tx('Battle startet jetzt neu. Deine Spielstände bleiben erhalten.')}</p>`, [knopf(tx('Neu starten'), pwa.uebernimm, { haupt: true }), knopf(tx('Später'), start)]);
-    blatt(`<h2>${tx('Alles aktuell')}</h2><p>${tx`Du hast die neueste Fassung (${VERSION}).`}</p>`, [knopf(tx('Zurück'), start, { haupt: true }), knopf(tx('App neu laden'), () => location.reload())]);
-  } catch (e) { meldung(tx('Das ging nicht'), e.message, start); }
+    blatt(`<h2>${tx('Alles aktuell')}</h2><p>${tx`Du hast die neueste Fassung (${VERSION}).`}</p>`, [knopf(tx('Zurück'), einstellungen, { haupt: true }), knopf(tx('App neu laden'), () => location.reload())]);
+  } catch (e) { meldung(tx('Das ging nicht'), e.message, einstellungen); }
 }
 
 /** Jeder Akt hat sein eigenes Stück, Einzel- und Fernpartien bleiben ohne Musik. */
@@ -1145,10 +1175,11 @@ function start() {
     paar(knopf(tx('Spielstände'), () => staende(start)), knopf(tx('Einheiten'), () => lexikon(start))),
     paar(knopf(tx('Hilfe'), () => hilfe(start)), m),
     ...stilknopf(start, false), sprachknopf(start, false),
-    paar(knopf(tx('Videos'), () => filmliste(start)), knopf(tx('App aktualisieren'), aktualisiere)),
+    paar(knopf(tx('Videos'), () => filmliste(start)), knopf(tx('Einstellungen'), einstellungen)),
   ]);
   const fuss = document.createElement('small'), oben = $('blatt').querySelector('h1'); fuss.id = 'fassung'; $('blatt').firstElementChild.append(fuss);
-  const stand = () => { const e = $('fassung'); if (e) e.textContent = [VERSION, pwa.standText()].filter(Boolean).join(' · '); };
+  const neu_ = document.createElement('div'); neu_.id = 'neufassung'; neu_.setAttribute('role', 'status'); oben.after(neu_);
+  const stand = () => { const e = $('fassung'); if (e) e.textContent = [VERSION, pwa.standText()].filter(Boolean).join(' · '); zeigeNeufassung(); };
   pwa.beiStand(stand); stand();
   const kaputt = leseStand(ABLAGE);
   if (kaputt?.mangel) { const d = document.createElement('p'); d.textContent = kaputt.mangel; oben.after(d, knopf(tx('Alten Stand als Datei sichern'), () => gibDatei(kaputt.roh, tx('alter Stand')))); }
@@ -1174,6 +1205,7 @@ sicher(async () => {
   fern = macheFernspiel({ D, R, SEITE, KARTEN, blatt, knopf, setze, auswahl, hole, zu, ton, start, siegerblatt, loese: () => sicher(loese), wiederhole, get p() { return p; },
     spiele: spieleStand, ruhe: () => { ansicht.markiere(); ansicht.nebel(null); ansicht.zeige(p.zustand); ansicht.nacht(R.istNacht(p.zustand)); $('kopf').hidden = $('fuss').hidden = true; } });
   await zieheAn(); start(); kehreZurueck(); pwa.registriere();
+  neufassung.pruefeSpaeter(async () => { await pwa.sieheNach(); zeigeNeufassung(); }); // läuft nebenher, nichts wartet darauf
 });
 // Für automatische Prüfungen
 window.battle = { get p() { return p; }, get R() { return R; }, get spielt() { return spielt; }, get ansicht() { return ansicht; }, sprache: SPRACHE, fehlende };

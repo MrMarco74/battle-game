@@ -2,7 +2,7 @@
 // käme sonst nach einem neuen Paket noch die alte Fassung. Zum Prüfen dort: ?pwa anhängen.
 import { tx } from './sprache.js';
 
-const moeglich = 'serviceWorker' in navigator && (location.protocol === 'https:' || new URLSearchParams(location.search).has('pwa'));
+export const moeglich = 'serviceWorker' in navigator && (location.protocol === 'https:' || new URLSearchParams(location.search).has('pwa'));
 export const istApp = () => navigator.standalone === true || matchMedia('(display-mode:standalone)').matches;
 export const kannInstallieren = () => moeglich && !istApp() && /iPhone|iPad/.test(navigator.userAgent);
 let gefunden = null, anmeldung = null, bereit = false, melder = () => {}, warNeu = false;
@@ -24,6 +24,10 @@ const fertig = w => new Promise((gut, schlecht) => {
   const schau = () => { if (w.state === 'installed' || w.state === 'activated') gut(); else if (w.state === 'redundant') schlecht(new Error(tx('Die neue Fassung ließ sich nicht vollständig laden. Bitte später noch einmal versuchen.'))); };
   w.addEventListener('statechange', schau); schau();
 });
+/** true, wenn der Service Worker schon eine andere Fassung lädt oder bereithält */
+export const holtSelbst = () => !!(anmeldung?.waiting || (anmeldung?.active && anmeldung.installing));
+/** Lässt den Service Worker nachsehen, höchstens 5 Sekunden. Wirft nie. */
+export const sieheNach = async () => { if (anmeldung) await Promise.race([anmeldung.update().catch(() => {}), new Promise(w => setTimeout(w, 5000))]); };
 /** Sucht eine neue Fassung und lädt sie herunter. Ergebnis: true, wenn sie bereitliegt. */
 export async function suche() {
   if (!anmeldung) return false;

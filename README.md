@@ -86,11 +86,17 @@ Kein Bauschritt, keine Pakete: Der Ordner wird so ausgeliefert, wie er ist.
     node werkzeuge/liste.mjs  Dateiliste der App erneuern, nach jeder Änderung nötig
     python3 werkzeuge/stilbilder.py standard ORDNER  Prüfbilder aller Szenen, auch je Grafikstil
     blender -b --factory-startup -P werkzeuge/fernmodelle.py -- modelle    Fernmodelle neu erzeugen, wenn sich ein _leicht-Modell ändert
+    python3 werkzeuge/neufassungsprobe.py --messen 12  Versionsprüfung im Browser gegen einen eigenen Server
     werkzeuge/vorschau.sh     Stand auf den Vorschau-Server legen
     werkzeuge/paket.sh        Windows-Paket nach dist/ bauen
 
 Als App läuft Battle nur unter HTTPS (zum Testen auf localhost mit `?pwa`). Das Windows-Paket
 nutzt sie bewusst nicht, damit eine neue ZIP sofort die neue Fassung zeigt.
+
+Nach dem Start fragt das Spiel einmal im Hintergrund `https://battle-ironbloom.de/version.json`
+(`{"browser":"2026-12-31","pc":null,"amiga":null}`), ob es eine neuere Fassung gibt. Verglichen wird
+mit `app/version.js`. Der Eintrag `browser` darf dort erst steigen, wenn Seite und ZIP die neue Fassung
+schon ausliefern. Abschalten lässt sich das unter Einstellungen.
 
 `?leicht` und `?voll` an der Adresse erzwingen die Fassung der Modelle.
 

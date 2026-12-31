@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-31",
- "stand": "93f2ef7e31",
+ "stand": "77befa0d5c",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -321,7 +321,7 @@ self.BATTLE = {
   ],
   [
    "app/app.js",
-   "84e8aa2ff32cf9143a721d6513bc42501115ca8de34b9d7ae8bb17b5dfdc1a6c"
+   "47d8936a8fa223f15f9ddf82de0cfc8c000816e7d053a529263a724ca23d7abd"
   ],
   [
    "app/clips.js",
@@ -364,8 +364,12 @@ self.BATTLE = {
    "b1ad24ab399fdd130a538352872ee119213a4c00562c9f3d60d2ad17c07a6b6e"
   ],
   [
+   "app/neufassung.js",
+   "6df8a3af379f5e231ea7eebd12f011ebe0d437f1ffe31b52cd89709beccab400"
+  ],
+  [
    "app/pwa.js",
-   "2b3ad68ee4742bb19b5a0e546fbda694ab07909d8e3640793e6e2bcc03f7bea9"
+   "1e8c4edbd0b5185539cef1ea19f229b7e2fb480da9d406f9f2b7a4770cd28db7"
   ],
   [
    "app/schlagwahl.js",
@@ -389,7 +393,7 @@ self.BATTLE = {
   ],
   [
    "app/sprachen/en/oberflaeche.js",
-   "4114b2caee29de88eca333f53356f2d53b8b2a542fb27aabcd7debb29443dadb"
+   "405d2cb2eee317bd7f6782ee81b58bd61440f74e65d6e74794d21f16132de543"
   ],
   [
    "app/staende.js",
@@ -397,7 +401,7 @@ self.BATTLE = {
   ],
   [
    "app/stil.css",
-   "3c8b43a555dfd52da33c4bcdfc1226c39b46cb273b6cd82b7f5a1321f9974809"
+   "fa323b6caaae500a0b03e8100110ca4fd56701b64a563aa3b6b80ca78388ceda"
   ],
   [
    "app/ton.js",
