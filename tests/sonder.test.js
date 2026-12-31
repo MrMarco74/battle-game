@@ -429,6 +429,13 @@ test('Auf Seekarten und ohne HQ wartet der Landkreuzer in Reserve und kommt dana
   assert.equal(mission(mit(kreuzer(), kreuzer(50)), 'm8').reserve.length, 1, 'nie zwei auf einmal');
 });
 
+test('Selbst aufgestellt wird nur eine Sondereinheit, und sie kennt die Forschung der Kampagne', () => {
+  const panzer = Array.from({ length: 12 }, (_, i) => ({ typ: 'panzer', ep: 100 + i, abschuesse: 1, missionen: 1 })), vorher = mission(mit(), 'm8').zustand;
+  const { zustand: z, reserve } = mission({ ...mit(kreuzer(), ...panzer), technik: ['probe'] }, 'm8'), zahl = q => q.einheiten.filter(u => u.typ === 'panzer' && u.seite === 'A').length;
+  assert.equal(zahl(z), zahl(vorher)); assert.ok(reserve.length >= 12 - zahl(vorher) && reserve.length > 0 && reserve.every(u => u.typ === 'panzer'), 'überzählige Panzer warten');
+  assert.deepEqual(riesen(z)[0].kann, ['probe']);
+});
+
 test('Fällt er in einer späteren Mission, ist er weg. Neustart holt ihn zurück, Rüstungswerk und Verlust passen zusammen', () => {
   const k = mit(kreuzer(300, { name: 3 })), z = mission(k, 'm8').zustand, [u] = riesen(z);
   const tot = { ...z, einheiten: z.einheiten.filter(v => v !== u), verloren: [{ typ: 'landkreuzer', seite: 'A' }], sieger: 'A' }, weg = nachMission(k, tot, [], 'm8', D.einheiten);
