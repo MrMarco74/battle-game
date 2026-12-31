@@ -33,11 +33,11 @@ test('Bot: Mittel schlägt Leicht deutlich', () => {
 // ---- Bauwahl gegen eine Panzermasse ----
 
 /** Offene Ebene, 12 mal 16: B hat unten rechts Hauptquartier und Fabrik, A steht oben. eigen und fremd: Typen von B und A. */
-function bauplatz(eigen, fremd, { stufe = 'mittel', nebel = true, sichtbar = true, saat = 1, material = 5000, ziel } = {}) {
+function bauplatz(eigen, fremd, { stufe = 'mittel', nebel = true, sichtbar = true, saat = 1, material = 5000, ziel, meer = false } = {}) {
   const reihe = (typen, seite, y) => typen.map((typ, i) => ({ typ, seite, x: 1 + i % 10, y: y + Math.floor(i / 10) }));
   const z = R.neuePartie({ breite: 12, hoehe: 16, gelaende: Array(16).fill('E'.repeat(12)), material, ziel, gebaeude: [{ art: 'hq', seite: 'A', x: 0, y: 0 }, { art: 'hq', seite: 'B', x: 11, y: 15 }, { art: 'fabrik', seite: 'B', x: 9, y: 14 }],
     einheiten: [...reihe(fremd, 'A', sichtbar ? 9 : 2), ...reihe(eigen, 'B', 12)] }, 'probe', { nebel, ausbau: true });
-  z.phase = 2; assert.equal(R.ziehende(z), 'B');
+  z.phase = 2; if (meer) z.meer = true; assert.equal(R.ziehende(z), 'B');
   return { z, kauft: B.planeZug(z, stufe, saat).find(b => b.art === 'bauen')?.typ };
 }
 const MASSE = ['panzer', 'panzer', 'panzer', 'panzer', 'panzer', 'panzer'], SAATEN = [1, 2, 3, 4, 5, 6, 7, 8];
@@ -56,10 +56,14 @@ test('Bauwahl: hat er gleichgezogen oder ist die Armee gemischt, kauft er wie so
   assert.ok(einkauf(satt, MASSE).every(t => t !== 'roboter' && t !== 'drohne'), 'Nach dem Gleichziehen kommt anderes dran');
   assert.ok(einkauf(['berger', 'roboter', 'jaeger'], ['panzer', 'gelaende', 'gelaende', 'raketen']).some(t => t !== 'roboter'));
 });
-test('Bauwahl: in Missionen bleibt es bei der bisherigen Wahl', () => {
+test('Bauwahl: in Missionen antwortet sie nur auf Schwer, auf Seekarten nie', () => {
   const eigen = ['berger', 'roboter', 'roboter', 'roboter'], ziel = { art: 'hq', seite: 'A' };
   assert.ok(einkauf(eigen, MASSE).every(t => t === 'drohne'));
-  assert.ok(einkauf(eigen, MASSE, { ziel }).some(t => t !== 'drohne'));
+  for (const stufe of ['leicht', 'mittel']) assert.ok(einkauf(eigen, MASSE, { ziel, stufe }).some(t => t !== 'drohne'), stufe);
+  assert.ok(einkauf(eigen, MASSE, { ziel, stufe: 'schwer' }).every(t => t === 'drohne'));
+  assert.deepEqual(einkauf(eigen, MASSE, { ziel, stufe: 'schwer', sichtbar: false }), einkauf(eigen, [], { ziel, stufe: 'schwer', sichtbar: false }), 'Verborgenes zählt auch dort nicht');
+  const klein = ['berger', 'roboter', 'jaeger'], see = einkauf(klein, MASSE, { ziel, stufe: 'schwer', meer: true });
+  assert.ok(einkauf(klein, MASSE, { ziel, stufe: 'schwer' }).every(t => t === 'roboter')); assert.ok(see.every(t => t !== 'roboter'), 'Auf Seekarten gilt die Bauwahl für Boote und Inseln');
 });
 test('Bauwahl: im Nebel zählt nur, was er gesehen hat', () => {
   const kenntKeine = einkauf(['berger', 'roboter', 'roboter', 'roboter'], [], { sichtbar: false });

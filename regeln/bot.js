@@ -4,10 +4,11 @@ import { nachbarn, abstand } from './hex.js';
 
 // kopf: wie die Seite ohne Uhr mit dem Sprengkopf umgeht. trupp: so viele Kämpfer decken ihn, wenn er liegt, jagd: so weit verfolgt er einen fremden Wagen,
 // vorsicht: Ab so viel erwartetem Verlust (Anteil am Wagenwert) hebt er ihn nicht auf.
+// missionsbau: Auch in Missionen antwortet seine Bauwahl auf die gesehene Panzermasse, siehe baue.
 export const STUFEN = {
   leicht: { rauschen: 90, gefahr: 0.15, deckung: 0, auslassen: 25, hqSchutz: false, klugBauen: false, rueckzug: false },
   mittel: { rauschen: 12, gefahr: 0.7, deckung: 0.5, auslassen: 0, hqSchutz: true, klugBauen: true, rueckzug: true },
-  schwer: { rauschen: 4, gefahr: 0.7, deckung: 0.5, auslassen: 0, hqSchutz: true, klugBauen: true, rueckzug: true, vorausschau: true, kopf: { trupp: 10, jagd: 20, vorsicht: 0.7 } },
+  schwer: { rauschen: 4, gefahr: 0.7, deckung: 0.5, auslassen: 0, hqSchutz: true, klugBauen: true, rueckzug: true, vorausschau: true, missionsbau: true, kopf: { trupp: 10, jagd: 20, vorsicht: 0.7 } },
 };
 const gegner = s => (s === 'A' ? 'B' : 'A');
 const GEBAEUDEWERT = { hq: 2000, schiff: 1400, fabrik: 450, mine: 500, labor: 400, damm: 700, bunker: 60, zentrum: 420, hafen: 420, ruestungswerk: 600, kernschmiede: 600, mutterbaum: 600 };
@@ -590,10 +591,10 @@ export function macheBot(D, R) {
       const flieger = feinde.filter(e => R.fliegt(e)).length, kaempfer = zahl(t => t.boden >= 30);
       const amLand = z.meer ? zahl(t => !['luft', 'schiff', 'boot'].includes(t.antrieb) && !t.einnehmen) : 0; // Mehr als die Boote tragen, steht nur herum
       const reich = z.meer && p.frei >= 700; // Volle Kasse: lieber noch ein Schiff als Geld liegen lassen
-      // Gegen eine Panzermasse, soweit er sie gesehen hat: erst mit Panzern gleichziehen, dazu je drei ein Flieger. Alles andere wartet. Nur ohne Auftragsziel: Die Missionen sind auf die bisherige Bauwahl abgestimmt.
+      // Gegen eine Panzermasse, soweit er sie gesehen hat: erst mit Panzern gleichziehen, dazu je drei ein Flieger. Alles andere wartet. In Missionen nur auf Schwer (missionsbau), auf den anderen Stufen verlöre der Spieler zu oft. Nicht auf Seekarten: Dort braucht das Werk zuerst Boote und Schiffe.
       const kampf = feinde.filter(e => T(e).boden >= 30 && !T(e).einnehmen), schwer = kampf.filter(e => T(e).panzerung >= 15 && !T(e).luft).length;
       const panzer = zahl(t => t.panzerung >= 15 && t.boden > 0 && !t.see), luft = zahl(t => t.antrieb === 'luft');
-      const panzermasse = !z.ziel && !z.meer && schwer > 0 && schwer * 2 >= kampf.length && panzer + luft < schwer * 1.5 + 2;
+      const panzermasse = (S.missionsbau || !z.ziel) && !z.meer && schwer > 0 && schwer * 2 >= kampf.length && panzer + luft < schwer * 1.5 + 2;
       // Keine Sondereinheit trifft Flieger, und ein eingewurzelter Urbaum kann der Artillerie nicht ausweichen. Der Bau ist öffentlich, der Rest gesehen.
       const riese = feinde.some(e => T(e).sonder) || z.gebaeude.some(b => b.bau && b.bau.seite !== s), baum = feinde.some(e => e.wurzelt);
       const kueste_ = e => nachbarn(e.x, e.y).some(([a, b]) => nachbarn(a, b).concat([[a, b]]).some(([c, d]) => 'M~'.includes(z.gelaende[d]?.[c] ?? '?')));
