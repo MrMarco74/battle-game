@@ -61,7 +61,7 @@ export function macheFernspiel(s) {
 
   // ---- Übersicht und Ordner ----
   async function oeffne() {
-    if (!geht()) return meldung(tx('Fernpartie'), tx('Dieser Browser darf nicht auf Ordner zugreifen. Fernpartien gehen in Chrome und Edge, oder mit der Battle-Fassung für Windows, Linux und Steam Deck.'), s.start);
+    if (!geht()) return meldung(tx('Fernpartie'), tx('Dieser Browser darf nicht auf Ordner zugreifen. Fernpartien gehen in Chrome und Edge, oder mit der Battle-Fassung für Windows und Linux.'), s.start);
     try {
       const h = ordner?.h ?? await bank('readonly', o => o.get('ordner'));
       if (!h) return ohneOrdner();

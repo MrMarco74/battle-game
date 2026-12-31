@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
- "version": "2026-12-29-see-probe",
- "stand": "455206a6d7",
+ "version": "2026-12-31",
+ "stand": "21b58f74fc",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -341,7 +341,7 @@ self.BATTLE = {
   ],
   [
    "app/fernspiel.js",
-   "159cf4da2ba7b9bcbe6b2cfb002f41fb5216a55c0418af5cabc5305d735fdfa6"
+   "56ea01377817ef0d18f83e19462835babac249e0c24bb3eef5bc73f42992f60c"
   ],
   [
    "app/fortschritt.js",
@@ -389,7 +389,7 @@ self.BATTLE = {
   ],
   [
    "app/sprachen/en/oberflaeche.js",
-   "3c2f40283dbc1472c08c95ace67cc3343f2e72deadbf1b2375e23006a8ab7cf9"
+   "4114b2caee29de88eca333f53356f2d53b8b2a542fb27aabcd7debb29443dadb"
   ],
   [
    "app/staende.js",
@@ -405,7 +405,7 @@ self.BATTLE = {
   ],
   [
    "app/version.js",
-   "136ba267fa77ccbd0656beab1a2adc9c4c2f35ae0ce2f140a4a52b93ca4aaee4"
+   "0caec4bbf9e00fd42a82b8017d593925e1b937fa4ee84460d06f1c1f84a913cb"
   ],
   [
    "app/vorsatz.js",

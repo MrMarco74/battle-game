@@ -939,8 +939,8 @@ export default {
   "Dein Mitspieler hat gespielt": "The other player has moved",
   "Dein Mitspieler stupst dich an: „{0}“": "The other player nudges you: “{0}”",
   "Fernpartie": "Remote Game",
-  "Dieser Browser darf nicht auf Ordner zugreifen. Fernpartien gehen in Chrome und Edge, oder mit der Battle-Fassung für Windows, Linux und Steam Deck.":
-    "This browser can't access folders. Remote games work in Chrome and Edge, or with the Battle version for Windows, Linux and Steam Deck.",
+  "Dieser Browser darf nicht auf Ordner zugreifen. Fernpartien gehen in Chrome und Edge, oder mit der Battle-Fassung für Windows und Linux.":
+    "This browser can't access folders. Remote games work in Chrome and Edge, or with the Battle version for Windows and Linux.",
   "Battle darf auf den Ordner nicht zugreifen.": "Battle isn't allowed to access the folder.",
   "Der Ordner lässt sich nicht öffnen.": "The folder can't be opened.",
   "Spielt zu zweit auf zwei Geräten, gleichzeitig oder zeitversetzt. Die Züge laufen verschlüsselt über einen Ordner, den zum Beispiel <b>Syncthing</b> auf beiden Geräten abgleicht. Wähle diesen Ordner aus.":
