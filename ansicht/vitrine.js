@@ -1,5 +1,6 @@
 // Grossansicht einer einzelnen Einheit, mit dem Finger drehbar.
 import * as T from 'three';
+import './altechips.js';
 import { GLTFLoader } from '../lib/loaders/GLTFLoader.js';
 import { belebe } from './beleben.js';
 import { winkel } from './abzeichen.js';

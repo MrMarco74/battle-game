@@ -1,11 +1,15 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29-see-probe",
- "stand": "8e4097f0f9",
+ "stand": "0076dff651",
  "dateien": [
   [
    "ansicht/abzeichen.js",
    "fd68aaea5370e386b0d80f9cac4e404666814aa9a40f817d65943b281d60e7d0"
+  ],
+  [
+   "ansicht/altechips.js",
+   "d87bf5a063b7c645c0109702d2d416b5625eab333ad5a20dad56717380fc04cb"
   ],
   [
    "ansicht/asphalt.js",
@@ -21,7 +25,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/karte.js",
-   "f870a41a7378388ae9b7aa3d60ed6b316ea716ae6a52100f6f84d99648d87170"
+   "815f58dccb9ab1f3cf2cf99ecf3ddf9d10378ab38edf6d8288d434ead4a4ef67"
   ],
   [
    "ansicht/klang.js",
@@ -309,7 +313,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/vitrine.js",
-   "4d3b92b05bcac9afdba129b797fdf6d03790ef1e00de49c2d568b36e14a0d6f0"
+   "a289f7405e63d54d4d00c57e8f37dd5c44142d8bda56d34f90ca227003b5c9c0"
   ],
   [
    "ansicht/weltraum.js",
