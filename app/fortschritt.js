@@ -18,6 +18,8 @@ export function naechste(k, M) {
   const letzte = M.reduce((n, m, i) => (!m.neben && erledigt(k, m.datei) ? i : n), -1);
   return M.find((m, i) => i > letzte && !m.neben) ?? null;
 }
+/** Die Pflichtmission, zu der die Überschrift der Weltkarte gehört: die nächste, nach dem Ende der Kampagne die erste übersprungene (Akt 4 kam erst später dazu). */
+export const offenePflicht = (k, M) => naechste(k, M) ?? M.find(m => !m.neben && !erledigt(k, m.datei)) ?? null;
 /** Der Nebenkampf um den letzten Sprengkopf. k.sprengkopf sagt, wo er gezündet hat: 'festung' oder 'lager'. Ältere Stände kennen das Feld nicht. */
 export const SPRENGKOPF = 'p5';
 /** Im eigenen Lager gezündet: Der Kampf ist vorbei, ohne gewonnen zu sein, und kommt nicht wieder. */

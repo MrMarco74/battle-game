@@ -16,7 +16,7 @@ import { macheFernspiel } from './fernspiel.js';
 import { AKTE, STUECKE, MISSIONEN, FILME, FUNDTEXT, folgeVon } from './missionen.js';
 import { clipZu, clipNachMission, fassung, mussSpielen, WAFFENFILM, freigespielt, videoliste } from './clips.js';
 import { WAFFEN, richtungZu } from './schlagwahl.js';
-import { hebeAn, erledigt, naechste, lage, bilanzVon, nachSieg, nachZuendung, SPRENGKOPF } from './fortschritt.js';
+import { hebeAn, erledigt, naechste, offenePflicht, lage, bilanzVon, nachSieg, nachZuendung, SPRENGKOPF } from './fortschritt.js';
 import { ORTE, weltkarte, besitz } from './welt.js';
 const mission = n => MISSIONEN.find(m => m.datei === n), NAMEN = MISSIONEN.map(m => m.datei);
 
@@ -891,7 +891,7 @@ function kampagne(frisch = null) {
   const e = leseStand(EINSATZ)?.partie, laeuft = e?.kampagne && !erledigt(k, e.kampagne.mission) && (e.schritt !== 'ende' || e.zustand.sieger === 'A' || (unumkehrbar(e) && !k.sprengkopf)) ? e : null, n = naechste(k, MISSIONEN);
   const zahl = neben => { const L = MISSIONEN.filter(m => Boolean(m.neben) === neben); return [L.filter(m => erledigt(k, m.datei)).length, L.length]; }, [g, G] = zahl(false), [o, O] = zahl(true), B = Object.values(besitz(k, MISSIONEN)), wieviele = q => B.filter(b => b === q).length;
   const zurueck = knopf('Zurück zur Karte', () => kampagne(), { haupt: true }), seite = html => () => blatt(html, [zurueck]), leute = k.stand.kader.filter(u => rang(u) > 0);
-  blatt(`<h2>${n ? AKTE[n.akt] : 'Der Befehl ist zu Ende'}</h2><p class="stand"><span><i style="background:#2f7fe6"></i>Erobert <b>${wieviele('A') - 1} von ${B.length - 1}</b></span>${wieviele('B') ? `<span><i style="background:#c22d17"></i>Maschinen <b>${wieviele('B')}</b></span>` : ''}${wieviele('P') ? `<span><i style="background:#3fae3a"></i>Pflanzen <b>${wieviele('P')}</b></span>` : ''}</p><p class="stand"><span>Geschichte <b>${g}/${G}</b></span>${O ? `<span>Nebenkämpfe <b>${o}/${O}</b></span>` : ''}<span>Funde <b>${k.stand.funde?.length ?? 0}/${FUNDE}</b></span><span>Gegner <b>${STAERKE[k.stufe]}</b></span></p><div id="ort"></div>`, [
+  blatt(`<h2>${AKTE[offenePflicht(k, MISSIONEN)?.akt] ?? 'Der Befehl ist zu Ende'}</h2><p class="stand"><span><i style="background:#2f7fe6"></i>Erobert <b>${wieviele('A') - 1} von ${B.length - 1}</b></span>${wieviele('B') ? `<span><i style="background:#c22d17"></i>Maschinen <b>${wieviele('B')}</b></span>` : ''}${wieviele('P') ? `<span><i style="background:#3fae3a"></i>Pflanzen <b>${wieviele('P')}</b></span>` : ''}</p><p class="stand"><span>Geschichte <b>${g}/${G}</b></span>${O ? `<span>Nebenkämpfe <b>${o}/${O}</b></span>` : ''}<span>Funde <b>${k.stand.funde?.length ?? 0}/${FUNDE}</b></span><span>Gegner <b>${STAERKE[k.stufe]}</b></span></p><div id="ort"></div>`, [
     ...(n ? [] : [knopf('Abspann ansehen', () => abspann(k.stand), { haupt: true })]),
     ...(leute.length || k.stand.technik?.length || k.stand.funde?.length ? [knopf('Truppe und Forschung', seite(`<h2>Truppe und Forschung</h2>${mannschaft('Deine Veteranen', leute)}${k.stand.technik?.length ? `<h3>Erforscht</h3><ul>${k.stand.technik.map(n => `<li><b>${D.technik[n].name}</b>: ${D.technik[n].text}</li>`).join('')}</ul>` : ''}${fundliste(k.stand)}`))] : []),
     ...(tafel(k.stand.tafel) ? [knopf('Gedenktafel', seite(tafel(k.stand.tafel)))] : []),

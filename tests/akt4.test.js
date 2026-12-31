@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { macheRegeln } from '../regeln/regeln.js';
 import { neueKampagne, stelleAuf } from '../regeln/kampagne.js';
 import { AKTE, FILME, MISSIONEN, STUECKE } from '../app/missionen.js';
-import { hebeAn, lage, naechste, nachSieg } from '../app/fortschritt.js';
+import { hebeAn, lage, naechste, nachSieg, offenePflicht } from '../app/fortschritt.js';
 import { kampagneGut, packe, entpacke, mangel } from '../app/staende.js';
 import { ORTE, besitz, namensplatz } from '../app/welt.js';
 
@@ -52,7 +52,8 @@ test('Alter Stand mitten im letzten Akt: Das Finale bleibt offen, das Meer steht
   k = nachSieg(k, 'm10', k.stand, { runde: 9, verluste: 0, abschuesse: 0 }); assert.equal(naechste(k, MISSIONEN), null); assert.equal(k.erledigt.length, 20);
 });
 test('Alter Stand nach dem Finale: bleibt gewonnen, alles Neue ist offen', () => {
-  const k = stand([...ALT]), b = besitz(k, MISSIONEN); assert.ok(kampagneGut(k, D, NAMEN)); assert.equal(naechste(k, MISSIONEN), null);
+  const k = stand([...ALT]), b = besitz(k, MISSIONEN); assert.ok(kampagneGut(k, D, NAMEN)); assert.equal(naechste(k, MISSIONEN), null); assert.equal(offenePflicht(k, MISSIONEN).datei, 's1', 'die Überschrift zeigt den nachgelieferten Akt');
+  assert.equal(offenePflicht(stand(MISSIONEN.filter(m => !m.neben).map(m => m.datei)), MISSIONEN), null); assert.equal(offenePflicht(stand([]), MISSIONEN).datei, MISSIONEN[0].datei);
   for (const m of MISSIONEN.filter(m => !m.neben)) assert.notEqual(wo(k, m.datei), 'gesperrt', m.datei);
   assert.equal(b.m10, 'A'); assert.equal(b.s1, 'B'); assert.equal(naechste(hebeAn({ mission: 10, stufe: 'mittel', stand: neueKampagne('A') }), MISSIONEN), null);
 });
