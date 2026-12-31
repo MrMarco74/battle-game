@@ -489,10 +489,14 @@ export default {
     "<b>Howitzer.</b> You have one and can build more here. It fires far, but not right next to itself, and needs someone who can see the target.",
   "<b>Die Enge.</b> Zwei Sperren schützen den Zugang. Ein Pioniertrupp räumt sie weg.":
     "<b>The narrows.</b> Two tank traps protect the approach. An Engineer Squad clears them away.",
+  "<b>Das Rüstungswerk (R)</b> südlich des gegnerischen HQ. Nimm es ein und halte es 3 Runden am Stück, dann kannst du dort für 950 Material einen Landkreuzer bauen. Das dauert 2 Runden. Nimm das HQ erst danach ein, und lass bis dahin ein paar Maschinen übrig: Mit dem Sieg endet der Kampf, und was noch im Bau ist, ist verloren. Der fertige Landkreuzer zieht mit dir in die nächsten Missionen. Du bekommst ihn nur einmal, und du kommst auch ohne ihn durch die Kampagne.":
+    "<b>The Arms Works (A)</b> south of the enemy HQ. Capture it and hold it for 3 rounds in a row, and you can build a Landship there for 950 Material. That takes 2 rounds. Don't capture the HQ until then, and leave a few Machines standing: winning ends the battle, and anything still under construction is lost. The finished Landship moves on with you to the next missions. You only get it once, and you can finish the campaign without it.",
   "Einer der Überläufer hat früher Rohre gebohrt, neunhundert Jahre lang, jeden Tag dasselbe Maß. Er zeichnet uns den Weg auf.":
     "One of the defectors used to bore gun barrels, for nine hundred years, the same gauge every day. It draws us a map of the way.",
   "„Es ist nur ein Tor“, sagt er. „Mehr haben wir nie gebraucht. Es ist ja nie jemand gekommen.“":
     "“There is only one gate,” it says. “We never needed more. After all, no one ever came.”",
+  "„Die südliche Halle haben nicht wir gebaut“, sagt er noch. „Die Kräne darin heben mehr, als wir je gebraucht haben.“":
+    "“We didn't build the southern hall,” it adds. “The cranes in there lift more than we ever needed.”",
   "Wir haben aus dem Depot ein altes Geschütz geholt. Es ist so groß, dass die Pflanzen ihm Platz machen.":
     "We've brought an old gun up from the depot. It's so big that the Plants make room for it.",
   "Im Werk lief noch ein Band. Der Überläufer hat es angehalten und die Hand darauf gelassen, bis es kalt war.":

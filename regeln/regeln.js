@@ -674,7 +674,7 @@ export function macheRegeln(D) {
     for (const u of z.einheiten) if (u.seite === zs) u.gefahren = lauf.bewegt.has(u.id);
 
     const erschuettert = []; // Orte, an denen eine Sondereinheit verloren ging
-    const moral = v => { if (T(v).sonder) { erschuettert.push({ seite: v.seite, x: v.x, y: v.y, typ: v.typ }); if (z.einmalig && !v.freund) { ((z.gesperrt ??= {})[v.seite] ??= []).push(v.typ); (z.verloren ??= []).push({ typ: v.typ, seite: v.seite }); } } };
+    const moral = v => { if (T(v).sonder) { erschuettert.push({ seite: v.seite, x: v.x, y: v.y, typ: v.typ, freund: v.freund }); if (z.einmalig && !v.freund) { ((z.gesperrt ??= {})[v.seite] ??= []).push(v.typ); (z.verloren ??= []).push({ typ: v.typ, seite: v.seite }); } } };
     /** Nimmt v aus der Partie, samt Mitfahrer, Wrack und Eintrag auf der Gedenktafel. */
     const faellt = v => {
       if (traegtKopf(z, v)) { Object.assign(z.sprengkopf, { traeger: null, x: v.x, y: v.y }); E.push({ art: 'abgesetzt', id: v.id, x: v.x, y: v.y, liegt: true }); } // Er bleibt liegen, hoch geht er davon nicht
@@ -935,11 +935,11 @@ export function macheRegeln(D) {
 
     // Moralschock: beginnt erst nach der Phase, damit kein Schuss davon abhängt, wer zuerst feuert
     for (const u of z.einheiten) if (u.schock && !--u.schock) delete u.schock;
-    for (const { seite, x, y, typ } of erschuettert) {
+    for (const { seite, x, y, typ, freund } of erschuettert) {
       const L = z.einheiten.filter(u => u.seite === seite && u.in === null && abstand(u.x, u.y, x, y) <= SCHOCK.radius);
       // Der Schock trifft genau einen eigenen Angriff. Beim wechselnden Beginn haben die beiden Phasen nach einer ersten Hälfte dieselben Rollen.
       for (const u of L) u.schock = z.beginn === 'wechsel' && z.phase === 1 ? (seite === zs ? 1 : 3) : SCHOCK.dauer;
-      E.push({ art: 'moralschock', seite, x, y, typ, ids: L.map(u => u.id) });
+      E.push({ art: 'moralschock', seite, x, y, typ, ids: L.map(u => u.id), ...(freund ? { freund: true } : {}) });
     }
 
     // 7. Sieg
