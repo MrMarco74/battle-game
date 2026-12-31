@@ -15,3 +15,7 @@ for (const art of ['physical', 'lambert']) test(`Licht ohne Verbünde als Parame
   assert.match(f, /reflectedLight\.directDiffuse = vec3\( 0\.0 \);/); assert.match(f, /directLight\.color = directionalLights\[ i \]\.color;/); assert.match(f, /hemisphereLights\[ i \]\.skyColor/);
 });
 test('Karte und Einzelansicht binden die Umstellung ein', () => { for (const n of ['karte', 'vitrine']) assert.match(readFileSync(new URL(`../ansicht/${n}.js`, import.meta.url), 'utf8'), /^import '\.\/altechips\.js';$/m); });
+test('Auch die eigene Lichtrechnung der Stile kommt ohne Verbünde als Parameter aus', () => {
+  const t = readFileSync(new URL('../ansicht/stile/gemeinsam/grund.js', import.meta.url), 'utf8'), kopf = /void RE_Direct_Stufen\(([^)]*)\)/.exec(t)[1], ruf = /RE_Direct\(([^)]*)\);/.exec(T.ShaderChunk.lights_fragment_begin)[1];
+  assert.doesNotMatch(kopf, /Light|Material/); assert.equal(kopf.split(',').length, ruf.split(',').length, 'so viele Angaben wie im Aufruf'); assert.match(t, /^import '\.\.\/\.\.\/altechips\.js';/m);
+});

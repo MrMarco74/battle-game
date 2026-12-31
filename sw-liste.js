@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29-see-probe",
- "stand": "0076dff651",
+ "stand": "0173134774",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -113,7 +113,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/gemeinsam/grund.js",
-   "4925d037fab6ec0a9e51c01d4e84fb4cb2e202ca5e6ddd2f9b1262bcf798961c"
+   "74646e5296d9396889c2178c7ad7fc232ea37f4bb8e6cd5facd3d71b68580888"
   ],
   [
    "ansicht/stile/gemeinsam/muster.js",
@@ -321,7 +321,7 @@ self.BATTLE = {
   ],
   [
    "app/app.js",
-   "368baa6c7ce279ae90f698f6f60b394d8adf9510edc581bd1577a5c37bfa08bd"
+   "e34b4f85367e912ade0deb256409081e7643b1b3ae9530d4305f5d8e5516017b"
   ],
   [
    "app/clips.js",
@@ -348,8 +348,12 @@ self.BATTLE = {
    "254609d3dd48bc4294b051e6d33b720ce6fe20d53e09d2ef872b747526514e87"
   ],
   [
+   "app/geraet.js",
+   "c8d4dffdb6f91942d0b7b3b879004011c980d543d7106c66deca77265bf53c88"
+  ],
+  [
    "app/grafikstil.js",
-   "795588b125db68eb28e794cb608dbd6e0f6b0aa6be27c520010bc2a7ac0db96e"
+   "52076dc85c0b9ac1ecab6eb93f0015eabe81446fc4ffeefbd2cdd14f471fd8ea"
   ],
   [
    "app/leisten.js",
@@ -381,7 +385,7 @@ self.BATTLE = {
   ],
   [
    "app/sprachen/en/oberflaeche.js",
-   "21e6afdd945e9b4929d8695aa419a23f13197b453554dd407d4035a03f263efd"
+   "764abd0c500c6ad7122c6256aecd25791acc538adb114ab43018bfb2a308c1f4"
   ],
   [
    "app/staende.js",
@@ -629,7 +633,7 @@ self.BATTLE = {
   ],
   [
    "index.html",
-   "6b3edbfc1930bdbe5a68e274c3462fd04a11d8a627e8fd7981c112932b7d5d3f"
+   "42657c33632a25f17728d424633f8db8353ec1497d50b4b34ab2963525f215ca"
   ],
   [
    "lib/loaders/GLTFLoader.js",
