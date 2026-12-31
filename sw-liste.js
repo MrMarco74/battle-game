@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29-see-probe",
- "stand": "b70693abab",
+ "stand": "271bab7c2c",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -201,11 +201,11 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/retro.js",
-   "576e1a546c1c4fdd1fd37550245211d7b8b893d81039e8c7d2f930ea21a60935"
+   "551a3d3c7aee0ee357cbfad1e1a5c19039494086f309b52e02f0a5e2ffe5ecb5"
   ],
   [
    "ansicht/stile/retro/ansicht.js",
-   "795830dc88b826d3ad1cd6d083c31e64a7482627c6995095265dee3f9e4c7562"
+   "cac092397c9e16e0a76e604aab4405b88d5ced001ce1145fa66caccf648f808f"
   ],
   [
    "ansicht/stile/retro/bild.js",
@@ -313,7 +313,7 @@ self.BATTLE = {
   ],
   [
    "app/app.js",
-   "b1e77d6aee0ceabffd8d9ea2e9208e3c92a1ef61b5140a05dc71778afeeeb6f4"
+   "e2f366ec5fe193596917bd692bf673c5276b32892f4cc0a335dbb09edebd94e2"
   ],
   [
    "app/clips.js",
@@ -321,7 +321,11 @@ self.BATTLE = {
   ],
   [
    "app/denker.js",
-   "88f1209cb3e2d728c835b337739a1da8de55e5c0eb50f49b761ad9a1effa47f5"
+   "e1771f67180461b9b3c749a7fa978230dc822797fcaabdf23e8fcd85d7df15ef"
+  ],
+  [
+   "app/ersatz.js",
+   "edd2fa9c3e1466d5ffc9363499f3164261a1341210011e11b0e836b6fdad0957"
   ],
   [
    "app/fern.js",
@@ -338,6 +342,10 @@ self.BATTLE = {
   [
    "app/grafikstil.js",
    "795588b125db68eb28e794cb608dbd6e0f6b0aa6be27c520010bc2a7ac0db96e"
+  ],
+  [
+   "app/leisten.js",
+   "53c2f7c32414afa22fd5964ad5d99aba71d35c3f35980ebc63724ab512cdcd6b"
   ],
   [
    "app/missionen.js",
@@ -357,7 +365,7 @@ self.BATTLE = {
   ],
   [
    "app/stil.css",
-   "e1115ee88bb3552698e1f0c5a8ab26d4124dbd0924f903d379f14b8fd9df5460"
+   "bcaf33b96c8a98234c9c4313a6428cf6cd7a02f37e10808c2c4f20a280cce5b4"
   ],
   [
    "app/ton.js",
@@ -597,7 +605,7 @@ self.BATTLE = {
   ],
   [
    "index.html",
-   "a58b646dc0d82e49efc9f65ef083b83e55417249236e673f780fae7ba6a78c6b"
+   "7459e9a553bfc4c08511e273e9fa88c7037f56d043173619a343ccb0a7ffcb2e"
   ],
   [
    "lib/loaders/GLTFLoader.js",

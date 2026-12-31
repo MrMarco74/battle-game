@@ -25,6 +25,10 @@ button:disabled{opacity:1;color:#8a9094;background:#3a4048;text-shadow:none}
 #blatt dd{border-radius:0;border:1px solid #06070a;background:repeating-linear-gradient(90deg,#1c2026 0 8px,#0e1014 8px 10px)}#blatt dd i{opacity:1;background:repeating-linear-gradient(90deg,var(--seite) 0 8px,#0e1014 8px 10px)}#blatt dd span{text-shadow:none;background:#0e1014;color:#f4eed8;padding:0 5px;font-size:17px}
 #blatt ul.wege{font-size:18px}#vitrine{border-radius:0;height:min(46vh,380px);background:#46423c}.karten b{font-size:22px}.welt,.ansage,#blatt input{border-radius:0}.reihe.unten{background:#1c2026}
 .lagebild,.bildnis{display:none!important}
+@media(max-width:600px) and (orientation:portrait),(max-height:500px){
+#info{padding:1px 6px;font-size:16px;line-height:18px}#info .kurz b{font-size:18px}#info>button.klein{font-size:16px}#knoepfe button{font-size:18px}#runde,#material{font-size:20px}#schritte span{font-size:14px;line-height:14px}#genau{font-size:18px}
+#info>.text{color:#a6de52;background:#0a120c;font-size:18px}#kopf>#schritte{margin-bottom:7px}
+}
 @media${BREIT}{
 #feld,header{right:${PULTBREITE}px}
 #feld .lagebild,#feld .bildnis{display:block!important;position:fixed;right:0;width:${PULTBREITE}px;image-rendering:pixelated;touch-action:none}

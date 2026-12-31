@@ -281,3 +281,14 @@ Beide erfüllen dieselbe Schnittstelle wie das 3D-Gegenstück (`zeige`, `nebel`,
   jeden Punkt einer Farbreihe zu, zieht Umrisse und packt. Eine neue Einheit braucht Bilder in sechs Richtungen, `tests/retro.test.js` prüft das.
 - Ein neuer Geländebuchstabe gehört in `KLASSE` (`boden.js`) und `LAND` (`pult.js`).
 - `duell.png` lädt nur, wenn „Gegenüberstellung im Kampf“ an ist. Fehlt sie, läuft das Gefecht auf der Karte. Alle Bilder blicken nach rechts, die rechte Seite wird gespiegelt.
+
+## Schmale Leisten auf dem Handy
+
+Bis 600 Punkte Breite im Hochformat und bis 500 Punkte Höhe im Querformat gelten schmale Leisten (Block „Leisten“ am Ende von `app/stil.css`). Sie gelten für alle Stile.
+
+- Kurze und lange Fassung stehen beide im Dokument (`.kurz` und `.lang` beziehungsweise `.text`), das CSS wählt aus. Die Texte baut `app/leisten.js`.
+- Antippen von Kopf oder Hinweis setzt die Klasse `auf`. Die ausgeklappte Tafel schwebt über der Karte, damit Leistenhöhe, Karte und Kampfszene nicht springen.
+- Ein Stil darf Farben und Schriftgrößen der Leisten ändern, aber nicht ihre Höhe treiben: Bei 360x560 sollen beim normalen Zug mindestens 65 % der Höhe für die Karte frei bleiben.
+- Retro 2D startet auf dem Handy mit der kleinsten ganzen Stufe, bei der ein Feld mindestens 30 Punkte breit ist (`handystufe`).
+
+`app/ersatz.js` ergänzt fehlende Funktionen älterer Browser. Es muss vor allen Modulen und als erste Zeile jedes Workers geladen werden.
