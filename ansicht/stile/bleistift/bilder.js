@@ -20,7 +20,7 @@ export function schild(g, seite, farbe, lp, zeichen, matt, rg, winkel) {
 export function zeichnung(c, was, s = '?', farbe = '#c9c4ba') {
   const rn = zufall(String(s).length * 97 + 5), g = c.getContext('2d');
   g.clearRect(0, 0, c.width, c.height); g.globalAlpha = 1;
-  if (was === 'text') { const h = Math.min(50, 6 * 350 / (gross(s).length * 5.4)); for (const [f, d] of [[WEISS, h * .52], [GRAPHIT, h * .18]]) handText(g, s, 192, 50, h, f, d, zufall(3)); return; }
+  if (was === 'text') { const h = Math.min(50, 6 * (c.width - 34) / (gross(s).length * 5.4)); for (const [f, d] of [[WEISS, h * .52], [GRAPHIT, h * .18]]) handText(g, s, c.width / 2, 50, h, f, d, zufall(3)); return; }
   const m = c.width / 2, r = m * .82; g.fillStyle = WEISS; g.beginPath(); g.arc(m, m, r, 0, 7); g.fill();
   strich(g, kreis(m, m, r, 15, 1.08), rn, m * .15, was === 'frage' ? '#4a4a52' : SEITE[farbe] ?? '#4a4a52'); handText(g, was === 'frage' ? '?' : s, m, m, m * (s.length > 1 ? .66 : .9), GRAPHIT, m * .17, rn);
 }

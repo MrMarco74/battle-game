@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29-see-probe",
- "stand": "75c5bf1de3",
+ "stand": "b70693abab",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -21,7 +21,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/karte.js",
-   "b1c8293b8c05e9e965af7003a81804874f7f873ba24d86780be2b7b89e965e23"
+   "cec38ca543f0d6cc9c49aa67685f55f0da2c84c189e599495591ba1a3ab56e70"
   ],
   [
    "ansicht/klang.js",
@@ -57,7 +57,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/bleistift/bilder.js",
-   "ec456cc8ebedca93bc74fa2c64d39d8dc5c0f9297df9c1e0df5ccd8306686cc1"
+   "49386672cb0e5e0ae26336ec9d18b2fee036c70a05198b8cf94e359a64833085"
   ],
   [
    "ansicht/stile/bleistift/boden.js",
@@ -73,7 +73,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/comic.js",
-   "fdc4c6b4635b20df503cb4633d5844b6835204d587c2f5feaea9e75818ccd3e9"
+   "b977e727e68a4fc3259628ff53b8279e9f7acee4e3bfeb25392c3d6e6b6f9331"
   ],
   [
    "ansicht/stile/comic/bilder.js",
@@ -85,7 +85,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/feinpixel.js",
-   "611a7f5eb1bf8d586d7b695b4ee7aa3c59c718399ddbb20882a6d669c06ed328"
+   "e477bdf6ab912e03572e972c79a51fb41a4746e57f4dffacc9487b284a92a502"
   ],
   [
    "ansicht/stile/feinpixel/farben.js",
@@ -149,7 +149,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/indie.js",
-   "ba55f9c0520901986f4ff7eb431c467f14090c1e35e3963d9d7351d0c0b1275f"
+   "d1849bc256f8b8713e4bb34bb6fa647556069635225c1b5b2ef5831c2ca6577b"
   ],
   [
    "ansicht/stile/indie/figuren.js",
@@ -165,7 +165,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/papier.js",
-   "c6d4267dea53d1f7b9ee8b2853a8fc1085c46cce6a00a8cc2e195360a59da5f7"
+   "9d09ecffc9cfad76dae010c62d3628ccc37c40fad74d2c51842b932e05acb894"
   ],
   [
    "ansicht/stile/papier/figuren.js",
@@ -265,7 +265,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/tusche.js",
-   "93072d9eaf0cafb3a167f260722809180c498ee30a55b01f0716de99af44f58c"
+   "0cc5750457f5436636ddabcb462a7a5d55b35b1fe7292e29e7de41b8088f793c"
   ],
   [
    "ansicht/stile/verzeichnis.js",
@@ -277,7 +277,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/voxel.js",
-   "af5881e74e3eca60b260a91058bc3c40436e0948fda46dfbed26639cd61f15d0"
+   "6b13471d0e8d52a2f501c3f8d93c398e36043119d8073fa000756c4c90919309"
   ],
   [
    "ansicht/stile/voxel/figuren.js",

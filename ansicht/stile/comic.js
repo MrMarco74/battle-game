@@ -67,7 +67,7 @@ function schild(g, seite, farbe, lp, zeichen, matt, rg, winkel) {
 /** Übrige Beschriftungen: 'frage' (letzte bekannte Position), 'bau' (Buchstabe über Gebäuden), 'text' (Schadenszahlen) */
 function zeichnung(c, was, s = '?', farbe = '#ffffff') {
   const g = c.getContext('2d'), m = c.width / 2; g.clearRect(0, 0, c.width, c.height); g.lineJoin = 'round'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  if (was === 'text') { g.font = `italic ${g.font.replace(/^(italic )?/, '')}`; g.lineWidth = 20; g.strokeStyle = TINTE; g.strokeText(s, 195, 51); g.lineWidth = 9; g.strokeStyle = '#ffffff'; g.strokeText(s, 192, 48); g.fillStyle = /^#(fff|f{6})$/i.test(farbe) ? TINTE : farbe; g.fillText(s, 192, 48); return; }
+  if (was === 'text') { g.font = `italic ${g.font.replace(/^(italic )?/, '')}`; g.lineWidth = 20; g.strokeStyle = TINTE; g.strokeText(s, c.width / 2 + 3, 51); g.lineWidth = 9; g.strokeStyle = '#ffffff'; g.strokeText(s, c.width / 2, 48); g.fillStyle = /^#(fff|f{6})$/i.test(farbe) ? TINTE : farbe; g.fillText(s, c.width / 2, 48); return; }
   const frage = was === 'frage'; g.beginPath();
   if (frage) for (let i = 0; i < 22; i++) { const w = i / 11 * Math.PI, r = m * (i % 2 ? .68 : .92); g.lineTo(m + Math.cos(w) * r, m + Math.sin(w) * r); } else g.roundRect(m * .16, m * .16, m * 1.68, m * 1.68, m * .16);
   g.closePath(); g.fillStyle = frage ? '#ffe14a' : SEITE[farbe] ?? farbe; g.fill(); g.lineWidth = m * .15; g.strokeStyle = TINTE; g.stroke();

@@ -603,8 +603,8 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, getaucht = () =
   let tempo = 1, abbruch = false; const laufend = new Set();
   const dauer = (ms, f) => new Promise(r => { if (abbruch) { f(1); return r(); } laufend.add({ t: 0, ms, f, r }); });
   const text = async (x, y, s, farbe, gr = 1) => {
-    const c = document.createElement('canvas'); c.width = 384; c.height = 96; const g = c.getContext('2d'); g.font = '800 68px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 12; g.strokeStyle = '#14110d'; g.strokeText(s, 192, 48); g.fillStyle = farbe; g.fillText(s, 192, 48); stil?.zeichnung?.(c, 'text', s, farbe);
-    const o = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(c), transparent: true, depthTest: false, toneMapped: false, fog: false })); o.scale.set(2.56 * gr, .64 * gr, 1); o.renderOrder = 20; const [a, b] = pos(x, y); sc.add(o);
+    const c = document.createElement('canvas'); c.height = 96; const g = c.getContext('2d'), schrift = '800 68px system-ui'; g.font = schrift; c.width = Math.max(384, Math.ceil(g.measureText(s).width) + 48); g.font = schrift; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 12; g.strokeStyle = '#14110d'; g.strokeText(s, c.width / 2, 48); g.fillStyle = farbe; g.fillText(s, c.width / 2, 48); stil?.zeichnung?.(c, 'text', s, farbe);
+    const o = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(c), transparent: true, depthTest: false, toneMapped: false, fog: false })); const hoch = c.px ? .64 * gr : Math.min(.64 * gr, 5.4 * c.height / c.width); o.scale.set(hoch * c.width / c.height, hoch, 1); o.renderOrder = 20; /* So breit wie die Schrift, aber nie breiter als ein Handy zeigt */ const [a, b] = pos(x, y); sc.add(o);
     await dauer(900, t => { o.position.set(a, 1.9 + t * .8, b); o.material.opacity = 1 - t ** 3; }); sc.remove(o); o.material.map.dispose(); o.material.dispose();
   };
   const wolke = async (p, farbe, gr, ms, hell = false, S = sc) => {

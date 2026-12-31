@@ -63,7 +63,7 @@ function schild(g, seite, farbe, lp, zeichen, matt, rg, winkel) {
 /** Übrige Beschriftungen: 'frage' (letzte bekannte Position), 'bau' (Buchstabe über Gebäuden), 'text' (Schadenszahlen) */
 function zeichnung(c, was, s = '?', farbe = '#c9c4ba') {
   const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height);
-  if (was === 'text') { g.lineJoin = 'round'; g.lineWidth = 20; g.strokeStyle = DUNKEL; g.strokeText(s, 192, 48); g.lineWidth = 12; g.strokeStyle = '#fffaf0'; g.strokeText(s, 192, 48); g.fillStyle = DUNKEL; g.fillText(s, 192, 48); return; }
+  if (was === 'text') { g.lineJoin = 'round'; g.lineWidth = 20; g.strokeStyle = DUNKEL; g.strokeText(s, c.width / 2, 48); g.lineWidth = 12; g.strokeStyle = '#fffaf0'; g.strokeText(s, c.width / 2, 48); g.fillStyle = DUNKEL; g.fillText(s, c.width / 2, 48); return; }
   const m = c.width / 2, frage = was === 'frage', f = frage ? '#8d8172' : SEITE[farbe] ?? farbe, scheibe = (r, k) => { g.fillStyle = k; g.beginPath(); g.arc(m, m, m * r, 0, 7); g.fill(); };
   scheibe(.94, DUNKEL); scheibe(.88, f); scheibe(.68, '#fffaf0'); g.fillStyle = '#2e2520'; g.font = `800 ${m * (s.length > 1 ? .66 : .92)}px ${SCHRIFT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(frage ? '?' : s, m, m * 1.05);
 }
