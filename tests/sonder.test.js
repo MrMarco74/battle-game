@@ -7,6 +7,7 @@ import { macheBot } from '../regeln/bot.js';
 import { stelleAuf, nachMission, nachVerlust, neueKampagne } from '../regeln/kampagne.js';
 import { mangel, kampagneGut } from '../app/staende.js';
 import { befehleOk } from '../app/fern.js';
+import { MISSIONEN } from '../app/missionen.js';
 
 const lies = p => JSON.parse(readFileSync(new URL('../daten/' + p, import.meta.url)));
 const D = { einheiten: lies('einheiten.json'), gelaende: lies('gelaende.json'), technik: lies('technik.json') };
@@ -376,4 +377,81 @@ test('Fernpartie auf Kronwerk: Was der Computergegner plant, kommt durch die For
   let z = R.neuePartie(lies('karten/kronwerk.json'), 'kronwerk'), satelliten = 0;
   for (let i = 0; i < 48 && !z.sieger; i++) { const zug = B.planeZug(z, 'mittel', i), an = B.planeAngriff(z, 'mittel', i); assert.ok(befehleOk(zug, true, z, D.einheiten), JSON.stringify(zug)); satelliten += zug.filter(b => b.art === 'satellit').length; assert.ok(befehleOk(an, false, z, D.einheiten)); z = R.loeseAuf(z, zug, an).zustand; }
   assert.ok(satelliten > 0, 'die Probe braucht Satellitenbefehle');
+});
+
+// ---- Rüstungswerk in der Kampagne: Nebenkampf p3 ----
+
+const p3 = () => lies('missionen/p3.json'), WERKORT = { x: 14, y: 7 }, mission = (k, n, karte = lies(`missionen/${n}.json`)) => stelleAuf(k, R.neuePartie(karte, n), karte, D.technik, D);
+const kreuzer = (ep = 0, mehr = {}) => ({ typ: 'landkreuzer', ep, abschuesse: 0, missionen: 1, ...mehr }), mit = (...kader) => ({ ...neueKampagne('A'), kader }), riesen = z => z.einheiten.filter(u => u.typ === 'landkreuzer');
+
+test('Nebenkampf p3: Erobert, gehalten, bezahlt, gebaut, und mit dem Sieg im Kader', () => {
+  const { zustand, reserve } = mission(neueKampagne('A'), 'p3'), im = z => R.gebaeudeAuf(z, WERKORT.x, WERKORT.y);
+  assert.equal(im(zustand).art, 'ruestungswerk'); assert.equal(im(zustand).seite, 'B'); assert.equal(R.sonderbau(zustand, im(zustand)), null, 'für die Maschinen nur eine Fabrik'); assert.ok(R.baubar('B', zustand, im(zustand).art).length);
+  let z = zustand; const id = z.einheiten.find(u => u.typ === 'kundschafter' && u.seite === 'A').id; z.einheiten = z.einheiten.filter(u => u.id === id || (u.seite === 'B' && u.typ === 'leger')); // allein mit einem Gegner, der nicht schießt
+  Object.assign(hole(z, id), { x: 13, y: 7 }); Object.assign(z.einheiten.find(u => u.seite === 'B'), { x: 0, y: 0 }); z.material.A = 950;
+  z = geh(z, [zug(id, 14, 7)]).zustand; for (let i = 0; i < 6 && im(z).seite !== 'A'; i++) z = geh(z).zustand; assert.equal(im(z).seite, 'A');
+  assert.equal(R.sonderbau(z, im(z)).grund, 'halten'); const auftrag = [bau('landkreuzer', 14, 7)]; while (R.sonderbau(z, im(z)).grund === 'halten' || R.ziehende(z) !== 'A') z = geh(z).zustand;
+  assert.ok(z.runde - im(z).seit >= 3); z.material.A = 949; assert.throws(() => R.plane(z, auftrag)); z.material.A = 950; assert.equal(R.plane(z, auftrag).frei, 0);
+  z = geh(z, [...auftrag, zug(id, 13, 6)]).zustand; assert.ok(z.material.A < 950); assert.equal(riesen(z).length, 0);
+  assert.ok(!nachMission(neueKampagne('A'), { ...z, sieger: 'A' }, reserve, 'p3', D.einheiten).kader.some(u => u.typ === 'landkreuzer'), 'halbfertig kommt nicht mit');
+  while (!riesen(z).length && z.runde < 30) z = geh(z).zustand; assert.equal(riesen(z).length, 1); assert.equal(R.sonderbau(z, im(z)).grund, 'vorhanden');
+  z.sieger = 'A'; const k = nachMission(neueKampagne('A'), z, reserve, 'p3', D.einheiten); assert.deepEqual(k.kader.filter(u => u.ep === 0), [{ typ: 'landkreuzer', ep: 0, abschuesse: 0, missionen: 1 }], 'auch ohne Erfahrung, andere Neulinge nicht');
+  assert.ok(kampagneGut({ erledigt: ['p3'], bilanz: {}, stufe: 'mittel', stand: k }, D, ['p3']));
+});
+
+test('Spätere Missionen: Der Landkreuzer steht neben dem HQ, mit Rang und Namen, alles andere bleibt gleich', () => {
+  for (const n of ['m8', 'p5', 'c2', 'p4', 'm9', 'd1', 'm10']) {
+    const karte = lies(`missionen/${n}.json`), ohne = mission(mit(), n).zustand, { zustand: z, reserve } = mission(mit(kreuzer(700, { abschuesse: 9, missionen: 4, name: 3, kann: ['zaeh'] })), n), [u] = riesen(z), hq = karte.gebaeude.find(g => g.art === 'hq' && g.seite === 'A');
+    assert.equal(reserve.length, 0, n); assert.deepEqual([u.ep, u.abschuesse, u.missionen, u.name, u.lp, u.seite], [700, 9, 4, 3, 100, 'A'], n); assert.ok(u.kann.includes('zaeh'));
+    assert.ok(Math.max(Math.abs(u.x - hq.x), Math.abs(u.y - hq.y)) <= 3, `${n}: ${u.x},${u.y}`); assert.ok(D.gelaende[z.gelaende[u.y][u.x]].kosten.kette != null, n); assert.ok(!R.gebaeudeAuf(z, u.x, u.y), n);
+    assert.equal(z.einheiten.filter(v => v.x === u.x && v.y === u.y && v.in === null).length, 1, n); assert.equal(new Set(z.einheiten.map(v => v.id)).size, z.einheiten.length, n); assert.ok(z.naechsteId > u.id); assert.ok(R.erreichbar(z, u.id).length > 1, `${n}: kommt weg`);
+    assert.deepEqual({ ...z, naechsteId: 0, einheiten: z.einheiten.filter(v => v !== u) }, { ...ohne, naechsteId: 0 }, `${n}: sonst unverändert`);
+    assert.equal(mangel(JSON.parse(JSON.stringify({ zustand: z, schritt: 'zug', zuege: [], angriffe: [], bot: { seite: 'B', stufe: 'mittel', saat: 1 }, kampagne: { erledigt: ['p3'], bilanz: {}, stufe: 'mittel', stand: mit(kreuzer(0)), mission: n, reserve } })), D, [n, 'p3']), null, n);
+    assert.deepEqual(mission(mit(kreuzer(700, { abschuesse: 9, missionen: 4, name: 3, kann: ['zaeh'] })), n).zustand, z, `${n}: Neustart ergibt denselben Anfang`);
+  }
+});
+
+test('Der Landkreuzer tritt nicht auf Gebäuden, Sperren, Minen oder Verstrahltem an und nur dort, wohin er vom HQ aus fahren kann', () => {
+  const k = mit(kreuzer()), ort = (gelaende, mehr = {}) => { const [u] = riesen(stelleAuf(k, stand([], { gelaende, gebaeude: [{ art: 'hq', seite: 'A', x: 0, y: 4 }], mehr }), null, {}, D).zustand); return u ? [u.x, u.y] : null; };
+  const nur = L => EBENE.map((r, y) => [...r].map((_, x) => (L.some(([a, b]) => a === x && b === y) ? 'E' : 'G')).join(''));
+  const offen = nur([[0, 4], [1, 4], [2, 4], [6, 4]]); assert.deepEqual(ort(offen), [1, 4]);
+  for (const mehr of [{ sperren: [{ x: 1, y: 4 }] }, { minen: [{ x: 1, y: 4, seite: 'A' }] }]) assert.deepEqual(ort(offen, mehr), [2, 4]);
+  const maske = EBENE.map((_, y) => (y === 4 ? '.#.......' : '.........')); assert.equal(ort(offen, { strahlung: maske }), null, 'durch Strahlung führt kein Weg');
+  assert.equal(ort(nur([[0, 4], [6, 4]])), null, 'hinter dem Gebirge nicht');
+  const z = stand([['panzer', 'A', 1, 4]], { gelaende: offen, gebaeude: [{ art: 'hq', seite: 'A', x: 0, y: 4 }, { art: 'fabrik', seite: 'A', x: 2, y: 4 }] }), q = stelleAuf(k, z, null, {}, D); assert.equal(riesen(q.zustand).length, 0); assert.equal(q.reserve.length, 1, 'ohne Platz in Reserve');
+});
+
+test('Auf Seekarten und ohne HQ wartet der Landkreuzer in Reserve und kommt danach wieder', () => {
+  for (const n of ['s1', 's4', 's6', 'm6']) {
+    const { zustand: z, reserve } = mission(mit(kreuzer(100)), n); assert.equal(riesen(z).length, 0, n); assert.deepEqual(reserve, [kreuzer(100)], n);
+    z.sieger = 'A'; const k = nachMission(mit(kreuzer(100)), z, reserve, n, D.einheiten); assert.equal(riesen(mission(k, 'd1').zustand).length, 1, n);
+  }
+  assert.equal(mission(mit(kreuzer(), kreuzer(50)), 'm8').reserve.length, 1, 'nie zwei auf einmal');
+});
+
+test('Fällt er in einer späteren Mission, ist er weg. Neustart holt ihn zurück, Rüstungswerk und Verlust passen zusammen', () => {
+  const k = mit(kreuzer(300, { name: 3 })), z = mission(k, 'm8').zustand, [u] = riesen(z);
+  const tot = { ...z, einheiten: z.einheiten.filter(v => v !== u), verloren: [{ typ: 'landkreuzer', seite: 'A' }], sieger: 'A' }, weg = nachMission(k, tot, [], 'm8', D.einheiten);
+  assert.deepEqual(weg.verloren, ['landkreuzer']); assert.equal(riesen(mission(weg, 'c2').zustand).length, 0); assert.equal(riesen(mission(k, 'm8').zustand).length, 1);
+  const alt = { ...weg, kader: [kreuzer()] }; assert.equal(riesen(mission(alt, 'c2').zustand).length, 0, 'auch nicht aus einem verbogenen Stand');
+  const w = mission(weg, 'p3').zustand; w.gebaeude.find(g => g.art === 'ruestungswerk').seite = 'A'; assert.equal(R.sonderbau(w, w.gebaeude.find(g => g.art === 'ruestungswerk')).grund, 'gesperrt');
+});
+
+test('Wer den Nebenkampf auslässt, bekommt jede Mission wie zuvor', () => {
+  for (const n of ['m8', 'c2', 'm9', 'd1', 'm10', 's1']) { const karte = lies(`missionen/${n}.json`), k = mit({ typ: 'panzer', ep: 300, abschuesse: 3, missionen: 1, name: 4 }); assert.deepEqual(mission(k, n), stelleAuf(k, R.neuePartie(karte, n), karte, D.technik), n); }
+  for (const f of ['m1', 'm8', 'c2', 'm9', 'd1', 'm10', 's1', 's6', 'p4']) assert.ok(!lies(`missionen/${f}.json`).gebaeude.some(g => g.art in SONDERBAU), `${f} hat kein Sondergebäude`);
+});
+
+test('Altstand: Eine laufende Partie in p3 behält ihre Fabrik, lädt und läuft weiter', () => {
+  const alt = p3(); alt.gebaeude = alt.gebaeude.map(g => (g.art === 'ruestungswerk' ? { ...g, art: 'fabrik' } : g)); // die Karte der Fassung davor
+  let z = stelleAuf(mit(), R.neuePartie(alt, 'p3'), alt, D.technik).zustand; for (let i = 0; i < 6; i++) z = R.loeseAuf(z, B.planeZug(z, 'mittel', 1), B.planeAngriff(z, 'mittel', 1)).zustand;
+  const p = { zustand: z, schritt: 'zug', zuege: [], angriffe: [], bot: { seite: 'B', stufe: 'mittel', saat: 1 }, kampagne: { erledigt: ['c3'], bilanz: {}, stufe: 'mittel', stand: mit(), mission: 'p3', reserve: [] } };
+  assert.equal(mangel(JSON.parse(JSON.stringify(p)), D, ['p3', 'c3']), null); assert.ok(z.gebaeude.every(g => !(g.art in SONDERBAU)));
+  z = R.loeseAuf(z, B.planeZug(z, 'mittel', 1), B.planeAngriff(z, 'mittel', 1)).zustand; z.sieger = 'A'; assert.ok(nachMission(mit(), z, [], 'p3', D.einheiten));
+});
+
+test('Der Missionstext von p3 nennt die Zahlen, die in den Regeln stehen', () => {
+  const text = MISSIONEN.find(m => m.datei === 'p3').neu.find(t => t.includes('Rüstungswerk')), w = p3().gebaeude.find(g => g.art === 'ruestungswerk'), hq = p3().gebaeude.find(g => g.art === 'hq' && g.seite === 'B');
+  assert.ok(text.includes(`${R.HALTEN} Runden am Stück`)); assert.ok(text.includes(`${D.einheiten.landkreuzer.kosten} Material`)); assert.ok(text.includes(`dauert ${R.BAUZEIT} Runden`)); assert.ok(w.y > hq.y, 'südlich des HQ');
+  assert.deepEqual([w.x, w.y], [WERKORT.x, WERKORT.y]);
 });

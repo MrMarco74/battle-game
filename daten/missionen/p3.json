@@ -35,7 +35,7 @@
     {"art": "mine", "seite": "A", "x": 0, "y": 8},
     {"art": "hq", "seite": "B", "x": 14, "y": 5},
     {"art": "fabrik", "seite": "B", "x": 14, "y": 3},
-    {"art": "fabrik", "seite": "B", "x": 14, "y": 7},
+    {"art": "ruestungswerk", "seite": "B", "x": 14, "y": 7},
     {"art": "mine", "seite": "B", "x": 12, "y": 0},
     {"art": "labor", "seite": "B", "x": 13, "y": 9}
   ],

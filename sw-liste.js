@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29-see-probe",
- "stand": "3326551760",
+ "stand": "10437c2a27",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -313,7 +313,7 @@ self.BATTLE = {
   ],
   [
    "app/app.js",
-   "59f52020035f8e587233986e7e83a88d7885ecbc175551f4b03bac7894c6bba6"
+   "6a53eb1570caaac2344b9042e4bb30ac2d0c2bc90edde65b1fa2d136aca97492"
   ],
   [
    "app/clips.js",
@@ -349,7 +349,7 @@ self.BATTLE = {
   ],
   [
    "app/missionen.js",
-   "6777c413ff70abb745929f67a5ffd0eb6151d746bd22e94cee6a03a3c744701f"
+   "605f6d2dc13bfbf1d24062f3da903f885df58db7321485d4fc114618d8ed56d4"
   ],
   [
    "app/pwa.js",
@@ -369,11 +369,11 @@ self.BATTLE = {
   ],
   [
    "app/sprachen/en/missionen.js",
-   "e8b1f1fca4f011497c6b253082a9e90d206462b5a1229b66d4eaeb25e92479c4"
+   "7e744b2e5c01b3f44ec1f1b9e42d2e38bf6760cd7ede7fa91b4c6574156b4dcf"
   ],
   [
    "app/sprachen/en/oberflaeche.js",
-   "21e6afdd945e9b4929d8695aa419a23f13197b453554dd407d4035a03f263efd"
+   "a657e88ab49f5b0d9781ca60eb36486341b43fc5e079963a206fb1c7e6df406b"
   ],
   [
    "app/staende.js",
@@ -569,7 +569,7 @@ self.BATTLE = {
   ],
   [
    "daten/missionen/p3.json",
-   "06874b43d1ab977e443bd7610c4e466e47e00ae1b91f00c0abf58457ede7d905"
+   "03c823d2632bd6d759e8a8eedf03435e9304580ef2ec91268d9353e19ed303af"
   ],
   [
    "daten/missionen/p4.json",
@@ -1229,7 +1229,7 @@ self.BATTLE = {
   ],
   [
    "regeln/kampagne.js",
-   "824fe5b0e0b2c1e4678d5a25926658ec5b4a8358786660aa946ec906efc105ba"
+   "c9319252ce86cbc4f3871262734cb57150a808f0c15ca41cb89ef6531e055a38"
   ],
   [
    "regeln/regeln.js",
