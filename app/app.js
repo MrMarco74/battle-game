@@ -1141,8 +1141,7 @@ function start() {
   blatt(`<h1><img src="bilder/schriftzug.webp" alt="BATTLE: IRON BLOOM" width="990" height="867"></h1>${speicherfehler ? `<p>${tx('Achtung: Dieser Browser speichert nichts, die Partie geht beim Schließen verloren.')}</p>` : ''}`, [
     ...(alt ? [knopf(tx`Fortsetzen (Runde ${alt.zustand.runde})`, () => spieleStand(alt), { haupt: true })] : []),
     knopf(lieskampagne() ? tx('Kampagne fortsetzen') : tx('Kampagne'), () => kampagne(), { haupt: !alt }),
-    knopf(tx('Einzelpartie'), frisch),
-    knopf(tx`Fernpartie${fern.wieviele() ? ` ${tx`(${fern.wieviele()}× du dran)`}` : ''}`, () => sicher(fern.oeffne)),
+    paar(knopf(tx('Einzelpartie'), frisch), knopf(tx`Fernpartie${fern.wieviele() ? ` ${tx`(${fern.wieviele()}× du dran)`}` : ''}`, () => sicher(fern.oeffne))),
     paar(knopf(tx('Spielstände'), () => staende(start)), knopf(tx('Einheiten'), () => lexikon(start))),
     paar(knopf(tx('Hilfe'), () => hilfe(start)), m),
     ...stilknopf(start, false), sprachknopf(start, false),
