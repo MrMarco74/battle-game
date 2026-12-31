@@ -2,14 +2,20 @@
 const LEGENDE = 4;
 /** Film der Seite, die feuert. Ohne Waffe: angekündigter Schlag aus einem älteren Spielstand. */
 export const WAFFENFILM = { staebe: 'orbital_staebe', laser: 'orbital_laser', komet: 'orbital_saat', undefined: 'orbitalschlag' };
+/** Der Laserfilm zeigt das Innere des Kerns, der den Befehl gibt. Dorthin führt die Kampagne erst mit dem Sieg in der letzten Mission,
+ *  dann läuft auch der Film „sieg“. frei sind die freigespielten Videos (sie überdauern eine neue Kampagne), erledigt die gewonnenen Missionen.
+ *  Wer den Laserfilm schon gesehen hat, behält ihn. */
+export const kenntKern = (frei, erledigt = []) => frei.includes('sieg') || frei.includes('orbital_laser') || erledigt.includes('m10');
+/** Film zu einer Weltraumwaffe. Vorher zeigt der Laser den neutralen Film. */
+export const waffenfilm = (waffe, kern = false) => (waffe === 'laser' && !kern ? WAFFENFILM.undefined : WAFFENFILM[waffe]);
 
 /**
  * Clip zu einem Ereignis der Wiedergabe oder null. seite ist, wer zuschaut (A oder B), null heißt: beide an einem Gerät.
- * Gezeigt wird nur, was diese Seite selbst erreicht hat. Eine Weltraumwaffe sehen ohnehin alle.
+ * Gezeigt wird nur, was diese Seite selbst erreicht hat. Eine Weltraumwaffe sehen ohnehin alle. kern: siehe kenntKern.
  */
-export function clipZu(e, vorher, seite, einheiten) {
+export function clipZu(e, vorher, seite, einheiten, kern = false) {
   const unser = s => seite === null || s === seite;
-  if (e.art === 'einschlag') return WAFFENFILM[e.waffe];
+  if (e.art === 'einschlag') return waffenfilm(e.waffe, kern);
   if (e.art === 'satellit' && e.einsatz === 'aufklaerung' && unser(e.seite)) return 'satellit_all';
   if (e.art === 'eingenommen') return unser(e.seite) && vorher.gebaeude.some(g => g.x === e.x && g.y === e.y && g.art === 'zentrum') ? 'satelliten' : null;
   if (e.art === 'befoerdert' && e.rang === LEGENDE) { // Das Bild zeigt einen Panzer der Menschen

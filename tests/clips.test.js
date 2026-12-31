@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { clipZu, clipNachMission, fassung, freigespielt, mussSpielen, videoliste } from '../app/clips.js';
+import { clipZu, clipNachMission, fassung, freigespielt, kenntKern, mussSpielen, videoliste, waffenfilm } from '../app/clips.js';
 import { FILME, FUNDTEXT, MISSIONEN } from '../app/missionen.js';
 const E = JSON.parse(readFileSync(new URL('../daten/einheiten.json', import.meta.url)));
 const vorher = {
   gebaeude: [{ art: 'zentrum', x: 3, y: 4 }, { art: 'fabrik', x: 1, y: 1 }],
   einheiten: [{ id: 1, typ: 'panzer', seite: 'A' }, { id: 2, typ: 'panzer', seite: 'A', freund: true }, { id: 3, typ: Object.keys(E).find(n => E[n].partei === 'maschinen'), seite: 'B' }],
 };
-const zu = (e, seite) => clipZu(e, vorher, seite, E);
+const zu = (e, seite, kern = true) => clipZu(e, vorher, seite, E, kern);
 
 test('Clips folgen nur eigenen Erfolgen', () => {
   const nimm = { art: 'eingenommen', id: 1, x: 3, y: 4, seite: 'A' };
@@ -87,4 +87,19 @@ test('Videos: nur Freigespieltes, ohne doppelte Fassungen, Filme vor Clips', () 
   assert.deepEqual(videos.slice(2, 4).map(v => v.titel), ['Wurzelsprache', 'Wurzelsprache (2)']);
   assert.equal(gesamt, Object.keys(FILME).filter(n => !n.endsWith('_lang')).length);
   assert.equal(zeige(Object.keys(FILME)).videos.length, gesamt); // alles frei: keine Lücke
+});
+test('Laserfilm: erst wenn der Kern der Maschinen bekannt ist, vorher läuft der neutrale Film', () => {
+  const laser = { art: 'einschlag', seite: 'B', x: 1, y: 1, treffer: [], waffe: 'laser' };
+  for (const seite of ['A', 'B', null]) { assert.equal(zu(laser, seite, false), 'orbitalschlag'); assert.equal(zu(laser, seite, true), 'orbital_laser'); }
+  assert.equal(clipZu(laser, vorher, 'A', E), 'orbitalschlag', 'ohne Angabe lieber nichts verraten');
+  for (const [waffe, film] of [[undefined, 'orbitalschlag'], ['staebe', 'orbital_staebe'], ['komet', 'orbital_saat']]) assert.equal(waffenfilm(waffe, false), film);
+  assert.equal(fassung(waffenfilm('laser', false), { filme: FILME, je: [] }), 'orbitalschlag_lang');
+  // Die Stelle: der Film nach der letzten Pflichtmission, in der der Kern fällt
+  const m10 = MISSIONEN.filter(m => !m.neben).at(-1); assert.equal(m10.datei, 'm10'); assert.equal(m10.filmSieg, 'sieg'); assert.match(m10.auftrag, /Kern/);
+  const alle = MISSIONEN.map(m => m.datei), davor = Object.keys(FILME).filter(n => !['sieg', 'sieg_lang', 'orbital_laser', 'orbital_laser_lang'].includes(n));
+  assert.equal(kenntKern(freigespielt()), false); assert.equal(kenntKern(freigespielt(davor), alle.filter(n => n !== 'm10')), false);
+  assert.equal(kenntKern(freigespielt(), ['m10']), true);
+  for (const n of ['sieg', 'sieg_lang', 'orbital_laser', 'orbital_laser_lang']) assert.equal(kenntKern(freigespielt([], [n]), []), true, `${n} gemerkt, Kampagne neu`);
+  // Wer nur den neutralen Film sah, findet den Laserfilm nicht im Menü
+  assert.ok(!videoliste({ filme: FILME, frei: freigespielt(['orbitalschlag'], ['orbitalschlag_lang']), je: ['orbitalschlag_lang'] }).videos.some(v => v.name === 'orbital_laser'));
 });

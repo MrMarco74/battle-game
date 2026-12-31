@@ -33,6 +33,9 @@ Gewonnen ist dann die geräumte Stellung.
 ## Oberfläche
 
 Namen, Texte und Richtungswahl stehen in `app/schlagwahl.js`, die Einschläge auf der Karte in `ansicht/weltraum.js`, die Filme in `WAFFENFILM` (`app/clips.js`).
+Der Laserfilm zeigt das Innere des Kerns, den Raum mit dem roten Auge. Dorthin kommt die Kampagne erst mit dem Sieg in „Die Steuermaschine“ (`m10`): Vorher steht der Kern
+nur als Gebäude im Text. Bis dahin läuft bei einem Laserschlag der neutrale Film `orbitalschlag`, lang wie kurz, und nur dieser steht danach im Menü „Videos“ (`kenntKern` und `waffenfilm` in `app/clips.js`).
+Als Merkmal dient der Film „Stille“ nach `m10` in den Merklisten. Er bleibt, wenn man die Kampagne löscht und neu beginnt. Wer den Laserfilm schon gesehen hat, behält ihn.
 Eigene leuchtende Körper zeichnen Strahl und Sporen, weil jeder Grafikstil die Farbe seiner Wolken selbst bestimmt.
 Der Stil „Retro 2D“ hat eigene Einschläge in `ansicht/stile/retro/schlag.js`. `nachEinschlag` berechnet dort, was danach auf der Karte liegt; ein Test vergleicht das mit den Regeln.
 Wer die Folgen in `regeln/` ändert, zieht diese Funktion nach. Vergleichsbilder: Szenen `staebe`, `laser`, `komet` und `narben` in `werkzeuge/stilbilder.py`.

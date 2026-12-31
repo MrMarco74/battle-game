@@ -14,7 +14,7 @@ import { PLAETZE, mangel, kampagneGut, packe, entpacke } from './staende.js';
 import { belohne, erforschbar, spezialitaeten, FUNDE, neueKampagne, stelleAuf, nachMission, fuerStufe, nachSprengkopf, nachVerlust, forsche, spezialisiere } from '../regeln/kampagne.js';
 import { macheFernspiel } from './fernspiel.js';
 import { AKTE, STUECKE, MISSIONEN, FILME, FUNDTEXT, folgeVon } from './missionen.js';
-import { clipZu, clipNachMission, fassung, mussSpielen, WAFFENFILM, freigespielt, videoliste } from './clips.js';
+import { clipZu, clipNachMission, fassung, mussSpielen, waffenfilm, kenntKern, freigespielt, videoliste } from './clips.js';
 import { WAFFEN, richtungZu } from './schlagwahl.js';
 import { hebeAn, erledigt, naechste, offenePflicht, lage, bilanzVon, nachSieg, nachZuendung, SPRENGKOPF } from './fortschritt.js';
 import { ORTE, weltkarte, besitz } from './welt.js';
@@ -554,8 +554,8 @@ function schirm() { const d = document.createElement('div'); d.className = 'blit
 async function wiederhole(live = false) {
   const { vorher, ereignisse } = letzter(), bekannt = [...vorher.einheiten];
   for (const e of ereignisse) if (['gebaut', 'getrieben'].includes(e.art) || (e.art === 'uebergelaufen' && !bekannt.some(u => u.id === e.id))) bekannt.push({ id: e.id, typ: e.typ }); else if (e.art === 'verstaerkung') bekannt.push(...e.einheiten);
-  const zeuge = p.bot ? (p.bot.seite === 'A' ? 'B' : 'A') : null, film = live && !p.fern ? e => clipZu(e, vorher, zeuge, D.einheiten) : () => null; // Beim erneuten Ansehen und in Fernpartien läuft kein Clip
-  for (const e of ereignisse) { const c = film(e) ?? (e.art === 'satellit' && e.einsatz === 'orbital' && !p.fern ? WAFFENFILM[e.waffe] : null); if (c && faellig(c)) bereite(jetzt(c)); }
+  const zeuge = p.bot ? (p.bot.seite === 'A' ? 'B' : 'A') : null, kern = imKern(), film = live && !p.fern ? e => clipZu(e, vorher, zeuge, D.einheiten, kern) : () => null; // Beim erneuten Ansehen und in Fernpartien läuft kein Clip
+  for (const e of ereignisse) { const c = film(e) ?? (e.art === 'satellit' && e.einsatz === 'orbital' && !p.fern ? waffenfilm(e.waffe, kern) : null); if (c && faellig(c)) bereite(jetzt(c)); }
   spielt = true; ansicht.nebel(nebelbild(vorher, vorher.blick)); ansicht.nacht(R.istNacht(vorher)); kopf(vorher, 'Beide Pläne laufen ab', null); if (live) schritte(vorher, 'kampf'); else $('schritte').hidden = true;
   const weg = knopf('Überspringen', () => ansicht.ueberspringe(), { aus: true }); setTimeout(() => { weg.disabled = false; }, 1500);
   const k = [weg], n = id => NAME(id, bekannt);
@@ -896,7 +896,7 @@ function kampagne(frisch = null) {
     ...(leute.length || k.stand.technik?.length || k.stand.funde?.length ? [knopf('Truppe und Forschung', seite(`<h2>Truppe und Forschung</h2>${mannschaft('Deine Veteranen', leute)}${k.stand.technik?.length ? `<h3>Erforscht</h3><ul>${k.stand.technik.map(n => `<li><b>${D.technik[n].name}</b>: ${D.technik[n].text}</li>`).join('')}</ul>` : ''}${fundliste(k.stand)}`))] : []),
     ...(tafel(k.stand.tafel) ? [knopf('Gedenktafel', seite(tafel(k.stand.tafel)))] : []),
     knopf('Videos', () => filmliste()),
-    knopf('Kampagne löschen', () => blatt('<h2>Ganze Kampagne löschen?</h2><p>Alle eroberten Gebiete, Veteranen und die Gedenktafel gehen verloren. Du fängst wieder bei der ersten Mission an.</p>', [knopf('Alles löschen', () => { localStorage.removeItem(KAMPAGNE); localStorage.removeItem(EINSATZ); kampagne(); }), knopf('Abbrechen', () => kampagne(), { haupt: true })])),
+    knopf('Kampagne löschen', () => blatt('<h2>Ganze Kampagne löschen?</h2><p>Alle eroberten Gebiete, Veteranen und die Gedenktafel gehen verloren. Du fängst wieder bei der ersten Mission an.</p>', [knopf('Alles löschen', () => { if (erledigt(k, 'm10')) speichereListe(FREI, freigespielt(liste(FREI), ['sieg'])); localStorage.removeItem(KAMPAGNE); localStorage.removeItem(EINSATZ); kampagne(); }), knopf('Abbrechen', () => kampagne(), { haupt: true })])),
     knopf('Zurück', start),
   ]);
   const zeige = name => {
@@ -933,6 +933,8 @@ function filmliste(zurueck = () => kampagne()) {
 // ---- Kurze Clips zu besonderen Momenten: je Kampagne oder Einzelpartie höchstens einmal von selbst ----
 const FREI = `${VORSATZ}.filme.frei`; // bleibt auch, wenn eine neue Kampagne GESEHEN leert
 const IN_PARTIE = `${VORSATZ}.filme.partie`, JE = `${VORSATZ}.filme.kurz`, KURZ = `${VORSATZ}.kurzfilme`; // JE merkt sich alle je gezeigten Clips, nur diese stehen in der Filmliste
+/** War der Spieler schon einmal im Kern der Maschinen? Gilt auch nach dem Löschen der Kampagne weiter. */
+const imKern = () => kenntKern(freigespielt(liste(FREI), gesehen(), liste(IN_PARTIE), liste(JE)), lieskampagne()?.erledigt);
 const kurzAn = () => { try { return (localStorage.getItem(KURZ) ?? (matchMedia('(prefers-reduced-motion:reduce)').matches ? 'aus' : 'an')) === 'an'; } catch { return true; } };
 const schalteKurz = () => { try { localStorage.setItem(KURZ, kurzAn() ? 'aus' : 'an'); } catch { /* ohne Speicher bleibt es, wie es ist */ } };
 const kurzText = () => `Kurze Filme: ${kurzAn() ? 'an' : 'aus'}`;
