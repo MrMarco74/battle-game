@@ -1,4 +1,5 @@
 // Das Bedienpult: Blech, Schrauben, eingelassene Schirme, Lagebild und Bild der gewählten Einheit. Alles aus Farbnummern gemalt.
+import { tx } from '../../../app/sprache.js';
 import { Flaeche, ladeTafel, NR, SCHWARZ, HELL, LUT, RAND, B, RH } from './bild.js';
 import { FARBEN } from './farben.js';
 const S = NR.stahl, N = NR.beton, E = NR.erde, G = NR.gras;
@@ -30,12 +31,12 @@ const LAND = { E: G[3], W: NR.wald[2], G: N[3], S: E[6], V: NR.violett[1], T: N[
 const MW = 152, MH = 126, PH = 96, SX = 10, SY = 20, SW = 132, SH = 96;
 
 export function machePult({ eltern, W, H, titel, blicke, stand, lack }) {
-  const mq = matchMedia(BREIT), cm = document.createElement('canvas'), cp = document.createElement('canvas'); cm.className = 'lagebild'; cp.className = 'bildnis'; cm.setAttribute('aria-label', 'Lagebild, antippen verschiebt die Karte'); eltern.append(cm, cp);
+  const mq = matchMedia(BREIT), cm = document.createElement('canvas'), cp = document.createElement('canvas'); cm.className = 'lagebild'; cp.className = 'bildnis'; cm.setAttribute('aria-label', tx('Lagebild, antippen verschiebt die Karte')); eltern.append(cm, cp);
   const zelle = Math.max(2, Math.floor(Math.min(SW / (W + .5), SH / H))), zh = Math.max(2, Math.min(zelle, Math.floor(SH / H))), mx = SX + ((SW - zelle * (W + .5)) >> 1), my = SY + ((SH - zh * H) >> 1);
   let grund = null, wahl = null, alt = '', veraltet = true, G0 = null;
   const ort = (x, y) => [mx + x * zelle + ((y & 1) ? zelle >> 1 : 0), my + y * zh];
   function legeGrund() {
-    const F = grund = new Flaeche(MW, MH), { z, nebel, einheiten } = stand(); platte(F, 0, 0, MW, MH, 3); schirm(F, SX, SY, SW, SH, S[0]); schildchen(F, MW / 2, 4, 'LAGEBILD');
+    const F = grund = new Flaeche(MW, MH), { z, nebel, einheiten } = stand(); platte(F, 0, 0, MW, MH, 3); schirm(F, SX, SY, SW, SH, S[0]); schildchen(F, MW / 2, 4, tx('LAGEBILD'));
     const dunkel = new Set((nebel?.felder ?? []).map(f => f.x + ',' + f.y)), flut = z.geflutet && z.flut;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = LAND[flut && z.flut[y][x] === '#' ? '~' : z.gelaende[y][x]] ?? G[3], [a, b] = ort(x, y); F.kasten(a, b, zelle, zh, dunkel.has(x + ',' + y) ? LUT.nebel[c] : c); }
     for (const g of z.gebaeude) { const [a, b] = ort(g.x, g.y); F.kasten(a, b, zelle, zh, SCHWARZ); F.kasten(a + (zelle > 3), b + (zh > 3), Math.max(1, zelle - 2), Math.max(1, zh - 2), g.seite === 'A' ? NR.blau[4] : g.seite === 'B' ? NR.rot[4] : HELL); }
@@ -44,14 +45,14 @@ export function machePult({ eltern, W, H, titel, blicke, stand, lack }) {
   /** Zwei Ansichten der gewählten Einheit nebeneinander, im Schirm doppelt so fein wie das Blech ringsum */
   async function legeBild() {
     const F = new Flaeche(MW, PH), e = wahl; platte(F, 0, 0, MW, PH, 8); schirm(F, SX, 10, SW, 72, S[0]);
-    if (e) { G0 ??= await holeGross().catch(() => null); if (e !== wahl || !G0) return; } else F.text(MW / 2, 36, 'KEINE AUSWAHL', G[4], { umriss: null });
+    if (e) { G0 ??= await holeGross().catch(() => null); if (e !== wahl || !G0) return; } else F.text(MW / 2, 36, tx('KEINE AUSWAHL'), G[4], { umriss: null });
     const D = new Flaeche(MW * 2, PH * 2), f = new Flaeche(SW * 2, 144), r = wuerfel(4); for (let i = 0; i < D.p.length; i++) D.p[i] = F.p[(Math.floor(i / D.w) >> 1) * MW + (i % D.w >> 1)];
     for (let y = 0; y < 144; y++) for (let x = 0; x < f.w; x++) f.p[y * f.w + x] = y < 92 ? (x % 24 === 12 || y % 24 === 12 ? G[0] : y & 1 ? S[0] : S[1]) : r() < .25 ? G[1] : (x + y * 3) % 40 < 2 ? S[0] : G[0];
     if (e) {
       [0, 1].forEach(i => { const n = `${e.typ}_${i}`, o = G0.orte[n]; if (o) f.setze(G0, n, 69 + i * 126 - (o[2] >> 1) + o[4], Math.round(o[3] > 116 ? 72 - o[3] / 2 : 130 - o[3]) + o[5], { lack: lack(e.u) }); });
       for (let y = 0; y < 144; y++) D.p.set(f.p.subarray(y * f.w, (y + 1) * f.w), (y + 20) * D.w + SX * 2);
     }
-    const T = new Flaeche(MW, 16); schildchen(T, MW / 2, 2, e ? titel(e.u).toUpperCase().slice(0, 20) : 'EINHEIT'); for (let y = 0; y < 32; y++) for (let x = 0; x < D.w; x++) { const v = T.p[(y >> 1) * MW + (x >> 1)]; if (v) D.p[(y + PH * 2 - 32) * D.w + x] = v; }
+    const T = new Flaeche(MW, 16); schildchen(T, MW / 2, 2, e ? titel(e.u).toUpperCase().slice(0, 20) : tx('EINHEIT')); for (let y = 0; y < 32; y++) for (let x = 0; x < D.w; x++) { const v = T.p[(y >> 1) * MW + (x >> 1)]; if (v) D.p[(y + PH * 2 - 32) * D.w + x] = v; }
     bringe(D, cp);
   }
   const beiTipp = e => { if (e.type === 'pointermove' && !e.buttons) return; const b = cm.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * MW, y = (e.clientY - b.top) / b.height * MH, r = Math.max(0, Math.min(H - 1, Math.floor((y - my) / zh))), c = Math.max(0, Math.min(W - 1, Math.floor((x - mx - (r & 1 ? zelle / 2 : 0)) / zelle))); blicke((c + RAND) * B + (r & 1) * 24 + 24, (r + RAND) * RH + 19); };

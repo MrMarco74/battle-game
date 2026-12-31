@@ -1,4 +1,5 @@
 // Schilder, Beschriftungen, Rauch und Feuer des Bleistifts: alles mit wenigen Strichen auf die Leinwand gezeichnet.
+import { tx } from '../../../app/sprache.js';
 import { bild, zufall } from '../gemeinsam/grund.js';
 import { gross, handText, strich, schraffur } from '../gemeinsam/schrift.js';
 import { HAUFEN, kreis } from '../gemeinsam/wirkung.js';
@@ -30,7 +31,7 @@ export function tafel(el, u) {
   let c = el.querySelector('canvas'); if (!c) { c = document.createElement('canvas'); el.append(c); } const F = SEITE[u.farbe] ?? u.farbe, zusatz = u.zusatz ?? '';
   c.width = 760; c.height = 150; c.style.cssText = 'width:min(380px,94%);height:auto'; const g = c.getContext('2d'), rn = zufall(u.name.length * 31 + 3);
   g.fillStyle = WEISS; g.fillRect(8, 8, 744, 134); g.fillStyle = F; g.fillRect(10, 10, 12, 130); strich(g, [[8, 9], [752, 7], [750, 141], [9, 143]], rn, 4, GRAPHIT, true); const n = (s, x, y, h, d, q = GRAPHIT) => handText(g, s, x + (gross(s).length * 5.4 - 1.4) * h / 12, y, h, q, d, rn);
-  n(u.name, 36, 40, 32, 5.5); handText(g, u.lp + ' LP', 660, 40, 32, GRAPHIT, 5.5, rn); n(zusatz, 36, 121, 19, 3.2, '#4c4c54');
+  n(u.name, 36, 40, 32, 5.5); handText(g, tx`${u.lp} LP`, 660, 40, 32, GRAPHIT, 5.5, rn); n(zusatz, 36, 121, 19, 3.2, '#4c4c54');
   const L = 696 * u.lp / 100; g.globalAlpha = .55; g.fillStyle = F; g.fillRect(36, 72, L, 24); g.globalAlpha = 1; schraffur(g, 36, 72, L, 24, rn, F, 6); strich(g, [[36, 71], [732, 72], [731, 97], [35, 96]], rn, 3, GRAPHIT, true);
 }
 

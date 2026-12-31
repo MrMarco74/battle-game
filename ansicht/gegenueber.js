@@ -1,5 +1,6 @@
 // Gegenüberstellung: Schütze und Ziel gross auf geteiltem Bildschirm, als Trupp aus bis zu fünf Figuren.
 // Benutzt den Renderer der Karte mit, damit auf dem Handy kein zweiter 3D-Kontext nötig ist.
+import { tx } from '../app/sprache.js';
 import * as T from 'three';
 import { stilland } from './stilland.js';
 import { schussKlang, trefferKlang, endeKlang } from './klang.js';
@@ -79,7 +80,7 @@ export function macheGegenueber({ R, eltern, umgebung, texturen, lader, dauer, w
   }
   function beschrifte(h) {
     const [n, r, b, f] = h.schild.children, u = h.u; h.schild.style.setProperty('--seite', u.farbe);
-    n.textContent = u.name; r.textContent = `${u.lp} LP`; b.firstChild.style.width = `${u.lp}%`; f.textContent = u.zusatz; stil?.tafel?.(h.schild, u);
+    n.textContent = u.name; r.textContent = tx`${u.lp} LP`; b.firstChild.style.width = `${u.lp}%`; f.textContent = u.zusatz; stil?.tafel?.(h.schild, u);
   }
   const schlaf = ms => dauer(ms, () => {});
   const stirb = (h, f) => {

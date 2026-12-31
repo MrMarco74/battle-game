@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-29-see-probe",
- "stand": "271bab7c2c",
+ "stand": "3326551760",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -17,11 +17,11 @@ self.BATTLE = {
   ],
   [
    "ansicht/gegenueber.js",
-   "9d972ce81052f6245f719e66091ae0133d4cc8ad1ab829e5c684cbb42fdfcbf5"
+   "71de7b56a396bda3aa71b97174a8a374e78cd12e91b72a2a3bd6a126dcf7083b"
   ],
   [
    "ansicht/karte.js",
-   "cec38ca543f0d6cc9c49aa67685f55f0da2c84c189e599495591ba1a3ab56e70"
+   "f870a41a7378388ae9b7aa3d60ed6b316ea716ae6a52100f6f84d99648d87170"
   ],
   [
    "ansicht/klang.js",
@@ -49,7 +49,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/amiga.js",
-   "aea5d658dc6cad839c357dd00db1e06b7840dc8c3edea97c4175aeaf44e4f7fc"
+   "8559992ccd0828ffdcc087afff9726196ff21d0f9c6b34511ae290f0eb7125f7"
   ],
   [
    "ansicht/stile/bleistift.js",
@@ -57,7 +57,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/bleistift/bilder.js",
-   "49386672cb0e5e0ae26336ec9d18b2fee036c70a05198b8cf94e359a64833085"
+   "89382328771a86e59d78ebefa59ee85e1d937d366550f89fbd5174fde696e4b1"
   ],
   [
    "ansicht/stile/bleistift/boden.js",
@@ -197,7 +197,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/pixel/schilder.js",
-   "2888e6a3b5f2733771325e223aee787de58edc9914478660f144b3a24d7d6ae8"
+   "6f350360444112b6a3760f4c39035116b42f75f02c5c9766b7abddfc43b29f48"
   ],
   [
    "ansicht/stile/retro.js",
@@ -205,7 +205,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/retro/ansicht.js",
-   "cac092397c9e16e0a76e604aab4405b88d5ced001ce1145fa66caccf648f808f"
+   "29fb7d0949b3d43efaf446060bb82ffe60a6fafc956a1915f2a46a21d6b904d6"
   ],
   [
    "ansicht/stile/retro/bild.js",
@@ -217,7 +217,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/retro/duell.js",
-   "d58979c1fc94bf9bc79172d965a69e328b39b0c8248a49dc30c864762e0c5062"
+   "5fc53ba83e27ffd1b53cd8dadbbee5d4cf5d05fad5e929db5e831165d66140fb"
   ],
   [
    "ansicht/stile/retro/duell.png",
@@ -237,7 +237,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/retro/pult.js",
-   "ab08bf4e664357de7bf571b06f94c606725d02897317398e7f194f9d7e243114"
+   "f49741eca6d16bda0d271e9cc6f540dc9e5cba971e85fe50613c2ed9e6d298d0"
   ],
   [
    "ansicht/stile/retro/schlag.js",
@@ -253,7 +253,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/retro/vitrine.js",
-   "51434fbf24c144f64e7cd3d8b342759b39bb02d3f7880a829c4b6c878813cc51"
+   "8b43eafa7932ff45ff5135b1bfe826081b868eb275746caded34884371163715"
   ],
   [
    "ansicht/stile/retro/wirkung.js",
@@ -313,7 +313,7 @@ self.BATTLE = {
   ],
   [
    "app/app.js",
-   "e2f366ec5fe193596917bd692bf673c5276b32892f4cc0a335dbb09edebd94e2"
+   "59f52020035f8e587233986e7e83a88d7885ecbc175551f4b03bac7894c6bba6"
   ],
   [
    "app/clips.js",
@@ -333,7 +333,7 @@ self.BATTLE = {
   ],
   [
    "app/fernspiel.js",
-   "fbd9f45781042bbd3b65dc16777f755e32617cdea16066ec8bea72a54a7475a2"
+   "159cf4da2ba7b9bcbe6b2cfb002f41fb5216a55c0418af5cabc5305d735fdfa6"
   ],
   [
    "app/fortschritt.js",
@@ -345,7 +345,7 @@ self.BATTLE = {
   ],
   [
    "app/leisten.js",
-   "53c2f7c32414afa22fd5964ad5d99aba71d35c3f35980ebc63724ab512cdcd6b"
+   "5dcbd5b81bca627d0a0311b99701323ae75858c2b424ffd922742deb1733b26d"
   ],
   [
    "app/missionen.js",
@@ -353,15 +353,31 @@ self.BATTLE = {
   ],
   [
    "app/pwa.js",
-   "057e2eff0e2506924abe28f67299484eecd7f7be91fd5e0100f7ff9d1e29586d"
+   "2b3ad68ee4742bb19b5a0e546fbda694ab07909d8e3640793e6e2bcc03f7bea9"
   ],
   [
    "app/schlagwahl.js",
-   "2bf59b9d9d713d2a0929d7030a1e1c94ee11ae7967afe0b3c031b23cc0261f74"
+   "a1df55d17fef66202ab88e5e78b28a63afb913c328ddcc2c593f2b805091137b"
+  ],
+  [
+   "app/sprache.js",
+   "aa99ca77e5ea25786d998fca4f86a22ed17b89ae2bd9fbe9502dd4a530ed68bf"
+  ],
+  [
+   "app/sprachen/en/daten.js",
+   "40ca2f5ebae3136fe8c09cf204bfaf922b32dc3d44d986cf2b6f6394d7d10462"
+  ],
+  [
+   "app/sprachen/en/missionen.js",
+   "e8b1f1fca4f011497c6b253082a9e90d206462b5a1229b66d4eaeb25e92479c4"
+  ],
+  [
+   "app/sprachen/en/oberflaeche.js",
+   "21e6afdd945e9b4929d8695aa419a23f13197b453554dd407d4035a03f263efd"
   ],
   [
    "app/staende.js",
-   "4514fbaf981c0ae825153cb62e8b7637b2951cbb4ced8b98fbe12783008fbf57"
+   "50b7828ea107911b913212a2dba8d052555746066d117ecc17bb006450a73581"
   ],
   [
    "app/stil.css",
@@ -369,7 +385,7 @@ self.BATTLE = {
   ],
   [
    "app/ton.js",
-   "eee29388198d4dc6faee8a368dda54b46114f5ba0e2cb3fef6414808bb46cf66"
+   "9882b1bdee668c30f1d04b8952c1eb5cbbc5ca91a14e801544562c1fa8d1f4fa"
   ],
   [
    "app/version.js",
@@ -385,7 +401,7 @@ self.BATTLE = {
   ],
   [
    "app/welt.js",
-   "63a0393c8c5b17ba6956d95852dfdbf774afcbf30a655fda114a10e2316189fb"
+   "6143082425b63820c0fdc73636676496a86d68ba6fcddb6a8a505a17e6dffdf3"
   ],
   [
    "bilder/schriftzug.webp",

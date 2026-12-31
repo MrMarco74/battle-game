@@ -1,5 +1,6 @@
 // Zweidimensionale Karte des Stils „Retro 2D“. Erfüllt dieselbe Schnittstelle wie ansicht/karte.js, kommt aber ohne 3D aus:
 // ein Feld aus Farbnummern, eine Farbtafel, ganzzahlige Vergrößerung. Kennt wie jene nur Zustand und Ereignisse, keine Regeln.
+import { tx, txIn } from '../../../app/sprache.js';
 import { schussKlang, trefferKlang, endeKlang } from '../../klang.js';
 import { rang, RAENGE } from '../../../regeln/erfahrung.js';
 import { abstand, nachbarn } from '../../../regeln/hex.js';
@@ -17,7 +18,7 @@ const MASSIG = new Set(['landkreuzer', 'schreiter', 'urbaum', 'herz', 'traeger',
 const LEICHT = new Set(['kundschafter', 'pionier', 'sturm', 'gelaende', 'spinne', 'jaeger', 'drohne', 'leger', 'greifer', 'hubschrauber', 'samen', 'ranke', 'roller', 'peitsche', 'abfangjaeger', 'abfangdrohne', 'bomber', 'bombendrohne']);
 export const FLUG = { hubschrauber: 15, drohne: 14, samen: 12, abfangjaeger: 17, abfangdrohne: 17, bomber: 16, bombendrohne: 16 };
 const PFLANZEN = new Set(['ranke', 'roller', 'pflanze', 'sporen', 'peitsche', 'samen', 'herz', 'urbaum']), SONDER = new Set(['landkreuzer', 'schreiter', 'urbaum']);
-const BAUZEICHEN = { hq: 'HQ', fabrik: 'F', mine: 'M', labor: 'L', damm: 'D', bunker: 'B', zentrum: 'K', fund: '?', ziel: '★', hafen: 'S', ruestungswerk: 'R', kernschmiede: 'KS', mutterbaum: 'U', festung: 'FS' };
+const BAUZEICHEN = Object.fromEntries(Object.entries({ hq: 'HQ', fabrik: 'F', mine: 'M', labor: 'L', damm: 'D', bunker: 'B', zentrum: 'K', fund: '?', ziel: '★', hafen: 'S', ruestungswerk: 'R', kernschmiede: 'KS', mutterbaum: 'U', festung: 'FS' }).map(([a, b]) => [a, txIn('Bauzeichen', b)]));
 /** Bild und Fußpunkt der Bauwerke, gemessen von der Feldmitte */
 const BAUBILD = { hq: ['bunker', 0, 6], fabrik: ['fabrik', 0, 9], mine: ['mine', 0, 9], labor: ['ruine', 0, 8], bunker: ['stellung', 0, 9], zentrum: ['zentrum', 0, 9], ruestungswerk: ['ruestungswerk', 0, 9], kernschmiede: ['kernschmiede', 0, 9], mutterbaum: ['mutterbaum', 0, 9], festung: ['festung', 0, 12], hafen: ['hafen_0', 0, 2] };
 const lager = u => (u.freund ? 'F' : u.seite), cl = (v, a, b) => Math.min(b, Math.max(a, v)), hell = n => n + 128;
@@ -216,10 +217,10 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, schlagfe
   /** Kleine Tafel mit Text, etwa der Buchstabe am Gebäude */
   function tafelchen(F, x, y, t, grund, schrift = hell(NR.hell[0])) { const s = cl(Math.round(10 * dpr / (7 * z)), 1, 2), f = new Flaeche(1, 1), b = f.text(-999, -999, t, 0, { s, umriss: null }) + 4 * s; x = Math.round(x - b / 2); F.kasten(x - 1, y - 1, b + 2, 9 * s + 2, SCHWARZ); F.kasten(x, y, b, 9 * s, grund); F.kasten(x, y, b, 1, grund + 1); F.text(x + 2 * s, y + s, t, schrift, { s, umriss: null, links: true }); }
   function maleSchilder(F) {
-    for (const g of stand.gebaeude) { if (g.art === 'damm' && stand.geflutet) continue; const [x, y] = mitte(g.x, g.y); tafelchen(F, x, y - 25, BAUZEICHEN[g.art] ?? '?', g.seite ? hell(REIHE[g.seite][1]) : hell(NR.stahl[2])); if (g.bau) tafelchen(F, x, y - 33, g.bau.fertig > stand.runde ? `Bau ${g.bau.fertig - stand.runde} R` : 'Bau fertig', hell(NR.erde[1]), hell(NR.gelb[1])); }
+    for (const g of stand.gebaeude) { if (g.art === 'damm' && stand.geflutet) continue; const [x, y] = mitte(g.x, g.y); tafelchen(F, x, y - 25, BAUZEICHEN[g.art] ?? '?', g.seite ? hell(REIHE[g.seite][1]) : hell(NR.stahl[2])); if (g.bau) tafelchen(F, x, y - 33, g.bau.fertig > stand.runde ? tx`Bau ${g.bau.fertig - stand.runde} R` : tx('Bau fertig'), hell(NR.erde[1]), hell(NR.gelb[1])); }
     const q = stand.ziel; if (q?.art === 'erreichen') { const [x, y] = mitte(q.x, q.y); tafelchen(F, x, y - 22, '★', hell(NR.erde[1]), hell(NR.gelb[1])); }
     if (stand.fund && !stand.fund.gesichert) { const [x, y] = mitte(stand.fund.x, stand.fund.y); tafelchen(F, x, y - 22, '?', hell(NR.wasser[2])); }
-    const k = stand.sprengkopf; if (k && !k.gezuendet && !(k.verborgen && k.weg) && k.x != null) { const t = !k.verborgen && k.traeger !== null ? einheiten.get(k.traeger) : null, s = k.rest !== null && k.rest !== undefined ? `Zünder ${k.rest}` : k.verborgen ? 'Zuletzt hier' : k.stand > 0 ? 'Halb scharf' : t ? '' : 'Sprengkopf', [x, y] = t ? [t.x, t.y] : mitte(k.x, k.y); if (s) tafelchen(F, x, y - 32, s, hell(NR.erde[1]), hell(NR.gelb[1])); }
+    const k = stand.sprengkopf; if (k && !k.gezuendet && !(k.verborgen && k.weg) && k.x != null) { const t = !k.verborgen && k.traeger !== null ? einheiten.get(k.traeger) : null, s = k.rest !== null && k.rest !== undefined ? tx`Zünder ${k.rest}` : k.verborgen ? tx('Zuletzt hier') : k.stand > 0 ? tx('Halb scharf') : t ? '' : tx('Sprengkopf'), [x, y] = t ? [t.x, t.y] : mitte(k.x, k.y); if (s) tafelchen(F, x, y - 32, s, hell(NR.erde[1]), hell(NR.gelb[1])); }
   }
   function maleGeister(F) { for (const q of nebelBild?.spuren ?? []) { const [x, y] = mitte(q.x, q.y); F.setze(T, bildName(q.typ, q.seite === 'A' ? 1 : 4), x, y + 7 - (FLUG[q.typ] ?? 0), { lut: LUT.geist, schatten: false }); for (const [dx, dy] of RAND2) if ((dx + dy) & 1) F.punkt(x + dx, y + dy, hell(NR.stahl[5])); tafelchen(F, x + 15, y - 14, '?', hell(NR.stahl[2])); } }
 
@@ -295,7 +296,7 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, schlagfe
   let gross = false; const duell = macheDuell({ eltern, pal: () => pal, dauer, ton, lack, flug: FLUG, gruen, raender: () => { raenderNeu(); return { oben: frei.o, unten: frei.u }; } });
   const kaempfer = (u, e) => {
     const bau = stand.gebaeude.find(g => g.x === u.x && g.y === u.y)?.art, feld = bau === 'hafen' ? 'N' : bau ? 'H' : stand.geflutet && stand.flut?.[u.y][u.x] === '#' ? '~' : stand.gelaende[u.y][u.x], g = gelaende[bau === 'bunker' ? 'B' : feld], r = u.rang ?? rang(u);
-    return { id: u.id, typ: u.typ, seite: u.seite, lager: lager(u), wer: u, lp: u.lp, feld, bau, tief: !!e.tief, name: titel(u), zusatz: [r ? RAENGE[r] : '', g ? g.name + (g.deckung ? `, Deckung ${g.deckung}` : '') : ''].filter(Boolean).join(' · ') };
+    return { id: u.id, typ: u.typ, seite: u.seite, lager: lager(u), wer: u, lp: u.lp, feld, bau, tief: !!e.tief, name: titel(u), zusatz: [r ? tx(RAENGE[r]) : '', g ? g.name + (g.deckung ? tx`, Deckung ${g.deckung}` : '') : ''].filter(Boolean).join(' · ') };
   };
 
   /** Spielt Ereignisse ab dem Zustand „vorher“ ab. melde(ereignis) beschreibt den Schritt, davor hält an, solange etwas anderes läuft. */
@@ -315,8 +316,8 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, schlagfe
           [u.x, u.y] = v.weg.at(-1); a.u = u; karteAlt = true; break;
         }
         case 'verschwunden': melde?.(v); if (!e) break; blicke(u.x, u.y); await dauer(450, t => { e.blass = t; }); weg(v.id); break;
-        case 'hinterhalt': schau(v); ton('treffer'); await text(u.x, u.y, 'Hinterhalt!', rotT, 1.4); break;
-        case 'eingestiegen': melde?.(v); weg(v.id); innen.set(v.id, v.in); lp(v.in); ton('befehl'); await text(u.x, u.y, 'Eingestiegen', gruenT); break;
+        case 'hinterhalt': schau(v); ton('treffer'); await text(u.x, u.y, tx('Hinterhalt!'), rotT, 1.4); break;
+        case 'eingestiegen': melde?.(v); weg(v.id); innen.set(v.id, v.in); lp(v.in); ton('befehl'); await text(u.x, u.y, tx('Eingestiegen'), gruenT); break;
         case 'angriff': { const q = U.get(v.ziel), b = einheiten.get(v.ziel); melde?.(v); if (!e || !b) break; const w = WAFFE[u.typ] ?? (u.seite === 'B' ? 'strahl' : 'kanone'); 
           if (gross && !abbruch) {
             const f = ereignisse[i + 1], bleibt = f?.art === 'angriff' && [f.id, f.ziel].sort().join() === [v.id, v.ziel].sort().join(), a = kaempfer(u, e), c = kaempfer(q, b); blicke(q.x, q.y); richte(e, b.x - e.x, b.y - e.y); e.tief = false;
@@ -325,44 +326,44 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, schlagfe
           e.tief = false; await kampf(e, b, w, () => { lp(v.ziel, v.lp); text(q.x, q.y, '−' + v.schaden, '#ffb070', 1.5); }, schussKlang(u.typ, w), trefferKlang(q.typ)); break; }
         case 'zerstoert': {
           schau(v); nah(); const [x, y] = mitte(v.x, v.y), hoehe = e?.flug ?? 0; ton(endeKlang(u?.typ ?? v.typ)); const wucht = MASSIG.has(u?.typ ?? v.typ) ? 1.35 : 1; wirke(90, q => q.kasten(x - 60, y - hoehe - 1, 120, 2, hell(NR.hell[0]))); knall(x, y - hoehe, 32 * wucht, 850); schrott(x, y - hoehe, 34); await dauer(140); weg(v.id); if (v.wrack) stand.wracks = [...stand.wracks, { x: v.x, y: v.y, typ: v.typ ?? u?.typ, wert: v.wrack }];
-          if (v.wrack && !nass(v.x, v.y)) brand.set(v.x + ',' + v.y, uhr + 9000); for (let k = 0; k < 9; k++) { const a = x + (Math.random() * 36 - 18) * wucht, b = y - Math.random() * 20; k < 6 ? knall(a, b, 10 + Math.random() * 7, 460) : 0; wolke(a, b, 10 + Math.random() * 6, 1200 + k * 150, undefined, 34); await dauer(80); } if (nass(v.x, v.y)) spritzer(x, y); text(v.x, v.y, 'Zerstört', rotT, 1.5); await dauer(900); break;
+          if (v.wrack && !nass(v.x, v.y)) brand.set(v.x + ',' + v.y, uhr + 9000); for (let k = 0; k < 9; k++) { const a = x + (Math.random() * 36 - 18) * wucht, b = y - Math.random() * 20; k < 6 ? knall(a, b, 10 + Math.random() * 7, 460) : 0; wolke(a, b, 10 + Math.random() * 6, 1200 + k * 150, undefined, 34); await dauer(80); } if (nass(v.x, v.y)) spritzer(x, y); text(v.x, v.y, tx('Zerstört'), rotT, 1.5); await dauer(900); break;
         }
-        case 'abgestuerzt': { schau(v); nah(); const [x, y] = mitte(v.x, v.y); if (e) { ton('fahren', 1, u.seite, false, u.typ); const h = e.flug; await dauer(900, t => { e.flug = h * (1 - t * t) || .01; }); } weg(v.id); ton('treffer'); spritzer(x, y); await text(v.x, v.y, 'Kein Treibstoff', rotT, 1.3); break; }
+        case 'abgestuerzt': { schau(v); nah(); const [x, y] = mitte(v.x, v.y); if (e) { ton('fahren', 1, u.seite, false, u.typ); const h = e.flug; await dauer(900, t => { e.flug = h * (1 - t * t) || .01; }); } weg(v.id); ton('treffer'); spritzer(x, y); await text(v.x, v.y, tx('Kein Treibstoff'), rotT, 1.3); break; }
         case 'verstrahlt': lp(v.id, v.lp); melde?.(v); await text(u.x, u.y, '−' + v.schaden, '#f0e050'); break;
         case 'verseucht': lp(v.id, v.lp); melde?.(v); await text(u.x, u.y, '−' + v.schaden, '#d890e0'); break;
         case 'repariert': ton('repariert'); blicke(u.x, u.y); lp(v.id, v.lp); melde?.(v); await text(u.x, u.y, '+' + v.plus, gruenT); break;
-        case 'befoerdert': case 'gewachsen': u.rang = v.rang; melde?.(v); if (!e) break; if (v.art === 'befoerdert') ton('repariert'); blicke(u.x, u.y); lp(v.id); await text(u.x, u.y, v.art === 'befoerdert' ? RAENGE[v.rang] + '!' : 'Gewachsen', v.art === 'befoerdert' ? '#ffc25a' : '#b8e070'); break;
-        case 'getrieben': neuDa({ id: v.id, typ: v.typ, seite: v.seite ?? 'B', freund: v.freund, x: v.x, y: v.y }); schau(v); await text(v.x, v.y, 'Neuer Trieb', '#b8e070'); break;
-        case 'bemannt': case 'uebergelaufen': if (e) weg(v.id); neuDa({ ...u, id: v.id, typ: v.typ, seite: v.seite, freund: v.art === 'uebergelaufen' ? true : undefined, verlassen: undefined, x: v.x, y: v.y, lp: v.lp, ep: v.ep ?? u?.ep, in: null }); schau(v); ton('befehl'); await text(v.x, v.y, v.art === 'bemannt' ? 'An Bord!' : 'Läuft über!', gruenT, 1.4); break;
-        case 'verstaerkung': { for (const w of v.einheiten) neuDa({ ...w, seite: v.seite, in: null, lp: 100 }); const m = v.einheiten[v.einheiten.length >> 1]; melde?.(v); ton('befehl'); if (m) { blicke(m.x, m.y); await text(m.x, m.y, 'Verstärkung!', v.seite === 'B' ? rotT : gruenT, 1.6); } await dauer(900); break; }
-        case 'entkommen': { schau(v); nah(); const [x, y] = mitte(v.x, v.y); for (let k = 0; k < 5; k++) { wolke(x + Math.random() * 20 - 10, y, 9, 900, STAUB); await dauer(90); } weg(v.id); await text(v.x, v.y, 'Entkommen', '#ffc25a', 1.4); break; }
+        case 'befoerdert': case 'gewachsen': u.rang = v.rang; melde?.(v); if (!e) break; if (v.art === 'befoerdert') ton('repariert'); blicke(u.x, u.y); lp(v.id); await text(u.x, u.y, v.art === 'befoerdert' ? tx(RAENGE[v.rang]) + '!' : tx('Gewachsen'), v.art === 'befoerdert' ? '#ffc25a' : '#b8e070'); break;
+        case 'getrieben': neuDa({ id: v.id, typ: v.typ, seite: v.seite ?? 'B', freund: v.freund, x: v.x, y: v.y }); schau(v); await text(v.x, v.y, tx('Neuer Trieb'), '#b8e070'); break;
+        case 'bemannt': case 'uebergelaufen': if (e) weg(v.id); neuDa({ ...u, id: v.id, typ: v.typ, seite: v.seite, freund: v.art === 'uebergelaufen' ? true : undefined, verlassen: undefined, x: v.x, y: v.y, lp: v.lp, ep: v.ep ?? u?.ep, in: null }); schau(v); ton('befehl'); await text(v.x, v.y, v.art === 'bemannt' ? tx('An Bord!') : tx('Läuft über!'), gruenT, 1.4); break;
+        case 'verstaerkung': { for (const w of v.einheiten) neuDa({ ...w, seite: v.seite, in: null, lp: 100 }); const m = v.einheiten[v.einheiten.length >> 1]; melde?.(v); ton('befehl'); if (m) { blicke(m.x, m.y); await text(m.x, m.y, tx('Verstärkung!'), v.seite === 'B' ? rotT : gruenT, 1.6); } await dauer(900); break; }
+        case 'entkommen': { schau(v); nah(); const [x, y] = mitte(v.x, v.y); for (let k = 0; k < 5; k++) { wolke(x + Math.random() * 20 - 10, y, 9, 900, STAUB); await dauer(90); } weg(v.id); await text(v.x, v.y, tx('Entkommen'), '#ffc25a', 1.4); break; }
         case 'satellit': {
           const k = stand.gebaeude.find(g => g.art === 'zentrum' && g.seite === v.seite), [fx, fy] = v.x !== undefined ? [v.x, v.y] : k ? [k.x, k.y] : [W >> 1, H >> 1], farbe = { orbital: SCHLAGFARBE[v.waffe] ?? '#ff7050', stoerung: '#d890e0', aufklaerung: '#8fe0ff' }[v.einsatz] ?? gruenT, [x, y] = mitte(fx, fy); melde?.(v); ton('satellit'); blicke(fx, fy);
           if (v.x !== undefined && v.id === undefined) for (const r of v.einsatz === 'orbital' ? [2, 1, 0] : [1, 2, 3]) { const f = v.einsatz === 'orbital' ? schlagfelder(v).filter(q => abstand(fx, fy, q.x, q.y) >= r) : []; if (v.einsatz !== 'orbital') for (let b = 0; b < H; b++) for (let a = 0; a < W; a++) if (abstand(fx, fy, a, b) === r) f.push({ x: a, y: b }); markiere([{ felder: f, farbe, staerke: .4, rand: .6 }]); await dauer(260); } else if (v.plus !== 0) wolke(x, y, 12, 900, STAUB);
-          if (v.id !== undefined && u) lp(v.id, v.lp); await text(fx, fy, { orbital: v.waffe === 'komet' ? 'Ein Komet kommt' : 'Ziel erfasst', aufklaerung: 'Aufklärung', stoerung: 'Gestört', material: `+${v.wert} M` }[v.einsatz] ?? (v.plus ? `+${v.plus}` : 'Kapsel verloren'), farbe, 1.4); markiere(); break;
+          if (v.id !== undefined && u) lp(v.id, v.lp); await text(fx, fy, { orbital: v.waffe === 'komet' ? tx('Ein Komet kommt') : tx('Ziel erfasst'), aufklaerung: tx('Aufklärung'), stoerung: tx('Gestört'), material: `+${v.wert} M` }[v.einsatz] ?? (v.plus ? `+${v.plus}` : tx('Kapsel verloren')), farbe, 1.4); markiere(); break;
         }
         case 'geborgen': stand.wracks = ohne(stand.wracks, v); karteAlt = true; melde?.(v); await text(v.x, v.y, '+' + v.wert + ' M', gelbT); break;
-        case 'gebaut': neuDa({ id: v.id, typ: v.typ, seite: ziehende(vorher), x: v.x, y: v.y }); schau(v); ton('befehl'); await text(v.x, v.y, 'Fertiggestellt', gruenT); break;
-        case 'baubeginn': schau(v); ton('bauen'); if (bau(v.x, v.y)) bau(v.x, v.y).bau = { typ: v.typ, seite: v.seite, fertig: v.fertig }; karteAlt = true; await text(v.x, v.y, 'Baubeginn!', '#ffc25a', 1.5); break;
-        case 'bau_fertig': case 'bau_verloren': schau(v); ton(v.art === 'bau_fertig' ? 'satellit' : 'treffer'); if (bau(v.x, v.y)) delete bau(v.x, v.y).bau; karteAlt = true; if (v.art === 'bau_verloren') await text(v.x, v.y, 'Bau verloren', rotT, 1.5); break;
-        case 'eingewurzelt': schau(v); ton('fahren', .8, v.seite, true, 'urbaum'); markiere([{ felder: v.felder.map(([x, y]) => ({ x, y })), farbe: gruenT, staerke: .5, rand: .8 }]); await text(v.x, v.y, 'Eingewurzelt', gruenT, 1.5); await dauer(500); markiere(); break;
-        case 'moralschock': schau(v); ton('treffer'); for (const id of v.ids) { const w = U.get(id); if (w) text(w.x, w.y, `−${v.abzug ?? 30}`, '#d890e0'); } await text(v.x, v.y, 'Moralschock', '#d890e0', 1.6); await dauer(600); break;
-        case 'bau_blockiert': schau(v); await text(v.x, v.y, 'Kein Platz', rotT); break;
-        case 'eingenommen': schau(v); if (bau(v.x, v.y)) bau(v.x, v.y).seite = v.seite; karteAlt = true; pult.neu(); await text(v.x, v.y, 'Erobert', gelbT); break;
+        case 'gebaut': neuDa({ id: v.id, typ: v.typ, seite: ziehende(vorher), x: v.x, y: v.y }); schau(v); ton('befehl'); await text(v.x, v.y, tx('Fertiggestellt'), gruenT); break;
+        case 'baubeginn': schau(v); ton('bauen'); if (bau(v.x, v.y)) bau(v.x, v.y).bau = { typ: v.typ, seite: v.seite, fertig: v.fertig }; karteAlt = true; await text(v.x, v.y, tx('Baubeginn!'), '#ffc25a', 1.5); break;
+        case 'bau_fertig': case 'bau_verloren': schau(v); ton(v.art === 'bau_fertig' ? 'satellit' : 'treffer'); if (bau(v.x, v.y)) delete bau(v.x, v.y).bau; karteAlt = true; if (v.art === 'bau_verloren') await text(v.x, v.y, tx('Bau verloren'), rotT, 1.5); break;
+        case 'eingewurzelt': schau(v); ton('fahren', .8, v.seite, true, 'urbaum'); markiere([{ felder: v.felder.map(([x, y]) => ({ x, y })), farbe: gruenT, staerke: .5, rand: .8 }]); await text(v.x, v.y, tx('Eingewurzelt'), gruenT, 1.5); await dauer(500); markiere(); break;
+        case 'moralschock': schau(v); ton('treffer'); for (const id of v.ids) { const w = U.get(id); if (w) text(w.x, w.y, `−${v.abzug ?? 30}`, '#d890e0'); } await text(v.x, v.y, tx('Moralschock'), '#d890e0', 1.6); await dauer(600); break;
+        case 'bau_blockiert': schau(v); await text(v.x, v.y, tx('Kein Platz'), rotT); break;
+        case 'eingenommen': schau(v); if (bau(v.x, v.y)) bau(v.x, v.y).seite = v.seite; karteAlt = true; pult.neu(); await text(v.x, v.y, tx('Erobert'), gelbT); break;
         case 'vermint': case 'gesperrt': case 'geraeumt': {
           if (v.art === 'vermint') stand.minen = [...(stand.minen ?? []), { x: v.x, y: v.y, seite: v.seite }]; else if (v.art === 'gesperrt') stand.sperren = [...(stand.sperren ?? []), { x: v.x, y: v.y }]; else { stand.minen = ohne(stand.minen, v); stand.sperren = ohne(stand.sperren, v); }
-          schau(v); if (e) { const [x, y] = mitte(v.x, v.y); richte(e, x - e.x, y - e.y); } ton('bauen'); karteAlt = true; await text(v.x, v.y, { vermint: 'Mine gelegt', gesperrt: 'Sperre', geraeumt: 'Geräumt' }[v.art], gelbT); break;
+          schau(v); if (e) { const [x, y] = mitte(v.x, v.y); richte(e, x - e.x, y - e.y); } ton('bauen'); karteAlt = true; await text(v.x, v.y, { vermint: tx('Mine gelegt'), gesperrt: tx('Sperre'), geraeumt: tx('Geräumt') }[v.art], gelbT); break;
         }
         case 'mine': { schau(v); nah(); const [x, y] = mitte(v.x, v.y); await dauer(350); ton('mine'); knall(x, y, 19, 600); schrott(x, y, 20); wolke(x, y - 6, 12, 1200); stand.minen = ohne(stand.minen, v); karteAlt = true; if (u) lp(v.id, v.lp); await text(v.x, v.y, '−' + v.schaden, rotT, 1.5); break; }
-        case 'fund': schau(v); ton('repariert'); stand.fund = null; karteAlt = true; await text(v.x, v.y, 'Fund!', '#8fe0ff', 1.5); break;
+        case 'fund': schau(v); ton('repariert'); stand.fund = null; karteAlt = true; await text(v.x, v.y, tx('Fund!'), '#8fe0ff', 1.5); break;
         case 'einschlag': {
           schau(v); nah(); const felder = schlagfelder(v); await dauer(700); await schlag(v, felder, () => { Object.assign(stand, nachEinschlag(stand, v, felder)); karteAlt = true; });
-          for (const q of v.treffer) if (U.has(q.id)) lp(q.id, q.lp); await text(v.x, v.y, v.treffer.length ? v.treffer.length + ' getroffen' : 'Niemand getroffen', rotT, 1.5); break;
+          for (const q of v.treffer) if (U.has(q.id)) lp(q.id, q.lp); await text(v.x, v.y, v.treffer.length ? tx`${v.treffer.length} getroffen` : tx('Niemand getroffen'), rotT, 1.5); break;
         }
         case 'aufgenommen': case 'abgesetzt': case 'geschaerft': case 'entschaerft': case 'zuender': {
           schau(v); ton(v.art === 'zuender' ? 'tipp' : 'bauen'); const hier = { x: v.x, y: v.y, verborgen: false, weg: false };
           kopf({ aufgenommen: { ...hier, traeger: v.id ?? null, stand: 0, seite: null }, abgesetzt: { ...hier, traeger: null }, entschaerft: { ...hier, stand: 0, seite: null, rest: null } }[v.art] ?? { ...hier, traeger: null, seite: v.seite, rest: v.rest, ...(v.art === 'geschaerft' ? { stand: v.stand } : {}) });
-          await text(v.x, v.y, v.art === 'geschaerft' ? (v.rest ? 'Scharf!' : `${v.stand}/2 scharf`) : v.art === 'zuender' ? `Noch ${v.rest}` : v.art === 'abgesetzt' && v.liegt ? 'Liegen geblieben' : { aufgenommen: 'Aufgenommen', abgesetzt: 'Abgesetzt', entschaerft: 'Entschärft' }[v.art], v.rest ? rotT : gelbT, 1.4); break;
+          await text(v.x, v.y, v.art === 'geschaerft' ? (v.rest ? tx('Scharf!') : tx`${v.stand}/2 scharf`) : v.art === 'zuender' ? tx`Noch ${v.rest}` : v.art === 'abgesetzt' && v.liegt ? tx('Liegen geblieben') : { aufgenommen: tx('Aufgenommen'), abgesetzt: tx('Abgesetzt'), entschaerft: tx('Entschärft') }[v.art], v.rest ? rotT : gelbT, 1.4); break;
         }
         case 'zuendung': {
           blicke(v.x, v.y); z = Math.max(kleinst(), Math.min(z, gut() - 1)); masse(); const [x, y] = mitte(v.x, v.y); await dauer(1300); melde?.(v); ton('orbital'); let weit = 0; // Einen Moment Stille

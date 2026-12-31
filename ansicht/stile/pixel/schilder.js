@@ -1,4 +1,5 @@
 // Schilder, Marken und Anzeigetafeln in Rasterschrift. Ein Zeichenpunkt ist genau ein Punkt des Bildrasters, so bleiben sie scharf.
+import { tx } from '../../../app/sprache.js';
 import { breite, pixelText, raster, kasten, wappen, winkelPx } from '../gemeinsam/schrift.js';
 import { F } from './farben.js';
 
@@ -28,7 +29,7 @@ const umbruch = (text, b) => text.split(' ').reduce((L, w) => { const z = L.leng
 /** Anzeige im Zweikampf als Leinwand, punkt: Grösse eines Rasterpunkts in CSS-Bildpunkten. Der Text steht zusätzlich unsichtbar im Dokument */
 export function tafel(el, u, punkt) {
   let c = el.querySelector('canvas'); if (!c) { c = document.createElement('canvas'); c.setAttribute('aria-hidden', 'true'); el.append(c); }
-  const f = SEITE[u.farbe] ?? u.farbe, zusatz = u.zusatz ?? '', lp = u.lp + ' LP', platz = Math.floor((el.clientWidth || 360) / punkt) - 8, B = Math.max(110, 24 + breite(u.name) + breite(lp), Math.min(176, platz)), zeilen = umbruch(zusatz, B - 14), H = 25 + 9 * Math.max(1, zeilen.length), n = 20, w = Math.floor((B - 18) / n), knapp = u.lp < 35;
+  const f = SEITE[u.farbe] ?? u.farbe, zusatz = u.zusatz ?? '', lp = tx`${u.lp} LP`, platz = Math.floor((el.clientWidth || 360) / punkt) - 8, B = Math.max(110, 24 + breite(u.name) + breite(lp), Math.min(176, platz)), zeilen = umbruch(zusatz, B - 14), H = 25 + 9 * Math.max(1, zeilen.length), n = 20, w = Math.floor((B - 18) / n), knapp = u.lp < 35;
   c.width = B; c.height = H; c.style.cssText = `width:${B * punkt}px;height:${H * punkt}px;image-rendering:pixelated`; const g = c.getContext('2d');
   kasten(g, 1, 0, B - 2, H, TINTE); kasten(g, 0, 1, B, H - 2, TINTE); kasten(g, 1, 1, B - 2, H - 2, WEISS); kasten(g, 2, 2, B - 4, H - 4, TINTE); kasten(g, 3, 3, B - 6, H - 6, F.blau[0]); kasten(g, 3, 3, 4, H - 6, f);
   pixelText(g, u.name, 10, 6, WEISS, TINTE); pixelText(g, lp, B - 5 - breite(lp), 6, knapp ? F.rot[3] : F.feuer[1], TINTE);

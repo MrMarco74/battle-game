@@ -1,11 +1,12 @@
 // Weltkarte der Kampagne: eine Landmasse, aufgeteilt in Gebiete. Jede Mission besitzt eines.
 // Die Grenzen entstehen aus den Orten, neue Missionen brauchen also nur einen Eintrag in ORTE.
+import { tx, txIn } from './sprache.js';
 import { lage, SPRENGKOPF } from './fortschritt.js';
 
 export const BREITE = 100, HOEHE = 122, NORD = 51.75; // NORD: so weit reicht das Meer über y = 0 hinaus, ein Vielfaches von zwei Hexzeilen
 /** x nach Osten, y nach Süden. vorher: wem das Gebiet vor dem Sieg gehört (B Maschinen, P Pflanzen). */
 export const ORTE = {
-  bunker: { x: 50, y: 111, name: 'Der Bunker' },
+  bunker: { x: 50, y: 111, name: tx('Der Bunker') },
   a1: { x: 41, y: 101 }, n1: { x: 14, y: 88 }, a2: { x: 42, y: 90 }, n2: { x: 58, y: 87 }, n3: { x: 87, y: 98 }, a3: { x: 74, y: 86 }, n4: { x: 65, y: 73 },
   m1: { x: 24, y: 100 }, m2: { x: 66, y: 99 }, m3: { x: 87, y: 77 }, m4: { x: 46, y: 81 }, m5: { x: 18, y: 73 },
   b1: { x: 36, y: 68 }, o2: { x: 28, y: 82 }, b2: { x: 40, y: 55 }, o1: { x: 54, y: 66 }, b3: { x: 18, y: 60 }, o3: { x: 16, y: 53 }, o4: { x: 85, y: 61, vorher: 'P' },
@@ -85,7 +86,7 @@ function maleRelief() {
 
 const NS = 'http://www.w3.org/2000/svg';
 const neu = (art, mehr, eltern) => { const e = document.createElementNS(NS, art); for (const [n, v] of Object.entries(mehr)) e.setAttribute(n, v); eltern?.append(e); return e; };
-const NARBE = { festung: 'Krater', lager: 'verstrahlt' };
+const NARBE = { festung: tx('Krater'), lager: tx('verstrahlt') };
 /** Wo der Sprengkopf gezündet hat, bleibt die Gegend gezeichnet: an der Festung ein Krater, im eigenen Lager verbranntes, verstrahltes Land. */
 function zeichneNarbe(s, wo, felder, gebiet) {
   gebiet.classList.add(wo === 'festung' ? 'krater' : 'verstrahlt');
@@ -109,7 +110,7 @@ export function weltkarte(k, M, { frisch = null, gewaehlt = null, laeuft = null,
   const da = M.filter(m => ORTE[m.datei]), namen = ['bunker', ...da.map(m => m.datei)], { wem, felder } = gebiete(namen), jetzt = besitz(k, M), vor = { ...jetzt };
   if (frisch && ORTE[frisch]) vor[frisch] = ORTE[frisch].vorher ?? 'B';
   const d = document.createElement('div'); d.className = 'welt'; const c = document.createElement('canvas'), q = maleRelief(); c.width = q.width; c.height = q.height; c.getContext('2d').drawImage(q, 0, 0);
-  const s = neu('svg', { viewBox: `0 ${-NORD} ${BREITE} ${HOEHE + NORD}`, role: 'group', 'aria-label': 'Weltkarte' }); d.append(c, s);
+  const s = neu('svg', { viewBox: `0 ${-NORD} ${BREITE} ${HOEHE + NORD}`, role: 'group', 'aria-label': tx('Weltkarte') }); d.append(c, s);
   const zustand = n => (n === 'bunker' ? 'erledigt' : lage(k, M.find(m => m.datei === n), M, laeuft)), P = {};
   for (const n of namen) {
     const zug = felder[n].map(([a, b]) => { const [x, y] = mitte(a, b); return 'M' + ECKEN.map(([u, v]) => `${(x + u * 1.02).toFixed(2)} ${(y + v * 1.02).toFixed(2)}`).join('L') + 'Z'; }).join('');
@@ -136,7 +137,7 @@ export function weltkarte(k, M, { frisch = null, gewaehlt = null, laeuft = null,
     licht[n] = neu('g', { class: 'lichter' }, s); for (const [a, b] of felder[n]) if (wuerfel(a + 7, b + 3) < .07) { const [x, y] = mitte(a, b); neu('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: .42 }, licht[n]); }
   }
   for (const n of namen) {
-    const o = ORTE[n], z = zustand(n), m = M.find(m => m.datei === n), t = neu('g', { class: `ort ${z}${m?.neben ? ' neben' : ''}`, transform: `translate(${o.x} ${o.y})`, role: 'button', tabindex: 0, 'aria-label': n === 'bunker' ? o.name : z === 'gesperrt' ? 'Unbekanntes Gebiet' : `${m.name}, ${z}${n === SPRENGKOPF && k.sprengkopf ? `, ${NARBE[k.sprengkopf]}` : ''}` }, s);
+    const o = ORTE[n], z = zustand(n), m = M.find(m => m.datei === n), t = neu('g', { class: `ort ${z}${m?.neben ? ' neben' : ''}`, transform: `translate(${o.x} ${o.y})`, role: 'button', tabindex: 0, 'aria-label': n === 'bunker' ? o.name : z === 'gesperrt' ? tx('Unbekanntes Gebiet') : `${m.name}, ${txIn('Lage', z)}${n === SPRENGKOPF && k.sprengkopf ? `, ${NARBE[k.sprengkopf]}` : ''}` }, s);
     if (z === 'offen') neu('circle', { r: 4, class: 'puls' }, t);
     neu('circle', { r: 6, class: 'griff' }, t); neu(m?.neben ? 'rect' : 'circle', m?.neben ? { x: -2.4, y: -2.4, width: 4.8, height: 4.8, transform: 'rotate(45)', class: 'knopf' } : { r: n === 'bunker' ? 3.2 : 2.9, class: 'knopf' }, t);
     neu('text', { y: 1.35, class: 'zeichen' }, t).textContent = n === 'bunker' ? '▲' : z === 'erledigt' ? '✓' : z === 'offen' ? '★' : z === 'verloren' ? '✕' : '?';

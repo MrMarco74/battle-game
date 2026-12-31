@@ -1,4 +1,5 @@
 // Einzelansicht im Lexikon: die Einheit groß auf einem Bildschirm, daneben klein in allen sechs Blickrichtungen.
+import { tx } from '../../../app/sprache.js';
 import { Flaeche, ladeTafel, LACK, NR, SCHWARZ, HELL } from './bild.js';
 import { holeGross, bringe, platte, schirm, schildchen } from './pult.js';
 import { FLUG } from './ansicht.js';
@@ -17,7 +18,7 @@ export function macheVitrine(canvas, typ, { rang = 0, farbe = '#5aa0f2' }) {
     for (let j = 0; j < sh; j++) for (let i = 0; i < sw; i++) F.p[(12 + j) * w + 10 + i] = g.p[j * sw + i];
     const m = `${typ}_${r}`, f = FLUG[typ] ? 8 : 0; if (f) F.setze(T, m + 's', ix + kb / 2, 48); F.setze(T, T.orte[m] ? m : typ + '_0', ix + kb / 2, 48 - f, { lack });
     if (h > 100) { const cx = ix + kb / 2, cy = 84; for (let i = 0; i < 6; i++) { const [a, c] = [[20, 0], [11, -12], [-11, -12], [-20, 0], [-11, 12], [11, 12]][i]; F.kasten(cx + a - 3, cy + c - 3, 7, 7, SCHWARZ); F.kasten(cx + a - 2, cy + c - 2, 5, 5, i === r ? NR.gelb[1] : NR.erde[1]); if (i === r) F.punkt(cx + a - 1, cy + c - 1, HELL); } F.kasten(cx - 2, cy - 2, 5, 5, S[2]); if (rang && h > 118) F.text(cx, 106, '★'.repeat(rang), NR.gelb[1]); }
-    schildchen(F, 10 + (sw >> 1), h - 16, 'ANSICHT'); bringe(F, canvas);
+    schildchen(F, 10 + (sw >> 1), h - 16, tx('ANSICHT')); bringe(F, canvas);
   }
   const los = () => { zug = null; };
   canvas.addEventListener('pointerdown', e => { zug = e.clientX; hand = true; canvas.setPointerCapture(e.pointerId); }); canvas.addEventListener('pointermove', e => { if (zug === null) return; const d = e.clientX - zug; if (Math.abs(d) > 26) { r = (r + (d > 0 ? 1 : 5)) % 6; zug = e.clientX; } }); canvas.addEventListener('pointerup', los); canvas.addEventListener('pointercancel', los);

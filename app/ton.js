@@ -1,4 +1,5 @@
 // Geräusche. Zuerst die Aufnahmen aus toene/toene.bin (Herkunft: battle-assets/toene), sonst im Browser erzeugt.
+import { tx } from './sprache.js';
 import { VORSATZ } from './vorsatz.js';
 import { SCHIFFE, fahrKlang } from '../ansicht/klang.js';
 
@@ -117,7 +118,7 @@ export function musik(was) {
   const t = ctx.currentTime; liedRegler.gain.cancelScheduledValues(t); liedRegler.gain.setValueAtTime(liedLaut(), t); liedRegler.gain.linearRampToValueAtTime(0, t + 2);
   clearTimeout(liedStopp); liedStopp = setTimeout(() => { lied.pause(); lied.currentTime = 0; ladeLied(); }, 2100);
 }
-export const musikText = () => (!musikAn || !an ? '♪ Musik: aus' : lied && !lied.paused ? '♪ Musik: an' : '♪ Musik starten');
+export const musikText = () => (!musikAn || !an ? tx('♪ Musik: aus') : lied && !lied.paused ? tx('♪ Musik: an') : tx('♪ Musik starten'));
 export const beiMusik = f => { melde = f; };
 export function schalteMusik() {
   // Dieselbe Berührung hat das Lied gerade erst gestartet: nicht gleich wieder ausschalten.
@@ -143,12 +144,12 @@ export const tonAn = () => an;
 export function schalteTon(ein) { an = ein; try { localStorage.setItem(ABLAGE, ein ? 'an' : 'aus'); } catch { /* gilt dann nur bis zum Schliessen */ } if (ein) wecke(); else { still?.pause(); lied?.pause(); } }
 /** Spielt eine Explosion und sagt in einem Satz, was der Browser dazu meldet. */
 export async function testeTon() {
-  if (!an) return 'Der Ton ist ausgeschaltet.';
-  wecke(); if (!ctx) return 'Dieser Browser kann keinen Ton.';
+  if (!an) return tx('Der Ton ist ausgeschaltet.');
+  wecke(); if (!ctx) return tx('Dieser Browser kann keinen Ton.');
   await Promise.race([ctx.resume().catch(() => {}), new Promise(f => setTimeout(f, 1500))]);
-  if (ctx.state !== 'running') return `Der Browser sperrt den Ton (${ctx.state}).`;
+  if (ctx.state !== 'running') return tx`Der Browser sperrt den Ton (${ctx.state}).`;
   spiele('explosion');
-  return `Explosion läuft, ${Object.values(puffer).flat().length} von ${DATEIEN.length * VARIANTEN} Geräuschen geladen. Nichts zu hören? Lautstärke hochdrehen.`;
+  return tx`Explosion läuft, ${Object.values(puffer).flat().length} von ${DATEIEN.length * VARIANTEN} Geräuschen geladen. Nichts zu hören? Lautstärke hochdrehen.`;
 }
 /** spiele('schuss', 'mg') – still, wenn der Ton aus ist oder noch keine Berührung kam. */
 export function spiele(name, ...a) {

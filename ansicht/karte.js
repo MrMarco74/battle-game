@@ -1,4 +1,5 @@
 // 3D-Ansicht der Partie. Bekommt Zustand und Ereignisse, kennt keine Regeln.
+import { tx, txIn } from '../app/sprache.js';
 import * as T from 'three';
 import { schussKlang, trefferKlang, endeKlang } from './klang.js';
 import { GLTFLoader } from '../lib/loaders/GLTFLoader.js';
@@ -38,7 +39,7 @@ const SONDER = new Set(['landkreuzer', 'schreiter', 'urbaum']); // ragen über i
 export const FARBE = { A: '#5aa0f2', B: '#f0553c', F: '#5fd0a8' }; // F: Verbündete der Seite A
 const lager = u => (u.freund ? 'F' : u.seite);
 /** Buchstabe am Gebäude und an Marken */
-const BAUZEICHEN = { hq: 'HQ', fabrik: 'F', mine: 'M', labor: 'L', damm: 'D', bunker: 'B', zentrum: 'K', fund: '?', ziel: '★', hafen: 'S', ruestungswerk: 'R', kernschmiede: 'KS', mutterbaum: 'U', festung: 'FS' };
+const BAUZEICHEN = Object.fromEntries(Object.entries({ hq: 'HQ', fabrik: 'F', mine: 'M', labor: 'L', damm: 'D', bunker: 'B', zentrum: 'K', fund: '?', ziel: '★', hafen: 'S', ruestungswerk: 'R', kernschmiede: 'KS', mutterbaum: 'U', festung: 'FS' }).map(([a, b]) => [a, txIn('Bauzeichen', b)]));
 
 export function macheAnsicht(canvas, zustand, { leicht, modelle, getaucht = () => false, schlagfelder = () => [], ziehende = z => (z.phase === 1 ? 'A' : 'B'), ton = () => {}, titel = u => u.typ, gelaende = {}, raender = () => ({ oben: 0, unten: 0 }), macheStil = null, spar = false }) {
   const W = zustand.breite, H = zustand.hoehe;
@@ -495,7 +496,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, getaucht = () =
     const t = !k.verborgen && k.traeger !== null ? einheiten.get(k.traeger) : null, weit = k.x === null || k.x === undefined;
     sprengkopf.visible = !k.gezuendet && !(k.verborgen && (weit || k.weg)); const wo = t ? t.h : sc; if (sprengkopf.parent !== wo) wo.add(sprengkopf);
     if (t) { sprengkopf.position.set(0, .5, 0); sprengkopf.rotation.y = 0; sprengkopf.scale.setScalar(.72); } else if (!weit) { const [x, y] = pos(k.x, k.y); sprengkopf.position.set(x, HY(x, y - .32) - .01, y - .32); sprengkopf.rotation.y = .35; sprengkopf.scale.setScalar(1); }
-    const text = k.gezuendet || k.verborgen && k.weg ? '' : k.rest !== null ? `Zünder ${k.rest}` : k.verborgen ? 'Zuletzt hier' : k.stand > 0 ? 'Halb scharf' : t ? '' : 'Sprengkopf';
+    const text = k.gezuendet || k.verborgen && k.weg ? '' : k.rest !== null ? tx`Zünder ${k.rest}` : k.verborgen ? tx('Zuletzt hier') : k.stand > 0 ? tx('Halb scharf') : t ? '' : tx('Sprengkopf');
     const key = [text, k.x, k.y, t ? k.traeger : ''].join(); if (key !== kopfStand) {
       kopfStand = key; if (kopfBild) { sc.remove(kopfBild); kopfBild.material.map.dispose(); kopfBild.material.dispose(); kopfBild = null; }
       if (text && !weit) { const [x, y] = pos(k.x, k.y); kopfBild = tafel(text, k.rest !== null ? '#ff6a4a' : '#ffc25a', k.rest !== null ? '#fff4e0' : '#ffc25a'); kopfBild.position.set(x, k.rest !== null ? 2.6 : 1.55, y - .45); if (k.rest === null) kopfBild.scale.multiplyScalar(.72); sc.add(kopfBild); }
@@ -536,7 +537,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, getaucht = () =
   }
   function bauschild(g, rest) {
     const c = document.createElement('canvas'); c.width = 260; c.height = 84; const q = c.getContext('2d'); q.fillStyle = '#14110de8'; q.beginPath(); q.roundRect(4, 4, 252, 76, 14); q.fill(); q.lineWidth = 6; q.strokeStyle = FARBE[g.bau.seite]; q.stroke();
-    q.fillStyle = '#ffc25a'; q.font = '700 38px system-ui,sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(rest ? `Bau: ${rest} R` : 'Bau fertig', 130, 44);
+    q.fillStyle = '#ffc25a'; q.font = '700 38px system-ui,sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(rest ? tx`Bau: ${rest} R` : tx('Bau fertig'), 130, 44);
     const s = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(c), depthTest: false, transparent: true, toneMapped: false, fog: false })), [x, y] = pos(g.x, g.y); s.position.set(x, 2.5, y - .4); s.scale.set(1.75, .565, 1); s.userData.bau = true; s.material.map.colorSpace = T.SRGBColorSpace; s.renderOrder = 9; return s;
   }
   function zeigeBauten(z) {
@@ -645,7 +646,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, getaucht = () =
   const duell = macheGegenueber({ R, eltern: canvas.parentElement, umgebung, texturen: U5, lader, dauer, wolke, blitz, truemmer, ton, groesse: GROESSE, schwebt: SCHWEBT, gruen, leicht, stil });
   const kaempfer = u => {
     const feld = cell(u.x, u.y), bau = bauten.get(u.x + ',' + u.y)?.art, g = gelaende[bau === 'bunker' ? 'B' : feld], r = u.rang ?? rang(u);
-    return { id: u.id, typ: u.typ, seite: u.seite, lp: u.lp, feld, bau, tief: !!einheiten.get(u.id)?.tief, name: titel(u), farbe: FARBE[lager(u)], zusatz: [r ? RAENGE[r] : '', g ? g.name + (g.deckung ? `, Deckung ${g.deckung}` : '') : ''].filter(Boolean).join(' · ') };
+    return { id: u.id, typ: u.typ, seite: u.seite, lp: u.lp, feld, bau, tief: !!einheiten.get(u.id)?.tief, name: titel(u), farbe: FARBE[lager(u)], zusatz: [r ? tx(RAENGE[r]) : '', g ? g.name + (g.deckung ? tx`, Deckung ${g.deckung}` : '') : ''].filter(Boolean).join(' · ') };
   };
 
   /** Spielt Ereignisse ab dem Zustand „vorher“ ab. melde(text) beschreibt den Schritt. davor hält an, solange etwas anderes läuft, entfällt aber nach „Überspringen“. */
@@ -666,8 +667,8 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, getaucht = () =
         for (let i = 1; i < v.weg.length; i++) { const [x, z] = pos(...v.weg[i - 1]), [p, q] = pos(...v.weg[i]); richte(a, p - x, q - z); await dauer(230, t => { setze(a, x + (p - x) * t, z + (q - z) * t); schatten(); }); }
         [u.x, u.y] = v.weg.at(-1);
       } else if (v.art === 'verschwunden') { melde?.(v); if (!e) continue; blicke(u.x, u.y); const L = []; e.g.traverse(m => { if (m.material) { m.material.transparent = true; L.push([m.material, m.material.opacity]); } }); await dauer(450, t => L.forEach(([m, o]) => { m.opacity = o * (1 - t); })); weg(v.id); }
-      else if (v.art === 'hinterhalt') { melde?.(v); blicke(v.x, v.y); ton('treffer'); await text(u.x, u.y, 'Hinterhalt!', '#ff8a70', 1.4); }
-      else if (v.art === 'eingestiegen') { melde?.(v); weg(v.id); besetzt.set(v.id, v.in); plus(v.in); ton('befehl'); await text(u.x, u.y, 'Eingestiegen', '#a8e07a'); }
+      else if (v.art === 'hinterhalt') { melde?.(v); blicke(v.x, v.y); ton('treffer'); await text(u.x, u.y, tx('Hinterhalt!'), '#ff8a70', 1.4); }
+      else if (v.art === 'eingestiegen') { melde?.(v); weg(v.id); besetzt.set(v.id, v.in); plus(v.in); ton('befehl'); await text(u.x, u.y, tx('Eingestiegen'), '#a8e07a'); }
       else if (v.art === 'angriff') {
         const z = U.get(v.ziel), b = einheiten.get(v.ziel); melde?.(v); if (!e || !b) continue;
         const waffe = WAFFE[u.typ] ?? (u.seite === 'B' ? 'strahl' : 'kanone');
@@ -679,68 +680,68 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, getaucht = () =
       } else if (v.art === 'zerstoert') {
         melde?.(v); const [x, z] = pos(v.x, v.y), p = new T.Vector3(x, .9, z); blicke(v.x, v.y); zoomZiel = NAH; ton(endeKlang(u?.typ ?? v.typ)); blitz(p, 4.2, 260); truemmer(p); weg(v.id); if (v.wrack) wrack(v);
         for (let i = 0; i < 7; i++) { const q = p.clone().add(new T.Vector3(Math.random() - .5, Math.random() * .7, Math.random() - .5)); wolke(q, i < 4 ? 0xff8a30 : 0x3a342e, 1.6 + Math.random() * 1.4, 500 + i * 190, i < 4); await dauer(70, () => {}); }
-        text(v.x, v.y, 'Zerstört', '#ff8a70', 1.5); await dauer(1000, () => {});
+        text(v.x, v.y, tx('Zerstört'), '#ff8a70', 1.5); await dauer(1000, () => {});
       } else if (v.art === 'abgestuerzt') {
         melde?.(v); blicke(v.x, v.y); zoomZiel = NAH; const [x, z] = pos(v.x, v.y);
         if (e) { ton('fahren', 1, u.seite, false, u.typ); await dauer(900, t => { e.h.position.y = e.flug * (1 - t * t); e.h.rotation.z = t * .7; schatten(); }); } weg(v.id); ton('treffer');
         for (let i = 0; i < 5; i++) { wolke(new T.Vector3(x + (Math.random() - .5) * .7, .35, z + (Math.random() - .5) * .7), 0xdfe8ea, 1.7, 1000); await dauer(80, () => {}); }
-        await text(v.x, v.y, 'Kein Treibstoff', '#ff8a70', 1.3);
+        await text(v.x, v.y, tx('Kein Treibstoff'), '#ff8a70', 1.3);
       } else if (v.art === 'verstrahlt') { lpNeu(v.id, v.lp); melde?.(v); await text(u.x, u.y, '−' + v.schaden, '#f0e050'); }
       else if (v.art === 'verseucht') { lpNeu(v.id, v.lp); melde?.(v); await text(u.x, u.y, '−' + v.schaden, '#d890e0'); }
       else if (v.art === 'repariert') { ton('repariert'); blicke(u.x, u.y); lpNeu(v.id, v.lp); melde?.(v); await text(u.x, u.y, '+' + v.plus, '#a8e07a'); }
-      else if (v.art === 'befoerdert') { u.rang = v.rang; melde?.(v); if (!e) continue; ton('repariert'); blicke(u.x, u.y); lpNeu(v.id, u.lp); await text(u.x, u.y, RAENGE[v.rang] + '!', '#ffc25a'); }
-      else if (v.art === 'gewachsen') { u.rang = v.rang; melde?.(v); if (!e) continue; blicke(u.x, u.y); lpNeu(v.id, u.lp); await text(u.x, u.y, 'Gewachsen', '#b8e070'); }
-      else if (v.art === 'getrieben') { const w = { id: v.id, typ: v.typ, seite: v.seite ?? 'B', freund: v.freund, x: v.x, y: v.y, lp: 100, in: null }; U.set(v.id, w); melde?.(v); const a = neu(w); setze(a, ...pos(v.x, v.y)); lpNeu(v.id, 100); blicke(v.x, v.y); schatten(); await text(v.x, v.y, 'Neuer Trieb', '#b8e070'); }
+      else if (v.art === 'befoerdert') { u.rang = v.rang; melde?.(v); if (!e) continue; ton('repariert'); blicke(u.x, u.y); lpNeu(v.id, u.lp); await text(u.x, u.y, tx(RAENGE[v.rang]) + '!', '#ffc25a'); }
+      else if (v.art === 'gewachsen') { u.rang = v.rang; melde?.(v); if (!e) continue; blicke(u.x, u.y); lpNeu(v.id, u.lp); await text(u.x, u.y, tx('Gewachsen'), '#b8e070'); }
+      else if (v.art === 'getrieben') { const w = { id: v.id, typ: v.typ, seite: v.seite ?? 'B', freund: v.freund, x: v.x, y: v.y, lp: 100, in: null }; U.set(v.id, w); melde?.(v); const a = neu(w); setze(a, ...pos(v.x, v.y)); lpNeu(v.id, 100); blicke(v.x, v.y); schatten(); await text(v.x, v.y, tx('Neuer Trieb'), '#b8e070'); }
       else if (v.art === 'bemannt') { // Aus dem verlassenen Schiff wird ein eigenes
         if (e) weg(v.id); const w = { ...u, id: v.id, typ: v.typ, seite: v.seite, freund: undefined, verlassen: undefined, x: v.x, y: v.y, lp: v.lp, in: null }; U.set(v.id, w); melde?.(v); ton('befehl'); blicke(v.x, v.y);
-        const a = neu(w); setze(a, ...pos(v.x, v.y)); lpNeu(v.id, v.lp); schatten(); await text(v.x, v.y, 'An Bord!', '#a8e07a', 1.4);
+        const a = neu(w); setze(a, ...pos(v.x, v.y)); lpNeu(v.id, v.lp); schatten(); await text(v.x, v.y, tx('An Bord!'), '#a8e07a', 1.4);
       }
       else if (v.art === 'uebergelaufen') {
         if (e) weg(v.id); const w = { ...u, id: v.id, typ: v.typ, seite: v.seite, freund: true, x: v.x, y: v.y, lp: v.lp, ep: v.ep, in: null }; U.set(v.id, w); melde?.(v); ton('befehl'); blicke(v.x, v.y);
-        const a = neu(w); setze(a, ...pos(v.x, v.y)); lpNeu(v.id, v.lp); schatten(); await text(v.x, v.y, 'Läuft über!', '#a8e07a', 1.4);
+        const a = neu(w); setze(a, ...pos(v.x, v.y)); lpNeu(v.id, v.lp); schatten(); await text(v.x, v.y, tx('Läuft über!'), '#a8e07a', 1.4);
       }
       else if (v.art === 'verstaerkung') {
         for (const n of v.einheiten) { const w = { ...n, seite: v.seite, lp: 100, in: null }; U.set(n.id, w); const a = neu(w); setze(a, ...pos(n.x, n.y)); lpNeu(n.id, 100); }
-        const m = v.einheiten[v.einheiten.length >> 1]; melde?.(v); ton('befehl'); blicke(m.x, m.y); schatten(); await text(m.x, m.y, 'Verstärkung!', v.seite === 'B' ? '#ff8a70' : '#a8e07a', 1.6); await dauer(900, () => {});
+        const m = v.einheiten[v.einheiten.length >> 1]; melde?.(v); ton('befehl'); blicke(m.x, m.y); schatten(); await text(m.x, m.y, tx('Verstärkung!'), v.seite === 'B' ? '#ff8a70' : '#a8e07a', 1.6); await dauer(900, () => {});
       }
-      else if (v.art === 'entkommen') { melde?.(v); blicke(v.x, v.y); zoomZiel = NAH; const [x, z] = pos(v.x, v.y); for (let i = 0; i < 5; i++) { wolke(new T.Vector3(x + Math.random() - .5, .6, z + Math.random() - .5), 0x8a8074, 2.2, 1100); await dauer(90, () => {}); } weg(v.id); await text(v.x, v.y, 'Entkommen', '#ffc25a', 1.4); }
+      else if (v.art === 'entkommen') { melde?.(v); blicke(v.x, v.y); zoomZiel = NAH; const [x, z] = pos(v.x, v.y); for (let i = 0; i < 5; i++) { wolke(new T.Vector3(x + Math.random() - .5, .6, z + Math.random() - .5), 0x8a8074, 2.2, 1100); await dauer(90, () => {}); } weg(v.id); await text(v.x, v.y, tx('Entkommen'), '#ffc25a', 1.4); }
       else if (v.art === 'satellit') {
         const k = bauten.find(g => g.art === 'zentrum' && g.seite === v.seite), [fx, fy] = v.x !== undefined ? [v.x, v.y] : k ? [k.x, k.y] : [W >> 1, H >> 1], farbe = v.einsatz === 'orbital' ? SCHLAGFARBE[v.waffe] ?? '#ff7050' : v.einsatz === 'stoerung' ? '#d890e0' : v.einsatz === 'aufklaerung' ? '#8fe0ff' : '#a8e07a';
         melde?.(v); ton('satellit'); blicke(fx, fy); const [x, z] = pos(fx, fy); stil?.satellit?.(sc, new T.Vector3(x, bodenY(x, z), z), { einsatz: v.einsatz, farbe, dauer });
         if (v.x !== undefined && v.id === undefined) for (const r of v.einsatz === 'orbital' ? [2, 1, 0] : [1, 2, 3]) { const F = v.einsatz === 'orbital' ? schlagfelder(v).filter(f => abstand(fx, fy, f.x, f.y) >= r) : []; if (v.einsatz !== 'orbital') for (let b = 0; b < H; b++) for (let a = 0; a < W; a++) if (abstand(fx, fy, a, b) === r) F.push({ x: a, y: b }); markiere([{ felder: F, farbe, staerke: .4, rand: .6 }]); await dauer(260, () => {}); }
         else if (v.plus !== 0) wolke(new T.Vector3(x, .5, z), 0xb8b0a4, 2, 900);
         if (v.id !== undefined && u) lpNeu(v.id, v.lp);
-        await text(fx, fy, v.einsatz === 'orbital' ? (v.waffe === 'komet' ? 'Ein Komet kommt' : 'Ziel erfasst') : v.einsatz === 'aufklaerung' ? 'Aufklärung' : v.einsatz === 'stoerung' ? 'Gestört' : v.einsatz === 'material' ? `+${v.wert} M` : v.plus ? `+${v.plus}` : 'Kapsel verloren', farbe, 1.4); markiere();
+        await text(fx, fy, v.einsatz === 'orbital' ? (v.waffe === 'komet' ? tx('Ein Komet kommt') : tx('Ziel erfasst')) : v.einsatz === 'aufklaerung' ? tx('Aufklärung') : v.einsatz === 'stoerung' ? tx('Gestört') : v.einsatz === 'material' ? `+${v.wert} M` : v.plus ? `+${v.plus}` : tx('Kapsel verloren'), farbe, 1.4); markiere();
       }
       else if (v.art === 'geborgen') { wrackWeg(v.x + ',' + v.y); melde?.(v); await text(v.x, v.y, '+' + v.wert + ' M', '#ffe08a'); }
-      else if (v.art === 'gebaut') { const w = { id: v.id, typ: v.typ, seite: ziehende(vorher), x: v.x, y: v.y, lp: 100, in: null }; U.set(v.id, w); melde?.(v); const a = neu(w); setze(a, ...pos(v.x, v.y)); lpNeu(v.id, 100); blicke(v.x, v.y); zoomZiel = .6 * MASS; ton('befehl'); schatten(); await text(v.x, v.y, 'Fertiggestellt', '#a8e07a'); }
-      else if (v.art === 'baubeginn') { melde?.(v); blicke(v.x, v.y); zoomZiel = .6 * MASS; ton('bauen'); bauten.find(g => g.x === v.x && g.y === v.y).bau = { typ: v.typ, seite: v.seite, fertig: v.fertig }; zeigeBauten({ ...vorher, gebaeude: bauten }); await text(v.x, v.y, 'Baubeginn!', '#ffc25a', 1.5); }
-      else if (v.art === 'bau_fertig' || v.art === 'bau_verloren') { melde?.(v); blicke(v.x, v.y); zoomZiel = .6 * MASS; ton(v.art === 'bau_fertig' ? 'satellit' : 'treffer'); delete bauten.find(g => g.x === v.x && g.y === v.y).bau; zeigeBauten({ ...vorher, gebaeude: bauten }); if (v.art === 'bau_verloren') await text(v.x, v.y, 'Bau verloren', '#ff8a70', 1.5); }
-      else if (v.art === 'eingewurzelt') { melde?.(v); blicke(v.x, v.y); zoomZiel = .6 * MASS; ton('fahren', .8, v.seite, true, 'urbaum'); markiere([{ felder: v.felder.map(([x, y]) => ({ x, y })), farbe: '#a8e07a', staerke: .5, rand: .8 }]); await text(v.x, v.y, 'Eingewurzelt', '#a8e07a', 1.5); await dauer(500, () => {}); markiere(); }
-      else if (v.art === 'moralschock') { melde?.(v); blicke(v.x, v.y); ton('treffer'); for (const id of v.ids) { const w = U.get(id); if (w) text(w.x, w.y, `−${v.abzug ?? 30} %`, '#d890e0'); } await text(v.x, v.y, 'Moralschock', '#d890e0', 1.6); await dauer(600, () => {}); }
-      else if (v.art === 'bau_blockiert') { melde?.(v); blicke(v.x, v.y); await text(v.x, v.y, 'Kein Platz', '#ff8a70'); }
-      else if (v.art === 'eingenommen') { melde?.(v); blicke(v.x, v.y); bauten.find(g => g.x === v.x && g.y === v.y).seite = v.seite; zeigeBauten({ ...vorher, gebaeude: bauten }); await text(v.x, v.y, 'Erobert', '#ffe08a'); }
+      else if (v.art === 'gebaut') { const w = { id: v.id, typ: v.typ, seite: ziehende(vorher), x: v.x, y: v.y, lp: 100, in: null }; U.set(v.id, w); melde?.(v); const a = neu(w); setze(a, ...pos(v.x, v.y)); lpNeu(v.id, 100); blicke(v.x, v.y); zoomZiel = .6 * MASS; ton('befehl'); schatten(); await text(v.x, v.y, tx('Fertiggestellt'), '#a8e07a'); }
+      else if (v.art === 'baubeginn') { melde?.(v); blicke(v.x, v.y); zoomZiel = .6 * MASS; ton('bauen'); bauten.find(g => g.x === v.x && g.y === v.y).bau = { typ: v.typ, seite: v.seite, fertig: v.fertig }; zeigeBauten({ ...vorher, gebaeude: bauten }); await text(v.x, v.y, tx('Baubeginn!'), '#ffc25a', 1.5); }
+      else if (v.art === 'bau_fertig' || v.art === 'bau_verloren') { melde?.(v); blicke(v.x, v.y); zoomZiel = .6 * MASS; ton(v.art === 'bau_fertig' ? 'satellit' : 'treffer'); delete bauten.find(g => g.x === v.x && g.y === v.y).bau; zeigeBauten({ ...vorher, gebaeude: bauten }); if (v.art === 'bau_verloren') await text(v.x, v.y, tx('Bau verloren'), '#ff8a70', 1.5); }
+      else if (v.art === 'eingewurzelt') { melde?.(v); blicke(v.x, v.y); zoomZiel = .6 * MASS; ton('fahren', .8, v.seite, true, 'urbaum'); markiere([{ felder: v.felder.map(([x, y]) => ({ x, y })), farbe: '#a8e07a', staerke: .5, rand: .8 }]); await text(v.x, v.y, tx('Eingewurzelt'), '#a8e07a', 1.5); await dauer(500, () => {}); markiere(); }
+      else if (v.art === 'moralschock') { melde?.(v); blicke(v.x, v.y); ton('treffer'); for (const id of v.ids) { const w = U.get(id); if (w) text(w.x, w.y, `−${v.abzug ?? 30} %`, '#d890e0'); } await text(v.x, v.y, tx('Moralschock'), '#d890e0', 1.6); await dauer(600, () => {}); }
+      else if (v.art === 'bau_blockiert') { melde?.(v); blicke(v.x, v.y); await text(v.x, v.y, tx('Kein Platz'), '#ff8a70'); }
+      else if (v.art === 'eingenommen') { melde?.(v); blicke(v.x, v.y); bauten.find(g => g.x === v.x && g.y === v.y).seite = v.seite; zeigeBauten({ ...vorher, gebaeude: bauten }); await text(v.x, v.y, tx('Erobert'), '#ffe08a'); }
       else if (v.art === 'vermint' || v.art === 'gesperrt' || v.art === 'geraeumt') {
         if (v.art === 'vermint') minen = [...minen, { x: v.x, y: v.y, seite: v.seite }]; else if (v.art === 'gesperrt') sperren = [...sperren, { x: v.x, y: v.y }]; else { minen = minen.filter(hierNicht(v)); sperren = sperren.filter(hierNicht(v)); }
         melde?.(v); blicke(v.x, v.y); if (e) { const [x, z] = pos(v.x, v.y); richte(e, x - e.g.position.x, z - e.g.position.z); } ton('bauen'); zeigeStellungen({ minen, sperren });
-        await text(v.x, v.y, { vermint: 'Mine gelegt', gesperrt: 'Sperre', geraeumt: 'Geräumt' }[v.art], '#ffe08a');
+        await text(v.x, v.y, { vermint: tx('Mine gelegt'), gesperrt: tx('Sperre'), geraeumt: tx('Geräumt') }[v.art], '#ffe08a');
       } else if (v.art === 'mine') {
         melde?.(v); const [x, z] = pos(v.x, v.y), p = new T.Vector3(x, .5, z); blicke(v.x, v.y); zoomZiel = .5 * MASS; await dauer(350, () => {}); ton('mine'); blitz(p, 3, 240); truemmer(p); wolke(p, 0x3a342e, 2, 1200);
         minen = minen.filter(hierNicht(v)); zeigeStellungen({ minen, sperren }); if (u) lpNeu(v.id, v.lp); await text(v.x, v.y, '−' + v.schaden, '#ff8a70', 1.5);
       }
-      else if (v.art === 'fund') { melde?.(v); blicke(v.x, v.y); ton('repariert'); zeigeBauten({ ...vorher, gebaeude: bauten, fund: null }); await text(v.x, v.y, 'Fund!', '#8fe0ff', 1.5); }
+      else if (v.art === 'fund') { melde?.(v); blicke(v.x, v.y); ton('repariert'); zeigeBauten({ ...vorher, gebaeude: bauten, fund: null }); await text(v.x, v.y, tx('Fund!'), '#8fe0ff', 1.5); }
       else if (v.art === 'einschlag') {
         melde?.(v); blicke(v.x, v.y); zoomZiel = NAH; const felder = schlagfelder(v); await dauer(700, () => {});
         if (v.waffe === 'staebe') await weltraum.staebe(felder); else if (v.waffe === 'komet') await weltraum.komet(v, felder); else await weltraum.laser(v, felder, abstand);
         const heil = q => !felder.some(f => f.x === q.x && f.y === q.y); minen = minen.filter(heil); sperren = sperren.filter(heil); zeigeStellungen({ minen, sperren });
         if (v.bunker) { bauten = bauten.filter(g => !v.bunker.some(f => f.x === g.x && f.y === g.y)); zeigeBauten({ ...vorher, gebaeude: bauten }); }
-        for (const q of v.treffer) if (U.has(q.id)) lpNeu(q.id, q.lp); await text(v.x, v.y, v.treffer.length ? v.treffer.length + ' getroffen' : 'Niemand getroffen', '#ff8a70', 1.5);
+        for (const q of v.treffer) if (U.has(q.id)) lpNeu(q.id, q.lp); await text(v.x, v.y, v.treffer.length ? tx`${v.treffer.length} getroffen` : tx('Niemand getroffen'), '#ff8a70', 1.5);
       }
       else if (['aufgenommen', 'abgesetzt', 'geschaerft', 'entschaerft', 'zuender'].includes(v.art)) {
         melde?.(v); blicke(v.x, v.y); ton(v.art === 'zuender' ? 'tipp' : 'bauen');
         const hier = { x: v.x, y: v.y, verborgen: false, weg: false };
         if (v.art === 'aufgenommen') kopfNeu({ ...hier, traeger: v.id ?? null, stand: 0, seite: null }); else if (v.art === 'abgesetzt') kopfNeu({ ...hier, traeger: null }); else if (v.art === 'entschaerft') kopfNeu({ ...hier, stand: 0, seite: null, rest: null }); else kopfNeu({ ...hier, traeger: null, seite: v.seite, rest: v.rest, ...(v.art === 'geschaerft' ? { stand: v.stand } : {}) });
-        const satz = v.art === 'geschaerft' ? (v.rest ? 'Scharf!' : `${v.stand}/2 scharf`) : v.art === 'zuender' ? `Noch ${v.rest}` : v.art === 'abgesetzt' && v.liegt ? 'Liegen geblieben' : { aufgenommen: 'Aufgenommen', abgesetzt: 'Abgesetzt', entschaerft: 'Entschärft' }[v.art];
+        const satz = v.art === 'geschaerft' ? (v.rest ? tx('Scharf!') : tx`${v.stand}/2 scharf`) : v.art === 'zuender' ? tx`Noch ${v.rest}` : v.art === 'abgesetzt' && v.liegt ? tx('Liegen geblieben') : { aufgenommen: tx('Aufgenommen'), abgesetzt: tx('Abgesetzt'), entschaerft: tx('Entschärft') }[v.art];
         await text(v.x, v.y, satz, v.rest ? '#ff8a70' : '#ffe08a', 1.4);
       }
       else if (v.art === 'zuendung') {

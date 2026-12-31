@@ -1,4 +1,5 @@
 // Speicherplätze sowie Export und Import. Ohne Browseroberfläche, damit es sich prüfen lässt.
+import { tx } from './sprache.js';
 import { FORMAT, SONDERBAU, WELTRAUMWAFFE } from '../regeln/regeln.js';
 export const PLAETZE = 3;
 const STUFEN = ['leicht', 'mittel', 'schwer'];
@@ -28,8 +29,8 @@ const kopfGut = (k, z) => im(z)(k) && ganz(k.stand) && k.stand >= 0 && (k.traege
 /** Prüft eine Partie. Ergebnis: null oder ein verständlicher Grund, warum sie nicht geht. */
 export function mangel(p, D, karten) {
   const z = p?.zustand;
-  if (!z || typeof z !== 'object') return 'Das ist kein Spielstand von Battle.';
-  if (z.format !== FORMAT) return 'Der Spielstand stammt aus einer anderen Fassung von Battle und lässt sich hier nicht öffnen.';
+  if (!z || typeof z !== 'object') return tx('Das ist kein Spielstand von Battle.');
+  if (z.format !== FORMAT) return tx('Der Spielstand stammt aus einer anderen Fassung von Battle und lässt sich hier nicht öffnen.');
   const gut = karten.includes(z.karte) && SCHRITTE.includes(p.schritt) && [p.zuege, p.angriffe].every(L => liste(L) && L.every(b => b && typeof b === 'object')) && (p.schritt !== 'ende' || z.sieger != null)
     && [undefined, 'B', 'wechsel'].includes(z.beginn) && (p.schritt !== 'weitergabe' || (p.bot == null && p.fern == null && z.beginn === 'wechsel' && z.phase === 1 && z.runde > 1))
     && [z.runde, z.phase, z.breite, z.hoehe, z.material?.A, z.material?.B].every(ganz) && [1, 2].includes(z.phase)
@@ -60,14 +61,14 @@ export function mangel(p, D, karten) {
     && (z.fund == null || (ganz(z.fund.x) && ganz(z.fund.y) && typeof z.fund.gesichert === 'boolean')) && (z.misstrauen == null || ganz(z.misstrauen))
     && liste(z.wracks) && z.wracks.every(w => im(z)(w) && Object.hasOwn(D.einheiten, w.typ)) && (z.sieger == null || seite(z.sieger))
     && (p.bot == null || (seite(p.bot.seite) && STUFEN.includes(p.bot.stufe) && ganz(p.bot.saat)));
-  return gut ? null : 'Der Spielstand ist beschädigt.';
+  return gut ? null : tx('Der Spielstand ist beschädigt.');
 }
 // Der letzte Kampf ist nur zum Ansehen da und würde ungeprüft übernommen, deshalb bleibt er draußen.
 export const packe = (p, name) => JSON.stringify({ art: ART, format: p.zustand.format, name, partie: { ...p, letzte: null } });
 /** Liest eine Datei. Wirft bei allem, was nicht geht, einen Fehler mit verständlichem Text. */
 export function entpacke(text, D, karten) {
-  let d; try { d = JSON.parse(text); } catch { throw new Error('Das ist kein Spielstand von Battle.'); }
-  if (d?.art !== ART) throw new Error('Das ist kein Spielstand von Battle.');
+  let d; try { d = JSON.parse(text); } catch { throw new Error(tx('Das ist kein Spielstand von Battle.')); }
+  if (d?.art !== ART) throw new Error(tx('Das ist kein Spielstand von Battle.'));
   const { kampagne, fern, ...rest } = d.partie ?? {}, partie = { ...rest, letzte: null }, m = mangel(partie, D, karten);
   if (m) throw new Error(m);
   return { name: String(d.name ?? 'Import').slice(0, 30), partie };

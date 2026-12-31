@@ -1,6 +1,7 @@
 // Gegenüberstellung im Stil „Retro 2D“: zwei Schirme im Blech, darin Schütze und Ziel von der Seite in ihrem Gelände, als Trupp
 // aus bis zu fünf Figuren. Gleiche Schnittstelle und gleicher Ablauf wie ansicht/gegenueber.js, aber ohne 3D.
 // Die Bilder (duell.png) blicken nach rechts, für die rechte Seite werden sie gespiegelt.
+import { tx } from '../../../app/sprache.js';
 import { schussKlang, trefferKlang, endeKlang } from '../../klang.js';
 import { Flaeche, ladeTafel, LUT, NR, SCHWARZ, HELL, GLANZ, LEER } from './bild.js';
 import { feuer, rauch, truemmer, blitz, GESCHOSS, WEISS, STAUB, GIFT, HELLRAUCH } from './wirkung.js';
@@ -77,7 +78,7 @@ export function macheDuell({ eltern, pal, dauer, ton, lack, flug, gruen, raender
       const B = blechbild, { px, py, pw, ph, u } = q, R = LAGERFARBE[u.lager] ?? N, y = py + ph - 40, x = px + 10, w = pw - 20; platte(B, px, py, pw, ph, 5 + i); schirm(B, x, py + 10, q.F.w, q.F.h);
       rahmen(B, x - 1, y - 1, w + 2, 32, N[0], N[4]); B.kasten(x, y, w, 30, S[0]); for (let k = 0; k < 30; k += 2) B.kasten(x, y + k, w, 1, S[1]); B.kasten(x, y, 3, 30, hell(R[2])); B.kasten(x, y, 1, 30, hell(R[3]));
       const passt = (t, platz) => { while (t.length > 2 && new Flaeche(1, 1).text(-99, -99, t, 0, { umriss: null }) > platz) t = t.slice(0, -1); return t; };
-      B.text(x + 8, y + 3, passt(u.name.toUpperCase(), w - 52), hell(HELL), { links: true, umriss: null }); const t = `${Math.max(0, u.lp)} LP`; B.text(x + w - 4 - t.length * 6, y + 3, t, u.lp < 35 ? hell(NR.rot[4]) : hell(NR.gelb[1]), { links: true, umriss: null });
+      B.text(x + 8, y + 3, passt(u.name.toUpperCase(), w - 52), hell(HELL), { links: true, umriss: null }); const t = tx`${Math.max(0, u.lp)} LP`; B.text(x + w - 4 - t.length * 6, y + 3, t, u.lp < 35 ? hell(NR.rot[4]) : hell(NR.gelb[1]), { links: true, umriss: null });
       const n = Math.floor((w - 12) / 5), v = Math.max(u.lp > 0 ? 1 : 0, Math.round(n * u.lp / 100)); for (let k = 0; k < n; k++) { B.kasten(x + 8 + k * 5, y + 13, 4, 5, k < v ? hell(R[2]) : S[2]); if (k < v) B.kasten(x + 8 + k * 5, y + 13, 4, 1, hell(R[3])); }
       B.text(x + 8, y + 21, passt(u.zusatz ?? '', w - 14), hell(G[6]), { links: true, umriss: null });
       if (q.schuetze) { B.kasten(px + pw - 9, py + ph - 26, 5, 5, SCHWARZ); B.kasten(px + pw - 8, py + ph - 25, 3, 3, hell(NR.rot[3])); }

@@ -1,4 +1,5 @@
 // Heimcomputer: 32 Farben mit geordnetem Raster, Metallrahmen und Bildzeilen. Aufbau siehe doku/grafikstile.md.
+import { tx } from '../../app/sprache.js';
 import * as T from 'three';
 import { lin, RAUSCH, zufall, tauscheShader, stoffBild } from './gemeinsam/grund.js';
 import { breite, pixelText, raster, kasten, wappen, winkelPx, platte } from './gemeinsam/schrift.js';
@@ -58,7 +59,7 @@ function tafel(el, u, punkt) {
   let c = el.querySelector('canvas'); if (!c) { c = document.createElement('canvas'); el.append(c); } const F = SEITE[u.farbe] ?? u.farbe, zusatz = u.zusatz ?? '';
   const k = .5, B = 330, H = 40; c.width = B; c.height = H; c.style.cssText = `width:${B * k * punkt}px;height:${H * k * punkt}px;image-rendering:pixelated`; const g = c.getContext('2d');
   platte(g, 0, 0, B, H); platte(g, 1, 1, B - 2, H - 2, false, ['#bbbbbb', '#999999', '#555555']); for (const [x, y] of [[4, 4], [B - 6, 4], [4, H - 6], [B - 6, H - 6]]) { kasten(g, x, y, 2, 2, '#333344'); kasten(g, x, y, 1, 1, '#eeeedd'); }
-  platte(g, 10, 5, 178, 13, true, ['#eeeedd', '#111122', '#333344']); pixelText(g, u.name, 14, 9, '#ffbb33'); platte(g, 192, 5, 60, 13, true, ['#eeeedd', '#111122', '#333344']); pixelText(g, u.lp + ' LP', 198, 9, u.lp < 35 ? '#ee7755' : '#66ddaa'); platte(g, 256, 5, 64, 13, true, ['#eeeedd', F, '#111122']); wappen(g, 285, 8, u.seite, '#eeeedd');
+  platte(g, 10, 5, 178, 13, true, ['#eeeedd', '#111122', '#333344']); pixelText(g, u.name, 14, 9, '#ffbb33'); platte(g, 192, 5, 60, 13, true, ['#eeeedd', '#111122', '#333344']); pixelText(g, tx`${u.lp} LP`, 198, 9, u.lp < 35 ? '#ee7755' : '#66ddaa'); platte(g, 256, 5, 64, 13, true, ['#eeeedd', F, '#111122']); wappen(g, 285, 8, u.seite, '#eeeedd');
   platte(g, 10, 21, B - 20, 7, true, ['#eeeedd', '#111122', '#333344']); const w = Math.round((B - 24) * u.lp / 100); for (const [i, q] of [[0, '#ffffff66'], [1, '#ffffff33'], [2, '#0000'], [3, '#0006']]) { kasten(g, 12, 22 + i, w, 1, F); kasten(g, 12, 22 + i, w, 1, q); } pixelText(g, zusatz.slice(0, 50), 12, 30, '#222233');
 }
 
