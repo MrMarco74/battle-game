@@ -46,12 +46,15 @@ export async function oeffne(code, wofuer, umschlag) {
 }
 
 const FELDER = { zug: ['art', 'id', 'x', 'y'], aussteigen: ['art', 'id', 'x', 'y'], zuenden: ['art', 'id'], einwurzeln: ['art', 'id'], bauen: ['art', 'typ', 'x', 'y'], legen: ['art', 'id', 'x', 'y'], sperren: ['art', 'id', 'x', 'y'], raeumen: ['art', 'id', 'x', 'y'] };
+const EINSATZ = { material: [], kapsel: ['id'], aufklaerung: ['x', 'y'], stoerung: ['x', 'y'], orbital: ['x', 'y'] };
+const felderVon = b => (b.art !== 'satellit' ? (Object.hasOwn(FELDER, b.art) ? FELDER[b.art] : null) : Object.hasOwn(EINSATZ, b.einsatz) ? ['art', 'einsatz', ...EINSATZ[b.einsatz], ...(b.einsatz === 'orbital' && Object.hasOwn(b, 'richtung') ? ['richtung'] : [])] : null);
 /** Fremde Befehle sind nur Daten: Form und Grenzen hier, Erlaubtes prüfen danach die Regeln. */
 export const befehleOk = (L, zug, z, einheiten) => Array.isArray(L) && L.length <= 300 && L.every(b => {
   if (!b || typeof b !== 'object' || Array.isArray(b)) return false;
-  const felder = !zug ? ['id', 'ziel'] : Object.hasOwn(FELDER, b.art) ? FELDER[b.art] : null, hat = k => Object.hasOwn(b, k);
+  const felder = !zug ? ['id', 'ziel'] : felderVon(b), hat = k => Object.hasOwn(b, k);
   return felder && Object.keys(b).length === felder.length && felder.every(hat)
     && ['id', 'x', 'y'].every(k => !hat(k) || (Number.isInteger(b[k]) && b[k] >= 0 && b[k] < 100000))
+    && (!hat('richtung') || (Number.isInteger(b.richtung) && b.richtung >= 0 && b.richtung < 6))
     && (!hat('x') || (b.x < z.breite && b.y < z.hoehe)) && (!hat('typ') || (typeof b.typ === 'string' && Object.hasOwn(einheiten, b.typ)))
     && (!hat('ziel') || b.ziel === null || Number.isInteger(b.ziel));
 });

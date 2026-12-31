@@ -340,3 +340,15 @@ test('Computer: bekämpft fremde Sondereinheiten mit dem, was sie nicht treffen 
     assert.ok(B.planeZug(q, 'mittel', 7).some(b => b.id === 99 && b.x === wo && b.y === 4), 'Baustelle bei ' + wo);
   }
 });
+
+test('Fernpartie: Satellitenbefehle kommen durch die Formprüfung, kaputte nicht', () => {
+  const z = bereit(), sat = b => befehleOk([{ art: 'satellit', ...b }], true, z, D.einheiten);
+  for (const b of [{ einsatz: 'material' }, { einsatz: 'kapsel', id: 1 }, { einsatz: 'aufklaerung', x: 1, y: 1 }, { einsatz: 'stoerung', x: 1, y: 1 }, { einsatz: 'orbital', x: 1, y: 1 }, { einsatz: 'orbital', x: 1, y: 1, richtung: 5 }]) assert.ok(sat(b), JSON.stringify(b));
+  for (const b of [{}, { einsatz: 'toString' }, { einsatz: ['material'], x: 1 }, { einsatz: 'material', x: 1, y: 1 }, { einsatz: 'kapsel' }, { einsatz: 'stoerung', x: 1, y: 1, richtung: 1 }, { einsatz: 'orbital', x: z.breite, y: 1 }, { einsatz: 'orbital', x: 1 }, { einsatz: 'orbital', x: 1, y: 1, richtung: 6 }, { einsatz: 'orbital', x: 1, y: 1, richtung: '1' }]) assert.ok(!sat(b), JSON.stringify(b));
+});
+
+test('Fernpartie auf Kronwerk: Was der Computergegner plant, kommt durch die Formprüfung', () => {
+  let z = R.neuePartie(lies('karten/kronwerk.json'), 'kronwerk'), satelliten = 0;
+  for (let i = 0; i < 48 && !z.sieger; i++) { const zug = B.planeZug(z, 'mittel', i), an = B.planeAngriff(z, 'mittel', i); assert.ok(befehleOk(zug, true, z, D.einheiten), JSON.stringify(zug)); satelliten += zug.filter(b => b.art === 'satellit').length; assert.ok(befehleOk(an, false, z, D.einheiten)); z = R.loeseAuf(z, zug, an).zustand; }
+  assert.ok(satelliten > 0, 'die Probe braucht Satellitenbefehle');
+});
