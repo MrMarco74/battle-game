@@ -37,23 +37,23 @@ test('Schalter und Gedächtnis', () => {
 test('Zu jedem Film gibt es beide Fassungen, Clips bleiben klein (die Weltraumwaffen sind Filmsequenzen von rund 25 s)', () => {
   for (const [n, f] of Object.entries(FILME)) for (const e of ['', '_hoch']) {
     const u = new URL(`../intro/${n}${e}.mp4`, import.meta.url); assert.ok(existsSync(u), `${n}${e}.mp4 fehlt`);
-    if (f.kurz) assert.ok(statSync(u).size < (n.startsWith('orbital') ? 4e6 : n.endsWith('_lang') ? 3.5e6 : 1.6e6), `${n}${e}.mp4 ist zu groß`);
+    if (f.kurz) assert.ok(statSync(u).size < (n.startsWith('orbital') ? (n.endsWith('_lang') ? 11e6 : 4e6) : n.endsWith('_lang') ? 3.5e6 : 1.6e6), `${n}${e}.mp4 ist zu groß`);
   }
 });
 test('Lange Fassung nur beim allerersten Mal, danach der kurze Clip', () => {
-  const lang = Object.keys(FILME).filter(n => n.endsWith('_lang') && FILME[n].kurz); assert.equal(lang.length, 7);
+  const lang = Object.keys(FILME).filter(n => n.endsWith('_lang') && FILME[n].kurz); assert.equal(lang.length, 11);
   for (const l of lang) {
-    const n = l.slice(0, -5), je = []; assert.ok(FILME[n]?.kurz && FILME[l].kurz, n); assert.equal(FILME[l].name, FILME[n].name); assert.equal(FILME[l].text[0][1], FILME[n].text[0][1]);
+    const n = l.slice(0, -5), je = []; assert.ok(FILME[n]?.kurz && FILME[l].kurz, n); assert.equal(FILME[l].name, FILME[n].name); assert.equal(FILME[l].text[0]?.[1], FILME[n].text[0]?.[1]);
     je.push(fassung(n, { filme: FILME, je })); assert.deepEqual(je, [l]);
     je.push(fassung(n, { filme: FILME, je })); assert.deepEqual(je, [l, n]);
     assert.equal(fassung(n, { filme: FILME, je }), n);
     assert.equal(fassung(n, { filme: FILME, je: [n] }), l, 'alte Spielstände kennen nur den kurzen Clip und sehen den langen noch einmal');
     assert.equal(fassung(n, { filme: FILME, je: lang.filter(x => x !== l) }), l, 'andere Filme zählen nicht');
   }
-  assert.equal(fassung('orbitalschlag', { filme: FILME, je: [] }), 'orbitalschlag');
+  assert.equal(fassung('archiv', { filme: FILME, je: [] }), 'archiv', 'ohne lange Fassung bleibt es beim Film');
 });
 test('Kinofassungen der Geschichte: einmal lang, danach der kürzere Film, gleicher Schlusssatz', () => {
-  const kino = Object.keys(FILME).filter(n => n.endsWith('_lang') && !FILME[n].kurz).map(n => n.slice(0, -5)); assert.deepEqual(kino.sort(), ['flut', 'mond', 'sieg', 'tal', 'wurzel', 'wurzel_wartet']);
+  const kino = Object.keys(FILME).filter(n => n.endsWith('_lang') && !FILME[n].kurz).map(n => n.slice(0, -5)); assert.deepEqual(kino.sort(), ['bombe_festung', 'bombe_lager', 'flut', 'mond', 'sieg', 'tal', 'wurzel', 'wurzel_wartet']);
   for (const n of kino) {
     const l = `${n}_lang`, T = FILME[l].text, schluss = L => L.map(([, z]) => z).filter(Boolean).at(-1);
     assert.equal(fassung(n, { filme: FILME, je: [] }), l); assert.equal(fassung(n, { filme: FILME, je: [l] }), n); assert.equal(FILME[l].name, FILME[n].name); assert.equal(schluss(T), schluss(FILME[n].text));

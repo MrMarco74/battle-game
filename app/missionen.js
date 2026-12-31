@@ -495,7 +495,17 @@ export const FILME = {
   forschung_buendnis_lang: { kurz: true, ohneCursor: true, name: 'Forschung: Bündnis', text: [[4.8, 'Neues aus den Laboren: Bündnis'], [8.6, '']] },
   legende_lang: { kurz: true, ohneCursor: true, name: 'Legende', text: [[9.2, 'Aus einem Rekruten ist eine Legende geworden.'], [13, '']] },
   gebiet_erobert_lang: { kurz: true, ohneCursor: true, name: 'Erobertes Land', text: [[9.2, 'Dieses Land gehört wieder uns.'], [13, '']] },
+  orbitalschlag_lang: { kurz: true, ohneCursor: true, name: 'Orbitalschlag', text: [] },
+  orbital_staebe_lang: { kurz: true, ohneCursor: true, name: 'Wolframstäbe', text: [[0.4, 'Ziel bestätigt.'], [3.2, ''], [8.6, 'Kein Sprengstoff. Nur Gewicht.'], [13, ''], [36.6, 'Danach war es still.'], [40.2, '']] },
+  orbital_laser_lang: { kurz: true, ohneCursor: true, name: 'Orbitallaser', text: [[0.4, 'ZIEL ERFASST'], [4, ''], [8.9, 'LADUNG: 100 %'], [12.7, ''], [37.1, 'ZIEL ENTFERNT'], [40.7, '']] },
+  orbital_saat_lang: { kurz: true, ohneCursor: true, name: 'Saatkomet', text: [[0.6, 'Etwas hat gerufen.'], [3.6, ''], [8.4, 'Es hat lange gewartet.'], [12, ''], [27.7, 'Jetzt wächst es hier.'], [31.5, '']] },
   // Kinofassungen der Geschichte: beim allerersten Mal statt des kürzeren Films, siehe einmal() in app.js.
+  bombe_festung_lang: { ohneCursor: true, name: 'Der letzte Sprengkopf', text: [
+    [0.4, 'Es war unserer. Der letzte.'], [4, ''], [4.7, 'Drei Runden, sagte der Ingenieur.'], [7.3, ''], [8, 'Wer konnte, lief.'], [10.9, ''], [11.4, 'Sie liefen auch. In die andere Richtung.'], [14.3, ''], [27.5, 'Wir haben nicht gejubelt.'], [31.3, ''], [36.6, 'Hier wächst lange nichts mehr.'], [40.2, ''],
+  ] },
+  bombe_lager_lang: { ohneCursor: true, name: 'Der letzte Sprengkopf', text: [
+    [0.4, 'Wir dachten, er liegt noch dort draußen.'], [4.2, ''], [8.4, 'Sie hatten ihn aufgehoben.'], [11.3, ''], [11.8, 'Jemand rief. Dann riefen alle.'], [14.3, ''], [14.7, 'Es war unserer. Sie haben ihn nur gebracht.'], [18.1, ''], [27.1, 'Wir sahen es vom Pass aus.'], [30.5, ''], [36.6, 'Niemand hat sich gemeldet.'], [40.2, ''],
+  ] },
   tal_lang: { ohneCursor: true, name: 'Das grüne Tal', text: [
     [0.8, 'Davon hatten wir im Bunker geträumt.'], [4.3, ''], [10.4, '„Dort gehen wir nicht hinein“, sagte der Wecker.'], [14.4, ''], [25.1, 'Dann drehte sich eine Blüte nach uns um.'], [28.9, ''], [35.1, 'Wir waren nicht die Ersten.'], [38.8, ''],
   ] },
