@@ -105,7 +105,7 @@ Die Geräusche liegen als eine Datei in `toene/toene.bin`, weil ElevenLabs die W
 
 three.js steht unter der MIT-Lizenz, die Schrift VT323 unter der SIL Open Font License, siehe `windows/LIZENZEN.txt`.
 
-**Copyright (c) 2026 MrMarco74, [alle Rechte vorbehalten](LICENSE).** Das gilt für Code, Spieldaten, Bilder, Filme,
-Musik, Geräusche und 3D-Modelle. Mitspielen ist gern gesehen, für alles Weitere bitte vorher fragen.
+**Der Code steht unter der [MIT-Lizenz](LICENSE).** Dazu zählen auch die Spieldaten in `daten/`.
 
-Die Fassungen bis `2026-12-29d` sind mit Code und Spieldaten unter der MIT-Lizenz erschienen. Für diese Fassungen gilt sie weiter.
+Nicht darunter fallen Bilder, Filme, Musik, Geräusche und 3D-Modelle, also `bilder/`, `doku/`, `intro/`,
+`modelle/`, `musik/`, `symbole/` und `toene/`. Ansehen und mitspielen ist gern gesehen, für alles Weitere bitte vorher fragen.

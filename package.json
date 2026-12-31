@@ -5,5 +5,5 @@
   "scripts": {
     "test": "node --test tests/"
   },
-  "license": "UNLICENSED"
+  "license": "MIT"
 }
