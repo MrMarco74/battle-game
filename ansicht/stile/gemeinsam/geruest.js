@@ -120,7 +120,10 @@ export function macheGeruest(kennung, { seite: SEITE, filter: bildfilter, tafeln
   /** Boden der Karte: code beginnt mit HEX(wackel) und setzt am Ende diffuseColor.rgb */
   const weg = strasse && wegStoff(strasse);
   /** Gibt einem Stoff aus eigen() die Funktion weg(p), auf Karten ohne Straßen unverändert. In bodenStoff steckt sie schon */
-  const mitWeg = m => { if (weg) { const vor = m.onBeforeCompile, key = m.customProgramCacheKey(); m.customProgramCacheKey = () => key + 'weg'; m.onBeforeCompile = s => { vor(s); Object.assign(s.uniforms, weg.uniforms); s.fragmentShader = weg.kopf + weg.code + s.fragmentShader; }; } return m; };
+  // Der Adreno 330 liest die Schattenkarte von three.js (eine Liste mit einem Eintrag) vom Platz der Straßentextur: Das Straßennetz lag
+  // gedreht als Schatten auf dem Feld. Der Boden mit Straßen bekommt sie deshalb noch einmal als einfache Textur.
+  const KARTE = '#define SCHATTENKARTE schattenkarte\nuniform sampler2D schattenkarte;\n', karte = u => ({ get value() { return u.directionalShadowMap.value?.[0] ?? null; } });
+  const mitWeg = m => { if (weg) { const vor = m.onBeforeCompile, key = m.customProgramCacheKey(); m.customProgramCacheKey = () => key + 'weg'; m.onBeforeCompile = s => { vor(s); Object.assign(s.uniforms, weg.uniforms, { schattenkarte: karte(s.uniforms) }); s.fragmentShader = KARTE + weg.kopf + weg.code + s.fragmentShader; }; } return m; };
   // Rückfall: Lehnt der Treiber den Bodenshader als zu gross ab (gemessen: Adreno 330, ohne Meldung), bliebe der Boden weg und man sähe
   // das Wasser darunter. Dann bekommt er die schlichte Fassung: eine Farbe je Geländeart (schlicht, sonst SCHLICHT), Ufer und Feldlinien.
   const schlichte = new Set(); let nurSchlicht = /[?&]schlicht\b/.test(globalThis.location?.search ?? '');

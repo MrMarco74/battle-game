@@ -66,7 +66,10 @@ void RE_Direct_Stufen( const in vec3 p, const in vec3 n, const in vec3 v, const 
   const EINER = 'defined( STANDARD ) && defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS == 1';
   K.clipping_planes_fragment = `
 #if ${EINER}
-  float schatten0 = receiveShadow ? ${SCHATTEN.replaceAll('[ i ]', '[ 0 ]').replaceAll('directionalLightShadow.', 'directionalLightShadows[ 0 ].')} : 1.;
+  #ifndef SCHATTENKARTE
+    #define SCHATTENKARTE directionalShadowMap[ 0 ]
+  #endif
+  float schatten0 = receiveShadow ? ${SCHATTEN.replace('directionalShadowMap[ i ]', 'SCHATTENKARTE').replaceAll('[ i ]', '[ 0 ]').replaceAll('directionalLightShadow.', 'directionalLightShadows[ 0 ].')} : 1.;
 #endif
 ` + K.clipping_planes_fragment;
   K.lights_fragment_begin = K.lights_fragment_begin.replace(/^.*getShadow\( directionalShadowMap\[ i \].*$/m, z => `#if ${EINER}\n directLight.color *= directLight.visible ? schatten0 : 1.0;\n#else\n${z}\n#endif`);
