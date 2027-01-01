@@ -7,7 +7,7 @@ import { waehle, ohneSprache, tx, txIn, txTief, txMeldung, SPRACHE } from '../ap
 const K = schluessel(), ALLE = await Promise.all(sprachen().map(async s => [s, await woerter(s)]));
 const jeder = tu => { for (const [s, W] of ALLE) for (const [teil, w] of Object.entries(W)) for (const [de, t] of Object.entries(w)) tu(de, t, `${s}/${teil}: ${de}`); };
 /** Führt Code mit englischer Anzeige aus, wie im Browser */
-const englisch = code => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', `globalThis.document = { documentElement: {}, querySelectorAll: () => [] }; globalThis.location = { search: '?sprache=en' }; const S = await import(${JSON.stringify(new URL('../app/sprache.js', import.meta.url).href)}); ${code}`], { encoding: 'utf8' }));
+const englisch = code => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', `globalThis.crypto ??= (await import('node:crypto')).webcrypto; globalThis.navigator ??= { language: 'de' }; globalThis.document = { documentElement: {}, querySelectorAll: () => [] }; globalThis.location = { search: '?sprache=en' }; const S = await import(${JSON.stringify(new URL('../app/sprache.js', import.meta.url).href)}); ${code}`], { encoding: 'utf8' }));
 
 test('Jeder deutsche Text hat eine Übersetzung und keine Übersetzung ist verwaist', () => {
   assert.ok(K.oberflaeche.length > 900 && K.daten.length > 150 && K.missionen.length > 550, 'Schlüssel werden nicht mehr gefunden');

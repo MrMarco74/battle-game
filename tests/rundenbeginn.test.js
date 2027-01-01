@@ -2,9 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { webcrypto } from 'node:crypto';
 import { macheRegeln } from '../regeln/regeln.js';
 import { mangel, packe, entpacke } from '../app/staende.js';
 import { regelstand } from '../app/fern.js';
+globalThis.crypto ??= webcrypto; // Node 18 kennt crypto nicht als Globale, Browser schon
 const ort = p => new URL('../daten/' + p, import.meta.url), lies = p => JSON.parse(readFileSync(ort(p)));
 const D = { einheiten: lies('einheiten.json'), gelaende: lies('gelaende.json'), technik: lies('technik.json') }, R = macheRegeln(D);
 const FREI = ['taeler', 'senke', 'inselmeer'], KARTEN = [...FREI, 'abhang', 'kronwerk'];
