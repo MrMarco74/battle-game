@@ -14,9 +14,40 @@ import { F, farbtabelle } from './feinpixel/farben.js';
 import { NR, bild } from './feinpixel/muster.js';
 
 const feld = (n, L) => `vec3 ${n}[${L.length}]=vec3[${L.length}](${L.map(lin).join()});`;
-// Farbreihen gehören zu den Konstanten. Ohne const stürzt der Shaderübersetzer des Adreno 330 beim Linken (Wasser) ab.
-// Nur der grosse Bodenshader nimmt feld: mit const stürzt derselbe Treiber dort ab, statt ihn abzulehnen (dann greift der schlichte Boden)
-const reihe = (n, L) => 'const ' + feld(n, L);
+const reihe = (n, L) => feld(n, L) + '/*fp*/';
+
+// ---- Adreno 3xx (Galaxy S5) ----
+// Der Treiber stürzt beim Linken des Wassers an den Farbreihen ab, und mit const davor liest er sie falsch. Dort wird deshalb
+// jede Reihe mit der Marke /*fp*/ zur Funktion. Andere Geräte bekommen den Shader unverändert. Zum Prüfen am PC: ?ohnefelder
+// Der grosse Bodenshader nimmt feld: Ihn lehnt der Treiber ab, dann greift der schlichte Boden (geruest.js)
+function reihenAlsFunktionen(q) {
+  const auf = /vec3 (\w+)\[\d+\]=vec3\[\d+\]\(((?:vec3\([^()]*\),?)+)\);\/\*fp\*\//;
+  let m, nr = 0, neu = '';
+  while ((m = auf.exec(q))) {
+    const [ganz, n, liste] = m, name = `${n}_fp${nr++}`, farben = liste.match(/vec3\([^()]*\)/g);
+    neu += `vec3 ${name}(int i){${farben.slice(0, -1).map((c, i) => `if(i<=${i})return ${c};`).join('')}return ${farben.at(-1)};}\n`;
+    // Zugriffe n[…] bis zur nächsten Reihe gleichen Namens
+    let rest = q.slice(m.index + ganz.length);
+    const weiter = rest.indexOf(`vec3 ${n}[`), dahinter = weiter < 0 ? '' : rest.slice(weiter), zugriff = new RegExp(`\\b${n}\\[`);
+    rest = weiter < 0 ? rest : rest.slice(0, weiter);
+    for (let z; (z = zugriff.exec(rest));) {
+      let i = z.index + z[0].length;
+      for (let tiefe = 1; i < rest.length; i++) { if (rest[i] === '[') tiefe++; else if (rest[i] === ']' && !--tiefe) break; }
+      rest = `${rest.slice(0, z.index)}${name}(${rest.slice(z.index + z[0].length, i)})${rest.slice(i + 1)}`;
+    }
+    q = q.slice(0, m.index) + rest + dahinter;
+  }
+  return neu ? q.replace('void main', () => neu + 'void main') : q;
+}
+function fuerAltesAdreno(R) {
+  const gl = R?.getContext?.();
+  if (!gl || gl.reihenAlsFunktionen) return;
+  const info = gl.getExtension('WEBGL_debug_renderer_info'), karte = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  if (!/Adreno \(TM\) 3\d\d/.test(karte) && !/[?&]ohnefelder\b/.test(globalThis.location?.search ?? '')) return;
+  const quelle = gl.shaderSource.bind(gl);
+  gl.shaderSource = (s, q) => quelle(s, reihenAlsFunktionen(q));
+  gl.reihenAlsFunktionen = true;
+}
 
 // ---- Lichtrechnung in Stufen ----
 tauscheShader({ bias: '.4', stoff: stoffBild(`vec3 wo=transpose(mat3(viewMatrix))*(-vViewPosition)+cameraPosition;float za=exp2(floor(log2(vViewPosition.z*.0030)+.5)),korn=fpKorn(floor(wo/za)),sonne=step(.3,gLicht);
@@ -102,6 +133,7 @@ button:focus-visible{outline:0;box-shadow:inset 0 0 0 4px #f7f5ea}
 };
 
 export function macheStil(werte) {
+  fuerAltesAdreno(werte.R);
   const { W, H, S3, gruen, leicht, spar } = werte, einzeln = W * H === 1, zf = v => v.toFixed(4), setze = (m, s) => { if (m) m.material = s; };
   const eigene = [], merkeDir = o => { eigene.push(o); return o; }, tafel = merkeDir(farbtabelle()), muster = { value: merkeDir(bild()) };
   const WIESE = gruen ? F.gras : F.steppe, KRAUT = gruen ? F.laub : ['#33402a', '#4f5a30', '#76783a', '#9c9444', '#c3b056', '#dfcb74'];
