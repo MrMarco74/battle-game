@@ -38,7 +38,7 @@ export function macheStil(werte) {
 
   // ---- Boden und Wasser ----
   const { merke, UFER, weg: uferWeg } = macheUfer();
-  const boden = () => bodenStoff(HEX('.35') + STRICHE + BODEN({ aufWeg, mittelstrich, wahl, gruen }), UFER);
+  const boden = () => bodenStoff(HEX('.35') + STRICHE + BODEN({ aufWeg, mittelstrich, wahl, gruen }), { ...UFER, schlicht: ['#fbfbfb', '#eeeeee', '#e6e6e6', '#ffffff', '#dadada', '#d2d2d2', '#f4f4f4', '#f0f0f0', '#fafafa', '#eaeaea'] });
   const wasser = () => eigen({ roughness: .2, flatShading: false }, 'wasser', `vec2 p=vec2(vP.x,-vP.y);${STRICHE}${wellen('texture2D(ufer,p/masse+.5).r')}diffuseColor.rgb=vec3(e);gDirekt=tu+2.;`, UFER);
 
   // ---- Skizzenbuch: ein dickes Blatt mit Bindung an der hinteren Kante, darunter der Tisch mit Stift und Radiergummi ----

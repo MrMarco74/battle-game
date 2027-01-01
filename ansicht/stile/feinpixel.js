@@ -150,7 +150,7 @@ export function macheStil(werte) {
     float gi=${PUNKTE('gitter', 'gn')};if(gi<.5)e*=vec3(.3,.34,.42);
     if(aus>0.)e*=mix(vec3(.5,.52,.6),vec3(1.),step(aus,.35*b));
     diffuseColor.rgb=e;`;
-  const boden = () => mit(bodenStoff(BODEN()));
+  const boden = () => mit(bodenStoff(BODEN(), { schlicht: [WIESE[3], KRAUT[2], F.fels[2], F.sand[2], F.seuche[2], F.sand[1], F.erde[3], F.fels[3], F.tinte[3], F.erde[2]] }));
 
   // ---- Wasser: Tiefenstufen nach dem Abstand zum Ufer, Schaumkante in zwei Takten, wenige Wellen ----
   const MX = zf((W - .5) / 2), MZ = zf((H - 1) / 2);

@@ -74,10 +74,11 @@ export function macheStil(werte) {
   }, werte), { zeit, wert, std, eigen, roh, bodenStoff, aufWeg, macheRuine, HEX, wahl, macheLaut } = g;
 
   // ---- Boden und Tisch. Reihenfolge der Arten: Ebene, Wald, Gebirge, Sand, Seuche, Wasser, Bauplatz, Ruine, Strasse, Trümmer ----
-  const BODEN = () => HEX('.5') + `vec3 e=${wahl(gruen ? ['#5a8040', '#3a5a34', '#8a8680', '#b09868', '#6a4478', '#a09070', '#8c6c48', '#86827c', '#5c5c60', '#7c6650'] : ['#a08452', '#66703c', '#8a8680', '#c0a878', '#6a4478', '#a09070', '#8c6c48', '#86827c', '#5c5c60', '#7c6650'])};
+  const ARTEN = gruen ? ['#5a8040', '#3a5a34', '#8a8680', '#b09868', '#6a4478', '#a09070', '#8c6c48', '#86827c', '#5c5c60', '#7c6650'] : ['#a08452', '#66703c', '#8a8680', '#c0a878', '#6a4478', '#a09070', '#8c6c48', '#86827c', '#5c5c60', '#7c6650'];
+  const BODEN = () => HEX('.5') + `vec3 e=${wahl(ARTEN)};
   float k=ns(p*7.)*.5+ns(p*19.)*.5,g=ns(p*.7+9.);e*=(.66+.62*k)*(.78+.5*g);e*=mix(vec3(1.),vec3(1.15,.95,.75),smoothstep(.5,.8,ns(p*1.3+60.))*(t1<2?1.:0.));if(t1==2)e*=.75+.6*ns(vec2(p.x*3.,vP.y*8.));
   if(vP.y<.3&&(t1==5||t2==5))e=mix(${lin('#4a4436')},e,smoothstep(.15,.3,vP.y));if(t1!=t2&&t1!=5&&t2!=5)e*=mix(.6,1.,smoothstep(0.,.12,grenze));${aufWeg(`if(g.x<.0){e=${lin('#5c5c60')}*(.6+.7*k);if(${imStrich('g', 'max(.03,pkt*.8)')})e=${lin('#c8b468')};}else if(g.x<.08)e*=.62;`)}if(gitter<pkt*.6)e*=.5;if(aus>0.)e*=.5;diffuseColor.rgb=e;`;
-  const boden = () => bodenStoff(BODEN());
+  const boden = () => bodenStoff(BODEN(), { schlicht: ARTEN });
   const wasser = () => eigen({ roughness: .2, flatShading: false }, 'wasser', `vec2 p=vec2(vP.x,-vP.y);vec3 e;` + `float a=ns(p*vec2(1.2,3.4)+vec2(zeit*.3,0.)),b=ns(p*vec2(2.6,7.)-vec2(zeit*.4,zeit*.1));e=mix(${lin('#122a50')},${lin('#4a80a8')},smoothstep(.25,1.3,a+b*.6));e=mix(e,${lin('#c0dcdc')},step(.86,a*.5+b*.62));` + 'diffuseColor.rgb=e;');
   /** Ersatz für die Stoffe von Schnittkante, Rahmen, Beschriftung und Tisch, in der Reihenfolge von lagetisch() */
   function tisch([schnitt, rahmen, marken, platte]) {

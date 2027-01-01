@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-31",
- "stand": "e2e21e8aa8",
+ "stand": "130e070544",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -53,11 +53,11 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/amiga.js",
-   "8559992ccd0828ffdcc087afff9726196ff21d0f9c6b34511ae290f0eb7125f7"
+   "01594f20c9549249b63126f08199725e925a812c4b4392e936c49479cc71f9d3"
   ],
   [
    "ansicht/stile/bleistift.js",
-   "5fc9b44958e62ec99a29705b049762607baeef62701d1caa92fedbfa2ffff9c8"
+   "4568e6e5869cc29b78e1bd97096c1541f32ec5d47220ecc5cf05ddee50d0b2d3"
   ],
   [
    "ansicht/stile/bleistift/bilder.js",
@@ -89,7 +89,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/feinpixel.js",
-   "e477bdf6ab912e03572e972c79a51fb41a4746e57f4dffacc9487b284a92a502"
+   "f46f458af6c4a15061099ae13ac79e8802fedddc5df851e4d932fcbeaf2abde1"
   ],
   [
    "ansicht/stile/feinpixel/farben.js",
@@ -109,7 +109,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/gemeinsam/geruest.js",
-   "9b3fb3cd068e3e46f97705b908be00c1f47504f27b60caaeca94f16669a0c46a"
+   "03dde491390f053f7252361f23e22f39aa7e006c71feb11914915d1ffa0c87a4"
   ],
   [
    "ansicht/stile/gemeinsam/grund.js",

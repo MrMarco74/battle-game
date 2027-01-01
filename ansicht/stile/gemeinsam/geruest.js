@@ -127,7 +127,7 @@ export function macheGeruest(kennung, { seite: SEITE, filter: bildfilter, tafeln
   const SCHLICHT = ['#dfcfa2', '#b6c088', '#c4beb4', '#ecdcb4', '#b9a5c4', '#cdbf9c', '#cfb594', '#cbc3b8', '#a8a49e', '#bfb0a0'];
   const schlichterBoden = farben => HEX('.3') + `vec3 e=${wahl(farben)};e*=.93+.12*smoothstep(.42,.58,ns(p*.55+20.)*.7+ns(p*1.7+7.)*.3);float sb=length(fwidth(p));
   if(vP.y<.34&&(t1==5||t2==5))e=${lin(farben[5])}*(vP.y<.2?.8:1.);else if(t1!=t2&&t2!=5)e*=1.-.3*smoothstep(.05+sb,.05,grenze);
-  ${aufWeg(`e=mix(e,${lin(farben[8])},smoothstep(sb,-sb,g.x));`)}e*=1.-.22*smoothstep(.015+sb,.015,gitter);e*=1.-.3*smoothstep(.15,.5,steil);e*=mix(1.,.7,step(0.,aus));diffuseColor.rgb=e;`;
+  ${aufWeg(`e=mix(e,${lin(farben[8])}*.75,smoothstep(sb,-sb,g.x));`)}e*=1.-.22*smoothstep(.015+sb,.015,gitter);e*=1.-.3*smoothstep(.15,.5,steil);e*=mix(1.,.7,step(0.,aus));diffuseColor.rgb=e;`;
   R.debug.onShaderError = (gl, programm, vs, fs) => {
     if (!nurSchlicht && gl.getShaderSource(fs)?.includes('sampler2D arten;')) { nurSchlicht = true; for (const m of schlichte) m.needsUpdate = true; console.warn('Bodenshader abgelehnt, schlichter Boden'); return; }
     console.error('Shader abgelehnt:', gl.getProgramInfoLog(programm), gl.getShaderInfoLog(vs), gl.getShaderInfoLog(fs));
