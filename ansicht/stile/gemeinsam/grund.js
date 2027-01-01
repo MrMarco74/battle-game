@@ -60,6 +60,17 @@ void RE_Direct_Stufen( const in vec3 p, const in vec3 n, const in vec3 v, const 
   gLicht += saturate( dot( n, directLight.direction ) ) * ( directLight.color.g / max( .001, directionalLights[ 0 ].color.g ) );
 }
 #define RE_Direct RE_Direct_Stufen`);
+  // Der Shaderübersetzer alter Handys (Adreno 330) stürzt am Bodenshader ab, wenn zu viele Zwischenwerte zugleich leben. Deshalb kommt
+  // der Schatten zuerst, und das Umgebungslicht von three.js entfällt: outgoingLight wird unten ohnehin ganz neu gesetzt.
+  const SCHATTEN = 'getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] )';
+  const EINER = 'defined( STANDARD ) && defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS == 1';
+  K.clipping_planes_fragment = `
+#if ${EINER}
+  float schatten0 = receiveShadow ? ${SCHATTEN.replaceAll('[ i ]', '[ 0 ]').replaceAll('directionalLightShadow.', 'directionalLightShadows[ 0 ].')} : 1.;
+#endif
+` + K.clipping_planes_fragment;
+  K.lights_fragment_begin = K.lights_fragment_begin.replace(/^.*getShadow\( directionalShadowMap\[ i \].*$/m, z => `#if ${EINER}\n directLight.color *= directLight.visible ? schatten0 : 1.0;\n#else\n${z}\n#endif`);
+  K.lights_physical_pars_fragment = K.lights_physical_pars_fragment.replace(/#define RE_Indirect(Diffuse|Specular)\s+RE_Indirect\1_Physical/g, '');
   K.opaque_fragment = `
 #ifdef STANDARD
 ${stoff}
