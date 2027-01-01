@@ -27,26 +27,28 @@ import { ruinenStoff, schneidbar } from './ruine.js';
  *             an den Kanten zu flimmern. Für Bäume und Ruinen dazu tauscheShader({ einrasten: true })
  *   zusatz    eigene Uniforms für den Bildfilter { name: { value } }, Beispiel bleistift.js
  *   rauschen  Shadertext mit hs() und ns(), für neue Stile RAUSCH_GLATT aus grund.js
+ *   stufen    Sparstufen für langsame Handys, umgeschaltet während des Spiels über stil.stufe(n). Je Stufe ein Teiler für die Auflösung
+ *             der Szene, die Kantenglättung entfällt ab Stufe 1. Schilder bleiben scharf. Der Bildfilter liest die Stufe aus dem Uniform stufe
  * Liefert Werkzeuge für die Stoffe des Stils und in stil die Haken, die für alle gleich sind.
  */
-export function macheGeruest(kennung, { seite: SEITE, filter: bildfilter, tafeln = null, lichter, raster = 0, flach = false, weich = 0, modelle = 'voll', formen = {}, dateien = [], einrasten = false, zusatz = {}, rauschen = RAUSCH }, { R, W, H, S3, zelle, strasse = null, spar = false, zonen = null }) {
+export function macheGeruest(kennung, { seite: SEITE, filter: bildfilter, tafeln = null, lichter, raster = 0, flach = false, weich = 0, modelle = 'voll', formen = {}, dateien = [], einrasten = false, zusatz = {}, rauschen = RAUSCH, stufen = null }, { R, W, H, S3, zelle, strasse = null, spar = false, zonen = null }) {
   R.toneMapping = T.NoToneMapping; if (weich) R.shadowMap.type = T.PCFShadowMap; if (raster) R.domElement.style.imageRendering = 'pixelated';
   const zeit = { value: 0 }, wert = { value: 0 }, pv = { value: new T.Matrix4() }, aufl = { value: new T.Vector2() }, pkt = { value: .02 }, anker = { value: new T.Vector2() }, blende = { value: 0 }, alleU = { zeit, wert, pv, aufl, pkt, anker };
 
   // ---- Zeichnen ----
   const quad = new T.Mesh(new T.PlaneGeometry(2, 2), null), vorn = new T.Scene(), kam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad.frustumCulled = false; vorn.add(quad);
   const V2 = () => ({ value: new T.Vector2() }), V = v => ({ value: v });
-  const U = { tF: V(null), tK: V(null), tD: V(null), nah: V(1), fern: V(2), gr: V(1), seite: V(0), wert, zeit, ist: V(0), duell: V(0), blitz: blende, anker, px: V2(), aufl: V2(), ecke: V2(), versatz: V2(), schnitt: V(new T.Vector4()), farben: V(tafeln?.[0]), faktor: V(1), ganz: V2(), ganzPx: V2(), zurueck: V(new T.Matrix4()), ...zusatz }, U2 = { ...U, tF: V(null) };
+  const U = { tF: V(null), tK: V(null), tD: V(null), nah: V(1), fern: V(2), gr: V(1), seite: V(0), wert, zeit, ist: V(0), duell: V(0), blitz: blende, anker, px: V2(), aufl: V2(), ecke: V2(), versatz: V2(), schnitt: V(new T.Vector4()), farben: V(tafeln?.[0]), faktor: V(1), stufe: V(0), ganz: V2(), ganzPx: V2(), zurueck: V(new T.Matrix4()), ...zusatz }, U2 = { ...U, tF: V(null) };
   const stoff = (f, u) => f && new T.ShaderMaterial({ vertexShader: QUER, fragmentShader: f.replace(/\/\/.*$/gm, '').replace(/\/\*[^]*?\*\//g, ''), uniforms: u, depthTest: false, depthWrite: false, toneMapped: false }), erst = stoff(bildfilter.erst, U), dann = stoff(bildfilter.dann, erst ? U2 : U);
-  let ziel = null, neben = null;
+  let ziel = null, neben = null, stufe = 0;
   const flaechen = (b, h) => {
     if (ziel?.width === b && ziel.height === h) return; ziel?.dispose(); neben?.dispose();
-    ziel = new T.WebGLRenderTarget(b, h, { count: 2, type: T.HalfFloatType, samples: raster || spar ? 0 : 4, depthTexture: new T.DepthTexture(b, h, T.UnsignedIntType) }); ziel.textures[1].type = T.UnsignedByteType; ziel.textures[1].minFilter = ziel.textures[1].magFilter = T.NearestFilter;
+    ziel = new T.WebGLRenderTarget(b, h, { count: 2, type: T.HalfFloatType, samples: raster || spar || stufe ? 0 : 4, depthTexture: new T.DepthTexture(b, h, T.UnsignedIntType) }); ziel.textures[1].type = T.UnsignedByteType; ziel.textures[1].minFilter = ziel.textures[1].magFilter = T.NearestFilter;
     neben = erst && new T.WebGLRenderTarget(b, h, raster ? { type: T.UnsignedByteType, depthBuffer: false, minFilter: T.NearestFilter, magFilter: T.NearestFilter } : { type: T.HalfFloatType, depthBuffer: false });
   };
   const A = new T.Vector3(), B = new T.Vector3(), C4 = new T.Vector4(), canvas = R.domElement;
   /** Kantenlänge eines Rasterpunkts in Bildpunkten */
-  const faktor = () => typeof raster === 'function' ? raster(canvas, R.getPixelRatio()) : raster ? Math.max(1, Math.round(Math.sqrt(canvas.width * canvas.height) / raster)) : 1;
+  const faktor = () => typeof raster === 'function' ? raster(canvas, R.getPixelRatio()) : raster ? Math.max(1, Math.round(Math.sqrt(canvas.width * canvas.height) / raster)) : stufe ? Math.max(1, stufen[stufe - 1]) : 1;
   /** Schilder in eigener Auflösung: ganze Bildpunkte je Rasterpunkt, linke untere Ecke auf dem Raster */
   function schilder(sc, cam, pb, ph, f) {
     let da = false; const D = cam.projectionMatrix.elements[5] * ph / 2, mitte = Math.max(1, (cam.position.y - .4) / .7956) / D;
@@ -168,6 +170,7 @@ export function macheGeruest(kennung, { seite: SEITE, filter: bildfilter, tafeln
   };
 
   const stil = {
+    ...(stufen && !spar && { stufen: stufen.length, stufe(n) { stufe = U.stufe.value = n; ziel?.dispose(); neben?.dispose(); ziel = null; } }),
     kennung, seite: SEITE, male, lade, faerbe, eigene: n => Boolean(formen[n]) || dateien.includes(n), licht,
     grasStoff: () => std({ side: T.DoubleSide, roughness: .2, flatShading: false }), steinStoff: () => std({ flatShading: true }),
     raster: [0x000000, 0], betont: m => { m.defines = { VORN: 1 }; return m; },

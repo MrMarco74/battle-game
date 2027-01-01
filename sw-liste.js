@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-31",
- "stand": "8552c17588",
+ "stand": "6deb81ae2e",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -25,7 +25,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/karte.js",
-   "815f58dccb9ab1f3cf2cf99ecf3ddf9d10378ab38edf6d8288d434ead4a4ef67"
+   "8872129e891e590d318e4cbf77b261da3c33102d0e9f00d30b89d755af26adb1"
   ],
   [
    "ansicht/klang.js",
@@ -109,7 +109,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/gemeinsam/geruest.js",
-   "d5dc520c215f531cb7f470bc60f822ab4160fee7a877c7cc3da9bd258725c61a"
+   "62d8135d27434cafa3dcc8e94d2ce33309d18bef41d66e96c088170683958357"
   ],
   [
    "ansicht/stile/gemeinsam/grund.js",
@@ -285,7 +285,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/voxel.js",
-   "6b13471d0e8d52a2f501c3f8d93c398e36043119d8073fa000756c4c90919309"
+   "698aa9ba78a4e3c998966dfa83f431a56ee3620092f4c8b978d8948e39475302"
   ],
   [
    "ansicht/stile/voxel/figuren.js",
@@ -321,7 +321,7 @@ self.BATTLE = {
   ],
   [
    "app/app.js",
-   "47d8936a8fa223f15f9ddf82de0cfc8c000816e7d053a529263a724ca23d7abd"
+   "43727ad5baa7acb01db54c125116deeec80a94e647874ad84cf315552351ecfe"
   ],
   [
    "app/clips.js",

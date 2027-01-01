@@ -637,6 +637,8 @@ function lexikon(zurueck) {
   blatt(`<h2>${tx('Einheiten')}</h2>${teil('menschen', tx('▲ Menschen'))}${teil('maschinen', tx('◆ Maschinen'))}${teil('pflanzen', tx('◆ Pflanzen'))}`, [knopf(tx('Zurück'), zurueck, { haupt: true })]);
   for (const [n, t] of Object.entries(DT.einheiten)) $('liste_' + t.partei).append(knopf(t.name + (istProbe(n) ? tx(' (Probe)') : ''), () => details(n, { zurueck: () => lexikon(zurueck) })));
 }
+/** Sparstufe, die dieses Handy in diesem Grafikstil braucht (ansicht/karte.js misst sie) */
+const tempostufe = (n = null) => { const ort = `${VORSATZ}.tempostufe.${stile.aktuell().kennung}`; try { const l = speicher('localStorage'); if (n !== null) l.setItem(ort, n); return Math.max(0, Math.min(9, Number(l.getItem(ort)) | 0)); } catch { return n ?? 0; } };
 const istLeicht = () => { const q = new URLSearchParams(location.search); return q.has('leicht') || (!q.has('voll') && matchMedia('(pointer:coarse)').matches); };
 
 // ---- Start, Menü, Hilfe ----
@@ -872,7 +874,7 @@ async function stelle(z) {
   const art = kartenart(z); if (ansicht && ansichtKarte === art) return;
   ansicht?.weg(); const c = document.createElement('canvas'); $('feld').replaceChildren(c);
   const leicht = istLeicht() || spar;
-  ansicht = (macheStil?.ansicht ?? macheAnsicht)(c, z, { leicht, macheStil, spar, modelle: 'modelle/', ziehende: v => R.ziehende(v), getaucht: (v, u) => R.getaucht(v, u), schlagfelder: q => R.schlagfelder(z, q), ton, titel: voll, gelaende: DT.gelaende, raender: () => ({ oben: $('kopf').hidden ? 0 : $('kopf').offsetHeight, unten: $('fuss').hidden ? 0 : $('fuss').offsetHeight }) }); ansicht.gross = grossAn(); ansichtKarte = art; ansicht.aufTipp = tippe;
+  ansicht = (macheStil?.ansicht ?? macheAnsicht)(c, z, { leicht, macheStil, spar, stufe: tempostufe(), aufStufe: n => tempostufe(n), modelle: 'modelle/', ziehende: v => R.ziehende(v), getaucht: (v, u) => R.getaucht(v, u), schlagfelder: q => R.schlagfelder(z, q), ton, titel: voll, gelaende: DT.gelaende, raender: () => ({ oben: $('kopf').hidden ? 0 : $('kopf').offsetHeight, unten: $('fuss').hidden ? 0 : $('fuss').offsetHeight }) }); ansicht.gross = grossAn(); ansichtKarte = art; ansicht.aufTipp = tippe;
   ansicht.nebel(z.blick ? null : nebelbild(z, blick())); ansicht.zeige(z === p.zustand ? offen() : z); ansicht.nacht(R.istNacht(z), true); await ansicht.bereit();
 }
 const auswahl = (id, L) => { for (const [titel, text, tu] of L) { const b = knopf('', tu); b.innerHTML = `<b>${titel}</b><br>${text}`; $(id).append(b); } };

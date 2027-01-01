@@ -19,11 +19,11 @@ tauscheShader({ bias: 0, stoff: stoffBild(`float nachts=1.-smoothstep(.35,.9,hel
       if(figur)licht=mix(licht,vec3(1.,.98,1.),.1+.34*nachts);`) });
 
 // ---- Bildfilter: Schatten in Ecken und Spiegelung im Wasser, danach Sättigung, Rand und Trennstreifen ----
-const ERST = KOPF + `uniform mat4 zurueck;
+const ERST = KOPF + `uniform mat4 zurueck;uniform float stufe;
 vec3 ort(vec2 u,float t){vec4 a=zurueck*vec4(vec3(u,t)*2.-1.,1.);return a.xyz/a.w;}
-void main(){float d0=ld(vUv),r=clamp(mix(.4,.4,ist)*aufl.y/(d0*.536),2.,60.),o=0.;vec4 k=texture2D(tK,vUv);
-  for(int i=0;i<16;i++){float w=float(i)*2.39996+.4,q=r*sqrt((float(i)+.5)/16.);vec2 u=vec2(cos(w),sin(w))*px*q;float a=ld(vUv+u),b=ld(vUv-u),v=d0-(a+b)*.5;o+=smoothstep(.01,.22,v)*(1.-smoothstep(.5,1.4,v));}
-  vec3 c=texture2D(tF,vUv).rgb*mix(vec3(1.),vec3(.34,.36,.5),min(1.,o/16.*1.3));
+void main(){float d0=ld(vUv),r=clamp(mix(.4,.4,ist)*aufl.y/(d0*.536),2.,60.),o=0.,N=stufe>0.?6.:16.;vec4 k=texture2D(tK,vUv);
+  for(int i=0;i<16;i++){if(float(i)>=N)break;float w=float(i)*2.39996+.4,q=r*sqrt((float(i)+.5)/N);vec2 u=vec2(cos(w),sin(w))*px*q;float a=ld(vUv+u),b=ld(vUv-u),v=d0-(a+b)*.5;o+=smoothstep(.01,.22,v)*(1.-smoothstep(.5,1.4,v));}
+  vec3 c=texture2D(tF,vUv).rgb*mix(vec3(1.),vec3(.34,.36,.5),min(1.,o/N*1.3));
   if(k.a>.12&&k.a<.4){vec3 p=ort(vUv,texture2D(tD,vUv).x),v=normalize(p-ort(vUv,0.)),s=vec3(v.x,-v.y,v.z);mat4 hin=inverse(zurueck);vec3 f=mix(vec3(.42,.74,1.),vec3(.1,.15,.38),wert);float l=.12,m=1.;
     for(int i=0;i<18;i++){vec4 q=hin*vec4(p+s*l,1.);vec2 u=q.xy/q.w*.5+.5;if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)break;float t=ld(u),x=q.w-t;if(x>.03&&x<.6&&texture2D(tK,u).a<.1){f=texture2D(tF,u).rgb;m=1.25;break;}l*=1.22;}
     c=mix(c,f,min(.6,(.1+.62*pow(1.-abs(v.y),3.))*m));}
@@ -98,7 +98,7 @@ export function macheStil(werte) {
   for (const [n, f] of Object.entries(bewuchs(FARBEN))) formen[n] = falte(f, 'baum', '#ffffff', BAUM);
   const g = macheGeruest('voxel', {
     seite: SEITE, filter: { ...(spar ? {} : { erst: ERST }), dann: DANN },
-    lichter: ['#fff6e0', '#7c8cc4', '#a3b2dc', '#434d7a', '#2b3242'], weich: leicht ? 0 : 3, formen, rauschen: RAUSCH_GLATT + FUGEN,
+    lichter: ['#fff6e0', '#7c8cc4', '#a3b2dc', '#434d7a', '#2b3242'], weich: leicht ? 0 : 3, stufen: [1.25, 1.6], formen, rauschen: RAUSCH_GLATT + FUGEN,
   }, werte), { wert, std, eigen, roh, macheLaut, stil } = g;
   const zf = v => v.toFixed(4), setze = (m, s) => { if (m) m.material = s; };
 

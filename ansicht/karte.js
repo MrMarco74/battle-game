@@ -42,7 +42,7 @@ const lager = u => (u.freund ? 'F' : u.seite);
 /** Buchstabe am Gebäude und an Marken */
 const BAUZEICHEN = Object.fromEntries(Object.entries({ hq: 'HQ', fabrik: 'F', mine: 'M', labor: 'L', damm: 'D', bunker: 'B', zentrum: 'K', fund: '?', ziel: '★', hafen: 'S', ruestungswerk: 'R', kernschmiede: 'KS', mutterbaum: 'U', festung: 'FS' }).map(([a, b]) => [a, txIn('Bauzeichen', b)]));
 
-export function macheAnsicht(canvas, zustand, { leicht, modelle, getaucht = () => false, schlagfelder = () => [], ziehende = z => (z.phase === 1 ? 'A' : 'B'), ton = () => {}, titel = u => u.typ, gelaende = {}, raender = () => ({ oben: 0, unten: 0 }), macheStil = null, spar = false }) {
+export function macheAnsicht(canvas, zustand, { leicht, modelle, getaucht = () => false, schlagfelder = () => [], ziehende = z => (z.phase === 1 ? 'A' : 'B'), ton = () => {}, titel = u => u.typ, gelaende = {}, raender = () => ({ oben: 0, unten: 0 }), macheStil = null, spar = false, stufe = 0, aufStufe = () => {} }) {
   const W = zustand.breite, H = zustand.hoehe;
   const schuesseln = []; let besitz = zustand.gebaeude;
   // Auf grossen Karten ebenso nah heranfahren wie auf der kleinsten
@@ -773,8 +773,15 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, getaucht = () =
 
   // ---- Bild für Bild ----
   let lt = 0, fc = 0, ft = 0, bps = 0, steht = false;
+  // Langsame Handys sind am Chipnamen nicht zu erkennen. Bleibt die ruhige Karte drei Sekunden unter 20 Bildern (später 24), schaltet der Stil
+  // eine Sparstufe weiter, nie zurück. 30 Bilder im Stromsparmodus mancher Handys gelten nicht als langsam
+  const stufen = leicht ? stil?.stufen ?? 0 : 0; let traege = 0, geladen = false; stufe = Math.min(stufe, stufen); if (stufe) stil.stufe(stufe);
+  const pruefeTempo = dt => {
+    if (stufe >= stufen) return; if (!geladen || steht || duell.an || document.hidden || dt > 1.5) { traege = 0; return; }
+    traege = bps < (stufe ? 24 : 20) ? traege + 1 : 0; if (traege >= 3) { traege = 0; stil.stufe(++stufe); aufStufe(stufe); }
+  };
   R.setAnimationLoop(ms => {
-    const t = ms / 1000, d = Math.min(.1, t - lt); lt = t; fc++; if (t - ft > 1) { bps = Math.round(fc / (t - ft)); fc = 0; ft = t; }
+    const t = ms / 1000, d = Math.min(.1, t - lt); lt = t; fc++; if (t - ft > 1) { bps = Math.round(fc / (t - ft)); pruefeTempo(t - ft); fc = 0; ft = t; }
     for (const l of [...laufend]) { l.t = abbruch ? 1 : Math.min(1, l.t + d * 1000 * tempo / l.ms); l.f(l.t); if (l.t >= 1) { laufend.delete(l); l.r(); } }
     for (const s of schuesseln) if (besitz.some(g => g.x === s.x && g.y === s.y && g.seite)) s.o.rotation.y += d * .35;
     if (n !== nt) { n = nt > n ? Math.min(1, n + d / 1.5) : Math.max(0, n - d / 1.5); licht(); }
@@ -798,13 +805,15 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, getaucht = () =
     zeige, nebel, markiere, spiele, nacht, uebersicht, blicke,
     set aufTipp(f) { aufTipp = f; },
     get bps() { return bps; },
+    get stufe() { return stufe; },
+    set stufe(n) { if (stil?.stufe) stil.stufe(stufe = n); },
     /** Kämpfe als Gegenüberstellung zeigen */
     set gross(ja) { gross = ja; },
     /** Hält das Zeichnen an, solange etwas anderes den Bildschirm füllt */
     halte(ja) { steht = ja; },
     schneller() { tempo = 2.5; }, ueberspringe() { abbruch = true; },
     /** Fertig, wenn alle bisher angeforderten Modelle geladen sind */
-    bereit: () => Promise.all(Object.values(ladeCache)),
+    bereit: () => Promise.all(Object.values(ladeCache)).finally(() => { geladen = true; }),
     /** Bildschirmpunkt der Feldmitte, für automatische Prüfungen */
     punkt(x, y) { const [a, b] = pos(x, y), v = new T.Vector3(a, bodenY(a, b), b).project(cam), r = canvas.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; },
     weg() {
