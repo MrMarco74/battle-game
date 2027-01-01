@@ -65,11 +65,11 @@ export const besitz = (k, M) => Object.fromEntries([['bunker', 'A'], ...M.filter
 
 // ---- Bild ----
 const mische = (a, b, t) => a.map((v, i) => v + (b[i] - v) * Math.max(0, Math.min(1, t)));
-let relief = null;
-/** Malt Meer, Küste, Berge und Wälder. Dauert kurz, deshalb nur einmal je Sitzung. */
-function maleRelief() {
-  if (relief) return relief;
-  const F = 7, w = BREITE * F, h = Math.round((HOEHE + NORD) * F), c = document.createElement('canvas'), g = c.getContext('2d'), bild = g.createImageData(w, h), H = new Float32Array(w * h), L = new Float32Array(w * h);
+const F = 7;
+export const RELIEF = { w: BREITE * F, h: Math.round((HOEHE + NORD) * F), stand: 'ff70ee80503f' };
+/** Rechnet Meer, Küste, Berge und Wälder als RGBA-Punkte. Auf alten Handys dauert das Sekunden, darum liegt das Ergebnis als bilder/weltkarte.webp bei (werkzeuge/relief.mjs). */
+export function reliefPunkte() {
+  const { w, h } = RELIEF, aus = new Uint8ClampedArray(w * h * 4), H = new Float32Array(w * h), L = new Float32Array(w * h);
   for (let j = 0, i = 0; j < h; j++) for (let k = 0; k < w; k++, i++) { const x = k / F, y = j / F - NORD, l = L[i] = land(x, y); H[i] = l > 0 ? Math.min(1, l * 5) * (.12 + berg(x, y)) : 0; }
   for (let j = 0, i = 0; j < h; j++) for (let k = 0; k < w; k++, i++) {
     const x = k / F, y = j / F - NORD, l = L[i]; let f;
@@ -79,10 +79,15 @@ function maleRelief() {
       f = mische([186, 152, 98], [122, 98, 70], e * 2.2); f = mische(f, [70, 96, 48], gruen(x, y) * (1 - e * 1.4)); f = mische(f, [150, 146, 140], (e - .42) * 4); f = mische(f, [236, 236, 232], (e - .72) * 6);
       f = mische(f, [74, 66, 62], Math.min(.5, (34 - y) / 70)); const s = Math.max(.42, Math.min(1.5, 1 - (dx + dy) * 11)); f = f.map(v => v * s); if (l < .02) f = mische([214, 192, 146], f, l * 50);
     }
-    bild.data.set([f[0], f[1], f[2], 255], i * 4);
+    aus.set([f[0], f[1], f[2], 255], i * 4);
   }
-  c.width = w; c.height = h; g.putImageData(bild, 0, 0); return (relief = c);
+  return aus;
 }
+let relief = null; // Bild oder, wenn es fehlt, die selbst gerechnete Leinwand
+const ladeRelief = () => (relief ??= new Promise((gut, schlecht) => { const b = new Image(); b.onload = () => gut(b); b.onerror = schlecht; b.src = new URL('../bilder/weltkarte.webp', import.meta.url).href; })
+  .catch(() => { const c = document.createElement('canvas'); c.width = RELIEF.w; c.height = RELIEF.h; c.getContext('2d').putImageData(new ImageData(reliefPunkte(), RELIEF.w, RELIEF.h), 0, 0); return c; }));
+if (typeof Image !== 'undefined') ladeRelief(); // gleich beim Start, dann ist es beim Öffnen der Karte da
+let aufteilung = null; // die Gebiete ändern sich in einer Sitzung nicht
 
 const NS = 'http://www.w3.org/2000/svg';
 const neu = (art, mehr, eltern) => { const e = document.createElementNS(NS, art); for (const [n, v] of Object.entries(mehr)) e.setAttribute(n, v); eltern?.append(e); return e; };
@@ -107,9 +112,9 @@ export function namensplatz(n, text, namen) {
 }
 /** Baut die Karte. frisch ist ein gerade erobertes Gebiet, das sichtbar die Farbe wechselt. */
 export function weltkarte(k, M, { frisch = null, gewaehlt = null, laeuft = null, tippe }) {
-  const da = M.filter(m => ORTE[m.datei]), namen = ['bunker', ...da.map(m => m.datei)], { wem, felder } = gebiete(namen), jetzt = besitz(k, M), vor = { ...jetzt };
+  const da = M.filter(m => ORTE[m.datei]), namen = ['bunker', ...da.map(m => m.datei)], { wem, felder } = (aufteilung ??= gebiete(namen)), jetzt = besitz(k, M), vor = { ...jetzt };
   if (frisch && ORTE[frisch]) vor[frisch] = ORTE[frisch].vorher ?? 'B';
-  const d = document.createElement('div'); d.className = 'welt'; const c = document.createElement('canvas'), q = maleRelief(); c.width = q.width; c.height = q.height; c.getContext('2d').drawImage(q, 0, 0);
+  const d = document.createElement('div'); d.className = 'welt'; const c = document.createElement('canvas'); c.width = RELIEF.w; c.height = RELIEF.h; ladeRelief().then(q => c.getContext('2d').drawImage(q, 0, 0));
   const s = neu('svg', { viewBox: `0 ${-NORD} ${BREITE} ${HOEHE + NORD}`, role: 'group', 'aria-label': tx('Weltkarte') }); d.append(c, s);
   const zustand = n => (n === 'bunker' ? 'erledigt' : lage(k, M.find(m => m.datei === n), M, laeuft)), P = {};
   for (const n of namen) {

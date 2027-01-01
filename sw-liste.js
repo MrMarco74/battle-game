@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
- "version": "2027-01-01c",
- "stand": "96242062cd",
+ "version": "2027-01-01d",
+ "stand": "948a2f8f75",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -409,7 +409,7 @@ self.BATTLE = {
   ],
   [
    "app/version.js",
-   "71e701fafd9eb0270982b1819d81af0450423478f450aa247c96583ce7f0d10c"
+   "512bae336995085b64ad8cc69f44fb8f44ef951e3a106d65f2ce2798afe6c3c4"
   ],
   [
    "app/vorsatz.js",
@@ -421,7 +421,7 @@ self.BATTLE = {
   ],
   [
    "app/welt.js",
-   "6143082425b63820c0fdc73636676496a86d68ba6fcddb6a8a505a17e6dffdf3"
+   "2eb96c04670d8c0c6670d620364cb5ed0b125270f29b8f0e193bbcb50ac7c0aa"
   ],
   [
    "bilder/schriftzug.webp",
@@ -434,6 +434,10 @@ self.BATTLE = {
   [
    "bilder/titel_quer.jpg",
    "820dbd6a8ec5fa187f72034245f8621fae7a4b080f5bba85c6ebd9f4846cee12"
+  ],
+  [
+   "bilder/weltkarte.webp",
+   "8f74fb178cbb73bab3a80e75c8de9b47f474992e14f905b38888c1ffb2be1712"
   ],
   [
    "daten/einheiten.json",
