@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-31",
- "stand": "da05d5fbe4",
+ "stand": "d5b5275e3b",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -401,7 +401,7 @@ self.BATTLE = {
   ],
   [
    "app/stil.css",
-   "fa323b6caaae500a0b03e8100110ca4fd56701b64a563aa3b6b80ca78388ceda"
+   "bd5f3370c41914bbb5bd04818b5f297411c96f0a0138a4442e9f846d744b74ee"
   ],
   [
    "app/ton.js",

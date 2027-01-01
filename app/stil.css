@@ -51,6 +51,8 @@ button.klein{float:right;flex:none;min-height:36px;margin:0 0 4px 10px;padding:6
 #blatt.titel p,#blatt.titel small{color:#fff4e0;text-shadow:0 1px 6px #000,0 0 2px #000}
 #blatt.titel button:not(.haupt){background:var(--knopf,#2a2219e6)}
 @media(orientation:landscape){#blatt.titel{background-image:linear-gradient(#14110d99,#14110d00 40%,#14110dd9 95%),url(../bilder/titel_quer.jpg);background-position:50% 50%}}
+/* Kleines Handy hochkant (S5: 360 x 616): alles auf einen Blick, sonst schiebt das Scrollen den Schriftzug oben hinaus */
+@media(orientation:portrait) and (max-height:700px){#blatt.titel{padding-top:calc(10px + env(safe-area-inset-top));padding-bottom:calc(10px + env(safe-area-inset-bottom))}#blatt.titel>div,#blatt.titel .paar{gap:7px}#blatt.titel button{padding-top:5px;padding-bottom:5px}#blatt.titel h1 img{width:min(74vw,20vh)}}
 @media(orientation:landscape) and (max-height:600px){#blatt.titel>div{max-width:760px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}#blatt.titel>div>:not(button){grid-column:1/-1}#blatt.titel .paar{display:contents}#blatt.titel h1 img{width:min(27vh,156px)}}
 
 .bauliste{display:grid;grid-template-columns:1fr 46px;gap:8px}.bauliste button:not(.frage){display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left}.bauliste i{font-style:normal;color:var(--akzent);white-space:nowrap}
