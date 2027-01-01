@@ -19,19 +19,19 @@ tauscheShader({ bias: '.6', stoff: stoffBild(`float nachts=1.-smoothstep(.35,.9,
 // ---- Bildfilter ----
 // Körnung und Zittern hängen an der Karte statt am Bildschirm: Jeder Bildpunkt fragt nach seinem Ort in der Kartenebene. Das Muster hat immer dieselbe
 // Grösse in Bildpunkten, beim Zoomen blendet es zwischen zwei Stufen um. So wandert das Papier mit und nichts flimmert.
-const filter = spar => KOPF + RAUSCH + EBENE + `void main(){float s=trenn(gl_FragCoord.xy);if(s<0.)discard;
+const filter = spar => KOPF + RAUSCH + EBENE + `uniform float stufe;void main(){float s=trenn(gl_FragCoord.xy);if(s<0.)discard;
   vec2 q;float m;if(ist>.5){q=gl_FragCoord.xy/gr;m=1.;}else{q=ebene(vUv);m=max(length(dFdx(q)),1e-5)*gr;}
   float k1=korn(q,m,2.6),k2=korn(q+31.,m,11.),k3=korn(q+77.,m,60.);
   // Die Feder zittert und drückt ungleich
   vec2 u=vUv+(vec2(korn(q+5.,m,15.),korn(q+50.,m,15.))-.5)*2.6*px*gr;float druck=korn(q+90.,m,24.);
   float r=gr*(ist>.5?1.5:clamp(.024/m,.62,1.3))*(.72+.62*druck);
   vec4 k0=texture2D(tK,u);float d0=ld(u),aussen=0.,innen=0.,saum=0.;vec3 n0=nrm(k0);
-  for(int i=0;i<${spar ? 6 : 12};i++){float w=float(i)*${spar ? '1.0472' : '.5236'};vec2 v=u+vec2(cos(w),sin(w))*px*r;vec4 k=texture2D(tK,v);float d=ld(v),id=step(.012,abs(k.b-k0.b));
+  int na=${spar ? '6' : 'stufe>0.?6:12'};for(int i=0;i<na;i++){float w=float(i)*(na==6?1.0472:.5236);vec2 v=u+vec2(cos(w),sin(w))*px*r;vec4 k=texture2D(tK,v);float d=ld(v),id=step(.012,abs(k.b-k0.b));
     aussen+=max(id,step(.34+d0*.004,abs(d-d0))*(1.-ist*step(k.b+k0.b,.01)))*step(d,d0+.07)*step(k.a,.4);
     if(k0.b>.05)innen+=(1.-id)*smoothstep(.22,.5,1.-dot(nrm(k),n0));}
-  aussen/=${spar ? '6.' : '12.'};innen/=${spar ? '6.' : '12.'};${spar ? '' : `
+  aussen/=float(na);innen/=float(na);${spar ? '' : `
   // Pigment sammelt sich innen am Rand jeder Farbfläche
-  if(k0.b>.05)for(int i=0;i<6;i++){float w=float(i)*1.0472+.4;vec2 v=u+vec2(cos(w),sin(w))*px*r*3.;saum+=step(.012,abs(texture2D(tK,v).b-k0.b))*step(d0,ld(v)+.07);}saum/=6.;`}
+  if(k0.b>.05&&stufe<1.5)for(int i=0;i<6;i++){float w=float(i)*1.0472+.4;vec2 v=u+vec2(cos(w),sin(w))*px*r*3.;saum+=step(.012,abs(texture2D(tK,v).b-k0.b))*step(d0,ld(v)+.07);}saum/=6.;`}
   float frei=1.-smoothstep(.4,.8,texture2D(tK,vUv).a);vec3 c=clamp(texture2D(tF,vUv).rgb,0.,1.);
   c=pow(c,vec3(.4545));float dicht=(k3-.5)*.42+(k2-.5)*.3+(k1-.5)*.34+saum*.55;c=clamp(c-(c-c*c)*dicht*mix(.35,1.,frei),0.,1.);
   c=mix(c,vec3(dot(c,vec3(.3,.55,.15))),.1);c=mix(c,vec3(.937,.902,.824)*mix(1.,.5,wert),.07)*(.965+.055*k1);
@@ -114,7 +114,7 @@ button.haupt{box-shadow:inset 0 -10px 14px -8px #5c220ab0}
 export function macheStil(werte) {
   const { W, H, gruen, leicht, spar } = werte, einzeln = W * H === 1;
   const g = macheGeruest('tusche', {
-    seite: leicht ? { '#5aa0f2': '#62a0da', '#f0553c': '#e05c46', '#5fd0a8': '#4cba95' } : SEITE, filter: { dann: filter(spar) }, lichter: ['#fffaf0', '#8b8fa8', '#a8b5d8', '#566088', '#d9ccb0'], weich: leicht ? 0 : 1.6, modelle: 'bewuchs', rauschen: RAUSCH,
+    seite: leicht ? { '#5aa0f2': '#62a0da', '#f0553c': '#e05c46', '#5fd0a8': '#4cba95' } : SEITE, filter: { dann: filter(spar) }, lichter: ['#fffaf0', '#8b8fa8', '#a8b5d8', '#566088', '#d9ccb0'], weich: leicht ? 0 : 1.6, stufen: [1.25, 1.6], modelle: 'bewuchs', rauschen: RAUSCH,
   }, werte), { wert, std, eigen, roh, bodenStoff, aufWeg, macheRuine, HEX, wahl, macheLaut, stil } = g;
   const setze = (m, s) => { if (m) m.material = s; }, zf = v => v.toFixed(3);
 

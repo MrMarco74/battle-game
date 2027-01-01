@@ -32,7 +32,7 @@ export function macheStil(werte) {
     laub2: [[0, 4, 0, 1.15, 1.2], [.6, 3, .3, 1.05], [-.65, 2.9, .2, 1.05], [0, 2.6, .7, .9]] });
   for (const n of ['laubbaum', 'laubbaum2', 'busch']) formen[n] = knubbel(formen[n], n === 'busch' ? .03 : .06);
   const papier = rauschbild(), drall = { value: new T.Vector2(1, 0) };
-  const g = macheGeruest('bleistift', { seite: SEITE, filter: { dann: filter(spar) }, tafeln: [papier, papier], zusatz: { drall }, lichter: ['#ffffff', '#ffffff', '#ffffff', '#ffffff', '#ffffff'], weich: leicht ? 0 : 1.8, formen, rauschen: RAUSCH }, werte);
+  const g = macheGeruest('bleistift', { seite: SEITE, filter: { dann: filter(spar) }, tafeln: [papier, papier], zusatz: { drall }, lichter: ['#ffffff', '#ffffff', '#ffffff', '#ffffff', '#ffffff'], weich: leicht ? 0 : 1.8, stufen: [1.25, 1.6], formen, rauschen: RAUSCH }, werte);
   const { std, eigen, roh, bodenStoff, aufWeg, macheRuine, HEX, macheLaut, stil } = g, setze = (m, s) => { if (m) m.material = s; }, eigene = [];
   const wahl = L => L.slice(0, -1).reduceRight((a, f, i) => `t1==${i}?${f.toFixed(3)}:${a}`, L.at(-1).toFixed(3));
 

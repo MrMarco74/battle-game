@@ -31,17 +31,17 @@ const FW = 'float fw=max(length(fwidth(p))*.62,1e-4);';
 const RAUSCHEN = RAUSCH_GLATT + LAGEN.replace(/\/\*.*\*\//g, '');
 
 // ---- Bildfilter: weiche Schatten in Ecken, dann Unschärfe zum Rand und Papierfaser ----
-const ECKEN = KOPF + `void main(){float d0=ld(vUv),r=clamp(mix(.42,.34,ist)*aufl.y/(d0*.536),2.,60.),o=0.;
-  for(int i=0;i<16;i++){float w=float(i)*2.39996+.4,q=r*sqrt((float(i)+.5)/16.);vec2 u=vec2(cos(w),sin(w))*px*q;float a=ld(vUv+u),b=ld(vUv-u),v=d0-(a+b)*.5;o+=smoothstep(.01,.2,v)*(1.-smoothstep(.5,1.4,v));}
-  gl_FragColor=vec4(texture2D(tF,vUv).rgb*mix(vec3(1.),vec3(.42,.34,.36),min(1.,o/16.*mix(1.35,1.1,ist))),d0);}`;
+const ECKEN = KOPF + `uniform float stufe;void main(){int n=stufe>0.?6:16;float d0=ld(vUv),r=clamp(mix(.42,.34,ist)*aufl.y/(d0*.536),2.,60.),o=0.;
+  for(int i=0;i<n;i++){float w=float(i)*2.39996+.4,q=r*sqrt((float(i)+.5)/float(n));vec2 u=vec2(cos(w),sin(w))*px*q;float a=ld(vUv+u),b=ld(vUv-u),v=d0-(a+b)*.5;o+=smoothstep(.01,.2,v)*(1.-smoothstep(.5,1.4,v));}
+  gl_FragColor=vec4(texture2D(tF,vUv).rgb*mix(vec3(1.),vec3(.42,.34,.36),min(1.,o/float(n)*mix(1.35,1.1,ist))),d0);}`;
 // Die Faser hängt an der Kartenebene und hat immer dieselbe Grösse in Bildpunkten: Beim Zoomen blendet sie zwischen zwei Stufen um, nichts flimmert.
-const filter = (spar, hx, hz) => KOPF + RAUSCH_GLATT + `uniform mat4 zurueck;
+const filter = (spar, hx, hz) => KOPF + RAUSCH_GLATT + `uniform mat4 zurueck;uniform float stufe;
 vec2 ebene(vec2 u){vec4 a=zurueck*vec4(u*2.-1.,-1.,1.),b=zurueck*vec4(u*2.-1.,1.,1.);a/=a.w;b/=b.w;return mix(a,b,(.4-a.y)/(b.y-a.y)).xz;}
 float korn(vec2 q,float s,float weit){float o=log2(s*weit),i=floor(o),k=exp2(-i);return mix(ns(q*k+17.3),ns(q*k*.5+17.3),o-i);}
 void main(){float s=trenn(gl_FragCoord.xy);if(s<0.)discard;vec2 q;float m;if(ist>.5){q=gl_FragCoord.xy/gr;m=1.;}else{q=ebene(vUv);m=max(length(dFdx(q)),1e-5)*gr;}
   vec4 t=texture2D(tF,vUv);vec3 c=t.rgb;${spar ? '' : `
   float y=abs(vUv.y-.5),x=abs(vUv.x-.5),k=(ist>.5?smoothstep(14.,34.,t.a)*.8:smoothstep(.3,7.,max(abs(q.x)-${hx},abs(q.y)-${hz}))*smoothstep(.2,.5,max(y,x)))*7.*gr;
-  if(k>.35){float n=1.;for(int i=1;i<26;i++){float w=float(i)*2.39996;vec4 z=texture2D(tF,vUv+vec2(cos(w),sin(w))*px*k*sqrt(float(i)/26.));float g=ist>.5?step(t.a-2.,z.a):1.;c+=z.rgb*g;n+=g;}c/=n;}`}
+  if(k>.35){float n=1.;int na=stufe>0.?10:26;for(int i=1;i<na;i++){float w=float(i)*2.39996;vec4 z=texture2D(tF,vUv+vec2(cos(w),sin(w))*px*k*sqrt(float(i)/float(na)));float g=ist>.5?step(t.a-2.,z.a):1.;c+=z.rgb*g;n+=g;}c/=n;}`}
   c=pow(clamp(c,0.,1.),vec3(.4545));float frei=1.-smoothstep(.4,.8,texture2D(tK,vUv).a);
   float f1=korn(q,m,2.2)-.5,f2=korn(vec2(q.x*.8+q.y*.6,(q.y*.8-q.x*.6)*.16)+9.,m,2.6)-.5,f3=korn(vec2((q.x*.6-q.y*.8)*.16,q.y*.6+q.x*.8)+40.,m,3.1)-.5,f4=korn(q+70.,m,34.)-.5;
   c*=1.+(f1*.055+f2*.05+f3*.038+f4*.03)*mix(.3,1.,frei);vec2 v=vUv-.5;c*=1.-.2*dot(v,v)*(1.-ist);
@@ -108,7 +108,7 @@ export function macheStil(werte) {
   for (const [n, f] of [...Object.entries({ ...HAEUSER, ...SONDER.HAEUSER }), ...Object.entries(bewuchs(FARBEN))]) formen[n] = falte(f, false, '#ffc65c');
   const g = macheGeruest('papier', {
     seite: leicht ? { '#5aa0f2': '#4b8fd8', '#f0553c': '#e2523a', '#5fd0a8': '#36ab87' } : SEITE, filter: { ...(spar ? {} : { erst: ECKEN }), dann: filter(spar, (W * S3 / 2 + 1.8).toFixed(2), (H * .75 + 1.6).toFixed(2)) },
-    lichter: ['#fff3e0', '#9a8f9c', '#a3b4e6', '#4d5a8c', '#cdb18a'], weich: leicht ? 0 : 3, formen, rauschen: RAUSCHEN,
+    lichter: ['#fff3e0', '#9a8f9c', '#a3b4e6', '#4d5a8c', '#cdb18a'], weich: leicht ? 0 : 3, stufen: [1.25, 1.6], formen, rauschen: RAUSCHEN,
   }, werte), { wert, std, eigen, roh, bodenStoff, aufWeg, macheRuine, HEX, wahl, macheLaut, stil } = g;
   const setze = (m, s) => { if (m) m.material = s; }, zf = v => v.toFixed(3);
 

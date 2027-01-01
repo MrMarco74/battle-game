@@ -31,16 +31,16 @@ tauscheShader({ bias: '.9', stoff: stoffBild(`float s1=smoothstep(.12,.16,gLicht
 
 // ---- Bildfilter ----
 // Konturen mit wechselnder Stärke: aussen kräftig, auf der Schattenseite dicker, innen fein. Druck und Rasterpunkte hängen an der Karte, damit beim Verschieben nichts flimmert.
-const filter = spar => KOPF + RAUSCH_GLATT + EBENE + `
+const filter = spar => KOPF + RAUSCH_GLATT + EBENE + `uniform float stufe;
 float punkte(vec2 q,float m,float r){float o=log2(m*8.5),i=floor(o),t=smoothstep(.75,1.,o-i),l=0.;for(int j=0;j<2;j++){float k=exp2(-i-float(j)),b=j==0?1.-t:t;if(b<=0.)continue;vec2 z=mat2(.7071,.7071,-.7071,.7071)*q*k;float a=.75*m*k;l+=b*smoothstep(r+a,r-a,length(fract(z)-.5));}return l;}
 void main(){float s=trenn(gl_FragCoord.xy);if(s<0.)discard;
   vec2 q;float m;if(ist>.5){q=gl_FragCoord.xy/gr;m=1.;}else{q=ebene(vUv);m=max(length(ebene(vec2(.5)+vec2(px.x,0.))-ebene(vec2(.5))),1e-5)*gr;}
   float druck=korn(q+90.,m,26.),r=gr*(ist>.5?2.3:clamp(.034/m,.85,2.))*(.72+.56*druck);
   vec4 k0=texture2D(tK,vUv);float d0=ld(vUv),aussen=0.,innen=0.;vec3 n0=nrm(k0);
-  for(int i=0;i<${spar ? 8 : 16};i++){float w=float(i)*${spar ? '.7854' : '.3927'};vec2 v=vUv+(vec2(cos(w),sin(w))+vec2(-.3,.34))*px*r;vec4 k=texture2D(tK,v);float d=ld(v),id=step(.012,abs(k.b-k0.b));
+  int na=${spar ? '8' : 'stufe>0.?8:16'},ni=${spar ? '4' : 'stufe>0.?4:8'};for(int i=0;i<na;i++){float w=float(i)*(na==8?.7854:.3927);vec2 v=vUv+(vec2(cos(w),sin(w))+vec2(-.3,.34))*px*r;vec4 k=texture2D(tK,v);float d=ld(v),id=step(.012,abs(k.b-k0.b));
     aussen+=max(id,step(.42+d0*.004,abs(d-d0))*(1.-ist*step(k.b+k0.b,.01)))*step(d,d0+.07)*step(k.a,.4)*(k.b>.55?1.:.8);}
-  if(k0.b>.05)for(int i=0;i<${spar ? 4 : 8};i++){float w=float(i)*${spar ? '1.5708' : '.7854'}+.39;vec2 v=vUv+vec2(cos(w),sin(w))*px*r*.5;vec4 k=texture2D(tK,v);innen+=(1.-step(.012,abs(k.b-k0.b)))*smoothstep(.24,.4,1.-dot(nrm(k),n0));}
-  aussen/=${spar ? '8.' : '16.'};innen/=${spar ? '4.' : '8.'};
+  if(k0.b>.05)for(int i=0;i<ni;i++){float w=float(i)*(ni==4?1.5708:.7854)+.39;vec2 v=vUv+vec2(cos(w),sin(w))*px*r*.5;vec4 k=texture2D(tK,v);innen+=(1.-step(.012,abs(k.b-k0.b)))*smoothstep(.24,.4,1.-dot(nrm(k),n0));}
+  aussen/=float(na);innen/=float(ni);
   float a=texture2D(tK,vUv).a,frei=1.-smoothstep(.4,.8,a);vec3 c=clamp(texture2D(tF,vUv).rgb,0.,1.);
   // Rasterpunkte im Schatten, auf Einheiten nur im Zweikampf
   if(a>.05&&a<.4&&k0.x+k0.y>.2&&(ist>.5||k0.b<.55)){vec2 z=q;if(ist<.5){vec4 e=zurueck*vec4(vUv*2.-1.,texture2D(tD,vUv).x*2.-1.,1.);e/=e.w;vec2 g0=ebene(vec2(.5));vec4 n=zurueck*vec4(0.,0.,-1.,1.);n/=n.w;z=e.xz-(e.y-.3)*(g0-n.xz)/(.3-n.y);}
@@ -110,7 +110,7 @@ const FARBEN = { laub: '#58bd3a', laub2: '#8fd23c', nadel: '#1c9460', nadel2: '#
 export function macheStil(werte) {
   const { W, H, gruen, leicht, spar } = werte, einzeln = W * H === 1;
   const g = macheGeruest('comic', {
-    seite: SEITE, filter: { dann: filter(spar) }, lichter: ['#fffaf0', '#a392e0', '#8fa4ff', '#4c4798', '#2f9490'], weich: leicht ? 0 : 1.4, rauschen: RAUSCH,
+    seite: SEITE, filter: { dann: filter(spar) }, lichter: ['#fffaf0', '#a392e0', '#8fa4ff', '#4c4798', '#2f9490'], weich: leicht ? 0 : 1.4, stufen: [1.25, 1.6], rauschen: RAUSCH,
     formen: macheBewuchs({
       F: FARBEN, seiten: 7, kugelstufe: leicht || spar ? 1 : 2, felsstufe: 1, kegelseiten: 9,
       laub: [[0, 3.1, 0, 1.55], [1.25, 2.55, .35, 1.1], [-1.2, 2.6, .3, 1.15, .92, '#4bab36'], [.15, 2.45, 1.05, 1.1], [.2, 4, -.2, 1.05, .92, '#6fcf40']],

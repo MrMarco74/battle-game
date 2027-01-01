@@ -33,7 +33,7 @@ export function rauschbild(n = 256) {
 }
 
 /** drall: Drehung der Einzelansicht (cos, sin), damit die Striche auf dem Modell bleiben. rand: 1 = Strich läuft zum Bildrand aus */
-export const filter = spar => KOPF + `uniform mat4 zurueck;uniform sampler2D farben;uniform vec2 drall,ganzPx;
+export const filter = spar => KOPF + `uniform mat4 zurueck;uniform sampler2D farben;uniform vec2 drall,ganzPx;uniform float stufe;
 vec3 nw(vec4 k){vec2 n=k.xy*2.-1.;return vec3(n.x,sqrt(max(0.,1.-dot(n,n))),n.y);}
 // Rauschen, das beim Zoomen gleich grob bleibt: zwei Stufen, dazwischen wird geblendet
 vec4 rau(vec2 q,float e){float o=log2(e),i=floor(o),k=exp2(-i)*.5/256.;return mix(texture2D(farben,q*k),texture2D(farben,q*k*.5),o-i);}
@@ -54,11 +54,11 @@ void main(){float s=trenn(gl_FragCoord.xy);if(s<0.)discard;
 
   // Umrisse: zweimal gezogen, jedes Mal etwas daneben. hof: ausradierter Rand um Einheiten
   vec2 zit=(r.gb-.5)*vec2(5.);float l1=0.,l2=0.,hof=0.,tief=clamp(.05/e,.55,1.15),aus=clamp(.035/e,.4,1.),klein=smoothstep(.013,.024,e)*figur; // kleine Einheiten: innen weniger Striche, damit die Farbe trägt
-  for(int j=0;j<${spar ? 1 : 2};j++){float jf=float(j);vec2 u=vUv+(j==0?zit:vec2(-zit.y,zit.x)*1.25+.9)*px*gr*tief;vec4 k=texture2D(tK,u);float t=ld(u),l=0.;vec3 n=nw(k);
-    for(int i=0;i<${spar ? 6 : 8};i++){float w=(float(i)+jf*.5)*${spar ? '1.0472' : '.7854'};vec2 v=u+vec2(cos(w),sin(w))*px*gr*tief*(1.2-.25*jf);vec4 b=texture2D(tK,v);float y=ld(v),id=step(.02,abs(b.b-k.b));
+  int nj=${spar ? '1' : 'stufe>0.?1:2'},na=${spar ? '6' : 'stufe>0.?6:8'},nh=${spar ? '4' : 'stufe>0.?4:8'};for(int j=0;j<nj;j++){float jf=float(j);vec2 u=vUv+(j==0?zit:vec2(-zit.y,zit.x)*1.25+.9)*px*gr*tief;vec4 k=texture2D(tK,u);float t=ld(u),l=0.;vec3 n=nw(k);
+    for(int i=0;i<na;i++){float w=(float(i)+jf*.5)*(na==6?1.0472:.7854);vec2 v=u+vec2(cos(w),sin(w))*px*gr*tief*(1.2-.25*jf);vec4 b=texture2D(tK,v);float y=ld(v),id=step(.02,abs(b.b-k.b));
       l+=max(id,step(.34+t*.004,abs(y-t))*(1.-ist*step(b.b+k.b,.01)))*step(y,t+.07)*step(b.a*step(b.b,.03),.4);if(k.b>.05)l+=(1.-id)*.55*(1.-.6*klein)*smoothstep(.2,.5,1.-dot(nw(b),n));}
-    l*=(1.-.45*klein)/${spar ? '6.' : '8.'};if(j==0)l1=l;else l2=l;}
-  for(int i=0;i<${spar ? 4 : 8};i++){float w=float(i)*${spar ? '1.5708' : '.7854'}+.4;hof+=step(.59,texture2D(tK,vUv+vec2(cos(w),sin(w))*px*gr*4.4*tief).b);}hof=min(1.,hof*${spar ? '.5' : '.34'})*(1.-figur);
+    l*=(1.-.45*klein)/float(na);if(j==0)l1=l;else l2=l;}
+  for(int i=0;i<nh;i++){float w=float(i)*(nh==4?1.5708:.7854)+.4;hof+=step(.59,texture2D(tK,vUv+vec2(cos(w),sin(w))*px*gr*4.4*tief).b);}hof=min(1.,hof*(nh==4?.5:.34))*(1.-figur);
 
   // Ton: Nachts liegt über allem eine dichte Lage, Einheiten bleiben hell
   float grau=(1.-mx)*(1.-.85*satt*flach);grau=mix(grau,1.-(1.-grau)*mix(1.,mix(.8,.57,flach),wert),1.-figur);grau*=1.-hof*(1.-direkt)*mix(.75,.6,wert);
