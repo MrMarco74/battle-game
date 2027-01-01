@@ -2,12 +2,15 @@
 
 # Battle: Iron Bloom
 
-Rundenstrategie auf Hexfeldern für den Browser. Menschen gegen Maschinen,
-gegen den Computer (drei Stärken) oder zu zweit, an einem Gerät oder per Fernpartie. Beide planen verdeckt, danach läuft alles gleichzeitig ab.
+Rundenstrategie auf Sechseckfeldern, kostenlos, ohne Werbung und ohne Käufe. Menschen gegen Maschinen,
+und dazwischen die Pflanzen. Du spielst gegen den Computer (drei Stärken) oder zu zweit, an einem Gerät oder per Fernpartie.
+In jeder Rundenhälfte bewegt die eine Seite, die andere greift an. Beide planen verdeckt, dann läuft alles zusammen ab.
 
-![Kampfszene](doku/kampf.jpg)
+**[Jetzt im Browser spielen](https://battle-ironbloom.de/spielen/)**, am Rechner oder am Handy, auf Deutsch oder Englisch.
 
-Bilder, Trailer und Anleitung: [battle-ironbloom.de](https://battle-ironbloom.de)
+![Gefecht zwischen Felsen und Wüste](doku/kampf.jpg)
+
+Bilder, Trailer, [Anleitung](https://battle-ironbloom.de/anleitung.html) und [Entstehung](https://battle-ironbloom.de/entstehung.html): [battle-ironbloom.de](https://battle-ironbloom.de)
 
 ## Warum es das gibt
 
@@ -35,16 +38,23 @@ Die ganze Geschichte mit mehr Bildern steht im Blogpost
 
 ## Was drin ist
 
-Stand: Probefassung mit drei Karten, 27 Einheiten, Nebel des Krieges, Stellungen, Satelliten, Fabriken, Bergwerken, Transport und der Kampagne auf einer Weltkarte:
-Akt 1 bis 5 (26 Pflichtmissionen und 16 Nebenkämpfe, Erfahrung, Forschung, Pflanzenwesen erst als Gegner, dann als Verbündete).
-Noch nicht drin: spielbare Pflanzenwesen, Live-Partien über einen Server.
+- **Kampagne:** 42 Missionen in 5 Akten auf einer Weltkarte, davon 26 Pflichtmissionen und 16 Nebenkämpfe, mit Erfahrung, Forschung und Filmen. Ein ganzer Akt spielt auf dem Meer.
+- **Einzelkarten:** Zwei Täler, Der Abhang, Verseuchte Senke, Inselmeer und Kronwerk
+- **44 Einheiten:** 18 Menschen, 18 Maschinen, 8 Pflanzen. Die Pflanzen kannst du auf der Karte Kronwerk selbst führen.
+- **Schiffe und Flugzeuge:** in Akt 4 der Kampagne und auf Inselmeer, siehe [Der Meeres-Akt](doku/meer.md)
+- **Große Waffen:** drei [Weltraumwaffen](doku/weltraumwaffen.md) und drei [Sondereinheiten](doku/sondereinheiten.md)
+- **Taktik:** Nebel des Krieges, Tag und Nacht, Stellungen, Satelliten, Fabriken, Bergwerke und Transport
+- **Zehn Grafikstile:** von Voxel bis Bleistift. Retro 2D kommt ohne 3D aus und läuft auch auf schwachen Geräten.
+- **Ohne Netz:** Der Browser legt rund 50 MB ab, danach geht es auch offline.
+
+Noch nicht drin: Live-Partien über einen Server.
 
 | | |
 |---|---|
-| ![Weltkarte der Kampagne](doku/weltkarte.jpg) | ![Nebel bei Nacht](doku/nebel.jpg) |
-| ![Mission 9: Der Damm](doku/damm.jpg) | ![Mission 10: Die Steuermaschine](doku/mission10.jpg) |
+| ![Weltkarte der Kampagne](doku/weltkarte.jpg) | ![Gefecht in der zerstörten Stadt](doku/stadt.jpg) |
+| ![Seegefecht im geteilten Bild](doku/seeduell.jpg) | ![Wolframstäbe schlagen ein](doku/staebe.jpg) |
 
-Auf drei Karten beginnen die Seiten abwechselnd eine Runde: [Wer die Runde beginnt](doku/rundenbeginn.md). Schiffe, U-Boote und Flugzeuge gibt es vorerst nur auf der Probekarte Inselmeer: [Der Meeres-Akt](doku/meer.md).
+Auf drei Einzelkarten beginnen die Seiten abwechselnd eine Runde: [Wer die Runde beginnt](doku/rundenbeginn.md).
 
 ## Fernpartie: zu zweit wie früher per Post
 
@@ -58,13 +68,15 @@ und vergleicht eine Prüfsumme der Stellung.
   Dann läuft der Spruch, und nur der, unverschlüsselt über den öffentlichen Dienst ntfy.sh.
 - Beide brauchen dieselbe Fassung von Battle.
 
-## Spielen unter Windows
+## Herunterladen und Android
 
-Das fertige Paket `Battle-<Datum>.zip` hängt an den Releases. Entpacken, `ANLEITUNG.html`
-öffnen, `Battle starten.bat` doppelklicken. Gebraucht wird nur Python ab 3.7.
+- **Windows und Linux:** Die aktuellen Pakete gibt es auf [battle-ironbloom.de](https://battle-ironbloom.de), je knapp 900 MB. Windows bringt ein Setup-Programm mit, Linux ein Installationsskript. Die Windows-Fassung ist noch nicht auf einem Windows-Rechner getestet, also auf eigenes Risiko.
+- **Android:** Eine App für den Play Store ist in Arbeit. Dafür suche ich [Tester](https://battle-ironbloom.de/android.html).
+- Die ZIP-Dateien an den GitHub-Releases sind ältere Probefassungen.
 
 ## Aufbau
 
+In diesem Repo liegt die Browserfassung.
 
 - `regeln/` Regelkern, reine Funktionen ohne Browser, Uhr oder Zufall
 - `regeln/bot.js` Computergegner, sieht nur die offene Stellung und rechnet mit dem Regelkern
@@ -75,7 +87,7 @@ Das fertige Paket `Battle-<Datum>.zip` hängt an den Releases. Entpacken, `ANLEI
 - `app/` Bedienung, Übergabe, Spielstände, Aktualisieren
 - `app/fern.js`, `app/fernspiel.js` Fernpartie: Dateiformat und Verschlüsselung, Oberfläche
 - `sw.js`, `sw-liste.js`, `manifest.json` Installation als App und Spielen ohne Netz
-- `doku/` Bilder für diese README, Anleitung für Grafikstile, Regeln zum Rundenbeginn, [Weltraumwaffen](doku/weltraumwaffen.md)
+- `doku/` Bilder für diese README und Texte zu einzelnen Themen, auch [Bauwahl des Computergegners](doku/bauwahl.md), [Straßennetz](doku/strassennetz.md) und [Große Ruinen](doku/grosse_ruinen.md)
 - `modelle/`, `toene/`, `bilder/` Kopien aus `battle-assets`, geholt mit `werkzeuge/modelle_holen.sh`
 
 Kein Bauschritt, keine Pakete: Der Ordner wird so ausgeliefert, wie er ist.
@@ -84,17 +96,18 @@ Kein Bauschritt, keine Pakete: Der Ordner wird so ausgeliefert, wie er ist.
     node werkzeuge/turnier.mjs 40 mittel mittel    Bot gegen Bot, für die Balance
     node werkzeuge/karte.mjs [--bild ORDNER] [Karte]  Karten prüfen, Weglängen und Vorschaubild
     node werkzeuge/liste.mjs  Dateiliste der App erneuern, nach jeder Änderung nötig
+    node werkzeuge/relief.mjs  Landschaft der Weltkarte neu malen, wenn sich Küste, Berge oder Wälder ändern (braucht ffmpeg)
     python3 werkzeuge/stilbilder.py standard ORDNER  Prüfbilder aller Szenen, auch je Grafikstil
     blender -b --factory-startup -P werkzeuge/fernmodelle.py -- modelle    Fernmodelle neu erzeugen, wenn sich ein _leicht-Modell ändert
     python3 werkzeuge/neufassungsprobe.py --messen 12  Versionsprüfung im Browser gegen einen eigenen Server
     werkzeuge/vorschau.sh     Stand auf den Vorschau-Server legen
-    werkzeuge/paket.sh        Windows-Paket nach dist/ bauen
+    werkzeuge/paket.sh        Browserfassung als ZIP mit kleinem Python-Server nach dist/ bauen
 
-Als App läuft Battle nur unter HTTPS (zum Testen auf localhost mit `?pwa`). Das Windows-Paket
-nutzt sie bewusst nicht, damit eine neue ZIP sofort die neue Fassung zeigt.
+Als App läuft Battle nur unter HTTPS (zum Testen auf localhost mit `?pwa`). Das ZIP aus `paket.sh`
+nutzt das bewusst nicht, damit eine neue ZIP sofort die neue Fassung zeigt.
 
 Nach dem Start fragt das Spiel einmal im Hintergrund `https://battle-ironbloom.de/version.json`
-(`{"browser":"2026-12-31","pc":null}`), ob es eine neuere Fassung gibt. Verglichen wird
+(`{"browser":"2027-01-01d","pc":"2027-01-01"}`), ob es eine neuere Fassung gibt. Verglichen wird
 mit `app/version.js`. Der Eintrag `browser` darf dort erst steigen, wenn Seite und ZIP die neue Fassung
 schon ausliefern. Abschalten lässt sich das unter Einstellungen.
 
