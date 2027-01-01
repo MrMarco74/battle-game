@@ -13,7 +13,8 @@ import { MUSTER } from './gemeinsam/muster.js';
 import { F, farbtabelle } from './feinpixel/farben.js';
 import { NR, bild } from './feinpixel/muster.js';
 
-const reihe = (n, L) => `vec3 ${n}[${L.length}]=vec3[${L.length}](${L.map(lin).join()});`;
+// const: Ohne das stürzt der Shaderübersetzer des Adreno 330 beim Linken des Wassers ab (Feld im Register statt bei den Konstanten)
+const reihe = (n, L) => `const vec3 ${n}[${L.length}]=vec3[${L.length}](${L.map(lin).join()});`;
 
 // ---- Lichtrechnung in Stufen ----
 tauscheShader({ bias: '.4', stoff: stoffBild(`vec3 wo=transpose(mat3(viewMatrix))*(-vViewPosition)+cameraPosition;float za=exp2(floor(log2(vViewPosition.z*.0030)+.5)),korn=fpKorn(floor(wo/za)),sonne=step(.3,gLicht);
