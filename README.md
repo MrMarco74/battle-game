@@ -115,3 +115,7 @@ three.js steht unter der MIT-Lizenz, die Schrift VT323 unter der SIL Open Font L
 
 Nicht darunter fallen Bilder, Filme, Musik, Geräusche und 3D-Modelle, also `bilder/`, `doku/`, `intro/`,
 `modelle/`, `musik/`, `symbole/` und `toene/`. Ansehen und mitspielen ist gern gesehen, für alles Weitere bitte vorher fragen.
+
+**Warum die Medien nicht unter MIT stehen:** Bilder, Filme, Musik und Geräusche sind mit KI-Diensten und KI-Modellen
+entstanden, und für die gelten jeweils eigene Bedingungen. MIT würde jedem erlauben, sie beliebig weiterzugeben und zu
+verkaufen. Das kann ich nicht für alle zusagen. Sie liegen hier, damit das Spiel vollständig läuft.
