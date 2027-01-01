@@ -1,6 +1,6 @@
-<p align="center"><img src="doku/schriftzug.jpg" alt="BATTLE" width="640"></p>
+<p align="center"><img src="doku/schriftzug.jpg" alt="Battle: Iron Bloom" width="640"></p>
 
-# Battle
+# Battle: Iron Bloom
 
 Rundenstrategie auf Hexfeldern für den Browser. Menschen gegen Maschinen,
 gegen den Computer (drei Stärken) oder zu zweit, an einem Gerät oder per Fernpartie. Beide planen verdeckt, danach läuft alles gleichzeitig ab.
