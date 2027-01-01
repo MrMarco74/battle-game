@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-31",
- "stand": "9e4772808f",
+ "stand": "7e96f9e84b",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -89,7 +89,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/feinpixel.js",
-   "3a8dc27cdfdf6f1e93a7e8b3833c271943436ccd85add882ae7f0843b55a44c6"
+   "f467490bae0be9fe5202571dbcd40f593207e25ad8b886896b32556ca4742b0c"
   ],
   [
    "ansicht/stile/feinpixel/farben.js",
