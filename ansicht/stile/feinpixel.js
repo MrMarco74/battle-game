@@ -13,7 +13,41 @@ import { MUSTER } from './gemeinsam/muster.js';
 import { F, farbtabelle } from './feinpixel/farben.js';
 import { NR, bild } from './feinpixel/muster.js';
 
-const reihe = (n, L) => `vec3 ${n}[${L.length}]=vec3[${L.length}](${L.map(lin).join()});`;
+const feld = (n, L) => `vec3 ${n}[${L.length}]=vec3[${L.length}](${L.map(lin).join()});`;
+const reihe = (n, L) => feld(n, L) + '/*fp*/';
+
+// ---- Adreno 3xx (Galaxy S5) ----
+// Der Treiber stürzt beim Linken des Wassers an den Farbreihen ab, und mit const davor liest er sie falsch. Dort wird deshalb
+// jede Reihe mit der Marke /*fp*/ zur Funktion. Andere Geräte bekommen den Shader unverändert. Zum Prüfen am PC: ?ohnefelder
+// Der grosse Bodenshader nimmt feld: Ihn lehnt der Treiber ab, dann greift der schlichte Boden (geruest.js)
+function reihenAlsFunktionen(q) {
+  const auf = /vec3 (\w+)\[\d+\]=vec3\[\d+\]\(((?:vec3\([^()]*\),?)+)\);\/\*fp\*\//;
+  let m, nr = 0, neu = '';
+  while ((m = auf.exec(q))) {
+    const [ganz, n, liste] = m, name = `${n}_fp${nr++}`, farben = liste.match(/vec3\([^()]*\)/g);
+    neu += `vec3 ${name}(int i){${farben.slice(0, -1).map((c, i) => `if(i<=${i})return ${c};`).join('')}return ${farben.at(-1)};}\n`;
+    // Zugriffe n[…] bis zur nächsten Reihe gleichen Namens
+    let rest = q.slice(m.index + ganz.length);
+    const weiter = rest.indexOf(`vec3 ${n}[`), dahinter = weiter < 0 ? '' : rest.slice(weiter), zugriff = new RegExp(`\\b${n}\\[`);
+    rest = weiter < 0 ? rest : rest.slice(0, weiter);
+    for (let z; (z = zugriff.exec(rest));) {
+      let i = z.index + z[0].length;
+      for (let tiefe = 1; i < rest.length; i++) { if (rest[i] === '[') tiefe++; else if (rest[i] === ']' && !--tiefe) break; }
+      rest = `${rest.slice(0, z.index)}${name}(${rest.slice(z.index + z[0].length, i)})${rest.slice(i + 1)}`;
+    }
+    q = q.slice(0, m.index) + rest + dahinter;
+  }
+  return neu ? q.replace('void main', () => neu + 'void main') : q;
+}
+function fuerAltesAdreno(R) {
+  const gl = R?.getContext?.();
+  if (!gl || gl.reihenAlsFunktionen) return;
+  const info = gl.getExtension('WEBGL_debug_renderer_info'), karte = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  if (!/Adreno \(TM\) 3\d\d/.test(karte) && !/[?&]ohnefelder\b/.test(globalThis.location?.search ?? '')) return;
+  const quelle = gl.shaderSource.bind(gl);
+  gl.shaderSource = (s, q) => quelle(s, reihenAlsFunktionen(q));
+  gl.reihenAlsFunktionen = true;
+}
 
 // ---- Lichtrechnung in Stufen ----
 tauscheShader({ bias: '.4', stoff: stoffBild(`vec3 wo=transpose(mat3(viewMatrix))*(-vViewPosition)+cameraPosition;float za=exp2(floor(log2(vViewPosition.z*.0030)+.5)),korn=fpKorn(floor(wo/za)),sonne=step(.3,gLicht);
@@ -99,6 +133,7 @@ button:focus-visible{outline:0;box-shadow:inset 0 0 0 4px #f7f5ea}
 };
 
 export function macheStil(werte) {
+  fuerAltesAdreno(werte.R);
   const { W, H, S3, gruen, leicht, spar } = werte, einzeln = W * H === 1, zf = v => v.toFixed(4), setze = (m, s) => { if (m) m.material = s; };
   const eigene = [], merkeDir = o => { eigene.push(o); return o; }, tafel = merkeDir(farbtabelle()), muster = { value: merkeDir(bild()) };
   const WIESE = gruen ? F.gras : F.steppe, KRAUT = gruen ? F.laub : ['#33402a', '#4f5a30', '#76783a', '#9c9444', '#c3b056', '#dfcb74'];
@@ -123,8 +158,8 @@ export function macheStil(werte) {
   /** Abstand zu einer Linie in Rasterpunkten; n ist die Richtung quer dazu */
   const PUNKTE = (d, n) => `(${d}/max(1e-5,max(abs(dot(${n},qx)),abs(dot(${n},qy)))))`;
   /** Bild einer Geländeart t1 am Ort p: setzt e. Gebraucht werden b, s, y, m1, nf und steil */
-  const ARTCODE = `${reihe('A', alle)}float n=ns(p*.6+20.)*.42+ns(p*1.9+7.)*.33+ns(p*6.+3.)*.25,v=(n-.5)*1.75+.56;vec3 e;int k=0;
-    ${reihe('G', WIESE)}${reihe('E', F.erde)}${reihe('Fe', F.fels)}${reihe('Sa', F.sand)}${reihe('Se', F.seuche)}${reihe('Ti', F.tinte)}
+  const ARTCODE = `${feld('A', alle)}float n=ns(p*.6+20.)*.42+ns(p*1.9+7.)*.33+ns(p*6.+3.)*.25,v=(n-.5)*1.75+.56;vec3 e;int k=0;
+    ${feld('G', WIESE)}${feld('E', F.erde)}${feld('Fe', F.fels)}${feld('Sa', F.sand)}${feld('Se', F.seuche)}${feld('Ti', F.tinte)}
     int st=int(clamp(floor(v*3.6+(b-.5)*.5),0.,3.));e=A[t1*4+st];
     if(t1==0||t1==1){
       k=must(p,y,s,${NR.tupf},.9,3.);if(k>0)e=A[t1*4+max(0,st-1)];k=must(p,y,s,${NR.halm},.75,17.);if(k>0)e=A[t1*4+min(3,st+(k==3?1:0))]*(k==1?.6:1.);
@@ -234,10 +269,12 @@ export function macheStil(werte) {
 
   // ---- Zweikampf und Einzelansicht ----
   const FELD = Object.fromEntries([...'EWGSV~HRPT'].map((f, i) => [f, i]));
+  // Dieser Boden ist klein genug zum Übersetzen, also auch hier Funktionen statt Felder (siehe oben), sonst stürzt das S5 ab
+  const ARTCODE_KLEIN = ARTCODE.replace(/=vec3\[\d+\]\((?:vec3\([^()]*\),?)+\);/g, '$&/*fp*/');
   const duellBoden = feld => mit(feld === '~'
     ? eigen({ roughness: .2 }, 'duellsee', `{vec2 p=vec2(vP.x,-vP.y);${KANTE}${reihe('Wa', F.wasser)}float fein=max(length(qx),length(qy)*.35),b=bay(),s=exp2(ceil(log2(16.*fein))),takt=floor(zeit*1.5),n=ns(p*vec2(.35,.9)+vec2(0.,takt*.03));vec3 e=Wa[int(clamp(floor(1.35+n*2.1-smoothstep(4.,26.,-p.y)*.9+(b-.5)*.5),1.,4.))];
       int k=must(p,0.,s,${NR.welle},.45,3.+mod(floor(zeit*.7),4.));if(k>0)e=k==3?Wa[4]:Wa[3];k=must(p,0.,s,${NR.glanz},.12,40.+mod(takt,5.));if(k>0)e=Wa[6];diffuseColor.rgb=e;}`)
-    : eigen({ roughness: .2 }, 'duell' + feld + gruen, `{vec2 p=vec2(vP.x,-vP.y);${KANTE}float fein=max(length(qx),length(qy)*.35),b=bay(),s=exp2(ceil(log2(16.*fein))),y=0.,steil=.2,ad=0.;vec3 nf=vec3(0.,1.,0.);vec2 m1=vec2(9.);const int t1=${FELD[feld] ?? 0};${ARTCODE}diffuseColor.rgb=e;}`));
+    : eigen({ roughness: .2 }, 'duell' + feld + gruen, `{vec2 p=vec2(vP.x,-vP.y);${KANTE}float fein=max(length(qx),length(qy)*.35),b=bay(),s=exp2(ceil(log2(16.*fein))),y=0.,steil=.2,ad=0.;vec3 nf=vec3(0.,1.,0.);vec2 m1=vec2(9.);const int t1=${FELD[feld] ?? 0};${ARTCODE_KLEIN}diffuseColor.rgb=e;}`));
   /** Himmel in gestreuten Stufen, Wolken mit flachem Boden, ferne Berge und eine Baumreihe am Horizont */
   function himmel(sc, dir) {
     const auf = dir > 0, sa = auf ? 3 : 41, T_ = auf ? ['#48a29c', '#90d2c4', '#e2fbf0'] : ['#e2b171', '#f1cd92', '#fae5b8'], B1 = auf ? ['#3d8f94', '#2f7580'] : ['#c08a66', '#a06c58'], B2 = gruen ? ['#1c4231', '#142b2b', '#286038'] : ['#7e5c33', '#5b4229', '#a47c40'];
