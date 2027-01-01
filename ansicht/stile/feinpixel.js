@@ -269,10 +269,12 @@ export function macheStil(werte) {
 
   // ---- Zweikampf und Einzelansicht ----
   const FELD = Object.fromEntries([...'EWGSV~HRPT'].map((f, i) => [f, i]));
+  // Dieser Boden ist klein genug zum Übersetzen, also auch hier Funktionen statt Felder (siehe oben), sonst stürzt das S5 ab
+  const ARTCODE_KLEIN = ARTCODE.replace(/=vec3\[\d+\]\((?:vec3\([^()]*\),?)+\);/g, '$&/*fp*/');
   const duellBoden = feld => mit(feld === '~'
     ? eigen({ roughness: .2 }, 'duellsee', `{vec2 p=vec2(vP.x,-vP.y);${KANTE}${reihe('Wa', F.wasser)}float fein=max(length(qx),length(qy)*.35),b=bay(),s=exp2(ceil(log2(16.*fein))),takt=floor(zeit*1.5),n=ns(p*vec2(.35,.9)+vec2(0.,takt*.03));vec3 e=Wa[int(clamp(floor(1.35+n*2.1-smoothstep(4.,26.,-p.y)*.9+(b-.5)*.5),1.,4.))];
       int k=must(p,0.,s,${NR.welle},.45,3.+mod(floor(zeit*.7),4.));if(k>0)e=k==3?Wa[4]:Wa[3];k=must(p,0.,s,${NR.glanz},.12,40.+mod(takt,5.));if(k>0)e=Wa[6];diffuseColor.rgb=e;}`)
-    : eigen({ roughness: .2 }, 'duell' + feld + gruen, `{vec2 p=vec2(vP.x,-vP.y);${KANTE}float fein=max(length(qx),length(qy)*.35),b=bay(),s=exp2(ceil(log2(16.*fein))),y=0.,steil=.2,ad=0.;vec3 nf=vec3(0.,1.,0.);vec2 m1=vec2(9.);const int t1=${FELD[feld] ?? 0};${ARTCODE}diffuseColor.rgb=e;}`));
+    : eigen({ roughness: .2 }, 'duell' + feld + gruen, `{vec2 p=vec2(vP.x,-vP.y);${KANTE}float fein=max(length(qx),length(qy)*.35),b=bay(),s=exp2(ceil(log2(16.*fein))),y=0.,steil=.2,ad=0.;vec3 nf=vec3(0.,1.,0.);vec2 m1=vec2(9.);const int t1=${FELD[feld] ?? 0};${ARTCODE_KLEIN}diffuseColor.rgb=e;}`));
   /** Himmel in gestreuten Stufen, Wolken mit flachem Boden, ferne Berge und eine Baumreihe am Horizont */
   function himmel(sc, dir) {
     const auf = dir > 0, sa = auf ? 3 : 41, T_ = auf ? ['#48a29c', '#90d2c4', '#e2fbf0'] : ['#e2b171', '#f1cd92', '#fae5b8'], B1 = auf ? ['#3d8f94', '#2f7580'] : ['#c08a66', '#a06c58'], B2 = gruen ? ['#1c4231', '#142b2b', '#286038'] : ['#7e5c33', '#5b4229', '#a47c40'];
