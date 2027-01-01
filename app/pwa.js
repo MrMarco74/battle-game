@@ -4,6 +4,13 @@ import { tx } from './sprache.js';
 
 export const moeglich = 'serviceWorker' in navigator && (location.protocol === 'https:' || new URLSearchParams(location.search).has('pwa'));
 export const istApp = () => navigator.standalone === true || matchMedia('(display-mode:standalone)').matches;
+/** iPhone-App vom Startbildschirm: iOS meldet die Seite manchmal um die Höhe der Statusleiste zu kurz,
+ *  unten bliebe ein leerer Streifen. Die Differenz steht in --luecke, stil.css verlängert damit alles Feste. */
+export const iosLuecke = (hoch, quer, breite, hoehe) => { const d = (breite > hoehe ? Math.min(hoch, quer) : Math.max(hoch, quer)) - hoehe; return d > 0 && d <= 80 ? d : 0; };
+if (typeof navigator !== 'undefined' && navigator.standalone === true) {
+  const miss = () => document.documentElement.style.setProperty('--luecke', iosLuecke(screen.height, screen.width, innerWidth, innerHeight) + 'px');
+  miss(); addEventListener('resize', miss); addEventListener('pageshow', miss);
+}
 export const kannInstallieren = () => moeglich && !istApp() && /iPhone|iPad/.test(navigator.userAgent);
 let gefunden = null, anmeldung = null, bereit = false, melder = () => {}, warNeu = false;
 export const beiStand = f => { melder = f; };
