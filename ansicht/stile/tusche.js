@@ -142,7 +142,7 @@ export function macheStil(werte) {
   // Ufer: nasser Saum und Federstrich
   float nass=texture2D(ufer,p/masse+.5).r;if(vP.y<.5&&(t1==5||t2==5)&&nass<2.){float o=step(.13,vP.y);e=mix(e,mix(${lin('#cdb57e')},${lin('#a58d5e')},smoothstep(.0,.3,.34-vP.y)),smoothstep(.5,.32,vP.y)*.85);tu=max(tu,o*ZUG(abs(nass-.05-.05*ns(p*3.)),.012+.014*rau)*.8);
     float a=fract((p.x+p.y*.6)*5.+ns(p*3.)*2.);tu=max(tu,o*ZUG(abs(a-.5)*.2,.01)*step(nass,.12+.22*ns(p*7.))*.6);}
-  e*=mix(1.,.8,step(0.,aus)*.5);diffuseColor.rgb=mix(e,vec3(.016,.021,.024),tu);`.replace(/\/\/.*$/gm, ''), UFER);
+  e*=mix(1.,.8,step(0.,aus)*.5);diffuseColor.rgb=mix(e,vec3(.016,.021,.024),tu);`.replace(/\/\/.*$/gm, ''), { ...UFER, schlicht: ART });
   const WASSER = d => `${STRICHE}vec3 e;float rau=ns(p*3.),be=(ns(p*1.1+zeit*.14)-.5)*.16+(ns(p*2.7-zeit*.1)-.5)*.07,d=${d},t=d+be;
   e=mix(${lin('#93c6ba')},${lin('#5aa3b2')},smoothstep(.02,.42,t));e=mix(e,${lin('#3f7898')},smoothstep(.35,1.15,t+(ns(p*.6)-.5)*.6));
   float lr=ns(p*.5+zeit*.02)*.65+ns(p*1.7+5.)*.35-.5;e*=1.-.2*smoothstep(-.09,0.,lr)*(1.-smoothstep(0.,.02,lr));

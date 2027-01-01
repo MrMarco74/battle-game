@@ -121,7 +121,23 @@ export function macheGeruest(kennung, { seite: SEITE, filter: bildfilter, tafeln
   const weg = strasse && wegStoff(strasse);
   /** Gibt einem Stoff aus eigen() die Funktion weg(p), auf Karten ohne Straßen unverändert. In bodenStoff steckt sie schon */
   const mitWeg = m => { if (weg) { const vor = m.onBeforeCompile, key = m.customProgramCacheKey(); m.customProgramCacheKey = () => key + 'weg'; m.onBeforeCompile = s => { vor(s); Object.assign(s.uniforms, weg.uniforms); s.fragmentShader = weg.kopf + weg.code + s.fragmentShader; }; } return m; };
-  const bodenStoff = (code, { uniforms = {}, kopf = '' } = {}) => mitWeg(eigen({ roughness: .2 }, `boden${W},${H}`, code, { uniforms: { arten: { value: arten }, ...uniforms }, kopf: 'uniform sampler2D arten;' + kopf }));
+  // Rückfall: Lehnt der Treiber den Bodenshader als zu gross ab (gemessen: Adreno 330, ohne Meldung), bliebe der Boden weg und man sähe
+  // das Wasser darunter. Dann bekommt er die schlichte Fassung: eine Farbe je Geländeart (schlicht, sonst SCHLICHT), Ufer und Feldlinien.
+  const schlichte = new Set(); let nurSchlicht = /[?&]schlicht\b/.test(globalThis.location?.search ?? '');
+  const SCHLICHT = ['#dfcfa2', '#b6c088', '#c4beb4', '#ecdcb4', '#b9a5c4', '#cdbf9c', '#cfb594', '#cbc3b8', '#a8a49e', '#bfb0a0'];
+  const schlichterBoden = farben => HEX('.3') + `vec3 e=${wahl(farben)};e*=.93+.12*smoothstep(.42,.58,ns(p*.55+20.)*.7+ns(p*1.7+7.)*.3);float sb=length(fwidth(p));
+  if(vP.y<.34&&(t1==5||t2==5))e=${lin(farben[5])}*(vP.y<.2?.8:1.);else if(t1!=t2&&t2!=5)e*=1.-.3*smoothstep(.05+sb,.05,grenze);
+  ${aufWeg(`e=mix(e,${lin(farben[8])},smoothstep(sb,-sb,g.x));`)}e*=1.-.22*smoothstep(.015+sb,.015,gitter);e*=1.-.3*smoothstep(.15,.5,steil);e*=mix(1.,.7,step(0.,aus));diffuseColor.rgb=e;`;
+  R.debug.onShaderError = (gl, programm, vs, fs) => {
+    if (!nurSchlicht && gl.getShaderSource(fs)?.includes('sampler2D arten;')) { nurSchlicht = true; for (const m of schlichte) m.needsUpdate = true; console.warn('Bodenshader abgelehnt, schlichter Boden'); return; }
+    console.error('Shader abgelehnt:', gl.getProgramInfoLog(programm), gl.getShaderInfoLog(vs), gl.getShaderInfoLog(fs));
+  };
+  const bodenStoff = (code, { uniforms = {}, kopf = '', schlicht = SCHLICHT } = {}) => {
+    const m = mitWeg(eigen({ roughness: .2 }, `boden${W},${H}`, code, { uniforms: { arten: { value: arten }, ...uniforms }, kopf: 'uniform sampler2D arten;' + kopf })), vor = m.onBeforeCompile, key = m.customProgramCacheKey;
+    m.customProgramCacheKey = () => key() + (nurSchlicht ? 'schlicht' : '');
+    m.onBeforeCompile = s => { vor(s); if (nurSchlicht) s.fragmentShader = s.fragmentShader.replace(code, () => schlichterBoden(schlicht)); };
+    schlichte.add(m); return m;
+  };
   /** Shadertext nur auf Karten mit Straßen. g ist dort das Ergebnis von weg(p), siehe strasse.js */
   const aufWeg = code => (weg ? `{vec4 g=weg(p);${code}}` : '');
   /** Haken ruine aus dem Mauerstoff des Stils. angaben: siehe ruinenStoff und schneidbar in ruine.js */

@@ -129,7 +129,7 @@ export function macheStil(werte) {
   tu=max(tu,smoothstep(.35,.7,g.w)*.8);e=mix(a,mix(e,vec3(1.,.93,.6),b),k);tu=mix(ta,tu*(1.-b),k);tu=max(tu,ZUG(abs(u),.014+.016*rau));`)}
   float nass=texture2D(ufer,p/masse+.5).r;if(vP.y<.5&&(t1==5||t2==5)&&nass<2.){float o=step(.13,vP.y),k=smoothstep(.46,.44,vP.y+rau*.08);e=mix(e,mix(${lin('#ffe6a4')},${lin('#e0b56a')},smoothstep(.27,.25,vP.y)),k);tu*=1.-k;tu=max(tu,o*ZUG(abs(nass-.04),.018+.02*rau));tu=max(tu,ZUG(abs(vP.y+rau*.08-.45)*1.6,.012)*step(.4,ns(p*2.+3.)));
     float a=fract((p.x+p.y*.6)*4.6+ns(p*3.)*2.);tu=max(tu,o*ZUG(abs(a-.5)*.2,.012)*step(nass,.12+.22*ns(p*7.))*.8);}
-  e*=mix(1.,.74,step(0.,aus));tu=max(tu,ZUG(abs(aus),.03)*.8);${male()}`.replace(/\/\/.*$/gm, ''), UFER);
+  e*=mix(1.,.74,step(0.,aus));tu=max(tu,ZUG(abs(aus),.03)*.8);${male()}`.replace(/\/\/.*$/gm, ''), { ...UFER, schlicht: [...'EWGSV~HRPT'].map(f => FARBE[f][0]) });
   const wasser = () => eigen({ roughness: .2, flatShading: false }, 'wasser', `vec2 p=vec2(vP.x,-vP.y);${STRICHE}${VORLAUF}${wasserbild('texture2D(ufer,p/masse+.5).r')}diffuseColor.rgb=e;`, UFER);
 
   // ---- Rand: Heftseite mit schwarzem Bildrahmen, darunter ein gerasterter Tisch ----

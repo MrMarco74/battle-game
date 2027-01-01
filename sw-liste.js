@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2026-12-31",
- "stand": "b335af92c4",
+ "stand": "e2e21e8aa8",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -77,7 +77,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/comic.js",
-   "b977e727e68a4fc3259628ff53b8279e9f7acee4e3bfeb25392c3d6e6b6f9331"
+   "ff05c8690bd27053c9305a085a46a1ef8b04c389fb18fc3f436f6bee34aad16a"
   ],
   [
    "ansicht/stile/comic/bilder.js",
@@ -109,7 +109,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/gemeinsam/geruest.js",
-   "5a585baac39eda9104f0a332223644a6c130be894f86148f2b4c319d600ca85d"
+   "9b3fb3cd068e3e46f97705b908be00c1f47504f27b60caaeca94f16669a0c46a"
   ],
   [
    "ansicht/stile/gemeinsam/grund.js",
@@ -185,7 +185,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/pixel.js",
-   "b36730b4742b71583539a37fa6300dffabac78d692fe7ef4e61cd9a5c17b9eef"
+   "f1539d30414ed8bdfea81cfb2d83c7a05a26f4e7089ae10a9021f60c6851f864"
   ],
   [
    "ansicht/stile/pixel/farben.js",
@@ -273,7 +273,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/tusche.js",
-   "0cc5750457f5436636ddabcb462a7a5d55b35b1fe7292e29e7de41b8088f793c"
+   "2315b89c074926adf6d51c1e1197e56ec428b30920527a28139dda6df73f5f9a"
   ],
   [
    "ansicht/stile/verzeichnis.js",

@@ -90,7 +90,7 @@ export function macheStil(werte) {
     if(${PUNKTE('gitter', 'gn')}<.5)e*=vec3(.5,.55,.62);
     if(aus>0.)e*=vec3(.36,.4,.55);
     diffuseColor.rgb=e;`;
-  const boden = () => mit(bodenStoff(BODEN()));
+  const boden = () => mit(bodenStoff(BODEN(), { schlicht: TON.filter((_, i) => i % 3 === 1) }));
 
   // ---- Wasser: Farbstufen nach dem Abstand zum Ufer, Schaum in zwei Bildern, Wellen im festen Verband ----
   const MX = zf((W - .5) / 2), MZ = zf((H - 1) / 2);
