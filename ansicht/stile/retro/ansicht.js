@@ -275,7 +275,11 @@ export function macheAnsicht(canvas, zustand, { getaucht = () => false, schlagfe
   const dauer = (ms, f = () => {}) => new Promise(r => { if (abbruch || steht && document.hidden) { f(1); return r(); } laufend.add({ t: 0, ms, f, r }); });
   /** Eine Wirkung über ms Millisekunden: tu(F, t) malt */
   const wirke = async (ms, tu) => { let t = 0; const w = q => tu(q, t); wirkungen.add(w); await dauer(ms, v => { t = v; }); wirkungen.delete(w); };
-  const text = (x, y, s, farbe, gr = 1) => { const [a, b] = mitte(x, y), n = nummer(farbe), k = Math.max(1, Math.round((gr > 1.2 ? 24 : 18) * dpr / (7 * z))); return wirke(950, (q, t) => { if (t < .8 || Math.floor(t * 40) & 1) q.text(cl(a, q.ox + 40, q.ox + q.w - 40), Math.round(b - 26 - 14 * Math.min(1, t * 1.6)) - 7 * k, s, n, { s: k }); }); };
+  const text = (x, y, s, farbe, gr = 1) => { const [a, b] = mitte(x, y), n = nummer(farbe), gross = Math.max(1, Math.round((gr > 1.2 ? 24 : 18) * dpr / (7 * z))), lang = new Flaeche(1, 1).text(-999, -999, s, 0, { umriss: null }); return wirke(950, (q, t) => {
+    if (t >= .8 && !(Math.floor(t * 40) & 1)) return;
+    let k = gross; while (k > 1 && lang * k + 8 > q.w) k--; // lange Texte so klein, dass sie ganz ins Bild passen, und so weit vom Rand weg, wie sie breit sind
+    const r = Math.min(q.w / 2, lang * k / 2 + 4); q.text(Math.round(cl(a, q.ox + r, q.ox + q.w - r)), Math.round(b - 26 - 14 * Math.min(1, t * 1.6)) - 7 * k, s, n, { s: k });
+  }); };
   let keim = 1; const wolke = (x, y, r, ms, farben, steig = 10) => { const k = keim++; return wirke(ms, (q, t) => (farben || t > .12) && rauch(q, x + t * 4, y - t * steig, r * (.5 + t * .6), t, farben, k)); };
   const knall = (x, y, r, ms = 420) => { const k = keim++; wirke(ms, (q, t) => feuer(q, x, y, r, t, k)); }, schrott = (x, y, m = 16) => { const k = keim++; wirke(800, (q, t) => truemmer(q, x, y, t, k, m)); };
   const schlag = macheSchlag({ dauer, wirke, ton, knall, schrott, wolke });
