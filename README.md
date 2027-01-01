@@ -7,7 +7,7 @@ gegen den Computer (drei Stärken) oder zu zweit, an einem Gerät oder per Fernp
 
 ![Kampfszene](doku/kampf.jpg)
 
-Bilder, Trailer und Anleitung: [familie-frischkorn.de/battle](https://familie-frischkorn.de/battle/)
+Bilder, Trailer und Anleitung: [battle-ironbloom.de](https://battle-ironbloom.de)
 
 ## Warum es das gibt
 
