@@ -114,7 +114,7 @@ button.haupt{box-shadow:inset 0 -10px 14px -8px #5c220ab0}
 export function macheStil(werte) {
   const { W, H, gruen, leicht, spar } = werte, einzeln = W * H === 1;
   const g = macheGeruest('tusche', {
-    seite: leicht ? { '#5aa0f2': '#62a0da', '#f0553c': '#e05c46', '#5fd0a8': '#4cba95' } : SEITE, filter: { dann: filter(spar) }, lichter: ['#fffaf0', '#8b8fa8', '#a8b5d8', '#566088', '#d9ccb0'], weich: leicht ? 0 : 1.6, stufen: [1.25, 1.6], modelle: 'bewuchs', rauschen: RAUSCH,
+    seite: leicht ? { '#5aa0f2': '#62a0da', '#f0553c': '#e05c46', '#5fd0a8': '#4cba95' } : SEITE, filter: { dann: filter(spar) }, lichter: ['#fffaf0', '#8b8fa8', '#a8b5d8', '#566088', '#d9ccb0'], weich: leicht ? 0 : 1.6, stufen: [1.25, 1.6, 1.1], einfachAb: 3, modelle: 'bewuchs', rauschen: RAUSCH,
   }, werte), { wert, std, eigen, roh, bodenStoff, aufWeg, macheRuine, HEX, wahl, macheLaut, stil } = g;
   const setze = (m, s) => { if (m) m.material = s; }, zf = v => v.toFixed(3);
 

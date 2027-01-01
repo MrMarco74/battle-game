@@ -108,7 +108,7 @@ export function macheStil(werte) {
   for (const [n, f] of [...Object.entries({ ...HAEUSER, ...SONDER.HAEUSER }), ...Object.entries(bewuchs(FARBEN))]) formen[n] = falte(f, false, '#ffc65c');
   const g = macheGeruest('papier', {
     seite: leicht ? { '#5aa0f2': '#4b8fd8', '#f0553c': '#e2523a', '#5fd0a8': '#36ab87' } : SEITE, filter: { ...(spar ? {} : { erst: ECKEN }), dann: filter(spar, (W * S3 / 2 + 1.8).toFixed(2), (H * .75 + 1.6).toFixed(2)) },
-    lichter: ['#fff3e0', '#9a8f9c', '#a3b4e6', '#4d5a8c', '#cdb18a'], weich: leicht ? 0 : 3, stufen: [1.25, 1.6], formen, rauschen: RAUSCHEN,
+    lichter: ['#fff3e0', '#9a8f9c', '#a3b4e6', '#4d5a8c', '#cdb18a'], weich: leicht ? 0 : 3, stufen: [1.25, 1.6, 1.1], formen, rauschen: RAUSCHEN,
   }, werte), { wert, std, eigen, roh, bodenStoff, aufWeg, macheRuine, HEX, wahl, macheLaut, stil } = g;
   const setze = (m, s) => { if (m) m.material = s; }, zf = v => v.toFixed(3);
 

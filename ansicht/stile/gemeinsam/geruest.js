@@ -29,9 +29,11 @@ import { ruinenStoff, schneidbar } from './ruine.js';
  *   rauschen  Shadertext mit hs() und ns(), für neue Stile RAUSCH_GLATT aus grund.js
  *   stufen    Sparstufen für langsame Handys, umgeschaltet während des Spiels über stil.stufe(n). Je Stufe ein Teiler für die Auflösung
  *             der Szene, die Kantenglättung entfällt ab Stufe 1. Schilder bleiben scharf. Der Bildfilter liest die Stufe aus dem Uniform stufe
+ *             Ab Stufe 3 zeichnet auch der Bildfilter gröber (Punktdichte 1, siehe groesse in karte.js)
+ *   einfachAb Stufe, ab der der Boden die schlichte Fassung bekommt, 0 nie
  * Liefert Werkzeuge für die Stoffe des Stils und in stil die Haken, die für alle gleich sind.
  */
-export function macheGeruest(kennung, { seite: SEITE, filter: bildfilter, tafeln = null, lichter, raster = 0, flach = false, weich = 0, modelle = 'voll', formen = {}, dateien = [], einrasten = false, zusatz = {}, rauschen = RAUSCH, stufen = null }, { R, W, H, S3, zelle, strasse = null, spar = false, zonen = null }) {
+export function macheGeruest(kennung, { seite: SEITE, filter: bildfilter, tafeln = null, lichter, raster = 0, flach = false, weich = 0, modelle = 'voll', formen = {}, dateien = [], einrasten = false, zusatz = {}, rauschen = RAUSCH, stufen = null, einfachAb = 0 }, { R, W, H, S3, zelle, strasse = null, spar = false, zonen = null }) {
   R.toneMapping = T.NoToneMapping; if (weich) R.shadowMap.type = T.PCFShadowMap; if (raster) R.domElement.style.imageRendering = 'pixelated';
   const zeit = { value: 0 }, wert = { value: 0 }, pv = { value: new T.Matrix4() }, aufl = { value: new T.Vector2() }, pkt = { value: .02 }, anker = { value: new T.Vector2() }, blende = { value: 0 }, alleU = { zeit, wert, pv, aufl, pkt, anker };
 
@@ -129,6 +131,7 @@ export function macheGeruest(kennung, { seite: SEITE, filter: bildfilter, tafeln
   // Rückfall: Lehnt der Treiber den Bodenshader als zu gross ab (gemessen: Adreno 330, ohne Meldung), bliebe der Boden weg und man sähe
   // das Wasser darunter. Dann bekommt er die schlichte Fassung: eine Farbe je Geländeart (schlicht, sonst SCHLICHT), Ufer und Feldlinien.
   const schlichte = new Set(); let nurSchlicht = /[?&]schlicht\b/.test(globalThis.location?.search ?? '');
+  const istSchlicht = () => nurSchlicht || Boolean(einfachAb && stufe >= einfachAb);
   const SCHLICHT = ['#dfcfa2', '#b6c088', '#c4beb4', '#ecdcb4', '#b9a5c4', '#cdbf9c', '#cfb594', '#cbc3b8', '#a8a49e', '#bfb0a0'];
   const schlichterBoden = farben => HEX('.3') + `vec3 e=${wahl(farben)};e*=.93+.12*smoothstep(.42,.58,ns(p*.55+20.)*.7+ns(p*1.7+7.)*.3);float sb=length(fwidth(p));
   if(vP.y<.34&&(t1==5||t2==5))e=${lin(farben[5])}*(vP.y<.2?.8:1.);else if(t1!=t2&&t2!=5)e*=1.-.3*smoothstep(.05+sb,.05,grenze);
@@ -139,8 +142,8 @@ export function macheGeruest(kennung, { seite: SEITE, filter: bildfilter, tafeln
   };
   const bodenStoff = (code, { uniforms = {}, kopf = '', schlicht = SCHLICHT } = {}) => {
     const m = mitWeg(eigen({ roughness: .2 }, `boden${W},${H}`, code, { uniforms: { arten: { value: arten }, ...uniforms }, kopf: 'uniform sampler2D arten;' + kopf })), vor = m.onBeforeCompile, key = m.customProgramCacheKey;
-    m.customProgramCacheKey = () => key() + (nurSchlicht ? 'schlicht' : '');
-    m.onBeforeCompile = s => { vor(s); if (nurSchlicht) s.fragmentShader = s.fragmentShader.replace(code, () => schlichterBoden(schlicht)); };
+    m.customProgramCacheKey = () => key() + (istSchlicht() ? 'schlicht' : '');
+    m.onBeforeCompile = s => { vor(s); if (istSchlicht()) s.fragmentShader = s.fragmentShader.replace(code, () => schlichterBoden(schlicht)); };
     schlichte.add(m); return m;
   };
   /** Shadertext nur auf Karten mit Straßen. g ist dort das Ergebnis von weg(p), siehe strasse.js */
@@ -170,7 +173,7 @@ export function macheGeruest(kennung, { seite: SEITE, filter: bildfilter, tafeln
   };
 
   const stil = {
-    ...(stufen && !spar && { stufen: stufen.length, stufe(n) { stufe = U.stufe.value = n; ziel?.dispose(); neben?.dispose(); ziel = null; } }),
+    ...(stufen && !spar && { stufen: stufen.length, stufe(n) { const vor = istSchlicht(); stufe = U.stufe.value = n; if (istSchlicht() !== vor) for (const m of schlichte) m.needsUpdate = true; ziel?.dispose(); neben?.dispose(); ziel = null; } }),
     kennung, seite: SEITE, male, lade, faerbe, eigene: n => Boolean(formen[n]) || dateien.includes(n), licht,
     grasStoff: () => std({ side: T.DoubleSide, roughness: .2, flatShading: false }), steinStoff: () => std({ flatShading: true }),
     raster: [0x000000, 0], betont: m => { m.defines = { VORN: 1 }; return m; },

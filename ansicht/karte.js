@@ -595,7 +595,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, getaucht = () =
   const uebersicht = () => { fahrt = new T.Vector3(0, .4, 0); zoomZiel = 1; };
   const blicke = (x, y) => { const [a, b] = pos(x, y); fahrt = new T.Vector3(a, .4, b); };
   const groesse = () => {
-    const b = canvas.parentElement.getBoundingClientRect(); R.setPixelRatio(stil?.punktdichte?.(devicePixelRatio) ?? Math.min(stil && spar ? 1 : leicht ? 1.5 : 2, devicePixelRatio)); R.setSize(b.width, b.height, false); cam.aspect = b.width / b.height; cam.setViewOffset(b.width, b.height, 0, 32, b.width, b.height);
+    const b = canvas.parentElement.getBoundingClientRect(); R.setPixelRatio(stil?.punktdichte?.(devicePixelRatio) ?? Math.min(stil && (spar || stufe > 2) ? 1 : leicht ? 1.5 : 2, devicePixelRatio)); R.setSize(b.width, b.height, false); cam.aspect = b.width / b.height; cam.setViewOffset(b.width, b.height, 0, 32, b.width, b.height);
     const t = Math.tan(cam.fov * Math.PI / 360); basis = Math.max((W * S3 + 1.4) / (2 * t * cam.aspect), (H * 1.5) * 1.12 / (2 * t));
   };
   const beo = new ResizeObserver(groesse); beo.observe(canvas.parentElement); groesse();
@@ -778,7 +778,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, getaucht = () =
   const stufen = leicht ? stil?.stufen ?? 0 : 0; let traege = 0, geladen = false; stufe = Math.min(stufe, stufen); if (stufe) stil.stufe(stufe);
   const pruefeTempo = dt => {
     if (stufe >= stufen) return; if (!geladen || steht || duell.an || document.hidden || dt > 1.5) { traege = 0; return; }
-    traege = bps < (stufe ? 24 : 20) ? traege + 1 : 0; if (traege >= 3) { traege = 0; stil.stufe(++stufe); aufStufe(stufe); }
+    traege = bps < (stufe ? 24 : 20) ? traege + 1 : 0; if (traege >= 3) { traege = 0; stil.stufe(++stufe); if (stufe > 2) groesse(); aufStufe(stufe); }
   };
   R.setAnimationLoop(ms => {
     const t = ms / 1000, d = Math.min(.1, t - lt); lt = t; fc++; if (t - ft > 1) { bps = Math.round(fc / (t - ft)); pruefeTempo(t - ft); fc = 0; ft = t; }
@@ -806,7 +806,7 @@ export function macheAnsicht(canvas, zustand, { leicht, modelle, getaucht = () =
     set aufTipp(f) { aufTipp = f; },
     get bps() { return bps; },
     get stufe() { return stufe; },
-    set stufe(n) { if (stil?.stufe) stil.stufe(stufe = n); },
+    set stufe(n) { if (stil?.stufe) { stil.stufe(stufe = n); groesse(); } },
     /** Kämpfe als Gegenüberstellung zeigen */
     set gross(ja) { gross = ja; },
     /** Hält das Zeichnen an, solange etwas anderes den Bildschirm füllt */

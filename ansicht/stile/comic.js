@@ -110,7 +110,7 @@ const FARBEN = { laub: '#58bd3a', laub2: '#8fd23c', nadel: '#1c9460', nadel2: '#
 export function macheStil(werte) {
   const { W, H, gruen, leicht, spar } = werte, einzeln = W * H === 1;
   const g = macheGeruest('comic', {
-    seite: SEITE, filter: { dann: filter(spar) }, lichter: ['#fffaf0', '#a392e0', '#8fa4ff', '#4c4798', '#2f9490'], weich: leicht ? 0 : 1.4, stufen: [1.25, 1.6], rauschen: RAUSCH,
+    seite: SEITE, filter: { dann: filter(spar) }, lichter: ['#fffaf0', '#a392e0', '#8fa4ff', '#4c4798', '#2f9490'], weich: leicht ? 0 : 1.4, stufen: [1.25, 1.6, 1.1], einfachAb: 3, rauschen: RAUSCH,
     formen: macheBewuchs({
       F: FARBEN, seiten: 7, kugelstufe: leicht || spar ? 1 : 2, felsstufe: 1, kegelseiten: 9,
       laub: [[0, 3.1, 0, 1.55], [1.25, 2.55, .35, 1.1], [-1.2, 2.6, .3, 1.15, .92, '#4bab36'], [.15, 2.45, 1.05, 1.1], [.2, 4, -.2, 1.05, .92, '#6fcf40']],

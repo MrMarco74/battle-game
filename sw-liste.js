@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2027-01-01",
- "stand": "a9f50b18fb",
+ "stand": "531243e0b0",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -25,7 +25,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/karte.js",
-   "8872129e891e590d318e4cbf77b261da3c33102d0e9f00d30b89d755af26adb1"
+   "bf953f1f4da93c553e2f4added54bcaa4df1fabc9c108f567e1aa9c123482523"
   ],
   [
    "ansicht/klang.js",
@@ -57,7 +57,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/bleistift.js",
-   "fa5aaba425ff34540472a1a2719438636a40c76d376af2dad0dd99a0f92a7888"
+   "fe75db6640060ae271b22e2de16ace907c466a9351026530805cc533d1ba3c50"
   ],
   [
    "ansicht/stile/bleistift/bilder.js",
@@ -77,7 +77,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/comic.js",
-   "16fdc7b14cc34b525c0c4e7c09385f24824c4dee80ecd5053b19ecbbb14eeb54"
+   "059f46648543c12f439830f09a204ec19c168e5bc134b61eee8184078e3b37c9"
   ],
   [
    "ansicht/stile/comic/bilder.js",
@@ -109,7 +109,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/gemeinsam/geruest.js",
-   "cfb487497421d9baefd7a26f3ee48d328aac9f4c982617f4957accdc240c9694"
+   "454258924f6e89768c65555c7a951bb91fdbb55ebbafcf8b319d7331291a7430"
   ],
   [
    "ansicht/stile/gemeinsam/grund.js",
@@ -169,7 +169,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/papier.js",
-   "574ee662784a53ba1a1fede40e85a175b024bee27b6304106547c0594c6ba918"
+   "fadeb53cbbae94b86848757ed19e05eff032dbddf5484a73ac7c44e1b25de7ee"
   ],
   [
    "ansicht/stile/papier/figuren.js",
@@ -273,7 +273,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/tusche.js",
-   "8f4f6cc4f165f67f4b8b6f41ee768142f27e7b195c578f54d82198cced8425b8"
+   "b3949996e204e4eb62fe51c0d51040112724a553bef9e08d91fe5126a2c9c6c7"
   ],
   [
    "ansicht/stile/verzeichnis.js",
@@ -369,7 +369,7 @@ self.BATTLE = {
   ],
   [
    "app/pwa.js",
-   "1e8c4edbd0b5185539cef1ea19f229b7e2fb480da9d406f9f2b7a4770cd28db7"
+   "13a8813f5ed93953f79ea397abcccb726b833f4aef050ca23e82936f3e98cce3"
   ],
   [
    "app/schlagwahl.js",
@@ -401,7 +401,7 @@ self.BATTLE = {
   ],
   [
    "app/stil.css",
-   "bd5f3370c41914bbb5bd04818b5f297411c96f0a0138a4442e9f846d744b74ee"
+   "0d4d50775ec3bfc1bbece838d54a944a244e8cefc331bfb9e8f20428bc17b503"
   ],
   [
    "app/ton.js",
