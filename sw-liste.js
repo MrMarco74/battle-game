@@ -1,7 +1,7 @@
 // Erzeugt von werkzeuge/liste.mjs, nicht von Hand ändern.
 self.BATTLE = {
  "version": "2027-01-01",
- "stand": "21b13135f6",
+ "stand": "a9f50b18fb",
  "dateien": [
   [
    "ansicht/abzeichen.js",
@@ -57,7 +57,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/bleistift.js",
-   "4568e6e5869cc29b78e1bd97096c1541f32ec5d47220ecc5cf05ddee50d0b2d3"
+   "fa5aaba425ff34540472a1a2719438636a40c76d376af2dad0dd99a0f92a7888"
   ],
   [
    "ansicht/stile/bleistift/bilder.js",
@@ -69,7 +69,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/bleistift/filter.js",
-   "5eeb40034f960c81b613d576c68038876248db4f5555a2ffa1a026f4183539b2"
+   "d073e40f052dbf6c7df80b61d3b537d4fdd44e1eb1be56eaa80d25d681ea46ec"
   ],
   [
    "ansicht/stile/bleistift/kleid.js",
@@ -77,7 +77,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/comic.js",
-   "ff05c8690bd27053c9305a085a46a1ef8b04c389fb18fc3f436f6bee34aad16a"
+   "16fdc7b14cc34b525c0c4e7c09385f24824c4dee80ecd5053b19ecbbb14eeb54"
   ],
   [
    "ansicht/stile/comic/bilder.js",
@@ -109,7 +109,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/gemeinsam/geruest.js",
-   "62d8135d27434cafa3dcc8e94d2ce33309d18bef41d66e96c088170683958357"
+   "cfb487497421d9baefd7a26f3ee48d328aac9f4c982617f4957accdc240c9694"
   ],
   [
    "ansicht/stile/gemeinsam/grund.js",
@@ -169,7 +169,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/papier.js",
-   "9d09ecffc9cfad76dae010c62d3628ccc37c40fad74d2c51842b932e05acb894"
+   "574ee662784a53ba1a1fede40e85a175b024bee27b6304106547c0594c6ba918"
   ],
   [
    "ansicht/stile/papier/figuren.js",
@@ -273,7 +273,7 @@ self.BATTLE = {
   ],
   [
    "ansicht/stile/tusche.js",
-   "2315b89c074926adf6d51c1e1197e56ec428b30920527a28139dda6df73f5f9a"
+   "8f4f6cc4f165f67f4b8b6f41ee768142f27e7b195c578f54d82198cced8425b8"
   ],
   [
    "ansicht/stile/verzeichnis.js",
