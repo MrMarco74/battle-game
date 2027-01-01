@@ -13,8 +13,7 @@ import { MUSTER } from './gemeinsam/muster.js';
 import { F, farbtabelle } from './feinpixel/farben.js';
 import { NR, bild } from './feinpixel/muster.js';
 
-// const: Ohne das stürzt der Shaderübersetzer des Adreno 330 beim Linken des Wassers ab (Feld im Register statt bei den Konstanten)
-const reihe = (n, L) => `const vec3 ${n}[${L.length}]=vec3[${L.length}](${L.map(lin).join()});`;
+const reihe = (n, L) => `vec3 ${n}[${L.length}]=vec3[${L.length}](${L.map(lin).join()});`;
 
 // ---- Lichtrechnung in Stufen ----
 tauscheShader({ bias: '.4', stoff: stoffBild(`vec3 wo=transpose(mat3(viewMatrix))*(-vViewPosition)+cameraPosition;float za=exp2(floor(log2(vViewPosition.z*.0030)+.5)),korn=fpKorn(floor(wo/za)),sonne=step(.3,gLicht);
@@ -158,7 +157,8 @@ export function macheStil(werte) {
   /** Nächster Feldrand: gitter Abstand, gn Richtung */
   const NETZ = `float gitter=9.;vec2 gn=vec2(1.,0.),m1=vec2(0.);{float r0=floor(p.y/1.5+${MZ}+.5),b1=99.;for(int j=0;j<2;j++)for(float r=r0-1.;r<=r0+1.;r++){float o=mod(r,2.)*.5,c0=floor(p.x/${S3}+${MX}-o+.5);for(float c=c0-1.;c<=c0+1.;c++){vec2 m=vec2((c+o-${MX})*${S3},(r-${MZ})*1.5);if(j==0){float d=distance(m,p);if(d<b1){b1=d;m1=m;}}else{float l=distance(m,m1);if(l>.1){float d=abs(dot((m+m1)*.5-p,(m-m1)/l));if(d<gitter){gitter=d;gn=(m-m1)/l;}}}}}}`;
   const { merke, UFER, weg: uferWeg } = macheUfer();
-  const WASSER = tief => `${KANTE}${reihe('Wa', F.wasser)}float b=bay(),s=exp2(ceil(log2(15.*pkt))),takt=floor(zeit*1.5),d=${tief}+(ns(p*2.6)-.5)*.16;
+  // const vor der Farbreihe: sonst stürzt der Shaderübersetzer des Adreno 330 beim Linken des Wassers ab
+  const WASSER = tief => `${KANTE}const ${reihe('Wa', F.wasser)}float b=bay(),s=exp2(ceil(log2(15.*pkt))),takt=floor(zeit*1.5),d=${tief}+(ns(p*2.6)-.5)*.16;
     float q=d<.1?4.2:d<.3?3.2:d<.62?2.3:1.35+(ns(p*.8+3.)-.5)*1.2;vec3 e=Wa[int(clamp(floor(q+(b-.5)*.75),1.,5.))];
     float saum=.055+.035*mod(takt,2.)*step(.5,fract(p.x*.7+p.y*.4));if(d<saum+.05*ns(p*7.))e=Wa[6];else if(abs(d-.27-.05*sin(takt*1.57))<pkt*.6&&ns(p*3.+9.)>.42)e=Wa[5];
     int k=must(p,yW,s,${NR.welle},d>.3?.22:0.,3.+mod(floor(zeit*.7),4.));if(k>0)e=k==3?Wa[4]:Wa[3];k=must(p,yW,s,${NR.glanz},d>.3?.07:0.,40.+mod(takt,5.));if(k>0)e=Wa[6];
